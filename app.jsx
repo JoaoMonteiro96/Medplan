@@ -5813,6 +5813,7 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        .total-line .total-sub { color: var(--text-dim); font-size: 13px; }
         .pat-card .pat-d span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } /* o texto do mês tocado não muda a altura do cartão (o gráfico não pula) */
         .pat-hit { position: absolute; left: 0; right: 0; top: 0; height: calc(170px + 32px); display: flex; z-index: 2; }
         .pat-hit button { flex: 1; min-width: 0; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
@@ -12008,7 +12009,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
               </div>
             );
           })()}
-          {formTotal > 0 && <div className="total-line">Total do lançamento: <b className="mono">{fmtBRL(formTotal)}</b></div>}
+          {formTotal > 0 && <div className="total-line">Total do lançamento: <b className="mono">{fmtM(formTotal)}</b>{emDolar && <span className="total-sub"> · cerca de {fmtBRL(formTotal * dolarHoje(cotacoes))} pelo dólar de hoje</span>}</div>}
           <button className="btn btn-primary" id="inv-salvar" onClick={submit}>{tipo === "venda" ? "Salvar venda" : inicial ? "Salvar na carteira inicial" : "Salvar compra"}</button>
         </div>
       )}
