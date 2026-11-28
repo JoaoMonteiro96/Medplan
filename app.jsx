@@ -3287,7 +3287,7 @@ function App() {
   };
   const removeShift = (id) => setShifts((prev) => prev.filter((s) => s.id !== id));
   // Plantão lançado direto pelo nome do local: o local é criado na hora se ainda não existir. Várias datas = plantão que se repete (uma série)
-  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo }) => {
+  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, periodo }) => {
     const tx = taxa === undefined || taxa === null || String(taxa).trim() === "" ? undefined : Number(taxa);
     const nome = String(local || "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (!nome || !datas || !datas.length) return null;
@@ -3300,7 +3300,7 @@ function App() {
     if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(fixo ? { fixos: [...(v.fixos || []), fixo] } : {}) } : v)));
     else setVinculos((prev) => [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? tx : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
     const serie = fixo ? fixo.id : datas.length > 1 ? uid() : null, base = uid();
-    setShifts((prev) => [...prev, ...datas.map((date, n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: addDaysIso(date, prazo), ...(serie ? { serie } : {}) }))]);
+    setShifts((prev) => [...prev, ...datas.map((date, n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: addDaysIso(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
     return vid;
   };
   const removeShiftSerie = (serie, desde) => {
@@ -3316,7 +3316,7 @@ function App() {
       if (f.fim || !f.ate || f.ate >= limite) return;
       const desde = isoDe(new Date(new Date(f.ate + "T12:00:00").getTime() + 864e5));
       const ds = fixoDatas(f, desde > hoje ? desde : hoje, alvo);
-      ds.forEach((date, n) => novos.push({ id: f.id + "-" + date, date, vinculoId: v.id, gross: Number(f.gross) || 0, hours: Number(f.hours) || 0, recebido: false, prazoDias: Number(f.prazo) || 0, payDate: addDaysIso(date, Number(f.prazo) || 0), serie: f.id }));
+      ds.forEach((date, n) => novos.push({ id: f.id + "-" + date, date, vinculoId: v.id, gross: Number(f.gross) || 0, hours: Number(f.hours) || 0, recebido: false, prazoDias: Number(f.prazo) || 0, payDate: addDaysIso(date, Number(f.prazo) || 0), serie: f.id, ...(f.periodo ? { periodo: f.periodo } : {}) }));
       ates[f.id] = alvo;
     }));
     if (!Object.keys(ates).length) return;
@@ -3676,7 +3676,7 @@ function App() {
     const itens = [];
     shifts.filter((x) => x.date === hoje || x.date === amanha).sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach((x) => {
       const v = vinculoMap[x.vinculoId];
-      itens.push({ key: "pl-" + x.id, tipo: "plantao", ordem: 1, titulo: v ? v.nome : "Plantão", sub: `${x.date === hoje ? "Plantão hoje" : "Plantão amanhã"} · ${fmtHoras(x.hours || 0)}`, cor: v ? v.cor : GOLD, valor: liquidoVinc(v, x.gross) });
+      itens.push({ key: "pl-" + x.id, tipo: "plantao", ordem: 1, titulo: v ? v.nome : "Plantão", sub: `${x.date === hoje ? "Plantão hoje" : "Plantão amanhã"} · ${x.periodo ? x.periodo + " · " : ""}${fmtHoras(x.hours || 0)}`, cor: v ? v.cor : GOLD, valor: liquidoVinc(v, x.gross) });
     });
     vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, ty, tm).filter((e) => e.date === hoje && !e.off).forEach((e) => {
       itens.push({ key: "esc-" + e.id, tipo: "escala", ordem: 1, titulo: v.nome, sub: `Hoje · ${TURNOS[e.turno] || "Escala"} · ${fmtHoras(e.hours)}`, cor: v.cor });
@@ -5813,6 +5813,8 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        .seg-per button { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; } .seg-per button small { font-size: 10.5px; font-weight: 500; opacity: .75; }
+        .preset-btn.on { background: #16A34A; color: #fff; border-color: #16A34A; } .preset-row { flex-wrap: wrap; } .preset-row .preset-btn { white-space: nowrap; }
         /* patrimônio do Resumo: só para ver (sem efeito de toque, sem animação, números sem cara de botão) */
         .pat-estatico, .pat-estatico * { -webkit-tap-highlight-color: transparent; } .pat-estatico .pat-bars { pointer-events: none; user-select: none; }
         .pat-estatico .pat-cmp-i { cursor: default; } .pat-estatico .pat-cmp-i span i { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--c); }
@@ -7167,7 +7169,7 @@ function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
   const [cada, setCada] = useState("1");
   const [ordem, setOrdem] = useState(1);
   const [inicio, setInicio] = useState(todayStr());
-  const [dur, setDur] = useState(12);
+  const [dur, setDur] = useState("SD");
   const [durOutra, setDurOutra] = useState("");
   const [valor, setValor] = useState("");
   const [forma, setForma] = useState("pj");
@@ -7176,7 +7178,8 @@ function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
   const [prazo, setPrazo] = useState(0);
   const [erro, setErro] = useState("");
   const escolherLocal = (v) => { setLocal(v.nome); setForma(formaDe(v)); if (v.taxOverride !== null && v.taxOverride !== undefined && formaDe(v) === "pj") setTaxa(String(v.taxOverride).replace(".", ",")); setTaxaSocio(Number(v.taxSocio) > 0 ? String(v.taxSocio).replace(".", ",") : ""); setPrazo(Number(v.prazoPadrao) || 0); setErro(""); };
-  const horas = dur === "outra" ? Number(String(durOutra).replace(",", ".")) || 0 : dur;
+  const horas = dur === "outra" ? Number(String(durOutra).replace(",", ".")) || 0 : dur === "SD" || dur === "SN" ? 12 : dur;
+  const periodo = dur === "SD" || dur === "SN" ? dur : "";
   const tx = forma === "pj" ? Number(String(taxa).replace(",", ".")) || 0 : forma === "socio" ? Math.min(99, Math.max(0, Number(String(taxaSocio).replace(",", ".")) || 0)) : 0;
   const liq = (Number(valor) || 0) * (1 - tx / 100);
   const cfg = { dias, cada: cada === "mes" ? "mes" : Number(cada), ordem, inicio };
@@ -7189,7 +7192,7 @@ function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
     if (!(horas > 0)) { setErro("Informe a duração do plantão."); return; }
     if (forma === "pj" && String(taxa).trim() === "") { setErro("Informe o imposto da sua empresa."); return; }
     if (!datas.length) { setErro(modo === "um" ? "Escolha a data." : "Escolha os dias da semana."); return; }
-    onSave({ local, gross: Number(valor), hours: horas, prazoDias: prazo, datas, taxa: tx, forma, fixo: modo === "fixo" ? { ...cfg, id: uid(), gross: Number(valor), hours: horas, prazo, ate: datas[datas.length - 1] } : null });
+    onSave({ local, gross: Number(valor), hours: horas, prazoDias: prazo, datas, taxa: tx, forma, periodo, fixo: modo === "fixo" ? { ...cfg, id: uid(), gross: Number(valor), hours: horas, prazo, ate: datas[datas.length - 1], ...(periodo ? { periodo } : {}) } : null });
   };
   return (
     <div className="mini-form pl-add">
@@ -7211,7 +7214,7 @@ function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
         </>
       )}
       <div className="esc-grid" style={{ marginTop: 10 }}>
-        <div><span className="esc-l">Duração</span><div className="seg2">{[12, 24, "outra"].map((d) => <button key={d} type="button" className={dur === d ? "on" : ""} aria-pressed={dur === d} onClick={() => setDur(d)}>{d === "outra" ? "Outra" : d + "h"}</button>)}</div>
+        <div><span className="esc-l">Duração</span><div className="seg2 seg-per">{["SD", "SN", 24, "outra"].map((d) => <button key={d} type="button" className={dur === d ? "on" : ""} aria-pressed={dur === d} onClick={() => setDur(d)}>{d === "outra" ? "Outra" : d === "SD" ? <>SD<small>12h dia</small></> : d === "SN" ? <>SN<small>12h noite</small></> : d + "h"}</button>)}</div>
           {dur === "outra" && <input style={{ marginTop: 6 }} type="text" inputMode="decimal" placeholder="Horas, ex.: 6" value={durOutra} onChange={(e) => setDurOutra(e.target.value.replace(/[^0-9,.]/g, ""))} />}</div>
         <label><span className="esc-l">Valor do plantão</span><MoneyInput value={valor} onChange={(v) => { setValor(v); setErro(""); }} /></label>
       </div>
@@ -7221,7 +7224,7 @@ function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
       <div className="field"><label>Quando paga</label><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} /></div>
       {Number(valor) > 0 && (
         <div className="rc-info ok" data-resumo>
-          {modo === "um" ? <>Plantão de {fmtHoras(horas)} em {fmtDatePt(data)}: {fmtBRL(Number(valor))}{tx > 0 ? <>, {forma === "socio" ? "cai no seu Pix" : "fica com você"} {fmtBRL(liq)}</> : null}.</>
+          {modo === "um" ? <>Plantão {periodo ? periodo + " (" + fmtHoras(horas) + (periodo === "SD" ? " de dia)" : " à noite)") : "de " + fmtHoras(horas)} em {fmtDatePt(data)}: {fmtBRL(Number(valor))}{tx > 0 ? <>, {forma === "socio" ? "cai no seu Pix" : "fica com você"} {fmtBRL(liq)}</> : null}.</>
             : <>{dias.length ? ORDEM_SEM.filter((d) => dias.includes(d)).map((d) => DIAS_SEM[d]).join(", ") : "Escolha os dias"} · {fmtHoras(horas)} · {fmtBRL(Number(valor))}. Cerca de <b>{fmtBRL(liq * porMes)}</b> por mês{tx > 0 ? ", já sem o imposto" : ""}. Próximos: {prox.join(", ")}. Os plantões entram no Calendário e dá para tirar um dia específico.</>}
         </div>
       )}
@@ -10624,6 +10627,7 @@ function CalendarTab({ cells, entriesByDay, selectedDay, setSelectedDay, viewYea
   const datas = plantaoDatas(diaIso, rep, repMeses);
   const [gross, setGross] = useState("");
   const [hours, setHours] = useState("");
+  const [periodo, setPeriodo] = useState("");
   const [showNewVinculo, setShowNewVinculo] = useState(false);
   const [prazoDias, setPrazoDias] = useState(0);
   const [erro, setErro] = useState("");
@@ -10641,8 +10645,8 @@ function CalendarTab({ cells, entriesByDay, selectedDay, setSelectedDay, viewYea
     if (!String(local).trim()) { setErro("Digite onde foi o plantão."); return; }
     if (!(Number(gross) > 0)) { setErro("Informe o valor do plantão."); return; }
     if (String(taxa).trim() === "" || !(Number(taxa) >= 0)) { setErro("Informe a tributação do plantão. Use 0 se não tiver imposto."); return; }
-    addPlantao({ local, gross, hours, prazoDias, datas, taxa });
-    setGross(""); setHours(""); setErro(""); setRep("nao");
+    addPlantao({ local, gross, hours, prazoDias, datas, taxa, periodo });
+    setGross(""); setHours(""); setPeriodo(""); setErro(""); setRep("nao");
     setAddAberto(false); setSelectedDay(null); // salvou: fecha o cadastro e volta ao calendário
   };
   const submitFixo = () => {
@@ -10681,7 +10685,7 @@ function CalendarTab({ cells, entriesByDay, selectedDay, setSelectedDay, viewYea
               {dEntries.length > 0 && (
                 <div className="cal-dots">{dEntries.slice(0, 4).map((e) => { const v = vinculoMap[e.vinculoId]; return <span key={e.id} className={`cal-dot ${e._kind === "escala" ? "esc" : ""} ${e.off ? "off" : ""}`} style={{ background: v ? v.cor : GOLD }} />; })}</div>
               )}
-              {dEntries.some((e) => !e.off) && <span className="cal-hours">{fmtHoras(dEntries.reduce((a, e) => a + Number(e.hours || 0), 0))}</span>}
+              {dEntries.some((e) => !e.off) && <span className="cal-hours">{(() => { const on = dEntries.filter((e) => !e.off); return on.length && on.every((e) => e.periodo) ? on.map((e) => e.periodo).join("+") : fmtHoras(dEntries.reduce((a, e) => a + Number(e.hours || 0), 0)); })()}</span>}
               {evs.length > 0 && !desk && <span className="cal-ev" title={evs.map((x) => x.titulo).join(", ")}>{evs.length > 1 ? evs.length + " eventos" : evs[0].titulo}</span>}
               {desk && (() => { const f = fluxoDia[day]; const pl = dEntries.filter((e) => e._kind === "plantao" && !e.off).length; const its = f ? f.itens : [];
                 return (pl > 0 || its.length > 0 || evs.length > 0) ? (
@@ -10752,7 +10756,7 @@ function CalendarTab({ cells, entriesByDay, selectedDay, setSelectedDay, viewYea
                     <div key={e.id} className={`dia-it pl ${aberto ? "aberto" : ""}`}>
                       <button type="button" className="dia-row" aria-expanded={aberto} onClick={() => setDiaAberto(aberto ? null : e.id)}>
                         <i className="dia-dot" style={{ background: cor }} />
-                        <span className="dia-n"><b>{nome}</b><small>{fmtHoras(e.hours || 0)} · cai {fmtDatePt(payDateOf(e)).slice(0, 5)}</small></span>
+                        <span className="dia-n"><b>{nome}</b><small>{e.periodo ? e.periodo + " · " : ""}{fmtHoras(e.hours || 0)} · cai {fmtDatePt(payDateOf(e)).slice(0, 5)}</small></span>
                       </button>
                       <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>
                       {aberto && (
@@ -10828,13 +10832,14 @@ function CalendarTab({ cells, entriesByDay, selectedDay, setSelectedDay, viewYea
                 <div className="form-grid" style={{ marginTop: 10 }}>
                   <div className="field"><label htmlFor="pl-valor">Valor do plantão (R$) *</label><MoneyInput id="pl-valor" value={gross} onChange={(v) => { setGross(v); setErro(""); }} /></div>
                   <div className="field"><label htmlFor="pl-taxa">Tributação (%) *</label><input id="pl-taxa" type="number" inputMode="decimal" min="0" value={taxa} onChange={(e) => { setTaxa(e.target.value); setErro(""); }} placeholder="Ex.: 20" /></div>
-                  <div className="field">
+                  <div className="field" style={{ gridColumn: "1 / -1" }}>
                     <label htmlFor="pl-horas">Horas trabalhadas (opcional)</label>
-                    <input id="pl-horas" type="number" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="12" />
+                    <input id="pl-horas" type="number" inputMode="decimal" value={hours} onChange={(e) => { setHours(e.target.value); setPeriodo(""); }} placeholder="12" />
                     <div className="preset-row">
-                      <button type="button" className="preset-btn" onClick={() => setHours(6)}>6h</button>
-                      <button type="button" className="preset-btn" onClick={() => setHours(12)}>12h</button>
-                      <button type="button" className="preset-btn" onClick={() => setHours(24)}>24h</button>
+                      <button type="button" className={`preset-btn ${periodo === "SD" ? "on" : ""}`} data-periodo="SD" aria-pressed={periodo === "SD"} onClick={() => { setHours(12); setPeriodo("SD"); }}>SD · dia</button>
+                      <button type="button" className={`preset-btn ${periodo === "SN" ? "on" : ""}`} data-periodo="SN" aria-pressed={periodo === "SN"} onClick={() => { setHours(12); setPeriodo("SN"); }}>SN · noite</button>
+                      <button type="button" className={`preset-btn ${!periodo && Number(hours) === 24 ? "on" : ""}`} onClick={() => { setHours(24); setPeriodo(""); }}>24h</button>
+                      <button type="button" className={`preset-btn ${!periodo && Number(hours) === 6 ? "on" : ""}`} onClick={() => { setHours(6); setPeriodo(""); }}>6h</button>
                     </div>
                   </div>
                   <div className="field" style={{ gridColumn: "1 / -1" }}>
