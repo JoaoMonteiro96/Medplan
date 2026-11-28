@@ -5813,6 +5813,12 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        .pat-card .pat-d span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } /* o texto do mês tocado não muda a altura do cartão (o gráfico não pula) */
+        .pat-hit { position: absolute; left: 0; right: 0; top: 0; height: calc(170px + 32px); display: flex; z-index: 2; }
+        .pat-hit button { flex: 1; min-width: 0; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+        .pat-hit button:focus-visible { outline: 2px solid #16A34A; outline-offset: -2px; border-radius: 8px; }
+        .pat-xl span { padding: 8px 0 6px; min-height: 32px; display: block; }
+
         .pat-pontos { position: absolute; left: 0; right: 0; top: 0; height: 170px; pointer-events: none; } .pat-pontos i { position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--surface, #fff); } .pat-pontos i.on { width: 10px; height: 10px; }
         .pat-fim small { flex-basis: 100%; font-size: 12px; color: var(--text-dim); font-weight: 500; }
 
@@ -11299,7 +11305,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         </div>
       ) : (
       <div className={`chart-box pat-ch pat-bars ${pctMode ? "com-curvas" : ""}`}>
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr} role="img" aria-label={pctMode ? "Patrimônio mês a mês com o rendimento da carteira e dos índices" : "Patrimônio mês a mês: aplicado e ganho"}>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" style={{ display: "block" }} role="img" aria-label={pctMode ? "Patrimônio mês a mês com o rendimento da carteira e dos índices" : "Patrimônio mês a mês: aplicado e ganho"}>
           {guias.map((g, k) => <line key={k} x1="0" x2={W} y1={Y(g)} y2={Y(g)} className="pat-guia" vectorEffect="non-scaling-stroke" />)}
           <g className="revela" key={faixa}>
             {buckets.map((k, j) => {
@@ -11321,7 +11327,9 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
           </g>}
         </svg>
         {pctMode && <div className="pat-pontos" aria-hidden="true">{[{ k: "voce", cor: corCart, v: rent }, ...series].map((x) => buckets.map((k, j) => <i key={x.k + j} className={j === j0 ? "on" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: `${(YQ(x.v[k]) / H) * 170}px`, background: x.cor }} />))}</div>}
-        <div className="pat-xl" onPointerUp={(ev) => { const r = ev.currentTarget.getBoundingClientRect(); if (!r.width) return; const j = Math.max(0, Math.min(nB - 1, Math.floor(((ev.clientX - r.left) / r.width) * nB))); setAtivo(ativo === j ? null : j); }}>{buckets.map((k, j) => <button type="button" key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""} aria-label={"Ver " + rotX(pts[k].d)} onClick={(ev) => { if (ev.detail === 0) setAtivo(ativo === j ? null : j); }}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</button>)}</div>
+        {/* uma área de toque por mês, do alto da barra até o nome do mês: o próprio celular decide qual foi tocada (toque exato, sem cálculo de posição) */}
+        <div className="pat-hit">{buckets.map((k, j) => <button type="button" key={k} data-hit={j} aria-label={"Ver " + rotX(pts[k].d)} aria-pressed={ativo === j} onClick={() => setAtivo(ativo === j ? null : j)} />)}</div>
+        <div className="pat-xl" aria-hidden="true">{buckets.map((k, j) => <span key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</span>)}</div>
       </div>
       )}
       {!pctMode && <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}</div>}
