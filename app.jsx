@@ -5799,6 +5799,9 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        .pat-pontos { position: absolute; left: 0; right: 0; top: 0; height: 170px; pointer-events: none; } .pat-pontos i { position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--surface, #fff); } .pat-pontos i.on { width: 10px; height: 10px; }
+        .pat-fim small { flex-basis: 100%; font-size: 12px; color: var(--text-dim); font-weight: 500; }
+
         .pat-cmpch { position: relative; }
         .pat-fim { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12.5px; font-weight: 600; } .pat-fim span { display: inline-flex; align-items: center; gap: 5px; } .pat-fim i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; } .pat-fim b { color: var(--text); }
         .pat-xl.pat-xl-t { justify-content: space-between; } .pat-xl.pat-xl-t span { flex: 0 0 auto; text-align: left; }
@@ -11220,7 +11223,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
     return Object.values(m);
   })();
   const nB = Math.max(1, buckets.length);
-  const n = pctMode ? pts.length : nB;
+  const n = nB;
   const vmax = Math.max(1, ...buckets.map((k) => Math.max(pts[k].v, custo(pts[k])))) * 1.08;
   const Y = (v) => pt + (H - pt - pb) * (1 - Math.max(0, v) / vmax);
   const bw = W / nB, larg = Math.min(28, bw * 0.62);
@@ -11233,12 +11236,17 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const YP = (v) => pt + (H - pt - pb) * (1 - (v - pMin) / pFx) * 0.9 + (H - pt - pb) * 0.05;
   const caminho = (vals) => vals.map((v, k) => (k ? "L" : "M") + XL(k).toFixed(1) + "," + YP(v).toFixed(1)).join(" ");
   const jAt = ativo !== null && ativo < n ? ativo : n - 1;
-  const i = pctMode ? jAt : buckets[Math.min(jAt, nB - 1)];
-  const j0 = pctMode ? -1 : Math.min(jAt, nB - 1);
+  const i = buckets[Math.min(jAt, nB - 1)];
+  const j0 = Math.min(jAt, nB - 1);
   const primeiro = pts[0].v, atual = pts[i];
   const pct = rent[i], fluxoI = custo(atual) - custo(pIni), dif = (atual.v - primeiro) - fluxoI, sobe = dif >= 0;
   const cor = sobe ? "#16A34A" : "#DC2626";
-  const arr = useArrasto(n, pctMode ? (x) => { let best = 0, bd = 1e9; for (let k = 0; k < pts.length; k++) { const dd = Math.abs(XL(k) - x); if (dd < bd) { bd = dd; best = k; } } return best; } : (x) => Math.max(0, Math.min(nB - 1, Math.floor(x / bw))), setAtivo, ativo);
+  const arr = useArrasto(n, (x) => Math.max(0, Math.min(nB - 1, Math.floor(x / bw))), setAtivo, ativo);
+  // curvas associadas às barras: rendimento em % no fim de cada mês (carteira e índices escolhidos), na escala da direita
+  const pB = buckets.map((k) => rent[k]).concat(...series.map((x) => buckets.map((k) => x.v[k])));
+  const qMin = Math.min(0, ...pB), qMax = Math.max(0.5, ...pB), qFx = Math.max(0.5, qMax - qMin);
+  const YQ = (v) => pt + 6 + (H - pt - pb - 12) * (1 - (v - qMin) / qFx);
+  const curvaB = (vals) => buckets.map((k, j) => (j ? "L" : "M") + cx(j).toFixed(1) + "," + YQ(vals[k]).toFixed(1)).join(" ");
   const curto = (v) => v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
   const guias = [0.33, 0.66, 1].map((f) => vmax / 1.08 * f);
   const rotX = (d) => faixa === "1M" ? String(Number(d.slice(8, 10))) : (MONTHS_ABBR_PT[Number(d.slice(5, 7)) - 1] || "").slice(0, 3) + (nB > 8 ? "" : "/" + d.slice(2, 4));
@@ -11255,42 +11263,37 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "no último mês", "6M": "nos últimos 6 meses", "1A": "no último ano", Tudo: "desde o começo" }[faixa]}</span></div>
         {resumo && <div className="pat-res"><span>Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span><span>Ganho desde a compra <b className={`mono ${resumo.ganho >= 0 ? "up" : "down"}`}>{(resumo.ganho >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(resumo.ganho))} ({(resumo.pct >= 0 ? "+" : "−") + Math.abs(resumo.pct).toFixed(2).replace(".", ",")}%)</b></span></div>}
       </div>
+      <div className={`chart-box pat-ch pat-bars ${pctMode ? "com-curvas" : ""}`}>
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr} role="img" aria-label={pctMode ? "Patrimônio mês a mês com o rendimento da carteira e dos índices" : "Patrimônio mês a mês: aplicado e ganho"}>
+          {guias.map((g, k) => <line key={k} x1="0" x2={W} y1={Y(g)} y2={Y(g)} className="pat-guia" vectorEffect="non-scaling-stroke" />)}
+          <g className="revela" key={faixa}>
+            {buckets.map((k, j) => {
+              const x = pts[k], ap = Math.max(0, custo(x)), v = Math.max(0, x.v), base = Math.min(ap, v), x0 = cx(j) - larg / 2;
+              const op = (ativo === null || j === j0 ? 1 : 0.45) * (pctMode ? 0.35 : 1);
+              return (
+                <g key={x.d} opacity={op} data-barra={x.d}>
+                  <rect x={x0} y={Y(base)} width={larg} height={Math.max(0, H - pb - Y(base))} rx="5" className="pat-ap" />
+                  {v > ap + 0.5 && <rect x={x0} y={Y(v)} width={larg} height={Math.max(1.5, Y(ap) - Y(v))} rx="5" className="pat-ganho" />}
+                  {v < ap - 0.5 && <rect x={x0} y={Y(ap)} width={larg} height={Math.max(1.5, Y(v) - Y(ap))} rx="5" className="pat-perda" />}
+                </g>
+              );
+            })}
+          </g>
+          {pctMode && <g className="revela" key={"c" + faixa + sel.join()}>
+            <line x1="0" x2={W} y1={YQ(0)} y2={YQ(0)} stroke="var(--text-dim)" strokeOpacity=".35" vectorEffect="non-scaling-stroke" />
+            {series.map((x) => <path key={x.k} d={curvaB(x.v)} fill="none" stroke={x.cor} strokeWidth="2.2" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" data-bench-linha={x.k} />)}
+            <path d={curvaB(rent)} fill="none" stroke={corCart} strokeWidth="2.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" data-carteira-linha />
+          </g>}
+        </svg>
+        {pctMode && <div className="pat-pontos" aria-hidden="true">{[{ k: "voce", cor: corCart, v: rent }, ...series].map((x) => buckets.map((k, j) => <i key={x.k + j} className={j === j0 ? "on" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: `${(YQ(x.v[k]) / H) * 170}px`, background: x.cor }} />))}</div>}
+        <div className="pat-xl" onPointerUp={(ev) => { const r = ev.currentTarget.getBoundingClientRect(); if (!r.width) return; const j = Math.max(0, Math.min(nB - 1, Math.floor(((ev.clientX - r.left) / r.width) * nB))); setAtivo(ativo === j ? null : j); }}>{buckets.map((k, j) => <button type="button" key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""} aria-label={"Ver " + rotX(pts[k].d)} onClick={(ev) => { if (ev.detail === 0) setAtivo(ativo === j ? null : j); }}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</button>)}</div>
+      </div>
       {pctMode ? (
-        <div className="chart-box pat-ch pat-bars pat-cmpch">
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr} role="img" aria-label="Rendimento da carteira comparado aos índices">
-            <line x1="0" x2={W} y1={YP(0)} y2={YP(0)} className="pat-base" vectorEffect="non-scaling-stroke" />
-            <g className="revela" key={faixa + sel.join()}>
-              {series.map((x) => <path key={x.k} d={caminho(x.v)} fill="none" stroke={x.cor} strokeWidth="2" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" data-bench-linha={x.k} />)}
-              <path d={caminho(rent)} fill="none" stroke={corCart} strokeWidth="2.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" data-carteira-linha />
-            </g>
-            {ativo !== null && <line x1={XL(i)} x2={XL(i)} y1="0" y2={H} stroke="var(--text)" strokeOpacity=".25" vectorEffect="non-scaling-stroke" />}
-          </svg>
-          <div className="pat-fim" aria-hidden="true">
-            {[{ k: "voce", nome: "Carteira", cor: corCart, v: rent[i] }, ...series.map((x) => ({ k: x.k, nome: x.nome, cor: x.cor, v: x.v[i] }))].sort((a, b) => b.v - a.v).map((x) => <span key={x.k} style={{ color: x.cor }}><i style={{ background: x.cor }} />{x.nome} <b className="mono">{rotPct(x.v)}</b></span>)}
-          </div>
-          <div className="pat-xl pat-xl-t" aria-hidden="true"><span>{dataTxt(pts[0].d)}</span><span>{ativo !== null ? dataTxt(atual.d) : "hoje"}</span></div>
+        <div className="pat-fim">
+          <small>Rendimento até {ativo !== null ? rotX(atual.d) : "hoje"}</small>
+          {[{ k: "voce", nome: "Carteira", cor: corCart, v: rent[i] }, ...series.map((x) => ({ k: x.k, nome: x.nome, cor: x.cor, v: x.v[i] }))].sort((a, b) => b.v - a.v).map((x) => <span key={x.k} style={{ color: x.cor }}><i style={{ background: x.cor }} />{x.nome} <b className="mono">{rotPct(x.v)}</b></span>)}
         </div>
-      ) : (
-        <div className="chart-box pat-ch pat-bars">
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr} role="img" aria-label="Patrimônio mês a mês: aplicado e ganho">
-            {guias.map((g, k) => <line key={k} x1="0" x2={W} y1={Y(g)} y2={Y(g)} className="pat-guia" vectorEffect="non-scaling-stroke" />)}
-            <g className="revela" key={faixa}>
-              {buckets.map((k, j) => {
-                const x = pts[k], ap = Math.max(0, custo(x)), v = Math.max(0, x.v), base = Math.min(ap, v), x0 = cx(j) - larg / 2;
-                const op = ativo === null || j === j0 ? 1 : 0.45;
-                return (
-                  <g key={x.d} opacity={op} data-barra={x.d}>
-                    <rect x={x0} y={Y(base)} width={larg} height={Math.max(0, H - pb - Y(base))} rx="5" className="pat-ap" />
-                    {v > ap + 0.5 && <rect x={x0} y={Y(v)} width={larg} height={Math.max(1.5, Y(ap) - Y(v))} rx="5" className="pat-ganho" />}
-                    {v < ap - 0.5 && <rect x={x0} y={Y(ap)} width={larg} height={Math.max(1.5, Y(v) - Y(ap))} rx="5" className="pat-perda" />}
-                  </g>
-                );
-              })}
-            </g>
-          </svg>
-          <div className="pat-xl">{buckets.map((k, j) => <button type="button" key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""} aria-label={"Ver " + rotX(pts[k].d)} onClick={() => setAtivo(ativo === j ? null : j)}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</button>)}</div>
-        </div>
-      )}
+      ) : null}
       {!pctMode && <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}</div>}
       <div className="pat-f" role="tablist">{["1M", "6M", "1A", "Tudo"].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
       <div className="pat-cmp" id="comparar-indices" aria-label="Comparar com índices">
@@ -11458,6 +11461,8 @@ function DividendosTab({ lista = [], positions = [], nosRecebimentos = true, set
   const porMes = meses.map((mk) => { const l = lista.filter((x) => x.pag.slice(0, 7) === mk); return { mk, pago: l.filter((x) => x.pag <= hoje).reduce((a, x) => a + x.liquido, 0), rec: l.filter((x) => x.pag > hoje).reduce((a, x) => a + x.liquido, 0), itens: l }; });
   const vmax = Math.max(1, ...porMes.map((m) => m.pago + m.rec), meta || 0) * 1.12;
   const sel = porMes.find((m) => m.mk === mesSel) || porMes[porMes.length - 1];
+  // escolhe o mês pela posição exata do dedo (colunas estreitas no celular: o toque não pode cair na do lado); arrastar troca o mês
+  const escolheMes = (ev) => { const r = ev.currentTarget.getBoundingClientRect(); if (!r.width) return; const k = Math.max(0, Math.min(porMes.length - 1, Math.floor(((ev.clientX - r.left) / r.width) * porMes.length))); const mk = porMes[k] && porMes[k].mk; if (mk && mk !== mesSel) { setMesSel(mk); vibrar(4); } };
   const porAtivo = Object.values(pagos12.reduce((acc, x) => { const a = acc[x.ticker] || (acc[x.ticker] = { t: x.ticker, cat: x.cat, v: 0, n: 0 }); a.v += x.liquido; a.n++; return acc; }, {})).sort((a, b) => b.v - a.v);
   const nomeMes = (mk, curto) => { const m = MONTHS_PT[Number(mk.slice(5, 7)) - 1] || ""; return curto ? m.slice(0, 3) : m.toLowerCase() + " de " + mk.slice(0, 4); };
   const pctMeta = meta > 0 ? Math.min(100, (media / meta) * 100) : 0;
@@ -11485,10 +11490,12 @@ function DividendosTab({ lista = [], positions = [], nosRecebimentos = true, set
         </div>
         <div className="card dv-ch">
           <div className="card-head"><h3 className="card-title">Mês a mês</h3>{carregando && <span className="card-note">atualizando…</span>}</div>
-          <div className="dv-barras" role="group" aria-label="Dividendos por mês">
+          <div className="dv-barras" role="group" aria-label="Dividendos por mês" style={{ touchAction: "pan-y" }}
+            onPointerDown={(ev) => { escolheMes(ev); ev.currentTarget.dataset.arr = "1"; }} onPointerMove={(ev) => { if (ev.currentTarget.dataset.arr === "1") escolheMes(ev); }}
+            onPointerUp={(ev) => { ev.currentTarget.dataset.arr = ""; }} onPointerCancel={(ev) => { ev.currentTarget.dataset.arr = ""; }}>
             {meta > 0 && <div className="dv-linha-meta" style={{ bottom: `${(meta / vmax) * 100}%` }}><span>meta</span></div>}
             {porMes.map((m) => (
-              <button key={m.mk} type="button" className={`dv-col ${m.mk === sel.mk ? "on" : ""} ${m.mk === hoje.slice(0, 7) ? "hj" : ""}`} onClick={() => setMesSel(m.mk)} aria-pressed={m.mk === sel.mk} aria-label={`${nomeMes(m.mk)}: ${fmtBRL(m.pago + m.rec)}`} data-mes={m.mk}>
+              <button key={m.mk} type="button" className={`dv-col ${m.mk === sel.mk ? "on" : ""} ${m.mk === hoje.slice(0, 7) ? "hj" : ""}`} onClick={(ev) => { if (ev.detail === 0) setMesSel(m.mk); }} aria-pressed={m.mk === sel.mk} aria-label={`${nomeMes(m.mk)}: ${fmtBRL(m.pago + m.rec)}`} data-mes={m.mk}>
                 <span className="dv-pilha">
                   {m.rec > 0 && <i className="rec" style={{ height: `${(m.rec / vmax) * 100}%` }} />}
                   {m.pago > 0 && <i className="pg" style={{ height: `${(m.pago / vmax) * 100}%` }} />}
