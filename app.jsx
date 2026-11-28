@@ -5813,6 +5813,9 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        /* patrimônio do Resumo: só para ver (sem efeito de toque, sem animação, números sem cara de botão) */
+        .pat-estatico, .pat-estatico * { -webkit-tap-highlight-color: transparent; } .pat-estatico .pat-bars { pointer-events: none; user-select: none; }
+        .pat-estatico .pat-cmp-i { cursor: default; } .pat-estatico .pat-cmp-i span i { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--c); }
         .total-line .total-sub { color: var(--text-dim); font-size: 13px; }
         .pat-card .pat-d span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } /* o texto do mês tocado não muda a altura do cartão (o gráfico não pula) */
         .pat-hit { position: absolute; left: 0; right: 0; top: 0; height: calc(170px + 32px); display: flex; z-index: 2; }
@@ -11279,7 +11282,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const corCart = rent[rent.length - 1] >= 0 ? "#16A34A" : "#DC2626";
   const rotPct = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1).replace(".", ",") + "%";
   return (
-    <div className="card pat-card" onPointerLeave={saiuDoGrafico(() => setAtivo(null))}>
+    <div className={`card pat-card ${comparar ? "" : "pat-estatico"}`}>
       {comparar ? (
         <div className="pat-top">
           <span className="pat-l">Sua carteira x índices</span>
@@ -11309,7 +11312,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
       <div className={`chart-box pat-ch pat-bars ${pctMode ? "com-curvas" : ""}`}>
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" style={{ display: "block" }} role="img" aria-label={pctMode ? "Patrimônio mês a mês com o rendimento da carteira e dos índices" : "Patrimônio mês a mês: aplicado e ganho"}>
           {guias.map((g, k) => <line key={k} x1="0" x2={W} y1={Y(g)} y2={Y(g)} className="pat-guia" vectorEffect="non-scaling-stroke" />)}
-          <g className="revela" key={faixa}>
+          <g className={comparar ? "revela" : ""} key={faixa}>
             {buckets.map((k, j) => {
               const x = pts[k], ap = Math.max(0, custo(x)), v = Math.max(0, x.v), base = Math.min(ap, v), x0 = cx(j) - larg / 2;
               const op = (ativo === null || j === j0 ? 1 : 0.45) * (pctMode ? 0.35 : 1);
