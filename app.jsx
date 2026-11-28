@@ -7102,7 +7102,29 @@ const ADD_OPCOES = [
   ["unica", "Receita única", "Processo, 13º, um Pix de quem te devia, restituição.", "unica", "#DCFCE7"],
   ["despesa", "Despesa", "Conta fixa ou gasto do mês.", "despesa", "#FEE2E2"],
 ];
+// gesto/botão "voltar" do celular: fecha a tela que está aberta (cadastro, folha) em vez de sair do app
+const voltarPilha = []; let voltarIgnorar = 0;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => {
+  if (voltarIgnorar > 0) { voltarIgnorar--; return; }
+  const item = voltarPilha.pop(); if (item) item.fechar();
+});
+function useVoltar(aberto, fechar) {
+  const ref = useRef(fechar); ref.current = fechar;
+  useEffect(() => {
+    if (!aberto || typeof window === "undefined" || !window.history) return;
+    const item = { voltou: false, fechar: () => { item.voltou = true; ref.current(); } };
+    voltarPilha.push(item);
+    try { window.history.pushState({ sallosVoltar: voltarPilha.length }, ""); } catch (e) {}
+    return () => {
+      const i = voltarPilha.indexOf(item);
+      if (i >= 0) voltarPilha.splice(i, 1);
+      // fechou pelo app (salvar, X): tira a entrada que colocamos no histórico, sem fechar mais nada
+      if (!item.voltou) { voltarIgnorar++; try { window.history.back(); } catch (e) { voltarIgnorar--; } }
+    };
+  }, [aberto]);
+}
 function AddSheet({ inicial, onClose, onDespesa, onOutro, vinculos, taxaPadrao, monthKey, addPlantao, addVinculo, addExtra, addOneOff, simples = false }) {
+  useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
   const [funcao, setFuncao] = useState("Diarismo");
   const titulo = kind ? (ADD_OPCOES.find((o) => o[0] === kind) || [])[1] : "O que você quer adicionar?";
@@ -10584,6 +10606,8 @@ function CalendarTab({ cells, entriesByDay, selectedDay, setSelectedDay, viewYea
   const feriasMes = ferias.filter((f) => f.fim >= iniMes && f.ini <= fimMes);
   const [diaAberto, setDiaAberto] = useState(null); // lançamento com detalhes abertos
   const [addAberto, setAddAberto] = useState(false);
+  useVoltar(!!selectedDay, () => setSelectedDay(null));
+  useVoltar(addAberto, () => setAddAberto(false));
   useEffect(() => { setDiaAberto(null); setAddAberto(false); }, [selectedDay]);
   const fxMax = Object.values(fluxoDia).reduce((a, f) => Math.max(a, Math.abs(f.entra - f.sai)), 0);
   const fxClasse = (day) => { const f = fluxoDia[day]; if (!f || !fxMax) return ""; const net = f.entra - f.sai; if (Math.abs(net) < 0.005) return ""; const r = Math.abs(net) / fxMax; return (net > 0 ? "fx-in" : "fx-out") + (r < 0.34 ? 1 : r < 0.67 ? 2 : 3); };
@@ -10619,12 +10643,14 @@ function CalendarTab({ cells, entriesByDay, selectedDay, setSelectedDay, viewYea
     if (String(taxa).trim() === "" || !(Number(taxa) >= 0)) { setErro("Informe a tributação do plantão. Use 0 se não tiver imposto."); return; }
     addPlantao({ local, gross, hours, prazoDias, datas, taxa });
     setGross(""); setHours(""); setErro(""); setRep("nao");
+    setAddAberto(false); setSelectedDay(null); // salvou: fecha o cadastro e volta ao calendário
   };
   const submitFixo = () => {
     if (!fixoSel) return;
     if (!(Number(hours) > 0)) { setErro("Informe quantas horas você trabalhou neste dia."); return; }
     addPresenca(selectedDay, fixoSel.id, hours);
     setHours(""); setErro("");
+    setAddAberto(false); setSelectedDay(null);
   };
 
   return (
