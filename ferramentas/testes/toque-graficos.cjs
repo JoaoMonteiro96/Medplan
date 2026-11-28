@@ -4,7 +4,7 @@ const path = require('path'); const { chromium } = require('playwright');
 const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
 let falhou = false;
 (async () => { const s = await servidor(); const nav = await chromium.launch(); const d = dadosDeTeste('completo');
-  for (const [W, mob] of [[344, true]]) {
+  for (const [W, mob] of [[344, true], [690, true]]) {
   const ctx = await nav.newContext({ viewport: { width: W, height: 900 }, isMobile: mob, hasTouch: mob, deviceScaleFactor: 2.6, locale: 'pt-BR', serviceWorkers: 'block' });
   await ctx.addInitScript(([d]) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t','1'); localStorage.clear(); const mk = new Date().toISOString().slice(0,7);
     Object.entries({ 'mediplan-cloud-skip':'1','mediplan-uso-off':'1','mediplan-guia':'antigo','mediplan-tema':'claro','mediplan-convite-lembrete':'1','mediplan-convite-colega':'1','mediplan-lembrete-carteira':mk,'mediplan-resumo-visto':mk }).forEach(([k,v]) => localStorage.setItem(k,v));
