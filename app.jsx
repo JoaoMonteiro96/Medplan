@@ -2986,7 +2986,9 @@ function App() {
     })();
     return () => { vivo = false; };
   }, [provTks]);
-  const proventosLista = useMemo(() => calcProventos(investments, provDados), [investments, provDados]);
+  // só a partir do primeiro mês de uso do app (o mês do primeiro lançamento de investimento): nada de dividendos de antes
+  const inicioUsoInv = useMemo(() => investments.reduce((m, i) => (i.date && (!m || i.date < m) ? i.date : m), "").slice(0, 7), [investments]);
+  const proventosLista = useMemo(() => calcProventos(investments, provDados).filter((x) => !inicioUsoInv || x.pag.slice(0, 7) >= inicioUsoInv), [investments, provDados, inicioUsoInv]);
   const provNosRecebimentos = contab.provRecebimentos !== false;
 
   const buildIncomeItems = (y, m) => {
@@ -6961,7 +6963,7 @@ function App() {
             addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarInvestido={ajustarInvestido} removerAtivo={removerAtivo}
             setCotacao={setCotacao} brapiToken={brapiToken} setBrapiToken={setBrapiToken} refreshQuotes={refreshQuotes} quoteStatus={quoteStatus} quoteRun={quoteRun} usaCentral={!!(session && cloudCfg)}
             viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
-            proventos={proventosLista} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
+            proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
         )}
         {activeTab === "metas" && (
           <GoalsTab onVale={simples ? () => setValeAberto(true) : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
@@ -11288,23 +11290,16 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         {pctMode && <div className="pat-pontos" aria-hidden="true">{[{ k: "voce", cor: corCart, v: rent }, ...series].map((x) => buckets.map((k, j) => <i key={x.k + j} className={j === j0 ? "on" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: `${(YQ(x.v[k]) / H) * 170}px`, background: x.cor }} />))}</div>}
         <div className="pat-xl" onPointerUp={(ev) => { const r = ev.currentTarget.getBoundingClientRect(); if (!r.width) return; const j = Math.max(0, Math.min(nB - 1, Math.floor(((ev.clientX - r.left) / r.width) * nB))); setAtivo(ativo === j ? null : j); }}>{buckets.map((k, j) => <button type="button" key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""} aria-label={"Ver " + rotX(pts[k].d)} onClick={(ev) => { if (ev.detail === 0) setAtivo(ativo === j ? null : j); }}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</button>)}</div>
       </div>
-      {pctMode ? (
-        <div className="pat-fim">
-          <small>Rendimento até {ativo !== null ? rotX(atual.d) : "hoje"}</small>
-          {[{ k: "voce", nome: "Carteira", cor: corCart, v: rent[i] }, ...series.map((x) => ({ k: x.k, nome: x.nome, cor: x.cor, v: x.v[i] }))].sort((a, b) => b.v - a.v).map((x) => <span key={x.k} style={{ color: x.cor }}><i style={{ background: x.cor }} />{x.nome} <b className="mono">{rotPct(x.v)}</b></span>)}
-        </div>
-      ) : null}
       {!pctMode && <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}</div>}
       <div className="pat-f" role="tablist">{["1M", "6M", "1A", "Tudo"].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
       <div className="pat-cmp" id="comparar-indices" aria-label="Comparar com índices">
-        <div className={`pat-cmp-i voce ${pctMode ? "on" : ""}`}><span>Sua carteira</span><b className="mono">{pctTxt(rent[rent.length - 1])}</b></div>
+        <div className={`pat-cmp-i voce ${pctMode ? "on" : ""}`}><span>Sua carteira</span><b className="mono">{pctTxt(pctMode ? rent[i] : rent[rent.length - 1])}</b></div>
         {BENCHS.map(([k, nome, c]) => (
           <button key={k} type="button" className={`pat-cmp-i ${cmp.includes(k) ? "on" : ""}`} aria-pressed={cmp.includes(k)} disabled={benchPct[k] === null} onClick={() => alternaCmp(k)} data-bench={k} style={{ "--c": c }}>
-            <span><i />{nome}</span><b className="mono">{benchPct[k] === null ? "—" : pctTxt(benchPct[k])}</b>
+            <span><i />{nome}</span><b className="mono">{benchPct[k] === null ? "—" : pctTxt(pctMode && cmp.includes(k) && series.find((x) => x.k === k) ? series.find((x) => x.k === k).v[i] : benchPct[k])}</b>
           </button>
         ))}
       </div>
-      {series.length > 0 && <div className="pat-cmp-txt">Mesmo dinheiro {ativo !== null ? <>em {dataTxt(atual.d)}</> : "hoje"}: {series.map((x, k) => <span key={x.k}>{k ? " · " : ""}{x.nome} <b className="mono">{fmtBRL(x.sim[i])}</b></span>)} · carteira <b className="mono">{fmtBRL(atual.v)}</b></div>}
     </div>
   );
 }
@@ -11440,20 +11435,22 @@ function calcProventos(investments, dados) {
   return out.sort((a, b) => String(b.pag).localeCompare(String(a.pag)));
 }
 // aba Dividendos (28/11/2026): média por mês com meta, mês a mês (pagos e a receber), quem mais pagou e os próximos pagamentos
-function DividendosTab({ lista = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false }) {
+function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false }) {
   const hoje = todayStr();
   const [mesSel, setMesSel] = useState(hoje.slice(0, 7));
   const [todos, setTodos] = useState(false);
   const [editMeta, setEditMeta] = useState(false);
   const [metaTxt, setMetaTxt] = useState(meta ? String(meta) : "");
-  const ini12 = (() => { const d = new Date(hoje + "T12:00:00"); d.setMonth(d.getMonth() - 11, 1); return d.toISOString().slice(0, 7); })();
+  const ini12a = (() => { const d = new Date(hoje + "T12:00:00"); d.setMonth(d.getMonth() - 11, 1); return d.toISOString().slice(0, 7); })();
+  const ini12 = inicio && inicio > ini12a ? inicio : ini12a; // começa no primeiro mês de uso, se for mais recente
+  const nMeses = Math.max(1, (Number(hoje.slice(0, 4)) - Number(ini12.slice(0, 4))) * 12 + Number(hoje.slice(5, 7)) - Number(ini12.slice(5, 7)) + 1);
   const pagos12 = lista.filter((x) => x.pag <= hoje && x.pag.slice(0, 7) >= ini12);
   const aReceber = lista.filter((x) => x.pag > hoje).sort((a, b) => a.pag.localeCompare(b.pag));
   const tot12 = pagos12.reduce((a, x) => a + x.liquido, 0);
-  const media = tot12 / 12;
+  const media = tot12 / nMeses;
   const totRec = aReceber.reduce((a, x) => a + x.liquido, 0);
   const baseCart = positions.filter((p) => PROV_CATS.includes(p.category)).reduce((a, p) => a + p.value, 0);
-  const rendeAno = baseCart > 0 ? (tot12 / baseCart) * 100 : 0;
+  const rendeAno = baseCart > 0 ? ((tot12 / nMeses) * 12 / baseCart) * 100 : 0; // no ritmo dos meses de uso, por ano
   // meses: 12 para trás e até 3 para frente quando há pagamento anunciado
   const meses = [];
   { const d = new Date(ini12 + "-15T12:00:00"); const comData = aReceber.filter((x) => !x.semData); const fimF = comData.length ? comData[comData.length - 1].pag.slice(0, 7) : hoje.slice(0, 7);
@@ -11472,7 +11469,7 @@ function DividendosTab({ lista = [], positions = [], nosRecebimentos = true, set
   return (
     <div className="dv dv-grid" id="dividendos">
         <div className="card dv-res">
-          <span className="dv-l">Média por mês <small>últimos 12 meses</small></span>
+          <span className="dv-l">Média por mês <small>{nMeses >= 12 ? "últimos 12 meses" : nMeses === 1 ? "este mês" : `últimos ${nMeses} meses`}</small></span>
           <div className="dv-big mono">{comCentavos(fmtBRL(media))}</div>
           {meta > 0 && !editMeta && <>
             <div className="dv-meta"><span>Meta <b className="mono">{fmtBRL(meta)}</b> por mês</span><b className="mono">{Math.round(pctMeta)}%</b></div>
@@ -11482,7 +11479,7 @@ function DividendosTab({ lista = [], positions = [], nosRecebimentos = true, set
             <div className="dv-meta-ed"><label>Meta de dividendos por mês (R$)<input inputMode="decimal" value={metaTxt} onChange={(e) => setMetaTxt(e.target.value)} placeholder="ex.: 3000" autoFocus /></label><button type="button" className="btn btn-primary sm" onClick={salvarMeta}>Salvar</button></div>
           ) : <button type="button" className="dv-link" onClick={() => { setMetaTxt(meta ? String(meta) : ""); setEditMeta(true); }}>{meta > 0 ? "Mudar a meta" : "Definir uma meta por mês"}</button>}
           <div className="dv-kpis">
-            <div><small>Recebido em 12 meses</small><b className="mono">{fmtBRL(tot12)}</b></div>
+            <div><small>{nMeses >= 12 ? "Recebido em 12 meses" : "Recebido desde " + (MONTHS_ABBR_PT[Number(ini12.slice(5, 7)) - 1] || "").toLowerCase()}</small><b className="mono">{fmtBRL(tot12)}</b></div>
             <div><small>{aReceber.some((x) => x.estimado) ? "A receber (com estimativa)" : "A receber"}</small><b className="mono dv-rec">{fmtBRL(totRec)}</b></div>
             <div><small>Rende por ano</small><b className="mono">{rendeAno.toFixed(2).replace(".", ",")}%</b></div>
           </div>
@@ -11514,7 +11511,7 @@ function DividendosTab({ lista = [], positions = [], nosRecebimentos = true, set
           </div>
         </div>
         <div className="card dv-rk">
-          <div className="card-head"><h3 className="card-title">Quem mais pagou</h3><span className="card-note">12 meses</span></div>
+          <div className="card-head"><h3 className="card-title">Quem mais pagou</h3><span className="card-note">{nMeses >= 12 ? "12 meses" : nMeses === 1 ? "este mês" : nMeses + " meses"}</span></div>
           {porAtivo.length === 0 && <div className="dv-vazio">Nenhum pagamento nos últimos 12 meses.</div>}
           {(todos ? porAtivo : porAtivo.slice(0, 6)).map((a) => (
             <div key={a.t} className="dv-rank"><AtivoLogo t={a.t} cor={invCatMeta(a.cat).color} /><span className="dv-rank-n"><span><b>{a.t}</b><b className="mono">{fmtBRL(a.v)}</b></span><span className="dv-rank-bar"><i style={{ width: `${(a.v / porAtivo[0].v) * 100}%`, background: invCatMeta(a.cat).color }} /></span><small>{a.n} {a.n === 1 ? "pagamento" : "pagamentos"} · {tot12 > 0 ? Math.round((a.v / tot12) * 100) : 0}% do total</small></span></div>
@@ -11703,7 +11700,7 @@ function RfLigar({ p, investments, tdHoje, carregarTd, cdiUltimo, onLigar }) {
 }
 
 function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarInvestido, removerAtivo,
-  setCotacao, tdHoje = [], carregarTd, cdiUltimo = "", ligarRendaFixa, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, discreto, setDiscreto, abrirPrint, desk, proventos = [], provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta }) {
+  setCotacao, tdHoje = [], carregarTd, cdiUltimo = "", ligarRendaFixa, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, discreto, setDiscreto, abrirPrint, desk, proventos = [], provInicio = "", provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta }) {
   const gv = useGv();
   const [tab, setTab] = useState("resumo");
   const [showForm, setShowForm] = useState(false);
@@ -12269,7 +12266,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       )}
 
       {/* ---------- EVOLUÇÃO ---------- */}
-      {tab === "dividendos" && <DividendosTab lista={proventos} positions={positions} nosRecebimentos={provNosRec} setNosRecebimentos={setProvNosRec} meta={provMeta} setMeta={setProvMeta} />}
+      {tab === "dividendos" && <DividendosTab inicio={provInicio} lista={proventos} positions={positions} nosRecebimentos={provNosRec} setNosRecebimentos={setProvNosRec} meta={provMeta} setMeta={setProvMeta} />}
       {tab === "evolucao" && (
         <div className="grid-2">
           <div className="card">
