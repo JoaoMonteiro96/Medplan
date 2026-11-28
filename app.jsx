@@ -5799,6 +5799,11 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        .pat-cmpch { position: relative; }
+        .pat-fim { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12.5px; font-weight: 600; } .pat-fim span { display: inline-flex; align-items: center; gap: 5px; } .pat-fim i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; } .pat-fim b { color: var(--text); }
+        .pat-xl.pat-xl-t { justify-content: space-between; } .pat-xl.pat-xl-t span { flex: 0 0 auto; text-align: left; }
+        .pat-cmp-i.voce i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: 1px; }
+
         .chart-tip .tip-abrir { pointer-events: auto; margin-top: 4px; align-self: flex-start; border: 0; border-radius: 8px; padding: 6px 10px; background: rgba(255,255,255,.16); color: #fff; font: 700 12px Inter, sans-serif; cursor: pointer; }
         .chart-tip .tip-abrir:active { background: rgba(255,255,255,.28); }
         .kv-sub { display: block; font-size: 11.5px; color: var(--text-dim); font-weight: 400; margin-top: 1px; }
@@ -5886,7 +5891,8 @@ function App() {
         :root[data-theme="dark"] .pat-bars .pat-ap { fill: #1F8A63; } :root[data-theme="dark"] .pat-bars .pat-ganho { fill: #6EE7B7; }
         .pat-guia { stroke: var(--border); stroke-dasharray: 3 4; }
         .pat-yl { position: absolute; right: 2px; top: 0; height: 170px; pointer-events: none; } .pat-yl span { position: absolute; right: 0; transform: translateY(-120%); font-size: 10.5px; color: var(--text-dim); white-space: nowrap; background: var(--surface, #fff); padding: 0 3px; border-radius: 4px; }
-        .pat-xl { display: flex; margin-top: 4px; } .pat-xl span { flex: 1; text-align: center; font-size: 11px; color: var(--text-dim); white-space: nowrap; min-width: 0; overflow: visible; } .pat-xl span.on { color: var(--text); font-weight: 700; }
+        .pat-xl { display: flex; margin-top: 0; } .pat-xl span, .pat-xl button { flex: 1; text-align: center; font-size: 11px; color: var(--text-dim); white-space: nowrap; min-width: 0; overflow: visible; }
+        .pat-xl button { border: 0; background: none; padding: 8px 0 6px; font-family: inherit; cursor: pointer; min-height: 32px; } .pat-xl .on, .pat-xl .fim { color: var(--text); font-weight: 700; } .pat-xl button.on { color: #15803D; }
         .pat-leg { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--text-dim); margin: 8px 0 2px; } .pat-leg span { display: inline-flex; align-items: center; gap: 6px; }
         .pat-leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; } .pat-leg i.ap { background: #0E5640; } .pat-leg i.gn { background: #6EE7B7; } .pat-leg i.pd { background: #FCA5A5; } .pat-leg i.ix { width: 14px; height: 0; border-top: 2.5px dashed; border-radius: 0; }
 
@@ -11185,7 +11191,8 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
     return [...est, ...real];
   }, [hist, investments, totalValue, totalBought, totalSold, hoje]);
   const [bench, setBench] = useState(BENCH_MEM);
-  const [cmp, setCmp] = useState(null);
+  const [cmp, setCmpL] = useState([]); // índices escolhidos para comparar (vários ao mesmo tempo)
+  const alternaCmp = (k) => { setCmpL((l) => (l.includes(k) ? l.filter((x) => x !== k) : [...l, k])); setAtivo(null); };
   const d0Serie = serie.length ? serie[0].d : hoje;
   useEffect(() => { let vivo = true; carregarBench(d0Serie).then((b) => { if (vivo) setBench(b); }).catch(() => {}); return () => { vivo = false; }; }, [d0Serie]);
   const dias = { "1M": 31, "6M": 183, "1A": 366, Tudo: 99999 }[faixa];
@@ -11200,77 +11207,101 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const idx = useMemo(() => Object.fromEntries(BENCHS.map(([k]) => [k, benchIndice(bench, k)])), [bench]);
   const pIni = pts[0], pFim = pts[pts.length - 1];
   const benchPct = Object.fromEntries(BENCHS.map(([k]) => { const ix = idx[k]; if (!ix || ix.ini > addDaysIso(pIni.d, 7)) return [k, null]; return [k, (ix.em(pFim.d) / ix.em(pIni.d) - 1) * 100]; }));
-  const ixSel = cmp && benchPct[cmp] !== null ? idx[cmp] : null;
-  const pctMode = !!ixSel;
-  const serieB = ixSel ? pts.map((x) => (ixSel.em(x.d) / ixSel.em(pIni.d) - 1) * 100) : null;
-  const sim = ixSel ? pts.reduce((acc, x, k) => { if (k === 0) return [x.v]; const a = pts[k - 1]; acc.push(acc[k - 1] * (ixSel.em(x.d) / ixSel.em(a.d)) + (custo(x) - custo(a))); return acc; }, []) : null;
-  // barras do patrimônio (28/11/2026): uma por mês (por dia no 1M), com o que foi aplicado embaixo e o ganho (ou a perda) em cima
+  // comparação: a curva da carteira (rendimento sem contar dinheiro novo) e a de cada índice escolhido, em %
+  const sel = cmp.filter((k) => benchPct[k] !== null && idx[k]);
+  const pctMode = sel.length > 0;
+  const series = sel.map((k) => { const ix = idx[k], b = BENCHS.find((x) => x[0] === k) || []; return { k, nome: b[1], cor: b[2], v: pts.map((x) => (ix.em(x.d) / ix.em(pIni.d) - 1) * 100),
+    sim: pts.reduce((acc, x, j) => { if (j === 0) return [x.v]; const a = pts[j - 1]; acc.push(acc[j - 1] * (ix.em(x.d) / ix.em(a.d)) + (custo(x) - custo(a))); return acc; }, []) }; });
   const W = 600, H = 190, pt = 14, pb = 4;
+  // barras: uma por mês (por dia no 1M), com o que foi aplicado embaixo e o ganho (ou a perda) em cima
   const buckets = (() => {
     if (faixa === "1M") return pts.map((x, k) => k).filter((k) => k === pts.length - 1 || pts[k].d >= corte);
     const m = {}; pts.forEach((x, k) => { if (faixa === "Tudo" || x.d >= corte || k === pts.length - 1) m[x.d.slice(0, 7)] = k; });
     return Object.values(m);
   })();
-  const n = Math.max(1, buckets.length);
-  const vmax = Math.max(1, ...buckets.map((k) => Math.max(pts[k].v, custo(pts[k]), sim ? sim[k] : 0))) * 1.08;
+  const nB = Math.max(1, buckets.length);
+  const n = pctMode ? pts.length : nB;
+  const vmax = Math.max(1, ...buckets.map((k) => Math.max(pts[k].v, custo(pts[k])))) * 1.08;
   const Y = (v) => pt + (H - pt - pb) * (1 - Math.max(0, v) / vmax);
-  const bw = W / n, larg = Math.min(28, bw * 0.62);
+  const bw = W / nB, larg = Math.min(28, bw * 0.62);
   const cx = (j) => j * bw + bw / 2;
-  const j0 = ativo !== null && ativo < n ? ativo : n - 1;
-  const i = buckets[j0];
-  const linhaB = sim ? buckets.map((k, j) => (j ? "L" : "M") + cx(j).toFixed(1) + "," + Y(sim[k]).toFixed(1)).join(" ") : null;
-  const corSim = cmp ? (BENCHS.find((b) => b[0] === cmp) || [])[2] : null, nomeSim = cmp ? (BENCHS.find((b) => b[0] === cmp) || [])[1] : "";
+  // linhas (modo comparação): eixo do tempo e escala em %
+  const ts = pts.map((x) => new Date(x.d + "T12:00:00").getTime()), t0 = ts[0], t1 = ts[ts.length - 1] || t0 + 1;
+  const XL = (k) => ((ts[k] - t0) / Math.max(1, t1 - t0)) * W;
+  const todasP = rent.concat(...series.map((x) => x.v));
+  const pMin = Math.min(0, ...todasP), pMax = Math.max(0.5, ...todasP), pFx = Math.max(0.5, pMax - pMin);
+  const YP = (v) => pt + (H - pt - pb) * (1 - (v - pMin) / pFx) * 0.9 + (H - pt - pb) * 0.05;
+  const caminho = (vals) => vals.map((v, k) => (k ? "L" : "M") + XL(k).toFixed(1) + "," + YP(v).toFixed(1)).join(" ");
+  const jAt = ativo !== null && ativo < n ? ativo : n - 1;
+  const i = pctMode ? jAt : buckets[Math.min(jAt, nB - 1)];
+  const j0 = pctMode ? -1 : Math.min(jAt, nB - 1);
   const primeiro = pts[0].v, atual = pts[i];
   const pct = rent[i], fluxoI = custo(atual) - custo(pIni), dif = (atual.v - primeiro) - fluxoI, sobe = dif >= 0;
   const cor = sobe ? "#16A34A" : "#DC2626";
-  const arr = useArrasto(n, (x) => Math.max(0, Math.min(n - 1, Math.floor(x / bw))), setAtivo, ativo);
+  const arr = useArrasto(n, pctMode ? (x) => { let best = 0, bd = 1e9; for (let k = 0; k < pts.length; k++) { const dd = Math.abs(XL(k) - x); if (dd < bd) { bd = dd; best = k; } } return best; } : (x) => Math.max(0, Math.min(nB - 1, Math.floor(x / bw))), setAtivo, ativo);
   const curto = (v) => v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
   const guias = [0.33, 0.66, 1].map((f) => vmax / 1.08 * f);
-  const rotX = (d) => faixa === "1M" ? String(Number(d.slice(8, 10))) : (MONTHS_ABBR_PT[Number(d.slice(5, 7)) - 1] || "").slice(0, 3) + (n > 8 ? "" : "/" + d.slice(2, 4));
-  const passo = n > 14 ? Math.ceil(n / 7) : n > 8 ? 2 : 1;
+  const rotX = (d) => faixa === "1M" ? String(Number(d.slice(8, 10))) : (MONTHS_ABBR_PT[Number(d.slice(5, 7)) - 1] || "").slice(0, 3) + (nB > 8 ? "" : "/" + d.slice(2, 4));
+  const passo = nB > 14 ? Math.ceil(nB / 7) : nB > 8 ? 2 : 1;
   const temPerda = buckets.some((k) => pts[k].v < custo(pts[k]) - 0.5);
   const dataTxt = (d) => { const [yy, mm, dd] = d.split("-").map(Number); return d === hoje ? "hoje" : `${dd} de ${MONTHS_ABBR_PT[mm - 1].toLowerCase()}. de ${yy}`; };
-  const gid = "pg-" + faixa;
+  const corCart = rent[rent.length - 1] >= 0 ? "#16A34A" : "#DC2626";
+  const rotPct = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1).replace(".", ",") + "%";
   return (
     <div className="card pat-card" onPointerLeave={saiuDoGrafico(() => setAtivo(null))}>
       <div className="pat-top">
         <span className="pat-l">Patrimônio investido</span>
         <div className="pat-v mono">{comCentavos(fmtBRL(atual.v))}</div>
-        <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{cmp && benchPct[cmp] !== null ? `${nomeSim} ${pctTxt(benchPct[cmp])} · ` : ""}{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "no último mês", "6M": "nos últimos 6 meses", "1A": "nos últimos 12 meses", Tudo: "desde o início" }[faixa]}</span></div>
+        <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "no último mês", "6M": "nos últimos 6 meses", "1A": "no último ano", Tudo: "desde o começo" }[faixa]}</span></div>
         {resumo && <div className="pat-res"><span>Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span><span>Ganho desde a compra <b className={`mono ${resumo.ganho >= 0 ? "up" : "down"}`}>{(resumo.ganho >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(resumo.ganho))} ({(resumo.pct >= 0 ? "+" : "−") + Math.abs(resumo.pct).toFixed(2).replace(".", ",")}%)</b></span></div>}
       </div>
-      <div className="chart-box pat-ch pat-bars">
-        <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr} role="img" aria-label="Patrimônio mês a mês: aplicado e ganho">
-          {guias.map((g, k) => <line key={k} x1="0" x2={W} y1={Y(g)} y2={Y(g)} className="pat-guia" vectorEffect="non-scaling-stroke" />)}
-          <g className="revela" key={faixa}>
-            {buckets.map((k, j) => {
-              const x = pts[k], ap = Math.max(0, custo(x)), v = Math.max(0, x.v), base = Math.min(ap, v), x0 = cx(j) - larg / 2;
-              const op = ativo === null || j === j0 ? 1 : 0.45;
-              return (
-                <g key={x.d} opacity={op} data-barra={x.d}>
-                  <rect x={x0} y={Y(base)} width={larg} height={Math.max(0, H - pb - Y(base))} rx="5" className="pat-ap" />
-                  {v > ap + 0.5 && <rect x={x0} y={Y(v)} width={larg} height={Math.max(1.5, Y(ap) - Y(v))} rx="5" className="pat-ganho" />}
-                  {v < ap - 0.5 && <rect x={x0} y={Y(ap)} width={larg} height={Math.max(1.5, Y(v) - Y(ap))} rx="5" className="pat-perda" />}
-                </g>
-              );
-            })}
-            {linhaB && <path d={linhaB} fill="none" stroke={corSim} strokeWidth="2.2" strokeDasharray="6 5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" data-bench-linha={cmp} />}
-            {linhaB && buckets.map((k, j) => <circle key={k} cx={cx(j)} cy={Y(sim[k])} r="3.2" fill={corSim} vectorEffect="non-scaling-stroke" />)}
-          </g>
-        </svg>
-        <div className="pat-xl" aria-hidden="true">{buckets.map((k, j) => <span key={k} className={j === j0 ? "on" : ""}>{j % passo === (n - 1) % passo ? rotX(pts[k].d) : ""}</span>)}</div>
-      </div>
-      <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}{cmp && <span><i className="ix" style={{ borderColor: corSim }} />{nomeSim}</span>}</div>
+      {pctMode ? (
+        <div className="chart-box pat-ch pat-bars pat-cmpch">
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr} role="img" aria-label="Rendimento da carteira comparado aos índices">
+            <line x1="0" x2={W} y1={YP(0)} y2={YP(0)} className="pat-base" vectorEffect="non-scaling-stroke" />
+            <g className="revela" key={faixa + sel.join()}>
+              {series.map((x) => <path key={x.k} d={caminho(x.v)} fill="none" stroke={x.cor} strokeWidth="2" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" data-bench-linha={x.k} />)}
+              <path d={caminho(rent)} fill="none" stroke={corCart} strokeWidth="2.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" data-carteira-linha />
+            </g>
+            {ativo !== null && <line x1={XL(i)} x2={XL(i)} y1="0" y2={H} stroke="var(--text)" strokeOpacity=".25" vectorEffect="non-scaling-stroke" />}
+          </svg>
+          <div className="pat-fim" aria-hidden="true">
+            {[{ k: "voce", nome: "Carteira", cor: corCart, v: rent[i] }, ...series.map((x) => ({ k: x.k, nome: x.nome, cor: x.cor, v: x.v[i] }))].sort((a, b) => b.v - a.v).map((x) => <span key={x.k} style={{ color: x.cor }}><i style={{ background: x.cor }} />{x.nome} <b className="mono">{rotPct(x.v)}</b></span>)}
+          </div>
+          <div className="pat-xl pat-xl-t" aria-hidden="true"><span>{dataTxt(pts[0].d)}</span><span>{ativo !== null ? dataTxt(atual.d) : "hoje"}</span></div>
+        </div>
+      ) : (
+        <div className="chart-box pat-ch pat-bars">
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr} role="img" aria-label="Patrimônio mês a mês: aplicado e ganho">
+            {guias.map((g, k) => <line key={k} x1="0" x2={W} y1={Y(g)} y2={Y(g)} className="pat-guia" vectorEffect="non-scaling-stroke" />)}
+            <g className="revela" key={faixa}>
+              {buckets.map((k, j) => {
+                const x = pts[k], ap = Math.max(0, custo(x)), v = Math.max(0, x.v), base = Math.min(ap, v), x0 = cx(j) - larg / 2;
+                const op = ativo === null || j === j0 ? 1 : 0.45;
+                return (
+                  <g key={x.d} opacity={op} data-barra={x.d}>
+                    <rect x={x0} y={Y(base)} width={larg} height={Math.max(0, H - pb - Y(base))} rx="5" className="pat-ap" />
+                    {v > ap + 0.5 && <rect x={x0} y={Y(v)} width={larg} height={Math.max(1.5, Y(ap) - Y(v))} rx="5" className="pat-ganho" />}
+                    {v < ap - 0.5 && <rect x={x0} y={Y(ap)} width={larg} height={Math.max(1.5, Y(v) - Y(ap))} rx="5" className="pat-perda" />}
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+          <div className="pat-xl">{buckets.map((k, j) => <button type="button" key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""} aria-label={"Ver " + rotX(pts[k].d)} onClick={() => setAtivo(ativo === j ? null : j)}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</button>)}</div>
+        </div>
+      )}
+      {!pctMode && <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}</div>}
       <div className="pat-f" role="tablist">{["1M", "6M", "1A", "Tudo"].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
       <div className="pat-cmp" id="comparar-indices" aria-label="Comparar com índices">
-        <div className="pat-cmp-i voce"><span>Sua carteira</span><b className="mono">{pctTxt(rent[rent.length - 1])}</b></div>
+        <div className={`pat-cmp-i voce ${pctMode ? "on" : ""}`}><span>Sua carteira</span><b className="mono">{pctTxt(rent[rent.length - 1])}</b></div>
         {BENCHS.map(([k, nome, c]) => (
-          <button key={k} type="button" className={`pat-cmp-i ${cmp === k ? "on" : ""}`} aria-pressed={cmp === k} disabled={benchPct[k] === null} onClick={() => setCmp(cmp === k ? null : k)} data-bench={k} style={{ "--c": c }}>
+          <button key={k} type="button" className={`pat-cmp-i ${cmp.includes(k) ? "on" : ""}`} aria-pressed={cmp.includes(k)} disabled={benchPct[k] === null} onClick={() => alternaCmp(k)} data-bench={k} style={{ "--c": c }}>
             <span><i />{nome}</span><b className="mono">{benchPct[k] === null ? "—" : pctTxt(benchPct[k])}</b>
           </button>
         ))}
       </div>
-      {sim && <div className="pat-cmp-txt">Mesmo dinheiro no {nomeSim}: <b className="mono">{fmtBRL(sim[i])}</b>{ativo !== null ? <> em {dataTxt(atual.d)}</> : <> hoje</>}</div>}
+      {series.length > 0 && <div className="pat-cmp-txt">Mesmo dinheiro {ativo !== null ? <>em {dataTxt(atual.d)}</> : "hoje"}: {series.map((x, k) => <span key={x.k}>{k ? " · " : ""}{x.nome} <b className="mono">{fmtBRL(x.sim[i])}</b></span>)} · carteira <b className="mono">{fmtBRL(atual.v)}</b></div>}
     </div>
   );
 }

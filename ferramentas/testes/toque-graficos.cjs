@@ -19,18 +19,25 @@ let falhou = false;
   const erros = [];
   for (let j = 0; j < barras.length; j++) {
     await p.touchscreen.tap(barras[j][0], barras[j][1]); await p.waitForTimeout(120);
-    const on = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on')));
+    const on = await p.evaluate(() => [...document.querySelectorAll('.pat-xl button')].findIndex((x) => x.classList.contains('on') || x.classList.contains('fim')));
     if (on !== j) erros.push(`barra ${j} → marcou ${on}`);
   }
   // tocar de novo na barra marcada desmarca (volta ao último mês, que é o padrão)
   if (barras.length > 2) {
     await p.touchscreen.tap(barras[1][0], barras[1][1]); await p.waitForTimeout(150);
-    const a1 = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on')));
+    const a1 = await p.evaluate(() => [...document.querySelectorAll('.pat-xl button')].findIndex((x) => x.classList.contains('on') || x.classList.contains('fim')));
     await p.touchscreen.tap(barras[1][0], barras[1][1]); await p.waitForTimeout(150);
-    const a2 = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on')));
+    const a2 = await p.evaluate(() => [...document.querySelectorAll('.pat-xl button')].findIndex((x) => x.classList.contains('on') || x.classList.contains('fim')));
     const ops = await p.evaluate(() => [...document.querySelectorAll('.pat-bars g[data-barra]')].filter((g) => g.getAttribute('opacity') !== '1').length);
     if (a1 !== 1 || a2 !== barras.length - 1 || ops !== 0) { erros.push(`desmarcar: 1º toque ${a1}, 2º toque ${a2}, apagadas ${ops}`); }
     console.log(W, 'tocar de novo desmarca', a1 === 1 && a2 === barras.length - 1 && ops === 0 ? 'ok' : 'falhou');
+  }
+  // tocar no nome do mês embaixo da barra também marca a barra
+  {
+    const labs = await p.evaluate(() => [...document.querySelectorAll('.pat-xl button')].map((b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
+    const e4 = [];
+    for (let j = 0; j < labs.length - 1; j++) { await p.touchscreen.tap(labs[j][0], labs[j][1]); await p.waitForTimeout(120); const on = await p.evaluate(() => [...document.querySelectorAll('.pat-xl button')].findIndex((x) => x.classList.contains('on'))); if (on !== j) e4.push(j + '→' + on); await p.touchscreen.tap(labs[j][0], labs[j][1]); await p.waitForTimeout(100); }
+    console.log(W, 'toque no nome do mês', e4.length ? e4.join(', ') : 'ok'); if (e4.length) erros.push('nomes ' + e4.join(','));
   }
   // Contas › Sobra mês a mês (SvgBarChart): toca no centro de cada barra e confere o mês do balão
   if (mob) { await p.evaluate(() => { const b = [...document.querySelectorAll('.dock .dk-btn')].find((x) => /Contas/.test(x.textContent)); b && b.click(); }); } else await irPara(p, 'despesas');
