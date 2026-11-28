@@ -939,20 +939,20 @@ function useLargura(min = 600) {
 let ultimoToque = 0;
 if (typeof window !== "undefined") window.addEventListener("touchstart", () => { ultimoToque = Date.now(); }, { capture: true, passive: true });
 const saiuDoGrafico = (fn) => (ev) => { if ((ev && ev.pointerType && ev.pointerType !== "mouse") || Date.now() - ultimoToque < 1500) return; fn(ev); };
-function useArrasto(n, indice, setActive) {
-  const ultimo = useRef(null), arrastando = useRef(false);
+function useArrasto(n, indice, setActive, atual = null) {
+  const ultimo = useRef(null), arrastando = useRef(false), toque = useRef(null);
+  const calc = (ev) => { const svg = ev.currentTarget; const r = svg.getBoundingClientRect(); if (!r.width) return null; const vw = (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width) || 600; const i = indice(((ev.clientX - r.left) / r.width) * vw); return i === null || i < 0 || i >= n ? null : i; };
   const mover = (ev) => {
-    const svg = ev.currentTarget; const r = svg.getBoundingClientRect(); if (!r.width) return;
-    const vw = (svg.viewBox && svg.viewBox.baseVal && svg.viewBox.baseVal.width) || 600;
-    const i = indice(((ev.clientX - r.left) / r.width) * vw);
-    if (i === null || i < 0 || i >= n) return;
+    const i = calc(ev); if (i === null) return;
+    if (toque.current && i !== toque.current.i) toque.current.moveu = true;
     if (ultimo.current !== i) { ultimo.current = i; setActive(i); if (arrastando.current) vibrar(4); }
   };
   return {
-    onPointerDown: (ev) => { arrastando.current = true; mover(ev); },
+    // tocar de novo no ponto que já está marcado (sem arrastar) desmarca; com o mouse, o ponto segue o cursor
+    onPointerDown: (ev) => { arrastando.current = true; const i = calc(ev); toque.current = ev.pointerType !== "mouse" ? { i, eraAtivo: i !== null && atual === i, moveu: false } : null; mover(ev); },
     onPointerMove: (ev) => { if (ev.pointerType === "mouse" || arrastando.current) mover(ev); },
-    onPointerUp: () => { arrastando.current = false; },
-    onPointerCancel: () => { arrastando.current = false; },
+    onPointerUp: () => { arrastando.current = false; const t = toque.current; toque.current = null; if (t && t.eraAtivo && !t.moveu) { ultimo.current = null; setActive(null); } },
+    onPointerCancel: () => { arrastando.current = false; toque.current = null; },
     style: { display: "block", touchAction: "pan-y" },
   };
 }
@@ -978,8 +978,8 @@ function SvgBarChart({ data, height = 200, color = TEAL, negativeColor = BRICK, 
   const slot = (W - padL - padX) / n, barW = Math.min(28, slot * 0.62);
   const zeroY = signed ? padTop + plotH / 2 : padTop + plotH;
   const scale = signed ? (plotH / 2) / maxAbs : plotH / maxAbs;
-  const click = (i) => { if (tapped.current === i && onOpen) { onOpen(data[i]); tapped.current = null; } else { tapped.current = i; setActive(i); } };
-  const arr = useArrasto(n, (x) => Math.floor((x - padL) / slot), setActive);
+  const click = (i) => { if (Date.now() - ultimoToque < 1500) return; setActive(i); };
+  const arr = useArrasto(n, (x) => Math.floor((x - padL) / slot), setActive, active);
   return (
     <div className="chart-box" ref={boxRef} onMouseLeave={saiuDoGrafico(() => setActive(null))}>
       <svg viewBox={`0 0 ${W} ${height}`} width="100%" {...arr}>
@@ -1001,7 +1001,7 @@ function SvgBarChart({ data, height = 200, color = TEAL, negativeColor = BRICK, 
       {active !== null && (
         <ChartTip x={((padL + slot * active + slot / 2) / W) * 100}>
           <b>{data[active].full || data[active][labelKey]}</b><span className="mono">{fmt(values[active])}</span>
-          {onOpen && <em>toque de novo para abrir o mês</em>}
+          {onOpen && <button type="button" className="tip-abrir" onClick={() => onOpen(data[active])}>Abrir o mês ›</button>}
         </ChartTip>
       )}
     </div>
@@ -1023,8 +1023,8 @@ function SvgAreaChart({ data, height = 200, color = TEAL, valueKey = "value", la
   const linePath = points.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
   const areaPath = `${linePath} L${points[n - 1][0].toFixed(1)},${(padTop + plotH).toFixed(1)} L${points[0][0].toFixed(1)},${(padTop + plotH).toFixed(1)} Z`;
   const hitW = n > 1 ? stepX : W;
-  const click = (i) => { if (tapped.current === i && onOpen) { onOpen(data[i]); tapped.current = null; } else { tapped.current = i; setActive(i); } };
-  const arr = useArrasto(n, (x) => (n > 1 ? Math.max(0, Math.min(n - 1, Math.round((x - padL) / stepX))) : 0), setActive);
+  const click = (i) => { if (Date.now() - ultimoToque < 1500) return; setActive(i); };
+  const arr = useArrasto(n, (x) => (n > 1 ? Math.max(0, Math.min(n - 1, Math.round((x - padL) / stepX))) : 0), setActive, active);
   return (
     <div className="chart-box" ref={boxRef} onMouseLeave={saiuDoGrafico(() => !bare && setActive(null))}>
       <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={bare ? height : undefined} preserveAspectRatio={bare ? "none" : "xMidYMid meet"} {...(bare ? { style: { display: "block" } } : arr)}>
@@ -1043,7 +1043,7 @@ function SvgAreaChart({ data, height = 200, color = TEAL, valueKey = "value", la
       {!bare && active !== null && (
         <ChartTip x={(points[active][0] / W) * 100}>
           <b>{data[active].full || data[active][labelKey]}</b><span className="mono">{fmtBRL(values[active])}</span>
-          {onOpen && <em>toque de novo para abrir o mês</em>}
+          {onOpen && <button type="button" className="tip-abrir" onClick={() => onOpen(data[active])}>Abrir o mês ›</button>}
         </ChartTip>
       )}
     </div>
@@ -1071,9 +1071,9 @@ function SvgDualBarChart({ data, height = 200, onOpen }) {
     return <rect className="bar-anim" x={x} y={top} width={barW} height={h} rx="3.5" fill={color} opacity={active !== null && active !== i ? 0.3 : 1} style={{ transformOrigin: v >= 0 ? "50% 100%" : "50% 0%", animationDelay: `${i * 0.03}s` }} />;
   };
   const line = data.map((d, i) => (i === 0 ? "M" : "L") + cx(i).toFixed(1) + "," + yOf(Number(d.leftover) || 0).toFixed(1)).join(" ");
-  const click = (i) => { if (tapped.current === i && onOpen) { onOpen(data[i]); tapped.current = null; } else { tapped.current = i; setActive(i); } };
+  const click = (i) => { if (Date.now() - ultimoToque < 1500) return; setActive(i); };
   const series = [["a", "Receita líquida", TEAL], ["b", "Despesas", BRICK], ["c", "Sobra", "#3B82C4"]];
-  const arr = useArrasto(n, (x) => Math.floor((x - padL) / slot), setActive);
+  const arr = useArrasto(n, (x) => Math.floor((x - padL) / slot), setActive, active);
   return (
     <div>
       <div className="chart-box" ref={boxRef} onMouseLeave={saiuDoGrafico(() => setActive(null))}>
@@ -1096,7 +1096,7 @@ function SvgDualBarChart({ data, height = 200, onOpen }) {
             <span><i style={{ background: TEAL }} />Receita <b className="mono">{fmtBRL(data[active].value)}</b></span>
             <span><i style={{ background: BRICK }} />Despesas <b className="mono">{fmtBRL(data[active].expenses)}</b></span>
             <span><i style={{ background: "#3B82C4" }} />Sobra <b className="mono">{fmtBRL(data[active].leftover)}</b></span>
-            {onOpen && <em>toque de novo para abrir o mês</em>}
+            {onOpen && <button type="button" className="tip-abrir" onClick={() => onOpen(data[active])}>Abrir o mês ›</button>}
           </ChartTip>
         )}
       </div>
@@ -1570,7 +1570,7 @@ function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
           {minV < 0 && <circle cx={X(minD - 1)} cy={YL(minV)} r="4.5" fill="#DC2626" vectorEffect="non-scaling-stroke" />}
           <line x1={X(dSel - 1)} x2={X(dSel - 1)} y1="6" y2={H - 6} stroke="var(--text)" strokeOpacity=".25" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
         </svg>
-        <div className="dflx-hit" role="group" aria-label="Escolha um dia">{movs.map((mv, k) => <button key={k} type="button" aria-label={`Dia ${k + 1}`} aria-pressed={dSel === k + 1} onClick={() => setSel(k + 1)} />)}</div>
+        <div className="dflx-hit" role="group" aria-label="Escolha um dia">{movs.map((mv, k) => <button key={k} type="button" aria-label={`Dia ${k + 1}`} aria-pressed={dSel === k + 1} onClick={() => setSel(sel === k + 1 ? null : k + 1)} />)}</div>
         <div className="dflx-x" aria-hidden="true">{[1, 5, 10, 15, 20, 25, dias].map((d) => <span key={d} style={{ left: `${(X(d - 1) / W) * 100}%` }}>{d}</span>)}</div>
       </div>
       <div className="dflx-leg"><span><i className="e" />Entrou</span><span><i className="s" />Saiu</span><span><i className="l" />Sobra do mês</span></div>
@@ -5799,6 +5799,8 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        .chart-tip .tip-abrir { pointer-events: auto; margin-top: 4px; align-self: flex-start; border: 0; border-radius: 8px; padding: 6px 10px; background: rgba(255,255,255,.16); color: #fff; font: 700 12px Inter, sans-serif; cursor: pointer; }
+        .chart-tip .tip-abrir:active { background: rgba(255,255,255,.28); }
         .kv-sub { display: block; font-size: 11.5px; color: var(--text-dim); font-weight: 400; margin-top: 1px; }
 
         /* barra lateral (28/11/2026): grupos com títulos e divisórias, item ativo com marca verde */
@@ -10340,7 +10342,7 @@ function GoalProjection({ g, atual, aporteSugerido, onPatch, hospitais = [] }) {
   const areaG = `${curvaG} ${base}`;
   const areaR = `${curva} L${ptsG[horiz][0].toFixed(1)},${ptsG[horiz][1].toFixed(1)} ${ptsG.slice().reverse().map((q) => `L${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(" ")} Z`;
   const [ativo, setAtivo] = useState(null);
-  const arr = useArrasto(horiz + 1, (x) => Math.max(0, Math.min(horiz, Math.round(((x - pl) / iw) * horiz))), setAtivo);
+  const arr = useArrasto(horiz + 1, (x) => Math.max(0, Math.min(horiz, Math.round(((x - pl) / iw) * horiz))), setAtivo, ativo);
   const marcas = Array.from(new Set([0, Math.round(horiz / 3), Math.round((2 * horiz) / 3), horiz]));
   const curto = (k) => { const d = dataK(k); return `${(MONTHS_ABBR_PT[d.getMonth()] || "").toLowerCase()}/${String(d.getFullYear()).slice(2)}`; };
   const gid = "gpg-" + g.id;
@@ -11221,7 +11223,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const primeiro = pts[0].v, atual = pts[i];
   const pct = rent[i], fluxoI = custo(atual) - custo(pIni), dif = (atual.v - primeiro) - fluxoI, sobe = dif >= 0;
   const cor = sobe ? "#16A34A" : "#DC2626";
-  const arr = useArrasto(n, (x) => Math.max(0, Math.min(n - 1, Math.floor(x / bw))), setAtivo);
+  const arr = useArrasto(n, (x) => Math.max(0, Math.min(n - 1, Math.floor(x / bw))), setAtivo, ativo);
   const curto = (v) => v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
   const guias = [0.33, 0.66, 1].map((f) => vmax / 1.08 * f);
   const rotX = (d) => faixa === "1M" ? String(Number(d.slice(8, 10))) : (MONTHS_ABBR_PT[Number(d.slice(5, 7)) - 1] || "").slice(0, 3) + (n > 8 ? "" : "/" + d.slice(2, 4));
@@ -11567,7 +11569,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   const ia = ativo !== null && ativo < pts.length ? ativo : pts.length - 1, sel = pts[ia];
   const dif = sel && pts[0] ? sel.v - pts[0].v : 0, difPct = pts[0] && pts[0].v > 0 ? (dif / pts[0].v) * 100 : 0, sobe = dif >= 0;
   const cor = sobe ? "#16A34A" : "#DC2626";
-  const arr = useArrasto(pts.length, (x) => Math.max(0, Math.min(pts.length - 1, Math.round((x / W) * (pts.length - 1)))), setAtivo);
+  const arr = useArrasto(pts.length, (x) => Math.max(0, Math.min(pts.length - 1, Math.round((x / W) * (pts.length - 1)))), setAtivo, ativo);
   const dataTxt = (d) => { const [yy, mm, dd] = d.split("-").map(Number); return d === hoje ? "hoje" : `${dd} de ${MONTHS_ABBR_PT[mm - 1].toLowerCase()}. de ${yy}`; };
   const unid = fii ? (p.qty === 1 ? "cota" : "cotas") : p.qty === 1 ? "ação" : "ações";
   const vazio = dados && !serie.length;

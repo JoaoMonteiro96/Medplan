@@ -22,6 +22,16 @@ let falhou = false;
     const on = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on')));
     if (on !== j) erros.push(`barra ${j} → marcou ${on}`);
   }
+  // tocar de novo na barra marcada desmarca (volta ao último mês, que é o padrão)
+  if (barras.length > 2) {
+    await p.touchscreen.tap(barras[1][0], barras[1][1]); await p.waitForTimeout(150);
+    const a1 = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on')));
+    await p.touchscreen.tap(barras[1][0], barras[1][1]); await p.waitForTimeout(150);
+    const a2 = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on')));
+    const ops = await p.evaluate(() => [...document.querySelectorAll('.pat-bars g[data-barra]')].filter((g) => g.getAttribute('opacity') !== '1').length);
+    if (a1 !== 1 || a2 !== barras.length - 1 || ops !== 0) { erros.push(`desmarcar: 1º toque ${a1}, 2º toque ${a2}, apagadas ${ops}`); }
+    console.log(W, 'tocar de novo desmarca', a1 === 1 && a2 === barras.length - 1 && ops === 0 ? 'ok' : 'falhou');
+  }
   // Contas › Sobra mês a mês (SvgBarChart): toca no centro de cada barra e confere o mês do balão
   if (mob) { await p.evaluate(() => { const b = [...document.querySelectorAll('.dock .dk-btn')].find((x) => /Contas/.test(x.textContent)); b && b.click(); }); } else await irPara(p, 'despesas');
   await p.waitForTimeout(900);
