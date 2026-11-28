@@ -11190,6 +11190,7 @@ function benchIndice(b, k) {
 }
 const pctTxt = (n) => (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(1).replace(".", ",") + "%";
 
+// patrimônio: só visualização (sem toque nos meses, a pedido do João em 28/11/2026); mostra sempre o mês atual
 function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBought = null, totalSold = 0, resumo = null, modo = "" }) {
   const comparar = modo === "comparar"; // aba Evolução: curvas da carteira e dos índices que a pessoa tocar
   const [faixa, setFaixa] = useState("6M");
@@ -11293,7 +11294,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
       </>)}
       {comparar ? (
         <div className="chart-box pat-ch pat-bars pat-cmpch">
-          <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr} role="img" aria-label="Rendimento da carteira comparado aos índices">
+          <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" style={{ display: "block" }} role="img" aria-label="Rendimento da carteira comparado aos índices">
             <line x1="0" x2={W} y1={YP(0)} y2={YP(0)} className="pat-base" vectorEffect="non-scaling-stroke" />
             <g className="revela" key={faixa + sel.join()}>
               {series.map((x) => <path key={x.k} d={caminho(x.v)} fill="none" stroke={x.cor} strokeWidth="2" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" data-bench-linha={x.k} />)}
@@ -11327,8 +11328,6 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
           </g>}
         </svg>
         {pctMode && <div className="pat-pontos" aria-hidden="true">{[{ k: "voce", cor: corCart, v: rent }, ...series].map((x) => buckets.map((k, j) => <i key={x.k + j} className={j === j0 ? "on" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: `${(YQ(x.v[k]) / H) * 170}px`, background: x.cor }} />))}</div>}
-        {/* uma área de toque por mês, do alto da barra até o nome do mês: o próprio celular decide qual foi tocada (toque exato, sem cálculo de posição) */}
-        <div className="pat-hit">{buckets.map((k, j) => <button type="button" key={k} data-hit={j} aria-label={"Ver " + rotX(pts[k].d)} aria-pressed={ativo === j} onClick={() => setAtivo(ativo === j ? null : j)} />)}</div>
         <div className="pat-xl" aria-hidden="true">{buckets.map((k, j) => <span key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</span>)}</div>
       </div>
       )}

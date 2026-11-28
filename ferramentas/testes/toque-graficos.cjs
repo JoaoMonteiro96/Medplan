@@ -15,30 +15,8 @@ let falhou = false;
   else await irPara(p, 'investimentos');
   await p.waitForTimeout(800);
   await p.evaluate(() => { const b = [...document.querySelectorAll('.pat-f button')].find((x) => x.textContent === '1A'); b && b.click(); }); await p.waitForTimeout(500);
-  const barras = await p.evaluate(() => [...document.querySelectorAll('.pat-bars g[data-barra] rect')].filter((r, k, a) => r.classList.contains('pat-ap')).map((r) => { const b = r.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }));
   const erros = [];
-  for (let j = 0; j < barras.length; j++) {
-    await p.touchscreen.tap(barras[j][0], barras[j][1]); await p.waitForTimeout(120);
-    const on = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on') || x.classList.contains('fim')));
-    if (on !== j) erros.push(`barra ${j} → marcou ${on}`);
-  }
-  // tocar de novo na barra marcada desmarca (volta ao último mês, que é o padrão)
-  if (barras.length > 2) {
-    await p.touchscreen.tap(barras[1][0], barras[1][1]); await p.waitForTimeout(150);
-    const a1 = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on') || x.classList.contains('fim')));
-    await p.touchscreen.tap(barras[1][0], barras[1][1]); await p.waitForTimeout(150);
-    const a2 = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on') || x.classList.contains('fim')));
-    const ops = await p.evaluate(() => [...document.querySelectorAll('.pat-bars g[data-barra]')].filter((g) => g.getAttribute('opacity') !== '1').length);
-    if (a1 !== 1 || a2 !== barras.length - 1 || ops !== 0) { erros.push(`desmarcar: 1º toque ${a1}, 2º toque ${a2}, apagadas ${ops}`); }
-    console.log(W, 'tocar de novo desmarca', a1 === 1 && a2 === barras.length - 1 && ops === 0 ? 'ok' : 'falhou');
-  }
-  // tocar no nome do mês embaixo da barra também marca a barra
-  {
-    const labs = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].map((b) => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
-    const e4 = [];
-    for (let j = 0; j < labs.length - 1; j++) { await p.touchscreen.tap(labs[j][0], labs[j][1]); await p.waitForTimeout(120); const on = await p.evaluate(() => [...document.querySelectorAll('.pat-xl span')].findIndex((x) => x.classList.contains('on'))); if (on !== j) e4.push(j + '→' + on); await p.touchscreen.tap(labs[j][0], labs[j][1]); await p.waitForTimeout(100); }
-    console.log(W, 'toque no nome do mês', e4.length ? e4.join(', ') : 'ok'); if (e4.length) erros.push('nomes ' + e4.join(','));
-  }
+  // patrimônio: só visualização (sem toque), não entra no teste
   // Contas › Sobra mês a mês (SvgBarChart): toca no centro de cada barra e confere o mês do balão
   if (mob) { await p.evaluate(() => { const b = [...document.querySelectorAll('.dock .dk-btn')].find((x) => /Contas/.test(x.textContent)); b && b.click(); }); } else await irPara(p, 'despesas');
   await p.waitForTimeout(900);
@@ -58,6 +36,6 @@ let falhou = false;
       console.log('início gráfico', ci, bs2.length, e3.length ? e3.slice(0, 6).join(', ') : 'ok');
     }
   }
-  console.log(W, 'patrimônio', barras.length, 'barras', erros.length ? erros.join(', ') : 'ok'); if (erros.length) falhou = true;
+
   await ctx.close(); }
   await nav.close(); s.fechar(); console.log(falhou ? 'FALHOU' : 'Tudo certo'); process.exit(falhou ? 1 : 0); })();
