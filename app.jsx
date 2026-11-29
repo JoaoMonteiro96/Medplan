@@ -1674,6 +1674,7 @@ const DOCK_MAIS = ["investimentos", "metas", "contabilidade", "importar"]; // Aj
 const DOCK_NOMES = { investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Contabilidade", importar: "Importar", backup: "Ajustes" };
 function Dock({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, semMais = false }) {
   const [mais, setMais] = useState(false);
+  useVoltar(mais, () => setMais(false));
   useEffect(() => {
     if (!mais) return;
     const k = (e) => { if (e.key === "Escape") setMais(false); };
@@ -2001,6 +2002,7 @@ function AjudaSheet({ onClose, onIr, onTour, simples, ocultas = [] }) {
 const dataCurta = (iso) => { if (!iso) return ""; const [y, m, d] = iso.split("-"); return `${d}/${m}`; };
 const semCurta = (iso) => ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(iso + "T12:00:00").getDay()];
 function FeriasSheet({ lista = [], calcular, onSalvar, onApagar, onTirar, onClose }) {
+  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { registrarUso("ferias"); }, []);
   const hoje = todayStr();
   const padrao = () => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 1); const i = dateStr(d.getFullYear(), d.getMonth(), 1); return [i, addDaysIso(i, 14)]; };
@@ -2114,6 +2116,7 @@ function CobrancaCard({ vinculos = [], onSalvar }) {
   );
 }
 function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onClose }) {
+  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   const [num, setNum] = useState(fmtFone(vinculo.cobrarWhats || ""));
   const [texto, setTexto] = useState(() => mensagemCobranca(itens));
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
@@ -2134,6 +2137,7 @@ function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onClose }) {
 }
 
 function ApagarPlantoesSheet({ vinculo, shifts = [], onApagar, onClose }) {
+  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   const hoje = todayStr();
   const meus = shifts.filter((x) => x.vinculoId === vinculo.id);
   const futuros = meus.filter((x) => x.date >= hoje).length, todos = meus.length, recebidos = meus.filter((x) => x.date < hoje && x.recebido).length;
@@ -2330,6 +2334,7 @@ function InsightList({ items, max }) {
 
 
 function MonthPicker({ year, setYear, viewYear, viewMonth, statsOf, onPick, onClose }) {
+  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   const now = new Date();
   const months = useMemo(() => MONTHS_PT.map((_, m) => ({ m, ...statsOf(year, m) })), [year, statsOf]);
   const maxV = Math.max(1, ...months.map((x) => Math.max(x.net, x.expTotal)));
@@ -2720,7 +2725,18 @@ function App() {
     document.addEventListener("visibilitychange", sair);
     return () => { clearTimeout(t0); clearInterval(t); document.removeEventListener("visibilitychange", sair); };
   }, []);
-  const goTab = (id0) => {
+  // gesto voltar entre telas (29/11/2026): cada troca de tela entra no histórico; voltar leva à tela anterior
+  const abaAtualRef = useRef(activeTab); abaAtualRef.current = activeTab;
+  const goTab = (id0, semHistorico) => {
+    const idN = id0 === "visao" ? "inicio" : id0 === "organizacao" ? "despesas" : id0;
+    const anterior = abaAtualRef.current;
+    if (!semHistorico && idN !== anterior && typeof window !== "undefined" && window.history) {
+      voltarPilha.push({ aba: true, fechar: () => goTab(anterior, true) });
+      try { window.history.pushState({ sallosVoltar: voltarPilha.length }, ""); } catch (e) {}
+    }
+    goTab0(id0);
+  };
+  const goTab0 = (id0) => {
     const id = id0 === "visao" ? "inicio" : id0 === "organizacao" ? "despesas" : id0; // Relatórios foi dissolvido; Organizar agora fica dentro de Contas
     const from = NAV_ALL.findIndex((x) => x.id === activeTab), to = NAV_ALL.findIndex((x) => x.id === id);
     setNavDir(to >= from ? "fwd" : "back");
@@ -7708,6 +7724,7 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
 
 // atalho "Cargo fixo" do botão +: abre direto o cadastro de cargo fixo (diarismo, coordenação, preceptoria)
 function QuickCargoFixo({ onClose, onSave, monthKey }) {
+  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   const [escolhido, setEscolhido] = useState("");
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -8945,6 +8962,7 @@ function PrivacyCard({ discreto, setDiscreto, pinOn, onSetPin, onRemovePin, bioI
 
 function BackupTab({ calendarioCard = null, semanaSeg = false, calMostra = "tudo", cobrancaCard = null, nCobranca = 0, modo = "completo", onModo, contabAba = true, setContabAba, taxRateGeral, setTaxRateGeral, downloadBackup, fileInputRef, handleImportFile, saveError, cloudCard, wipeCard, posicaoCard, contabAuto, notifCard, privacyCard, themeCard, goTab, conta, cloudLabel, resumo = {} }) {
   const [sec, setSec] = useState(null);
+  useVoltar(!!sec, () => setSec(null));
   const taxa = (
     <div className="day-panel" style={{ marginTop: 0 }}>
       <div className="day-panel-title"><span>Imposto padrão</span></div>
@@ -10238,6 +10256,7 @@ function PagarAgoraMini({ p, onVer }) {
 }
 // ---- "Vale a pena esse plantão?": quanto entra, quanto dá por hora e como fica perto da média e da meta ----
 function ValePlantao({ vinculos = [], netOf, info, onClose }) {
+  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { registrarUso("vale"); }, []);
   const locais = vinculos.filter((v) => v.tipo === "plantao");
   const [vid, setVid] = useState(locais[0] ? locais[0].id : "");
@@ -12246,6 +12265,7 @@ async function carregarAnalise(t) {
   return out;
 }
 function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
+  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   const t = p.description, fii = p.category === "FII";
   const [dados, setDados] = useState(ANL_CACHE[t] || null);
   const [erro, setErro] = useState(false);
