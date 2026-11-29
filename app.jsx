@@ -1662,6 +1662,7 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo }) {
 
 // barra de ações suspensa (celular): 5 seções + "Mais", que abre as outras numa folha
 // barra de baixo do celular: Hoje, Plantões, +, Contas e Mais
+const SECAO_TOPO = { inicio: "Dia a dia", faturamento: "Dia a dia", calendario: "Dia a dia", despesas: "Dia a dia", organizacao: "Dia a dia", investimentos: "Patrimônio", metas: "Patrimônio", contabilidade: "Ferramentas", importar: "Ferramentas", visao: "Ferramentas", backup: "Sua conta" };
 const TITULO_CURTO = { inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Ajustes" };
 const DOCK_GRUPOS = [["inicio", "Hoje", ["inicio"]], ["calendario", "Plantões", ["calendario", "faturamento"]], null, ["despesas", "Contas", ["despesas", "organizacao"]]];
 const DOCK_MAIS = ["investimentos", "metas", "contabilidade", "importar"]; // Ajustes só pela engrenagem; "Vale a pena?" também fica aqui
@@ -1858,10 +1859,10 @@ const BV_PASSOS = [
   ["impostos", "Impostos sem susto", "No Simples, o app mostra quanto separar de cada recebimento. No Completo, também avisa as guias, lembra das notas para emitir e estima o imposto de renda.", "dois"],
   ["invest", "Investimentos e importação", "Ações, fundos, renda fixa, exterior e bitcoin com preço atualizado sozinho. Importe a nota da corretora ou a fatura do cartão em vez de digitar.", "completo"],
 ];
-function BoasVindas({ onFim }) {
+function BoasVindas({ onFim, rever = false }) {
   const [i, setI] = useState(0);
   const [modo, setModo] = useState("simples");
-  const ult = i === BV_PASSOS.length;
+  const ult = !rever && i === BV_PASSOS.length;
   useEffect(() => { const k = (e) => { if (e.key === "ArrowRight" && !ult) setI((x) => x + 1); if (e.key === "ArrowLeft") setI((x) => Math.max(0, x - 1)); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [ult]);
   const passo = BV_PASSOS[i] || [];
   return (
@@ -1870,12 +1871,12 @@ function BoasVindas({ onFim }) {
         <div className="bv-arte">
           <div className="bv-topo">
             <span className="bv-marca"><span className="bv-logo"><IconLogo size={26} /></span><span className="bv-nome">Sa<span>ll</span>os</span></span>
-            {!ult && <button type="button" className="bv-pular" onClick={() => setI(BV_PASSOS.length)}>Pular</button>}
+            {!ult && <button type="button" className="bv-pular" onClick={() => (rever ? onFim(null) : setI(BV_PASSOS.length))}>{rever ? "Fechar" : "Pular"}</button>}
           </div>
           {!ult && <div key={i} className="bv-ilu"><BvIlu tipo={passo[0]} /></div>}
         </div>
         <div className="bv-txt">
-          <div className="bv-pontos" aria-hidden="true">{Array.from({ length: BV_PASSOS.length + 1 }, (_, n) => <i key={n} className={n === i ? "on" : ""} />)}</div>
+          <div className="bv-pontos" aria-hidden="true">{Array.from({ length: BV_PASSOS.length + (rever ? 0 : 1) }, (_, n) => <i key={n} className={n === i ? "on" : ""} />)}</div>
           {ult ? (
             <div key="ult" className="bv-corpo">
               <h2>Qual modo combina com você?</h2>
@@ -1888,9 +1889,90 @@ function BoasVindas({ onFim }) {
           )}
           <div className="bv-acoes">
             {i > 0 ? <button type="button" className="btn btn-ghost" onClick={() => setI(i - 1)}>Voltar</button> : <span />}
-            <button type="button" className="btn btn-primary bv-seguir" onClick={() => (ult ? onFim(modo) : setI(i + 1))}>{ult ? "Começar" : "Continuar"}</button>
+            <button type="button" className="btn btn-primary bv-seguir" onClick={() => (ult ? onFim(modo) : rever && i === BV_PASSOS.length - 1 ? onFim(null) : setI(i + 1))}>{ult ? "Começar" : rever && i === BV_PASSOS.length - 1 ? "Fechar" : "Continuar"}</button>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ---- Ajuda (29/11/2026): perguntas e respostas com o passo a passo de cada parte do app ----
+const AJUDA_CATS = [["comecar", "Começar"], ["plantoes", "Plantões"], ["receber", "Recebimentos"], ["contas", "Contas"], ["impostos", "Impostos"], ["invest", "Investimentos"], ["conta", "Nuvem e conta"]];
+const AJUDA = [
+  { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair, toque em Caiu na conta. Quando pagar uma conta, toque em Paguei.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
+  { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, contabilidade (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
+  { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
+  { c: "plantoes", q: "Como lanço um plantão?", p: ["Toque no botão verde + (no computador, Novo lançamento) e escolha Plantão.", "Escolha o hospital, o dia e o valor.", "Escolha o turno: SD é de dia (7h às 19h) e SN é à noite (19h às 7h).", "Se o plantão se repete toda semana, marque como fixo. O app lança os próximos sozinho.", "Toque em Salvar. Você volta para o calendário."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário."], ir: "calendario" },
+  { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Abra o calendário e toque no dia.", "Toque no plantão: dá para mudar o valor, o turno, as horas e a cor do hospital.", "Para tirar, toque em Apagar. Para tirar vários do mesmo hospital, use Apagar vários de...", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
+  { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
+  { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
+  { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, toque em Caiu na conta.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
+  { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro. O app guarda.", "A conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número: engrenagem, WhatsApp de cobrança."], ir: "faturamento" },
+  { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Recebimentos, abra Recebimentos de todo mês e toque no cargo ou na receita.", "Digite o valor novo.", "Escolha vale a partir de e o mês. Os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
+  { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
+  { c: "contas", q: "Como cadastro uma conta fixa?", p: ["Toque no + e escolha Despesa.", "Digite o nome, o valor e o dia do vencimento.", "Marque Todo mês. Ela volta sozinha nos próximos meses."], ir: "despesas" },
+  { c: "contas", q: "Como marco uma conta como paga?", p: ["Em Contas, toque no dia em Esta semana ou procure em Todas as contas.", "Toque em Paguei. Dá para pagar antes do vencimento.", "Para desfazer, toque em Paga."], ir: "despesas" },
+  { c: "contas", q: "O que é o Livre?", p: ["É o que caiu no mês, menos as contas pagas, menos o que você investiu, menos as contas que ainda faltam.", "O dinheiro investido sai da sobra e não conta mais como livre."], ir: "despesas" },
+  { c: "contas", q: "Por que o saldo em caixa é diferente da sobra do mês?", p: ["A sobra conta só o mês que você está vendo.", "O saldo em caixa soma todos os meses desde que você começou a usar o app."] },
+  { c: "contas", q: "Como importo a fatura do cartão?", m: "completo", p: ["Abra Importar e escolha Fatura do cartão.", "Envie o arquivo do banco (CSV ou PDF).", "Confira as compras e as categorias. Mudou a categoria de uma loja? O app aprende para as próximas.", "Toque em Importar."], ir: "importar" },
+  { c: "impostos", q: "Quanto devo separar para o imposto?", p: ["No modo Completo, abra Impostos, aba Este mês, e veja Separe do que recebeu.", "Cada recebimento mostra quanto guardar. Marque quando separar.", "No modo Simples, o valor aparece no resumo do mês."], ir: "contabilidade" },
+  { c: "impostos", q: "Como marco uma guia paga ou uma nota emitida?", m: "completo", p: ["Em Impostos, aba Este mês, toque em Paguei na guia.", "Na aba Notas, toque em Emiti em cada nota do mês.", "Na mesma aba sai o relatório para o contador."], ir: "contabilidade" },
+  { c: "impostos", q: "Como ajusto o jeito de calcular meus impostos?", m: "completo", p: ["Em Impostos, aba Este mês, abra Ajustar os impostos.", "Escolha como a sua empresa paga (Simples Nacional, presumido) e o pró-labore.", "Em De onde vem o imposto você vê a conta de cada forma de receber."], ir: "contabilidade" },
+  { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, renda fixa, exterior, cripto), o código e a quantidade.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
+  { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
+  { c: "invest", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
+  { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
+  { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem e abra Nuvem e conta.", "Entre com o seu e-mail.", "No outro aparelho, abra sallos.com.br e entre com o mesmo e-mail. Os dados aparecem lá."], ir: "backup" },
+  { c: "conta", q: "Meus dados estão seguros?", p: ["Os dados ficam no seu aparelho e, se você entrar na conta, na sua nuvem.", "Só você lê os seus dados. O app não faz recomendação de investimento."] },
+  { c: "conta", q: "Como apago minha conta e meus dados?", p: ["Toque na engrenagem e abra Nuvem e conta.", "Toque em Excluir minha conta e meus dados e confirme.", "Tudo é apagado da nuvem e deste aparelho."], ir: "backup" },
+];
+const IconAjuda = (p) => <Ico {...p}><circle cx="12" cy="12" r="9.5" /><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4" /><circle cx="12" cy="17.4" r="0.6" fill="currentColor" /></Ico>;
+const IconBusca = (p) => <Ico {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></Ico>;
+const tirarAcento = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function AjudaSheet({ onClose, onIr, onTour, simples, ocultas = [] }) {
+  useVoltar(true, onClose);
+  useEffect(() => { registrarUso("ajuda"); const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const [busca, setBusca] = useState("");
+  const [cat, setCat] = useState("comecar");
+  const [aberta, setAberta] = useState(null);
+  const b = tirarAcento(busca.trim());
+  const lista = b ? AJUDA.filter((x) => tirarAcento(x.q + " " + x.p.join(" ")).includes(b)) : AJUDA.filter((x) => x.c === cat);
+  const nomeCat = (c) => (AJUDA_CATS.find((x) => x[0] === c) || [])[1];
+  return (
+    <div className="sheet-backdrop aj-fundo" onClick={onClose}>
+      <div className="sheet aj" role="dialog" aria-modal="true" aria-label="Ajuda" id="ajuda" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="aj-h">
+          <span className="aj-ic" aria-hidden="true"><IconAjuda size={20} /></span>
+          <div><div className="aj-t">Ajuda</div><small>Passo a passo de cada parte do app</small></div>
+          <button type="button" className="btn-icon" aria-label="Fechar" onClick={onClose}><IconX size={16} /></button>
+        </div>
+        <label className="aj-busca"><IconBusca size={17} /><input type="search" placeholder="Procurar: plantão, férias, imposto..." value={busca} onChange={(e) => { setBusca(e.target.value); setAberta(null); }} aria-label="Procurar na ajuda" /></label>
+        {!b && <div className="aj-cats" role="tablist">{AJUDA_CATS.map(([k, n]) => <button key={k} type="button" role="tab" aria-selected={cat === k} className={`aj-cat ${cat === k ? "on" : ""}`} onClick={() => { setCat(k); setAberta(null); }}>{n}</button>)}</div>}
+        <div className="aj-lista">
+          {lista.length === 0 && <div className="aj-vazio">Nada encontrado. Tente outra palavra.</div>}
+          {lista.map((x) => { const on = aberta === x.q, oculta = x.ir && ocultas.includes(x.ir); return (
+            <div key={x.q} className={`aj-it ${on ? "on" : ""}`}>
+              <button type="button" className="aj-q" aria-expanded={on} onClick={() => setAberta(on ? null : x.q)}>
+                <span><b>{x.q}</b>{b && <small>{nomeCat(x.c)}</small>}</span><IconChevronDown size={17} />
+              </button>
+              {on && (
+                <div className="aj-r">
+                  {x.m === "completo" && simples && <span className="aj-tag">Só no modo Completo</span>}
+                  <ol>{x.p.map((t, i) => <li key={i}><i>{i + 1}</i><span>{t}</span></li>)}</ol>
+                  {x.ir && !oculta && <button type="button" className="aj-ir" onClick={() => onIr(x.ir)}>Abrir {(TITULO_CURTO[x.ir] || "")}<IconChevronRight size={15} /></button>}
+                </div>
+              )}
+            </div>
+          ); })}
+        </div>
+        <button type="button" className="aj-tour" onClick={onTour}>
+          <span className="aj-tour-ic" aria-hidden="true"><IconLogo size={22} /></span>
+          <span><b>Rever o tour de abertura</b><small>As telas de boas-vindas com todas as funções</small></span>
+          <IconChevronRight size={17} />
+        </button>
       </div>
     </div>
   );
@@ -3413,6 +3495,8 @@ function App() {
   const simples = modoApp === "simples";
   // o guia só aparece depois de a nuvem terminar de baixar: quem entra numa conta que já tem dados não vê
   const [bvFeito, setBvFeito] = useState(false);
+  const [ajudaAberta, setAjudaAberta] = useState(false);
+  const [tourRever, setTourRever] = useState(false);
   const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !["loading", "auth", "saving"].includes(cloud.status);
   const trocarModo = (m) => { setContab((p) => ({ ...p, modoApp: m })); if (m === "simples" && OCULTAS_SIMPLES.includes(activeTab)) goTab("inicio"); };
   const ocultasNav = ["organizacao", ...(contabAba ? [] : ["contabilidade"]), ...(simples ? OCULTAS_SIMPLES : [])];
@@ -7055,6 +7139,64 @@ function App() {
         :root[data-theme="dark"] .sem-v.in b, :root[data-theme="dark"] .sem-n small { color: #4ADE80; } :root[data-theme="dark"] .sem-v.out b, :root[data-theme="dark"] .sem-s.neg { color: #F87171; }
         :root[data-theme="dark"] .sem-v.in i { background: #166534; } :root[data-theme="dark"] .sem-v.out i { background: #7F1D1D; }
         @media (max-width: 520px) { .sem-l { grid-template-columns: 1fr 1fr 1fr; } .sem-n { grid-column: 1 / -1; } .sem-h span:first-child { display: none; } }
+        /* ================= v118 (29/11/2026): topo com ícone da tela, seção, nuvem e Ajuda ================= */
+        .tb-pg, .tb-kick, .tb-nuvem { display: none; }
+        .tb-ajuda { height: 38px; min-width: 38px; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; padding: 0; font: inherit; font-size: 13.5px; font-weight: 600; position: relative; transition: background .15s var(--ease), border-color .15s var(--ease); }
+        .tb-ajuda span { display: none; } .tb-ajuda:hover, .tb-gear:hover { background: var(--surface-2); } .tb-ajuda.on { border-color: #16A34A; color: #15803D; }
+        .tb-ajuda::after { content: ""; position: absolute; inset: -6px; }
+        @media (min-width: 1100px) {
+          .app .topbar2 { background: var(--surface); border-bottom: 1px solid var(--hair, var(--border)); padding: 16px 32px; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 1px 0 rgba(15,30,24,0.02); }
+          .tb-left { gap: 14px; }
+          .tb-pg { display: inline-flex; width: 44px; height: 44px; border-radius: 13px; align-items: center; justify-content: center; flex-shrink: 0; color: #15803D; background: linear-gradient(160deg, #F0FDF4, #DCFCE7); border: 1px solid rgba(22,163,74,0.18); box-shadow: inset 0 1px 0 #fff; }
+          .tb-kick { display: block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #16A34A; margin-bottom: 1px; }
+          .app .tb-title { font-size: 21px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.2; }
+          .app .tb-title .cloud-dot { display: none; }
+          .app .tb-sub { margin-top: 1px; font-size: 13px; }
+          .tb-right { gap: 10px; }
+          .tb-nuvem { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--text-dim); background: var(--surface-2); border: 1px solid var(--hair, var(--border)); white-space: nowrap; margin-right: 4px; }
+          .tb-nuvem i { width: 7px; height: 7px; border-radius: 50%; background: #94A3B8; } .tb-nuvem.synced i { background: #16A34A; box-shadow: 0 0 0 3px rgba(22,163,74,0.15); } .tb-nuvem.saving i, .tb-nuvem.loading i { background: #F59E0B; } .tb-nuvem.offline i { background: #DC2626; }
+          .tb-nuvem.synced { color: #15803D; }
+          .tb-ajuda { padding: 0 14px 0 11px; } .tb-ajuda span { display: inline; }
+        }
+        @media (min-width: 1100px) and (max-width: 1320px) { .tb-nuvem { display: none; } }
+        :root[data-theme="dark"] .tb-pg { background: rgba(22,163,74,0.12); border-color: rgba(74,222,128,0.18); color: #4ADE80; box-shadow: none; }
+        :root[data-theme="dark"] .tb-kick, :root[data-theme="dark"] .tb-nuvem.synced { color: #4ADE80; }
+        @media (min-width: 1100px) { :root[data-theme="dark"] .app .topbar2 { background: #0E1613; border-bottom-color: rgba(255,255,255,0.06); } }
+        :root[data-theme="dark"] .aj { border: 1px solid rgba(255,255,255,0.08); } :root[data-theme="dark"] .aj-fundo { background: rgba(0,0,0,0.6); }
+        @media (max-width: 720px) { .tb-ajuda { height: 34px; min-width: 34px; } }
+        @media (max-width: 1099px) {
+          .tb-kick { display: block; font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: #16A34A; line-height: 1.1; margin-bottom: 1px; }
+          .app .tb-title { font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; }
+        }
+        /* tela de Ajuda */
+        .aj { display: flex; flex-direction: column; max-height: min(88vh, 760px); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+        @media (min-width: 721px) { .aj-fundo { align-items: center; justify-content: center; } .aj { width: min(640px, 92vw); border-radius: 22px; } .aj .sheet-handle { display: none; } }
+        .aj-h { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; } .aj-h > div { flex: 1; min-width: 0; }
+        .aj-ic { width: 40px; height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #15803D; background: linear-gradient(160deg, #F0FDF4, #DCFCE7); flex-shrink: 0; }
+        .aj-t { font-family: "Manrope", "Inter", sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; } .aj-h small { font-size: 13px; color: var(--text-dim); }
+        .aj-busca { display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 14px; border-radius: 13px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); color: var(--text-dim); }
+        .aj-busca:focus-within { border-color: #16A34A; box-shadow: 0 0 0 3px rgba(22,163,74,0.12); }
+        .aj-busca input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 15px; color: var(--text); }
+        .aj-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 12px -4px 4px; padding: 2px 4px 4px; flex-shrink: 0; } .aj-cats::-webkit-scrollbar { display: none; }
+        .aj-cat { flex-shrink: 0; height: 34px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .aj-cat.on { background: #0E5640; border-color: #0E5640; color: #fff; }
+        .aj-lista { flex: 1; min-height: 0; overflow-y: auto; margin: 8px -2px 0; padding: 0 2px; }
+        .aj-it { border-bottom: 1px solid var(--hair, var(--border)); } .aj-it:last-child { border-bottom: 0; }
+        .aj-q { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 2px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+        .aj-q span { display: flex; flex-direction: column; min-width: 0; } .aj-q b { font-size: 14.5px; font-weight: 650; line-height: 1.35; } .aj-q small { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+        .aj-q svg { flex-shrink: 0; color: var(--text-dim); transition: transform .2s var(--ease); } .aj-it.on .aj-q svg { transform: rotate(180deg); color: #16A34A; }
+        .aj-r { padding: 0 2px 16px; animation: riseIn2 .3s var(--ease) backwards; }
+        .aj-r ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+        .aj-r li { display: flex; gap: 11px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: var(--text); }
+        .aj-r li i { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; font-weight: 700; color: #15803D; background: #DCFCE7; margin-top: 0; }
+        .aj-tag { display: inline-block; font-size: 11.5px; font-weight: 700; color: #6D28D9; background: #EDE9FE; padding: 3px 9px; border-radius: 999px; margin-bottom: 10px; }
+        .aj-ir { margin-top: 14px; display: inline-flex; align-items: center; gap: 4px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(22,163,74,0.35); background: none; color: #15803D; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+        .aj-vazio { padding: 22px 4px; color: var(--text-dim); font-size: 14px; }
+        .aj-tour { margin-top: 12px; display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--hair, var(--border)); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; flex-shrink: 0; }
+        .aj-tour > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; } .aj-tour b { font-size: 14px; } .aj-tour small { font-size: 12.5px; color: var(--text-dim); }
+        .aj-tour-ic { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: #34D399; flex-shrink: 0; } .aj-tour > svg { color: var(--text-dim); }
+        :root[data-theme="dark"] .aj-ic, :root[data-theme="dark"] .aj-r li i { background: rgba(22,163,74,0.15); color: #4ADE80; } :root[data-theme="dark"] .aj-cat.on { background: #16A34A; border-color: #16A34A; }
+        :root[data-theme="dark"] .aj-ir { color: #4ADE80; } :root[data-theme="dark"] .aj-tag { background: rgba(124,58,237,0.18); color: #C4B5FD; }
 `}</style>
 
       <div className="main">
@@ -7062,17 +7204,21 @@ function App() {
         <header className="topbar2">
           <div className="tb-left">
             <div className="tb-logo"><IconLogo size={28} /></div>
+            {(() => { const n = NAV_ALL.find((t) => t.id === activeTab); const Ic = activeTab === "backup" ? IconGear : n ? n.icon : IconHome; return <span className="tb-pg" aria-hidden="true"><Ic size={20} /></span>; })()}
             <div>
+              <span className="tb-kick">{SECAO_TOPO[activeTab] || ""}</span>
               <h1 className="tb-title"><span className="tb-t-longo">{(PAGE_TITLES[activeTab] || [""])[0]}</span><span className="tb-t-curto">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</span><span className={`cloud-dot ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></h1>
               <p className="tb-sub">{(PAGE_TITLES[activeTab] || ["", ""])[1]}</p>
             </div>
           </div>
           <div className="tb-right">
+            <span className={`tb-nuvem ${cloud.status}`} title={cloudLabel}><i aria-hidden="true" />{cloudLabel}</span>
             <div className="month-pill">
               <button onClick={() => changeMonth(-1)} aria-label="Mês anterior"><IconChevronLeft size={17} /></button>
               <button className="mp-open" onClick={() => setPickerYear(viewYear)} aria-label="Ver todos os meses"><span className="mp-l">{MONTHS_PT[viewMonth]} {viewYear}</span><span className="mp-c">{MONTHS_ABBR_PT[viewMonth]} {viewYear}</span></button>
               <button onClick={() => changeMonth(1)} aria-label="Próximo mês"><IconChevronRight size={17} /></button>
             </div>
+            <button type="button" className={`tb-ajuda ${ajudaAberta ? "on" : ""}`} aria-label="Ajuda" title="Ajuda" onClick={() => setAjudaAberta(true)}><IconAjuda size={19} /><span>Ajuda</span></button>
             <button type="button" className={`tb-gear ${activeTab === "backup" ? "on" : ""}`} aria-label="Configurações" title="Configurações" aria-current={activeTab === "backup" ? "page" : undefined} onClick={() => goTab("backup")}><IconGear size={19} /></button>
             <button className="btn btn-primary tb-new" onClick={() => setQuickOpen(true)}><IconPlus size={16} color="#fff" /> Novo</button>
           </div>
@@ -7204,6 +7350,8 @@ function App() {
 
       <Aviso />
       {bvAberto && <BoasVindas onFim={(m) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); }} />}
+      {tourRever && <BoasVindas rever onFim={() => setTourRever(false)} />}
+      {ajudaAberta && <AjudaSheet simples={simples} ocultas={ocultasNav} onClose={() => setAjudaAberta(false)} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} />}
       <input ref={reanexarRef} type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={(e) => reanexar(e.target.files && e.target.files[0])} />
       <button className="fab2" aria-label="Novo lançamento" onClick={() => setQuickOpen(true)}><IconPlus size={26} color="#fff" /></button>
 
