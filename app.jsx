@@ -7358,6 +7358,10 @@ function App() {
         .cal-mostra-op i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; position: relative; }
         .cal-mostra-op.on { border-color: #16A34A; background: rgba(22,163,74,0.06); } .cal-mostra-op.on i { border-color: #16A34A; } .cal-mostra-op.on i::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #16A34A; }
         .cal-mostra-op { align-items: flex-start; } .cal-mostra-op i { margin-top: 2px; } .cal-mostra-op span { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .cal-mostra-op b { font-size: 14.5px; } .cal-mostra-op small { font-size: 12.5px; color: var(--text-dim); line-height: 1.4; }
+        /* cargo fixo enxuto (29/11/2026) */
+        .vf .vf-forma { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vf .vf-forma .plf-t b { font-size: 13.5px; text-align: center; } .vf .vf-forma .plf-t small { white-space: normal; text-align: center; }
+        .vf-liq { font-size: 14px; color: var(--text-dim); margin-top: -6px; } .vf-liq b { color: #15803D; }
+        .vf .plf-campo select { height: 48px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 12px; font: inherit; color: var(--text); }
 `}</style>
 
       <div className="main">
@@ -7620,8 +7624,8 @@ function AddSheet({ inicial, onClose, onDespesa, onOutro, vinculos, shifts = [],
         {kind === "plantao" && <PlantaoAddForm vinculos={vinculos} shifts={shifts} taxaPadrao={taxaPadrao} onSave={(d) => { addPlantao(d); onClose(); }} />}
         {kind === "cargo" && (
           <>
-            <div className="field"><label>Função</label>
-              <div className="chip-row">{["Diarismo", "Coordenação", "Supervisão", "Preceptoria", "Outra"].map((p) => <button key={p} type="button" className={`chip sm ${funcao === p ? "active" : ""}`} aria-pressed={funcao === p} onClick={() => setFuncao(p)}>{p}</button>)}</div>
+            <div className="plf-sec"><div className="plf-l">Função</div>
+              <div className="plf-hosp" role="group" aria-label="Função">{["Diarismo", "Coordenação", "Supervisão", "Preceptoria", "Outra"].map((p) => <button key={p} type="button" className={`plf-h ${funcao === p ? "on" : ""}`} aria-pressed={funcao === p} onClick={() => setFuncao(p)}>{p}</button>)}</div>
             </div>
             <VinculoForm key={funcao} fixo taxaPadrao={taxaPadrao} defaultNome={funcao === "Outra" ? "" : funcao} defaultStartMonth={monthKey} onSubmit={(d) => { addVinculo(d); onClose(); }} />
           </>
@@ -8030,6 +8034,45 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
     if (!inicial) { setNome(""); setValorMensal(""); setPrazoPadrao(0); setPrazoMeses(0); setEscala([]); }
   };
 
+  const [maisOpV, setMaisOpV] = useState(false);
+  if (tipo === "mensal") {
+    const txN = Number(String(taxOverride).replace(",", ".")) || 0, txSN = Number(String(taxSocio).replace(",", ".")) || 0;
+    const liq = (Number(valorMensal) || 0) * (forma === "pj" ? 1 - txN / 100 : forma === "socio" ? 1 - txSN / 100 : 1);
+    const FORMAS_CURTAS = [["pj", "Nota da empresa", "você paga o imposto"], ["socio", "Pix como sócio", "imposto já pago"], ["clt", "Carteira", "já cai líquido"]];
+    return (
+      <div className="mini-form plf vf" id="cargo-form">
+        <div className="plf-sec"><div className="plf-l">Nome</div><input className="plf-in" style={{ marginTop: 0 }} value={nome} onChange={(e) => { setNome(e.target.value); setErroV(""); }} placeholder="Ex.: Diarismo Hospital Central" autoComplete="off" /></div>
+        <div className="plf-sec"><div className="plf-l">Como o dinheiro chega até você?</div>
+          <div className="plf-turno vf-forma" role="radiogroup" aria-label="Como o dinheiro chega">{FORMAS_CURTAS.map(([k, t, sub]) => <button key={k} type="button" role="radio" aria-checked={forma === k} data-forma={k} className={`plf-t ${forma === k ? "on" : ""}`} onClick={() => { setForma(k); setErroV(""); }}><b>{t}</b><small>{sub}</small></button>)}</div>
+        </div>
+        <div className="plf-sec plf-dois">
+          <label className="plf-campo"><span className="plf-l">{forma === "clt" ? "Quanto cai por mês" : forma === "socio" ? "Quanto cai no Pix por mês" : "Valor por mês (da nota)"}</span><MoneyInput value={valorMensal} onChange={(v) => { setValorMensal(v); setErroV(""); }} /></label>
+          <label className="plf-campo"><span className="plf-l">Cai todo dia</span><input type="number" inputMode="numeric" min="1" max="31" value={diaRecebimento} onChange={(e) => setDiaRecebimento(e.target.value)} /></label>
+          {forma === "pj" && <label className="plf-campo"><span className="plf-l">Imposto (%)</span><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder={taxaPadrao ? String(taxaPadrao).replace(".", ",") : "Ex.: 15,5"} /></label>}
+        </div>
+        {inicial && <ValorDesde ini={ini} campo="valorMensal" valor={valorMensal} mesRef={mesRef} desde={valorDesde} setDesde={setValorDesde} />}
+        {Number(valorMensal) > 0 && forma !== "clt" && liq > 0 && liq < Number(valorMensal) && <div className="vf-liq">Fica com você <b className="mono">{fmtBRL(liq)}</b> por mês</div>}
+        <button type="button" className={`plf-mais ${maisOpV ? "on" : ""}`} aria-expanded={maisOpV} onClick={() => setMaisOpV(!maisOpV)}>
+          <span><b>Mais opções</b><small>{prazoText("meses", Number(prazoMeses) || 0).toLowerCase()} · {escala.length ? escala.length + (escala.length === 1 ? " período de escala" : " períodos de escala") : "sem escala"}{forma === "clt" ? (clt13 ? " · com 13º" : "") : ""}</small></span><IconChevronDown size={17} /></button>
+        {maisOpV && (
+          <div className="plf-op">
+            <div><div className="plf-l">O mês trabalhado cai quando?</div><PrazoPicker key="m" unit="meses" value={prazoMeses} onChange={setPrazoMeses} /></div>
+            <div><div className="plf-l">Escala fixa (os dias e horas aparecem no calendário)</div><EscalaEditor value={escala} onChange={setEscala} /></div>
+            {forma === "socio" && <label className="plf-campo"><span className="plf-l">Imposto pago pela empresa (%)</span><input type="text" inputMode="decimal" value={taxSocio} onChange={(e) => { setTaxSocio(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="opcional" /></label>}
+            {forma === "clt" && <>
+              <label className="ct-check" style={{ marginTop: 0 }}><input type="checkbox" checked={clt13} onChange={(e) => setClt13(e.target.checked)} /><span>Recebo 13º salário</span></label>
+              <label className="plf-campo"><span className="plf-l">Mês das férias (recebe +1/3)</span><select value={feriasMes} onChange={(e) => setFeriasMes(e.target.value)}><option value="">Não informar</option>{MONTHS_PT.map((m, i) => <option key={i} value={i}>{m}</option>)}</select></label>
+            </>}
+            <div><div className="plf-l">Cor no calendário</div><div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={cor === c} onClick={() => setCor(c)} />)}</div></div>
+          </div>
+        )}
+        {erroV && <div className="note-bad">{erroV}</div>}
+        {inicial
+          ? <FormBtns label="Salvar alterações" onSubmit={submit} onCancel={onCancel} onDelete={onDelete} />
+          : <button className="btn btn-primary plf-salvar" onClick={submit}>Salvar cargo fixo</button>}
+      </div>
+    );
+  }
   return (
     <div className="mini-form">
       <div className="form-grid">
