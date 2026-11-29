@@ -7366,6 +7366,17 @@ function App() {
         .vf .plf-campo select { height: 48px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 12px; font: inherit; color: var(--text); }
         .dia-cargo-ed { margin-top: 10px; display: inline-block; } .dia-cargo-form { margin-top: 10px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--hair, var(--border)); }
         .dia-rap-b.cargo { border-style: solid; }
+        /* forma de receber, igual em todo o app (29/11/2026) */
+        .fm2 { display: flex; flex-direction: column; gap: 6px; }
+        .fm2-op { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+        .fm2-op i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; margin-top: 1px; position: relative; }
+        .fm2-op span { display: flex; flex-direction: column; gap: 1px; min-width: 0; } .fm2-op b { font-size: 14.5px; } .fm2-op small { font-size: 12.5px; color: var(--text-dim); line-height: 1.35; }
+        .fm2-op.on { border-color: #16A34A; background: rgba(22,163,74,0.06); } .fm2-op.on i { border-color: #16A34A; } .fm2-op.on i::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #16A34A; }
+        .fm2-campo { margin: 4px 0 6px; }
+        /* campos lado a lado alinhados pela base (rótulo de duas linhas não desalinha) */
+        .plf-dois { align-items: end; }
+        .imp-campo { margin-top: 4px; margin-bottom: 12px; } .imp-sug { font-size: 12px; color: var(--text-dim); margin-top: 5px; }
+        .imp-campo input { height: 48px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 14px; font: inherit; font-size: 16px; font-weight: 700; color: var(--text); width: 100%; }
 `}</style>
 
       <div className="main">
@@ -7714,7 +7725,7 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
         <span><b>Mais opções</b><small>{FORMAS.find((f) => f[0] === forma)[1]}{forma === "pj" && taxa !== "" ? ` · imposto ${taxa}%` : ""} · {prazo > 0 ? `recebe em ${prazo} dias` : "recebe no dia"}</small></span><IconChevronDown size={17} /></button>}
       {(!localExiste || maisOp) && <>
         <FormaPicker value={forma} onChange={setForma} />
-        {forma === "pj" && <div className="field"><label>Imposto da sua empresa (%)</label><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <div className="field-hint">Sugerido pela Contabilidade: {String(taxaPadrao).replace(".", ",")}%.</div> : null}</div>}
+        {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : null}</label>}
         {forma === "socio" && <SocioImposto value={taxaSocio} onChange={(v) => { setTaxaSocio(v); setErro(""); }} />}
         <div className="field"><label>Quando paga</label><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} /></div>
       </>}
@@ -7812,31 +7823,28 @@ const formaDe = (x) => { const f = x && x.forma === "pf" ? "socio" : x && x.form
 // quanto fica com você: nota da sua empresa (o app calcula), Pix como sócio (imposto que a outra empresa já pagou, se informado) ou carteira
 const liquidoDeVinc = (v, gross, netOf) => { const f = formaDe(v), g = Number(gross || 0); if (f === "pj") return netOf(g, v ? v.taxOverride : null); if (f === "socio") return g * (1 - Math.min(99, Math.max(0, Number(v && v.taxSocio) || 0)) / 100); return g; };
 const FORMA_CURTA = { pj: "", socio: "Pix como sócio", clt: "carteira assinada" };
+// "Como o dinheiro chega até você?" (29/11/2026): o mesmo jeito em todo o app, três opções curtas
+const FORMAS_BREVE = { pj: ["Nota da minha empresa", "Você emite a nota e paga o imposto. O app calcula."], socio: ["Pix como sócio", "Outra empresa paga sua parte no CPF, com o imposto já pago."], clt: ["Carteira assinada", "Já cai líquido na conta, com 13º e férias."] };
 function FormaPicker({ value = "pj", onChange }) {
   return (
-    <div className="field" style={{ gridColumn: "1 / -1" }}>
-      <label>Como esse dinheiro chega até você?</label>
-      <div className="fm-ops" role="radiogroup" aria-label="Como esse dinheiro chega até você">
-        {FORMAS.map(([k, l, d, selo, bg, ic]) => (
-          <button key={k} type="button" role="radio" aria-checked={value === k} className={`fm-op ${value === k ? "on" : ""}`} data-forma={k} onClick={() => onChange(k)}>
-            <i style={{ background: bg }} aria-hidden="true"><ProIc n={ic} color={IC_TOM[bg]} /></i>
-            <span><b>{l}</b><small>{d}</small><em className={k === "pj" ? "warn" : "ok"}>{selo}</em></span>
-            <span className="fm-rad" aria-hidden="true" />
+    <div className="fm2-campo" style={{ gridColumn: "1 / -1" }}>
+      <div className="plf-l">Como o dinheiro chega até você?</div>
+      <div className="fm2" role="radiogroup" aria-label="Como o dinheiro chega até você">
+        {Object.entries(FORMAS_BREVE).map(([k, [t, d]]) => (
+          <button key={k} type="button" role="radio" aria-checked={value === k} className={`fm2-op ${value === k ? "on" : ""}`} data-forma={k} onClick={() => onChange(k)}>
+            <i aria-hidden="true" /><span><b>{t}</b><small>{d}</small></span>
           </button>
         ))}
       </div>
-      {value === "socio" && <div className="field-hint">Você não paga imposto sobre esse Pix. Acima de R$ 50 mil por mês da mesma empresa, ela retém 10% na fonte.</div>}
     </div>
   );
 }
 // Pix como sócio: imposto que a outra empresa já pagou (opcional), para ver o bruto e o líquido
 function SocioImposto({ value, onChange }) {
   return (
-    <div className="field socio-imp" style={{ gridColumn: "1 / -1" }}>
-      <label>Imposto pago pela empresa (%) <small style={{ fontWeight: 400, color: "var(--text-dim)" }}>opcional</small></label>
+    <label className="plf-campo imp-campo" style={{ gridColumn: "1 / -1" }}><span className="plf-l">Imposto pago pela empresa (%) <small style={{ fontWeight: 500 }}>opcional</small></span>
       <input type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 16" />
-      <div className="field-hint">A empresa paga o imposto antes de mandar o Pix. Informe o percentual para ver o valor bruto e quanto cai para você. Você não paga nada a mais.</div>
-    </div>
+      <small className="imp-sug">Só para ver o valor antes do imposto. Você não paga nada a mais.</small></label>
   );
 }
 function BrutoLiquido({ bruto, pct }) {
@@ -8042,18 +8050,16 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
   if (tipo === "mensal") {
     const txN = Number(String(taxOverride).replace(",", ".")) || 0, txSN = Number(String(taxSocio).replace(",", ".")) || 0;
     const liq = (Number(valorMensal) || 0) * (forma === "pj" ? 1 - txN / 100 : forma === "socio" ? 1 - txSN / 100 : 1);
-    const FORMAS_CURTAS = [["pj", "Nota da empresa", "você paga o imposto"], ["socio", "Pix como sócio", "imposto já pago"], ["clt", "Carteira assinada", "já cai líquido"]];
     return (
       <div className="mini-form plf vf" id="cargo-form">
         <div className="plf-sec"><div className="plf-l">Nome</div><input className="plf-in" style={{ marginTop: 0 }} value={nome} onChange={(e) => { setNome(e.target.value); setErroV(""); }} placeholder="Ex.: Diarismo Hospital Central" autoComplete="off" /></div>
-        <div className="plf-sec"><div className="plf-l">Como o dinheiro chega até você?</div>
-          <div className="plf-turno vf-forma" role="radiogroup" aria-label="Como o dinheiro chega">{FORMAS_CURTAS.map(([k, t, sub]) => <button key={k} type="button" role="radio" aria-checked={forma === k} data-forma={k} className={`plf-t ${forma === k ? "on" : ""}`} onClick={() => { setForma(k); setErroV(""); }}><b>{t}</b><small>{sub}</small></button>)}</div>
-        </div>
+        <div className="plf-sec"><FormaPicker value={forma} onChange={(f) => { setForma(f); setErroV(""); }} /></div>
         <div className="plf-sec plf-dois">
           <label className="plf-campo"><span className="plf-l">{forma === "clt" ? "Quanto cai por mês" : forma === "socio" ? "Quanto cai no Pix por mês" : "Valor por mês (da nota)"}</span><MoneyInput value={valorMensal} onChange={(v) => { setValorMensal(v); setErroV(""); }} /></label>
           <label className="plf-campo"><span className="plf-l">Cai todo dia</span><input type="number" inputMode="numeric" min="1" max="31" value={diaRecebimento} onChange={(e) => setDiaRecebimento(e.target.value)} /></label>
-          {forma === "pj" && <label className="plf-campo"><span className="plf-l">Imposto (%)</span><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder={taxaPadrao ? String(taxaPadrao).replace(".", ",") : "Ex.: 15,5"} /></label>}
+
         </div>
+        {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : null}</label>}
         {inicial && <ValorDesde ini={ini} campo="valorMensal" valor={valorMensal} mesRef={mesRef} desde={valorDesde} setDesde={setValorDesde} />}
         {Number(valorMensal) > 0 && forma !== "clt" && liq > 0 && liq < Number(valorMensal) && <div className="vf-liq">Fica com você <b className="mono">{fmtBRL(liq)}</b> por mês</div>}
         <button type="button" className={`plf-mais ${maisOpV ? "on" : ""}`} aria-expanded={maisOpV} onClick={() => setMaisOpV(!maisOpV)}>
@@ -8062,7 +8068,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
           <div className="plf-op">
             <div><div className="plf-l">O mês trabalhado cai quando?</div><PrazoPicker key="m" unit="meses" value={prazoMeses} onChange={setPrazoMeses} /></div>
             <div><div className="plf-l">Escala fixa (os dias e horas aparecem no calendário)</div><EscalaEditor value={escala} onChange={setEscala} /></div>
-            {forma === "socio" && <label className="plf-campo"><span className="plf-l">Imposto pago pela empresa (%)</span><input type="text" inputMode="decimal" value={taxSocio} onChange={(e) => { setTaxSocio(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="opcional" /></label>}
+            {forma === "socio" && <SocioImposto value={taxSocio} onChange={(v) => { setTaxSocio(v); setErroV(""); }} />}
             {forma === "clt" && <>
               <label className="ct-check" style={{ marginTop: 0 }}><input type="checkbox" checked={clt13} onChange={(e) => setClt13(e.target.checked)} /><span>Recebo 13º salário</span></label>
               <label className="plf-campo"><span className="plf-l">Mês das férias (recebe +1/3)</span><select value={feriasMes} onChange={(e) => setFeriasMes(e.target.value)}><option value="">Não informar</option>{MONTHS_PT.map((m, i) => <option key={i} value={i}>{m}</option>)}</select></label>
@@ -11180,7 +11186,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const [repMeses, setRepMeses] = useState(60);
   const [fixoId, setFixoId] = useState("");
   const plLocais = vinculos.filter((v) => v.tipo === "plantao");
-  const [novoLocal, setNovoLocal] = useState(false), [turnoOutro, setTurnoOutro] = useState(false), [maisOp, setMaisOp] = useState(false);
+  const [novoLocal, setNovoLocal] = useState(false), [turnoOutro, setTurnoOutro] = useState(false), [maisOp, setMaisOp] = useState(false), [formaN, setFormaN] = useState("pj");
   const localNovo = !plLocais.some((v) => stripAcc(v.nome).trim() === stripAcc(local).trim());
   // ao abrir o cadastro, já vem com o hospital mais usado escolhido
   useEffect(() => { if (addAberto && modo === "plantao" && !local && !novoLocal && rapidos.length) escolherLocal(rapidos[0].v); }, [addAberto]);
@@ -11230,8 +11236,9 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const submitPlantao = () => {
     if (!String(local).trim()) { setErro(plLocais.length ? "Escolha o hospital." : "Digite onde foi o plantão."); return; }
     if (!(Number(gross) > 0)) { setErro("Informe o valor do plantão."); return; }
-    if (localNovo && (String(taxa).trim() === "" || !(Number(taxa) >= 0))) { setErro("Informe o imposto deste hospital. Use 0 se não tiver."); return; }
-    addPlantao({ local, gross, hours: hours || 12, prazoDias, datas, taxa: String(taxa).trim() === "" ? undefined : taxa, periodo });
+    const txN = Number(String(taxa).replace(",", "."));
+    if (localNovo && formaN === "pj" && (String(taxa).trim() === "" || !(txN >= 0))) { setErro("Informe o imposto da sua empresa. Use 0 se não tiver."); return; }
+    addPlantao({ local, gross, hours: hours || 12, prazoDias, datas, taxa: String(taxa).trim() === "" ? (localNovo && formaN !== "pj" ? 0 : undefined) : txN, periodo, ...(localNovo ? { forma: formaN } : {}) });
     setGross(""); setHours(""); setPeriodo(""); setErro(""); setRep("nao");
     setAddAberto(false); setSelectedDay(null); // salvou: fecha o cadastro e volta ao calendário
   };
@@ -11478,14 +11485,15 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                   </div>
                   <div className="plf-sec plf-dois">
                     <label className="plf-campo"><span className="plf-l">Valor</span><MoneyInput id="pl-valor" value={gross} onChange={(v) => { setGross(v); setErro(""); }} /></label>
-                    {localNovo && <label className="plf-campo"><span className="plf-l">Imposto (%)</span><input id="pl-taxa" type="number" inputMode="decimal" min="0" value={taxa} onChange={(e) => { setTaxa(e.target.value); setErro(""); }} placeholder="Ex.: 15" /></label>}
                   </div>
+                  {localNovo && <FormaPicker value={formaN} onChange={(f) => { setFormaN(f); setErro(""); }} />}
+                  {localNovo && formaN === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="Ex.: 15,5" /></label>}
                   <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} id="pl-mais" aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)}>
                     <span><b>Mais opções</b><small>{prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe todo dia ${-prazoDias}` : "recebe no dia"} · {rep === "nao" ? "só este dia" : rep === "mes" ? "1 vez por mês" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
                   </button>
                   {maisOp && (
                     <div className="plf-op">
-                      {!localNovo && <label className="plf-campo"><span className="plf-l">Imposto (%)</span><input id="pl-taxa" type="number" inputMode="decimal" min="0" value={taxa} onChange={(e) => { setTaxa(e.target.value); setErro(""); }} placeholder="o de sempre" /></label>}
+                      {!localNovo && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="o de sempre" /></label>}
                       <div><div className="plf-l">Quando você recebe?</div><PrazoPicker key={"pl:" + prazoDias} unit="dias" value={prazoDias} onChange={setPrazoDias} />
                         {selectedDay && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias))}</b></div>}</div>
                       <div className="pl-rep" id="pl-rep">
