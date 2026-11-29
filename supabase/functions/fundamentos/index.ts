@@ -39,20 +39,26 @@ async function fii(t: string) {
     pvp: n(x.priceToNav), vpCota: n(x.navPerShare), dy12: n(x.dividendYield12m), dy1: n(x.dividendYield1m), retornoMes: n(x.monthlyReturn),
     cotistas: n(x.totalInvestors), cotas: n(x.sharesOutstanding), patrimonio: n(x.equity), ativos: n(x.totalAssets),
     tipoFii: x.segmentType || null, segmento: x.segmentoAtuacao || null, gestao: x.tipoGestao || null, administrador: x.administratorName || null,
+    versao: 2,
   };
 }
 // ação, unit, ETF ou BDR: múltiplos e números da empresa
 async function acao(t: string) {
-  const j = await brapi("/api/quote/" + encodeURIComponent(t) + "?modules=defaultKeyStatistics,financialData");
+  const j = await brapi("/api/quote/" + encodeURIComponent(t) + "?modules=defaultKeyStatistics,financialData,summaryProfile");
   const x = j?.results?.[0];
   if (!x) return null;
-  const k = x.defaultKeyStatistics || {}, f = x.financialData || {};
+  const k = x.defaultKeyStatistics || {}, f = x.financialData || {}, s = x.summaryProfile || {};
   return {
-    tipo: "acao", nome: x.longName || x.shortName || null,
+    tipo: "acao", nome: x.longName || x.shortName || null, versao: 2,
     pl: n(x.priceEarnings) ?? n(k.trailingPE), pvp: n(k.priceToBook), lpa: n(x.earningsPerShare) ?? n(k.trailingEps), vpa: n(k.bookValue),
-    dy: n(k.dividendYield), roe: n(f.returnOnEquity), margemLiq: n(f.profitMargins) ?? n(k.profitMargins), margemEbitda: n(f.ebitdaMargins),
-    dividaPl: n(f.debtToEquity), divida: n(f.totalDebt), caixa: n(f.totalCash), receita: n(f.totalRevenue), lucro: n(k.netIncomeToCommon),
-    valorMercado: n(x.marketCap) ?? n(k.marketCap), crescReceita: n(f.revenueGrowth), crescLucro: n(f.earningsGrowth),
+    dy: n(k.dividendYield), roe: n(f.returnOnEquity), roa: n(f.returnOnAssets),
+    margemBruta: n(f.grossMargins), margemOper: n(f.operatingMargins), margemLiq: n(f.profitMargins) ?? n(k.profitMargins), margemEbitda: n(f.ebitdaMargins),
+    dividaPl: n(f.debtToEquity), divida: n(f.totalDebt), caixa: n(f.totalCash), liqCorrente: n(f.currentRatio),
+    receita: n(f.totalRevenue), ebitda: n(f.ebitda), lucro: n(k.netIncomeToCommon), fcl: n(f.freeCashflow), fco: n(f.operatingCashflow),
+    valorMercado: n(x.marketCap) ?? n(k.marketCap), ev: n(k.enterpriseValue), evEbitda: n(k.enterpriseToEbitda), evReceita: n(k.enterpriseToRevenue),
+    crescReceita: n(f.revenueGrowth), crescLucro: n(f.earningsGrowth), crescReceitaAno: n(f.revenueGrowthAnnual), crescLucroAno: n(f.earningsGrowthAnnual),
+    acoes: n(k.sharesOutstanding), beta: n(k.beta), volume: n(x.regularMarketVolume), trimestre: k.mostRecentQuarter ? String(k.mostRecentQuarter).slice(0, 10) : null,
+    setor: s.sectorDisp || s.sector || null, industria: s.industryDisp || s.industry || null, listagem: s.listingSegment || null, funcionarios: n(s.fullTimeEmployees),
   };
 }
 // até 10 anos de fechamentos (preço do dia, sem ajuste), para o gráfico de 5 anos na Análise completa
@@ -73,7 +79,7 @@ Deno.serve(async (req) => {
   const t = (new URL(req.url).searchParams.get("t") || "").toUpperCase().trim();
   if (!/^[A-Z0-9]{4}\d{1,2}B?$/.test(t)) return resp({ erro: "código inválido" }, 400);
   const { data: guardado } = await sb.from("fundamentos").select("dados,atualizado,hist_em").eq("ticker", t).maybeSingle();
-  const fresco = guardado && Date.now() - new Date(guardado.atualizado as string).getTime() < 24 * 3600e3;
+  const fresco = guardado && (guardado.dados as Record<string, unknown>)?.versao === 2 && Date.now() - new Date(guardado.atualizado as string).getTime() < 24 * 3600e3;
   if (fresco) return resp({ ticker: t, ...(guardado.dados as Record<string, unknown>), em: guardado.atualizado });
   if (!(await logado(req))) return guardado ? resp({ ticker: t, ...(guardado.dados as Record<string, unknown>), em: guardado.atualizado }) : resp({ erro: "entre na sua conta para buscar" }, 401);
   let dados = /11B?$/.test(t) ? await fii(t) : null;

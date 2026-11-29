@@ -7401,6 +7401,15 @@ function App() {
 .bp-seta{flex:none;color:var(--text-dim)}
 .bp-msg{padding:12px 4px;font-size:13.5px;color:var(--text-dim)}
 
+
+.anl-ind-grupo + .anl-ind-grupo{margin-top:14px}
+.anl-ind-grupo h4{margin:0 0 8px;font:700 12px Inter,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}
+.anl-ind-g > button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px 13px;border-radius:14px;background:var(--surface-2);border:1px solid var(--hair, var(--border));min-width:0;text-align:left;color:inherit;font:inherit;cursor:pointer;min-height:64px}
+.anl-ind-g > button.aberto{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.anl-ind-g > button > b{max-width:100%}
+.anl-ind-g > button > small{max-width:100%}
+.anl-ind-exp{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:13px;line-height:1.45;color:var(--text)}
+.anl-ind-dica{display:block;margin-top:12px;font-size:12px;color:var(--text-dim)}
 `}</style>
 
       <div className="main">
@@ -12310,30 +12319,87 @@ const anlVal = (v) => (DISCRETO ? "R$ ••••" : "R$ " + Number(v || 0).toL
 const anlNum = (v, d = 2) => (v === null || v === undefined || !isFinite(v) ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }));
 const anlPc = (v) => (v === null || v === undefined || !isFinite(v) ? "—" : anlNum(v * 100, 1) + "%");
 const anlGrande = (v) => { if (v === null || v === undefined || !isFinite(v)) return "—"; const a = Math.abs(v); return (v < 0 ? "− " : "") + "R$ " + (a >= 1e9 ? anlNum(a / 1e9, 1) + " bi" : a >= 1e6 ? anlNum(a / 1e6, 1) + " mi" : anlNum(a, 0)); };
-function AnlIndicadores({ f, fii, preco }) {
-  const itens = fii && f.tipo === "fii" ? [
-    ["pvp", "P/VP", anlNum(f.pvp), "preço ÷ patrimônio"],
-    ["vpcota", "Valor patrimonial por cota", f.vpCota ? fmtBRL(f.vpCota) : "—", preco && f.vpCota ? "cota hoje " + fmtBRL(preco) : ""],
-    ["dy12", "Rendimento 12 meses", anlPc(f.dy12), ""],
-    ["dy1", "Rendimento do mês", anlPc(f.dy1), ""],
-    ["patrimonio", "Patrimônio do fundo", anlGrande(f.patrimonio), ""],
-    ["cotistas", "Cotistas", f.cotistas ? Number(f.cotistas).toLocaleString("pt-BR") : "—", ""],
-  ] : [
-    ["pl", "P/L", anlNum(f.pl), "preço ÷ lucro por ação"],
-    ["pvp", "P/VP", anlNum(f.pvp), "preço ÷ valor patrimonial"],
-    ["dy", "Dividend yield", anlPc(f.dy), "últimos 12 meses"],
-    ["roe", "ROE", anlPc(f.roe), "lucro ÷ patrimônio"],
-    ["margem", "Margem líquida", f.margemLiq !== null && f.margemLiq !== undefined && Math.abs(f.margemLiq) <= 1 ? anlPc(f.margemLiq) : "—", ""],
-    ["divida", "Dívida ÷ patrimônio", anlNum(f.dividaPl), ""],
-    ["mercado", "Valor de mercado", anlGrande(f.valorMercado), ""],
-    ["lucro", "Lucro em 12 meses", anlGrande(f.lucro), f.crescLucro !== null && f.crescLucro !== undefined ? (f.crescLucro >= 0 ? "+" : "") + anlPc(f.crescLucro) + " no ano" : ""],
-  ];
-  const quando = f.tipo === "fii" && f.data ? "dados de " + fmtDatePt(f.data).slice(3) : "";
+// o que cada indicador quer dizer (aparece ao tocar no quadrinho); só explica, não diz se está caro ou barato
+const ANL_EXPLICA = {
+  pl: "Quantos anos de lucro, no ritmo de hoje, pagariam o preço da ação.",
+  pvp: "Preço dividido pelo patrimônio. 1 quer dizer que o preço é igual ao patrimônio por ação (ou por cota).",
+  evebitda: "Valor da empresa (mercado + dívida − caixa) dividido pela geração de caixa das operações em 12 meses.",
+  psr: "Valor de mercado dividido pela receita de 12 meses.",
+  dy: "Proventos pagos em 12 meses divididos pelo preço de hoje.",
+  payout: "Quanto do lucro por ação virou proventos nos últimos 12 meses.",
+  roe: "Lucro de 12 meses dividido pelo patrimônio: quanto a empresa ganha com o dinheiro dos sócios.",
+  roa: "Lucro de 12 meses dividido por tudo o que a empresa tem (ativos).",
+  mbruta: "Quanto sobra da receita depois do custo direto do que a empresa vende.",
+  mebitda: "Quanto sobra da receita antes de juros, impostos e depreciação.",
+  mliq: "Quanto da receita vira lucro no fim.",
+  divliq: "Dívida total menos o dinheiro em caixa.",
+  divebitda: "Quantos anos de geração de caixa (EBITDA) pagariam a dívida líquida.",
+  divpl: "Dívida total dividida pelo patrimônio.",
+  liq: "Dinheiro e contas a receber no curto prazo divididos pelas dívidas do curto prazo. Acima de 1, cobre as contas do ano.",
+  mercado: "Preço da ação × número de ações.",
+  receita: "Tudo o que a empresa vendeu nos últimos 12 meses.",
+  lucro: "Lucro dos últimos 12 meses.",
+  fcl: "Dinheiro que sobrou das operações depois dos investimentos da empresa, em 12 meses.",
+  lpa: "Lucro de 12 meses dividido pelo número de ações.",
+  vpa: "Patrimônio dividido pelo número de ações.",
+  beta: "Quanto a ação costuma oscilar em relação à bolsa. 1 = igual à bolsa; abaixo de 1, oscila menos.",
+  vpcota: "Patrimônio do fundo dividido pelo número de cotas.",
+  mercfii: "Preço da cota × número de cotas.",
+  dy12: "Rendimentos de 12 meses divididos pelo preço da cota.",
+  dy1: "Rendimento do último mês dividido pelo preço da cota.",
+  media: "Média do que cada cota recebeu por mês nos últimos 12 meses.",
+  retorno: "Quanto o patrimônio do fundo variou no último mês, somando o rendimento pago.",
+  patrimonio: "Valor de tudo o que o fundo tem, menos o que ele deve.",
+  ativos: "Valor de tudo o que o fundo tem (imóveis, títulos, caixa).",
+  cotistas: "Quantas pessoas têm cotas do fundo.",
+  cotas: "Número de cotas que o fundo emitiu.",
+};
+function AnlIndicadores({ f, fii, preco, prov = [] }) {
+  const [aberto, setAberto] = useState(null);
+  const ok = (v) => v !== null && v !== undefined && isFinite(v);
+  const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10), hoje = todayStr();
+  const prov12 = prov.filter((x) => x.data_com >= umAno && x.data_com <= hoje).reduce((a, x) => a + Number(x.valor || 0), 0);
+  const pcCresc = (v) => (ok(v) ? (v >= 0 ? "+" : "") + anlPc(v) : "");
+  const margem = (v) => (ok(v) && Math.abs(v) <= 1.5 ? anlPc(v) : "—");
+  let grupos;
+  if (fii && f.tipo === "fii") {
+    const merc = ok(f.cotas) && preco ? f.cotas * preco : null;
+    grupos = [
+      ["Preço", [["pvp", "P/VP", anlNum(f.pvp), ""], ["vpcota", "Valor patrimonial por cota", f.vpCota ? fmtBRL(f.vpCota) : "—", preco && f.vpCota ? "cota hoje " + fmtBRL(preco) : ""], ["mercfii", "Valor de mercado", anlGrande(merc), ""]]],
+      ["Rendimento", [["dy12", "Rendimento 12 meses", anlPc(f.dy12), ""], ["dy1", "Rendimento do mês", anlPc(f.dy1), ""], ["media", "Média por cota ao mês", prov12 > 0 ? anlVal(prov12 / 12) : "—", prov12 > 0 ? anlVal(prov12) + " em 12 meses" : ""], ["retorno", "Retorno patrimonial do mês", ok(f.retornoMes) ? pcCresc(f.retornoMes) : "—", ""]]],
+      ["Tamanho", [["patrimonio", "Patrimônio do fundo", anlGrande(f.patrimonio), ""], ["ativos", "Ativos totais", anlGrande(f.ativos), ""], ["cotistas", "Cotistas", ok(f.cotistas) ? Number(f.cotistas).toLocaleString("pt-BR") : "—", ""], ["cotas", "Cotas emitidas", ok(f.cotas) ? Number(f.cotas).toLocaleString("pt-BR") : "—", ""]]],
+    ];
+  } else {
+    const divLiq = ok(f.divida) && ok(f.caixa) ? f.divida - f.caixa : null;
+    const psr = ok(f.valorMercado) && f.receita > 0 ? f.valorMercado / f.receita : null;
+    const payout = prov12 > 0 && f.lpa > 0 ? prov12 / f.lpa : null;
+    grupos = [
+      ["Preço", [["pl", "P/L", anlNum(f.pl), ""], ["pvp", "P/VP", anlNum(f.pvp), ""], ["evebitda", "EV/EBITDA", anlNum(f.evEbitda), ""], ["psr", "Preço ÷ receita (PSR)", anlNum(psr), ""], ["dy", "Dividend yield", anlPc(f.dy), "últimos 12 meses"], ["payout", "Payout", ok(payout) && payout < 5 ? anlPc(payout) : "—", ""]]],
+      ["Rentabilidade", [["roe", "ROE", anlPc(f.roe), ""], ["roa", "ROA", anlPc(f.roa), ""], ["mbruta", "Margem bruta", margem(f.margemBruta), ""], ["mebitda", "Margem EBITDA", margem(f.margemEbitda), ""], ["mliq", "Margem líquida", margem(f.margemLiq), ""]]],
+      ["Dívida", [["divliq", "Dívida líquida", anlGrande(divLiq), ok(f.caixa) ? "caixa " + anlGrande(f.caixa) : ""], ["divebitda", "Dívida líquida ÷ EBITDA", ok(divLiq) && f.ebitda > 0 ? anlNum(divLiq / f.ebitda) : "—", ""], ["divpl", "Dívida ÷ patrimônio", anlNum(f.dividaPl), ""], ["liq", "Liquidez corrente", anlNum(f.liqCorrente), ""]]],
+      ["Tamanho e crescimento", [["mercado", "Valor de mercado", anlGrande(f.valorMercado), ""], ["receita", "Receita 12 meses", anlGrande(f.receita), pcCresc(f.crescReceita) && pcCresc(f.crescReceita) + " no trimestre"], ["lucro", "Lucro 12 meses", anlGrande(f.lucro), pcCresc(f.crescLucro) && pcCresc(f.crescLucro) + " no trimestre"], ["fcl", "Fluxo de caixa livre", anlGrande(f.fcl), ""], ["lpa", "Lucro por ação (LPA)", ok(f.lpa) ? fmtBRL(f.lpa) : "—", ""], ["vpa", "Valor patrimonial por ação", ok(f.vpa) ? fmtBRL(f.vpa) : "—", ""], ["beta", "Beta", anlNum(f.beta), ""]]],
+    ];
+  }
+  // tira o que veio vazio (dados mais antigos ou que a empresa não informa)
+  grupos = grupos.map(([g, its]) => [g, its.filter((x) => x[2] !== "—")]).filter(([, its]) => its.length);
+  const quando = f.tipo === "fii" && f.data ? "dados de " + fmtDatePt(f.data).slice(3) : f.trimestre ? "balanço de " + fmtDatePt(f.trimestre).slice(3) : "";
+  const tags = fii && f.tipo === "fii"
+    ? [f.tipoFii && String(f.tipoFii).replace(/^./, (c) => c.toUpperCase()), f.segmento, f.gestao && "Gestão " + String(f.gestao).toLowerCase(), f.administrador && "Adm. " + String(f.administrador).split(/\s+/).slice(0, 2).join(" ")]
+    : [f.setor, f.industria && f.industria !== f.setor && f.industria, f.listagem && ({ NM: "Novo Mercado", N1: "Nível 1", N2: "Nível 2" }[f.listagem] || null), ok(f.funcionarios) && Number(f.funcionarios).toLocaleString("pt-BR") + " funcionários"];
   return (
     <section className="card anl-ind" data-anl="indicadores">
-      <div className="anl-ind-h"><h3>Indicadores</h3>{quando && <small>{quando}</small>}</div>
-      {fii && f.tipo === "fii" && (f.tipoFii || f.gestao) && <div className="anl-ind-tags">{f.tipoFii && <span>{String(f.tipoFii).replace(/^./, (c) => c.toUpperCase())}</span>}{f.gestao && <span>Gestão {String(f.gestao).toLowerCase()}</span>}</div>}
-      <div className="anl-ind-g">{itens.map(([k, n, v, sub]) => <div key={k} data-ind={k}><span>{n}</span><b className="mono">{v}</b>{sub && <small>{sub}</small>}</div>)}</div>
+      <div className="anl-ind-h"><h3>Indicadores</h3><small>{["toque para entender", quando].filter(Boolean).join(" · ")}</small></div>
+      {tags.some(Boolean) && <div className="anl-ind-tags">{tags.filter(Boolean).map((x) => <span key={x}>{x}</span>)}</div>}
+      {grupos.map(([g, its]) => (
+        <div key={g} className="anl-ind-grupo">
+          <h4>{g}</h4>
+          <div className="anl-ind-g">{its.map(([k, n, v, sub]) => (
+            <button type="button" key={k} data-ind={k} className={aberto === k ? "aberto" : ""} aria-expanded={aberto === k} onClick={() => setAberto(aberto === k ? null : k)}>
+              <span>{n}</span><b className="mono">{v}</b>{sub && <small>{sub}</small>}
+            </button>))}
+          </div>
+          {its.some((x) => x[0] === aberto) && ANL_EXPLICA[aberto] && <p className="anl-ind-exp" data-explica={aberto}><b>{its.find((x) => x[0] === aberto)[1]}:</b> {ANL_EXPLICA[aberto]}</p>}
+        </div>))}
     </section>
   );
 }
@@ -12343,7 +12409,7 @@ async function carregarAnalise(t) {
   // indicadores do plano Pro da brapi; na primeira vez de cada ativo, a função grava 10 anos de preços (por isso vem antes do histórico)
   // primeiro o que já está guardado (leitura aberta); se não houver ou tiver mais de 24 h, pede à função com o login da pessoa
   let fund = null, token = "";
-  try { const g = await rfGet(`fundamentos?ticker=eq.${encodeURIComponent(t)}&select=dados,atualizado,hist_em`); const x = Array.isArray(g) && g[0]; if (x && x.hist_em && Date.now() - new Date(x.atualizado).getTime() < 24 * 3600e3) fund = { ticker: t, ...x.dados }; else if (x) fund = { ticker: t, ...x.dados, _velho: true }; } catch (e) {}
+  try { const g = await rfGet(`fundamentos?ticker=eq.${encodeURIComponent(t)}&select=dados,atualizado,hist_em`); const x = Array.isArray(g) && g[0]; if (x && x.hist_em && x.dados && x.dados.versao === 2 && Date.now() - new Date(x.atualizado).getTime() < 24 * 3600e3) fund = { ticker: t, ...x.dados }; else if (x) fund = { ticker: t, ...x.dados, _velho: true }; } catch (e) {}
   if (!fund || fund._velho) {
     token = ""; try { const sb = _sb; if (sb) { const { data } = await sb.auth.getSession(); token = (data && data.session && data.session.access_token) || ""; } } catch (e) {}
     if (token) { const f = await fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/fundamentos?t=" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + token } }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (f && !f.erro) fund = f; }
@@ -12487,7 +12553,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
             <div className="anl-bar" aria-hidden="true"><i style={{ left: `${posFaixa * 100}%` }} /></div>
             <small>Hoje está {posFaixa < 0.2 ? "perto da mínima" : posFaixa > 0.8 ? "perto da máxima" : "no meio da faixa"} do último ano.</small>
           </section>
-          {dados.fund && <AnlIndicadores f={dados.fund} fii={fii} preco={ult.v} />}
+          {dados.fund && <AnlIndicadores f={dados.fund} fii={fii} preco={ult.v} prov={prov} />}
           {!dados.fund && !dados.temLogin && <section className="card anl-vazio" data-anl="sem-login">Entre na sua conta (Configurações › Nuvem e conta) para ver os indicadores de {t}, como P/L, P/VP e rendimento.</section>}
           <section className="card pat-card anl-graf" onPointerLeave={saiuDoGrafico(() => setAtivo(null))}>
             <div className="pat-top">
