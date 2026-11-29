@@ -3295,9 +3295,9 @@ function App() {
   monthIncomeItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.nome, v: Number(it.net) || 0, in: true, ok: !!it.recebido, tipo: it.tipo }));
   monthExpenseItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.description, v: Number(it.amount) || 0, in: false, ok: !!it.paid }));
   const monthInvestments = investments.filter((i) => !i.posicaoInicial && inMonth(i.date, viewYear, viewMonth));
-  // o que aparece no calendário (Configurações › Calendário): "tudo", "semContas" (plantões e pagamentos) ou "plantoes" (só plantões)
-  const calMostra = (contab && contab.calMostra) || "tudo";
-  const fluxoCal = calMostra === "tudo" ? fluxoDia : Object.fromEntries(Object.entries(fluxoDia).map(([d, f]) => { const itens = f.itens.filter((x) => (calMostra === "semContas" ? x.in : false)); return [d, { entra: itens.reduce((a, x) => a + x.v, 0), sai: 0, itens }]; }).filter(([, f]) => f.itens.length));
+  // o que aparece no calendário (Configurações › Calendário): "tudo" (plantões, pagamentos e contas) ou "plantoes" (só plantões)
+  const calMostra = contab && contab.calMostra === "plantoes" ? "plantoes" : "tudo";
+  const fluxoCal = calMostra === "tudo" ? fluxoDia : {};
 
   const totalGross = monthIncomeItems.reduce((a, i) => a + i.gross, 0);
   const totalNet = monthIncomeItems.reduce((a, i) => a + i.net, 0);
@@ -7341,6 +7341,7 @@ function App() {
         .cal-mostra-op { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
         .cal-mostra-op i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; position: relative; }
         .cal-mostra-op.on { border-color: #16A34A; background: rgba(22,163,74,0.06); } .cal-mostra-op.on i { border-color: #16A34A; } .cal-mostra-op.on i::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #16A34A; }
+        .cal-mostra-op { align-items: flex-start; } .cal-mostra-op i { margin-top: 2px; } .cal-mostra-op span { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .cal-mostra-op b { font-size: 14.5px; } .cal-mostra-op small { font-size: 12.5px; color: var(--text-dim); line-height: 1.4; }
 `}</style>
 
       <div className="main">
@@ -7420,7 +7421,7 @@ function App() {
             viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
             addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
-            vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} desk={desk}
+            vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
             eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId} onRestaurarPlantao={(x) => setShifts((p) => (p.some((y) => y.id === x.id) ? p : [...p, x]))} semanaSeg={semanaSeg}
           />
@@ -8862,7 +8863,10 @@ function CalendarioCfgCard({ semanaSeg = false, setSemanaSeg, mostra = "tudo", s
       <div className="sem-op" id="cfg-semana" style={{ marginTop: 0 }}><span>A semana começa no</span>
         <div className="chip-row" role="group" aria-label="Primeiro dia da semana">{[[false, "Domingo"], [true, "Segunda"]].map(([k, l]) => <button key={l} type="button" data-semana={l} className={`chip ${semanaSeg === k ? "active" : ""}`} aria-pressed={semanaSeg === k} onClick={() => setSemanaSeg(k)}>{l}</button>)}</div></div>
       {setMostra && <div className="cal-mostra" id="cfg-cal-mostra"><span>O que aparece no calendário</span>
-        <div className="cal-mostra-ops" role="radiogroup" aria-label="O que aparece no calendário">{[["tudo", "Plantões, pagamentos e contas"], ["semContas", "Plantões e pagamentos"], ["plantoes", "Só os plantões"]].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={mostra === k} data-cal-mostra={k} className={`cal-mostra-op ${mostra === k ? "on" : ""}`} onClick={() => setMostra(k)}><i aria-hidden="true" />{l}</button>)}</div></div>}
+        <div className="cal-mostra-ops" role="radiogroup" aria-label="O que aparece no calendário">{[
+          ["tudo", "Plantões, pagamentos e contas", "Cada dia mostra os plantões, o dinheiro que cai e as contas que vencem. No topo: quanto sobra no mês (o que entra menos as contas)."],
+          ["plantoes", "Só os plantões", "O calendário mostra só os dias de plantão, sem pagamentos e sem contas. No topo: quanto os plantões do mês rendem, já sem o imposto."],
+        ].map(([k, l, d]) => { const on = (mostra === "plantoes" ? "plantoes" : "tudo") === k; return <button key={k} type="button" role="radio" aria-checked={on} data-cal-mostra={k} className={`cal-mostra-op ${on ? "on" : ""}`} onClick={() => setMostra(k)}><i aria-hidden="true" /><span><b>{l}</b><small>{d}</small></span></button>; })}</div></div>}
       <div className="cal-cfg-prev" aria-hidden="true">{(semanaSeg ? ["S", "T", "Q", "Q", "S", "S", "D"] : ["D", "S", "T", "Q", "Q", "S", "S"]).map((d, i) => <i key={i} className={(semanaSeg ? i >= 5 : i === 0 || i === 6) ? "fds" : ""}>{d}</i>)}</div>
     </div>
   );
@@ -9009,7 +9013,7 @@ function BackupTab({ calendarioCard = null, semanaSeg = false, calMostra = "tudo
         {onModo && row("modo", "#16A34A", ic(<><rect x="3" y="4" width="18" height="16" rx="3" /><line x1="3" y1="10" x2="21" y2="10" /><line x1="10" y1="10" x2="10" y2="20" /></>), "Modo do app", modo === "simples" ? "Simples" : "Completo")}
         {row("nuvem", "#3B82F6", ic(<path d="M7 18a4.5 4.5 0 0 1-.5-9A6 6 0 0 1 18 8.5 4.8 4.8 0 0 1 17.5 18Z" />), "Nuvem e conta", conta ? "Entrar, sair e sincronizar" : "Criar conta ou entrar")}
         {row("aparencia", "#7C5CFC", ic(<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />), "Aparência", temaTxt)}
-        {calendarioCard && row("calendario", "#0EA5E9", ic(<><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>), "Calendário", (semanaSeg ? "Começa na segunda" : "Começa no domingo") + " · " + ({ tudo: "plantões, pagamentos e contas", semContas: "plantões e pagamentos", plantoes: "só plantões" }[calMostra] || ""))}
+        {calendarioCard && row("calendario", "#0EA5E9", ic(<><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>), "Calendário", (semanaSeg ? "Começa na segunda" : "Começa no domingo") + " · " + ((calMostra === "plantoes" ? "só plantões" : "plantões, pagamentos e contas")))}
         {row("privacidade", "#64748B", ic(<><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>), "Privacidade e trava", (resumo.discreto ? "Valores escondidos" : "Valores à mostra") + (resumo.pinOn ? ", trava ligada" : ", sem trava"))}
         {cobrancaCard && row("cobranca", "#25A244", ic(<><path d="M21 12a9 9 0 0 1-13.4 7.9L3 21l1.2-4.4A9 9 0 1 1 21 12Z" /><path d="M9 10h6M9 14h4" /></>), "WhatsApp de cobrança", nCobranca ? nCobranca + (nCobranca === 1 ? " número salvo" : " números salvos") : "Número do financeiro de cada hospital")}
         {row("lembretes", "#F59E0B", ic(<><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7" /><path d="M10 20a2 2 0 0 0 4 0" /></>), "Lembretes no celular", resumo.notifOn ? "Ligados" : "Desligados")}
@@ -11080,7 +11084,7 @@ function GoalsTab({ onVale = null, valoresPlantao = [], goals, addGoal, removeGo
 
 function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
   addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
-  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false }) {
+  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo" }) {
   const [modo, setModo] = useState("plantao");
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
@@ -11175,7 +11179,9 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
         <Kpi label="Plantões" value={nPlantoes} />
         <Kpi label="Horas no mês" value={totHoras.toFixed(0) + "h"} />
         <Kpi label="Dias trabalhados" value={Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length} />
-        {desk && <Kpi label="Saldo do mês" value={fmtBRL(Object.values(fluxoDia).reduce((a, f) => a + f.entra - f.sai, 0))} sub="entra menos sai" />}
+        {desk && (calMostra === "plantoes"
+          ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoDeVinc(vinculoMap[e.vinculoId], e.gross, netOf), 0))} sub="o que você recebe, já sem o imposto" />
+          : <Kpi label="Sobra do mês" value={fmtBRL(Object.values(fluxoDia).reduce((a, f) => a + f.entra - f.sai, 0))} sub="o que entra menos as contas" />)}
       </div>
       {onFerias && (
         <div className="cal-acoes">
