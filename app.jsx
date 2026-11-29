@@ -5813,7 +5813,7 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
-        .seg-per button { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; } .seg-per button small { font-size: 10.5px; font-weight: 500; opacity: .75; }
+        .seg2.seg-per { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .seg-per button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: nowrap; } .seg-per button small { font-size: 10.5px; font-weight: 500; opacity: .75; }
         .preset-btn.on { background: #16A34A; color: #fff; border-color: #16A34A; } .preset-row { flex-wrap: wrap; } .preset-row .preset-btn { white-space: nowrap; }
         /* patrimônio do Resumo: só para ver (sem efeito de toque, sem animação, números sem cara de botão) */
         .pat-estatico, .pat-estatico * { -webkit-tap-highlight-color: transparent; } .pat-estatico .pat-bars { pointer-events: none; user-select: none; }
@@ -7214,7 +7214,7 @@ function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
         </>
       )}
       <div className="esc-grid" style={{ marginTop: 10 }}>
-        <div><span className="esc-l">Duração</span><div className="seg2 seg-per">{["SD", "SN", 24, "outra"].map((d) => <button key={d} type="button" className={dur === d ? "on" : ""} aria-pressed={dur === d} onClick={() => setDur(d)}>{d === "outra" ? "Outra" : d === "SD" ? <>SD<small>12h dia</small></> : d === "SN" ? <>SN<small>12h noite</small></> : d + "h"}</button>)}</div>
+        <div style={{ gridColumn: "1 / -1" }}><span className="esc-l">Duração</span><div className="seg2 seg-per">{["SD", "SN", 24, "outra"].map((d) => <button key={d} type="button" className={dur === d ? "on" : ""} aria-pressed={dur === d} onClick={() => setDur(d)}>{d === "outra" ? "Outra" : d === "SD" ? <>SD<small>12h dia</small></> : d === "SN" ? <>SN<small>12h noite</small></> : d + "h"}</button>)}</div>
           {dur === "outra" && <input style={{ marginTop: 6 }} type="text" inputMode="decimal" placeholder="Horas, ex.: 6" value={durOutra} onChange={(e) => setDurOutra(e.target.value.replace(/[^0-9,.]/g, ""))} />}</div>
         <label><span className="esc-l">Valor do plantão</span><MoneyInput value={valor} onChange={(v) => { setValor(v); setErro(""); }} /></label>
       </div>
