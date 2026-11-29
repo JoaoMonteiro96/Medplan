@@ -1942,6 +1942,7 @@ const AJUDA = [
   { c: "impostos", q: "Como marco uma guia paga ou uma nota emitida?", m: "completo", p: ["Em Impostos, aba Este mês, toque em Paguei na guia.", "Na aba Notas, toque em Emiti em cada nota do mês.", "Na mesma aba sai o relatório para o contador."], ir: "contabilidade" },
   { c: "impostos", q: "Como ajusto o jeito de calcular meus impostos?", m: "completo", p: ["Em Impostos, aba Este mês, abra Ajustar os impostos.", "Escolha como a sua empresa paga (Simples Nacional, presumido) e o pró-labore.", "Em De onde vem o imposto você vê a conta de cada forma de receber."], ir: "contabilidade" },
   { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, renda fixa, exterior, cripto), o código e a quantidade.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
+  { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
   { c: "invest", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
@@ -7378,6 +7379,28 @@ function App() {
         .plf-dois { align-items: end; }
         .imp-campo { margin-top: 4px; margin-bottom: 12px; } .imp-sug { font-size: 12px; color: var(--text-dim); margin-top: 5px; }
         .imp-campo input { height: 48px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 14px; font: inherit; font-size: 16px; font-weight: 700; color: var(--text); width: 100%; }
+
+.busca-papel{padding:10px 12px;margin-bottom:14px;position:relative}
+.bp-campo{display:flex;align-items:center;gap:10px;color:var(--text-dim)}
+.bp-campo input{flex:1;min-width:0;border:0;background:transparent;font:500 16px/1.3 Inter,system-ui,sans-serif;color:var(--text);padding:8px 0;outline:none}
+.bp-campo input::-webkit-search-cancel-button{display:none}
+.bp-limpar{border:0;background:transparent;color:inherit;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;cursor:pointer}
+.bp-lista{border-top:1px solid var(--border);margin-top:8px;padding-top:4px;display:flex;flex-direction:column}
+.bp-it{display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:left;padding:10px 4px;min-height:56px;border-radius:10px;cursor:pointer;color:inherit;width:100%}
+.bp-it:hover{background:var(--surface-2)}
+.bp-it .atv-logo{flex:none}
+.bp-nome{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.bp-nome b{font:700 15px Manrope,system-ui,sans-serif;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bp-nome em{font:600 11px Inter,system-ui,sans-serif;font-style:normal;padding:2px 7px;border-radius:99px;background:var(--surface-2);color:var(--text-dim)}
+.bp-nome em.bp-tem{background:rgba(22,163,74,.12);color:#15803D}
+.bp-nome small{font-size:12.5px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bp-preco{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
+.bp-preco b{font:700 14px Manrope,system-ui,sans-serif}
+.bp-preco small{font:600 12px Manrope,system-ui,sans-serif}
+.bp-preco .up{color:#16A34A}.bp-preco .down{color:#DC2626}
+.bp-seta{flex:none;color:var(--text-dim)}
+.bp-msg{padding:12px 4px;font-size:13.5px;color:var(--text-dim)}
+
 `}</style>
 
       <div className="main">
@@ -12319,10 +12342,10 @@ async function carregarAnalise(t) {
   if (c && Date.now() - c.em < 30 * 60e3) return c;
   // indicadores do plano Pro da brapi; na primeira vez de cada ativo, a função grava 10 anos de preços (por isso vem antes do histórico)
   // primeiro o que já está guardado (leitura aberta); se não houver ou tiver mais de 24 h, pede à função com o login da pessoa
-  let fund = null;
+  let fund = null, token = "";
   try { const g = await rfGet(`fundamentos?ticker=eq.${encodeURIComponent(t)}&select=dados,atualizado,hist_em`); const x = Array.isArray(g) && g[0]; if (x && x.hist_em && Date.now() - new Date(x.atualizado).getTime() < 24 * 3600e3) fund = { ticker: t, ...x.dados }; else if (x) fund = { ticker: t, ...x.dados, _velho: true }; } catch (e) {}
   if (!fund || fund._velho) {
-    let token = ""; try { const sb = _sb; if (sb) { const { data } = await sb.auth.getSession(); token = (data && data.session && data.session.access_token) || ""; } } catch (e) {}
+    token = ""; try { const sb = _sb; if (sb) { const { data } = await sb.auth.getSession(); token = (data && data.session && data.session.access_token) || ""; } } catch (e) {}
     if (token) { const f = await fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/fundamentos?t=" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + token } }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (f && !f.erro) fund = f; }
   }
   const desde = new Date(Date.now() - 1840 * 864e5).toISOString().slice(0, 10); // 5 anos (o banco entrega 1.000 linhas por vez)
@@ -12332,9 +12355,55 @@ async function carregarAnalise(t) {
     fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/proventos?t=" + encodeURIComponent(t)).then((r) => r.json()).catch(() => ({ proventos: [] })),
   ]);
   const hist = [...(Array.isArray(h1) ? h1 : []), ...(Array.isArray(h2) ? h2 : [])];
-  const out = { em: Date.now(), fund: fund && !fund.erro ? fund : null, hist: (hist || []).map((h) => ({ d: h.data, v: Number(h.fechamento), mx: Number(h.maxima) || Number(h.fechamento), mn: Number(h.minima) || Number(h.fechamento) })), prov: (prov && prov.proventos) || [], nome: String((prov && prov.nome) || "").trim() };
+  const out = { em: Date.now(), fund: fund && !fund.erro ? fund : null, hist: (hist || []).map((h) => ({ d: h.data, v: Number(h.fechamento), mx: Number(h.maxima) || Number(h.fechamento), mn: Number(h.minima) || Number(h.fechamento) })), prov: (prov && prov.proventos) || [], nome: String((prov && prov.nome) || "").trim(), temLogin: !!token || !!fund };
   ANL_CACHE[t] = out;
   return out;
+}
+// buscador de ações, FIIs e ETFs (lista pública da brapi, sem chave); sem internet, procura nos códigos que o app conhece
+const BUSCA_TIPO = (x) => (x.subType === "fii" ? "FII" : x.subType === "etf" || /etf/i.test(x.subType || "") ? "ETF" : x.assetType === "bdr" || x.subType === "bdr" ? "BDR" : x.assetType === "fund" ? "Fundo" : "Ação");
+function BuscaPapel({ positions = [], onAbrir }) {
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState(null); // null = nada buscado
+  const [carregando, setCarregando] = useState(false);
+  const [semNet, setSemNet] = useState(false);
+  const minha = (t) => positions.find((p) => p.description === t && (p.category === "Ações" || p.category === "FII" || p.category === "ETF"));
+  useEffect(() => {
+    const termo = q.trim();
+    if (termo.length < 2) { setRes(null); setCarregando(false); return; }
+    let vivo = true; setCarregando(true);
+    const id = setTimeout(() => {
+      fetch("https://brapi.dev/api/v2/tickers?search=" + encodeURIComponent(termo) + "&limit=12")
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((j) => { if (!vivo) return; setSemNet(false); setRes((j.results || []).filter((x) => /^[A-Z0-9]{4}\d{1,2}B?$/.test(x.symbol || "") && x.assetType !== "index").slice(0, 10).map((x) => ({ t: x.symbol, nome: x.longName || x.name || "", tipo: BUSCA_TIPO(x), preco: x.quote && Number(x.quote.lastPrice) || 0, varia: x.quote && x.quote.changePercent != null ? Number(x.quote.changePercent) : null }))); })
+        .catch(() => { if (!vivo) return; setSemNet(true); const T = termo.toUpperCase().replace(/\s+/g, ""); const loc = [...LOGOS].filter((t) => t.startsWith(T)).slice(0, 10); if (/^[A-Z]{4}\d{1,2}B?$/.test(T) && !loc.includes(T)) loc.unshift(T); setRes(loc.map((t) => ({ t, nome: "", tipo: /11B?$/.test(t) ? "" : /3[2-9]$/.test(t) ? "BDR" : "Ação", preco: 0, varia: null }))); })
+        .finally(() => { if (vivo) setCarregando(false); });
+    }, 350);
+    return () => { vivo = false; clearTimeout(id); };
+  }, [q]);
+  const abrir = (r) => { const m = minha(r.t); onAbrir({ description: r.t, category: m ? m.category : r.tipo === "FII" ? "FII" : "Ações", qty: m ? m.qty : 0, preco: r.preco, nomeBusca: r.nome }); };
+  return (
+    <section className="card busca-papel" data-busca-papel>
+      <label className="bp-campo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Pesquisar ação, FII ou ETF" aria-label="Pesquisar ação, FII ou ETF" autoComplete="off" autoCapitalize="characters" enterKeyHint="search" onKeyDown={(e) => { if (e.key === "Enter" && res && res[0]) abrir(res[0]); }} />
+        {q && <button type="button" className="bp-limpar" aria-label="Limpar busca" onClick={() => setQ("")}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>}
+      </label>
+      {q.trim().length >= 2 && (
+        <div className="bp-lista" role="listbox" aria-label="Resultados da busca">
+          {carregando && !res && <div className="bp-msg">Procurando…</div>}
+          {res && !res.length && !carregando && <div className="bp-msg">Nada encontrado para "{q.trim()}". Tente o código (ex.: PETR4, HGLG11).</div>}
+          {res && res.map((r) => { const m = minha(r.t); return (
+            <button key={r.t} type="button" role="option" className="bp-it" data-busca={r.t} onClick={() => abrir(r)}>
+              <AtivoLogo t={r.t} cor="#0E5640" />
+              <span className="bp-nome"><b>{r.t}{r.tipo && <em>{r.tipo}</em>}{m && <em className="bp-tem">Na carteira</em>}</b>{r.nome && <small>{r.nome}</small>}</span>
+              {r.preco > 0 && <span className="bp-preco"><b className="mono">{fmtBRL(r.preco)}</b>{r.varia != null && <small className={r.varia >= 0 ? "up" : "down"}>{(r.varia >= 0 ? "+" : "−") + Math.abs(r.varia).toFixed(2).replace(".", ",")}%</small>}</span>}
+              <svg className="bp-seta" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+            </button>); })}
+          {semNet && res && res.length > 0 && <div className="bp-msg">Sem internet: mostrando os códigos que o app conhece.</div>}
+        </div>
+      )}
+    </section>
+  );
 }
 function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
@@ -12350,7 +12419,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   // série de preços: fechamentos da B3 + o preço de agora, se for mais novo
   const serie = useMemo(() => {
     const h = dados ? [...dados.hist] : [];
-    const ult = h[h.length - 1], agora = Number(cotacoes[t]) || 0, diaAgora = cotacoes.__centralEm ? diaBahia(cotacoes.__centralEm) : hoje;
+    const ult = h[h.length - 1], agora = Number(cotacoes[t]) || Number(p.preco) || 0, diaAgora = cotacoes.__centralEm ? diaBahia(cotacoes.__centralEm) : hoje;
     if (agora > 0 && (!ult || diaAgora > ult.d)) h.push({ d: diaAgora, v: agora, mx: agora, mn: agora, vivo: true });
     return h;
   }, [dados, cotacoes, t]);
@@ -12397,7 +12466,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
       <div className="anl-in">
         <header className="anl-h">
           <button type="button" className="anl-voltar" aria-label="Voltar" onClick={onClose}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg></button>
-          <div><b>{t}</b>{dados && dados.nome && <span>{dados.nome}</span>}</div>
+          <div><b>{t}</b>{((dados && dados.nome) || p.nomeBusca) && <span>{(dados && dados.nome) || p.nomeBusca}</span>}</div>
         </header>
         {!dados && !erro && <div className="anl-load">Carregando dados da B3…</div>}
         {erro && !dados && <div className="anl-load">Não foi possível carregar agora. Confira a internet. <button type="button" className="btn btn-ghost sm" onClick={carregar}>Tentar de novo</button></div>}
@@ -12419,6 +12488,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
             <small>Hoje está {posFaixa < 0.2 ? "perto da mínima" : posFaixa > 0.8 ? "perto da máxima" : "no meio da faixa"} do último ano.</small>
           </section>
           {dados.fund && <AnlIndicadores f={dados.fund} fii={fii} preco={ult.v} />}
+          {!dados.fund && !dados.temLogin && <section className="card anl-vazio" data-anl="sem-login">Entre na sua conta (Configurações › Nuvem e conta) para ver os indicadores de {t}, como P/L, P/VP e rendimento.</section>}
           <section className="card pat-card anl-graf" onPointerLeave={saiuDoGrafico(() => setAtivo(null))}>
             <div className="pat-top">
               <span className="pat-l">Preço de fechamento</span>
@@ -12452,7 +12522,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
               {prov.length > 6 && <button type="button" className="btn btn-ghost sm anl-mais" onClick={() => setTodos(!todos)}>{todos ? "Mostrar menos" : `Ver todos (${prov.length})`}</button>}
             </section>
           </>)}
-          <p className="anl-fonte">Dados públicos da B3.</p>
+          <p className="anl-fonte">Dados públicos da B3 e da brapi. Só números para você avaliar; não é recomendação de compra ou venda.</p>
         </>)}
       </div>
     </div>
@@ -12619,6 +12689,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     <div>
       {analise && <AnaliseAtivo p={analise} cotacoes={cotacoes} onClose={() => setAnalise(null)} />}
       <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />
+      <BuscaPapel positions={positions} onAbrir={setAnalise} />
       {positions.length > 0 && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} />}
 
       <div className="subtabs-row">
