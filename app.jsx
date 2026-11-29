@@ -3699,7 +3699,7 @@ function App() {
     expCur.filter((e) => !e.paid && e.amount > 0).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).forEach((e) => { if (e.amount <= resta + 0.005) { resta -= e.amount; n++; total += e.amount; } });
     const abertas = expCur.filter((e) => !e.paid && e.amount > 0).length;
     // próximo plantão (de hoje em diante), para o bilhete da Hoje
-    const futuros = shifts.filter((x) => x.date >= hoje).map((x) => { const v = vinculoMap[x.vinculoId]; return { date: x.date, nome: v ? v.nome : "Plantão", cor: v ? v.cor : GOLD, horas: Number(x.hours) || 0, valor: liquidoVinc(v, x.gross) }; });
+    const futuros = shifts.filter((x) => x.date >= hoje).map((x) => { const v = vinculoMap[x.vinculoId]; return { date: x.date, nome: v ? v.nome : "Plantão", cor: v ? v.cor : GOLD, horas: Number(x.hours) || 0, valor: liquidoVinc(v, x.gross), periodo: x.periodo || "" }; });
     [[ty, tm], tm === 11 ? [ty + 1, 0] : [ty, tm + 1]].forEach(([y, m]) => vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).filter((e) => e.date >= hoje && !e.off).forEach((e) => futuros.push({ date: e.date, nome: v.nome, cor: v.cor, horas: e.hours, turno: TURNOS[e.turno] || "Escala", escala: true }))));
     futuros.sort((a, b) => a.date.localeCompare(b.date) || (a.escala ? 1 : 0) - (b.escala ? 1 : 0));
     const aneis = { recebido, previsto: incCur.reduce((a, i) => a + (Number(i.net) || 0), 0), pagas, contas: expCur.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, investido) };
@@ -5813,6 +5813,7 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        .hj-tk-per { font-weight: 800; color: var(--text); margin-right: 2px; }
         .seg2.seg-per { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .seg-per button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: nowrap; } .seg-per button small { font-size: 10.5px; font-weight: 500; opacity: .75; }
         .preset-btn.on { background: #16A34A; color: #fff; border-color: #16A34A; } .preset-row { flex-wrap: wrap; } .preset-row .preset-btn { white-space: nowrap; }
         /* patrimônio do Resumo: só para ver (sem efeito de toque, sem animação, números sem cara de botão) */
@@ -9593,15 +9594,18 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
   );
 }
 
+// horário padrão dos turnos de 12 h: SD de dia (7h às 19h) e SN à noite (19h às 7h)
+const PERIODO_HORA = { SD: { ini: "7h", fim: "19h" }, SN: { ini: "19h", fim: "7h" } };
 function ProximoPlantao({ p, onVer }) {
   if (!p) return null;
+  const per = PERIODO_HORA[p.periodo] || null;
   const porHora = p.valor > 0 && p.horas > 0 ? p.valor / p.horas : 0;
   return (
     <button type="button" className="card hj-ticket" id="proximo-plantao" onClick={onVer}>
       <span className="hj-tk-a">
         <span className="hj-tk-t"><IconClock size={15} />Próximo plantão · {diaRotulo(p.date).toLowerCase()}</span>
         <b className="hj-tk-n"><i style={{ background: p.cor }} />{p.nome}</b>
-        <span className="hj-tk-h mono">{p.escala ? p.turno : fmtDatePt(p.date).slice(0, 5)}<span />{fmtHoras(p.horas)}</span>
+        <span className="hj-tk-h mono">{p.escala ? p.turno : per ? <b className="hj-tk-per">{p.periodo}</b> : fmtDatePt(p.date).slice(0, 5)}{per ? " " + per.ini + " às " + per.fim : ""}<span />{fmtHoras(p.horas)}</span>
       </span>
       <span className="hj-tk-b">
         {p.valor > 0 ? <><small>você recebe</small><b className="mono">{fmtCurto(p.valor)}</b>{porHora > 0 && <small className="mono">R$ {Math.round(porHora)}/h</small>}</>
