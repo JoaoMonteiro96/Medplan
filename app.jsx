@@ -7197,6 +7197,18 @@ function App() {
         .aj-tour-ic { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 11px; background: #34D399; flex-shrink: 0; } .aj-tour > svg { color: var(--text-dim); }
         :root[data-theme="dark"] .aj-ic, :root[data-theme="dark"] .aj-r li i { background: rgba(22,163,74,0.15); color: #4ADE80; } :root[data-theme="dark"] .aj-cat.on { background: #16A34A; border-color: #16A34A; }
         :root[data-theme="dark"] .aj-ir { color: #4ADE80; } :root[data-theme="dark"] .aj-tag { background: rgba(124,58,237,0.18); color: #C4B5FD; }
+        /* patrimônio (29/11/2026): valores ao lado e, no computador, clicar na barra mostra o valor */
+        .pat-bars.com-eixo { display: flex; align-items: flex-start; }
+        .pat-yl { position: relative; width: 52px; height: 170px; flex-shrink: 0; }
+        .pat-yl span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .pat-plot { position: relative; flex: 1; min-width: 0; }
+        .pat-bal { position: absolute; transform: translate(-50%, -100%); background: var(--text); color: var(--surface); border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; white-space: nowrap; pointer-events: none; z-index: 2; box-shadow: 0 8px 20px -8px rgba(0,0,0,.35); }
+        .pat-bal b { font-size: 13px; font-weight: 700; } .pat-bal small { font-size: 11px; opacity: .75; }
+        @media (hover: hover) and (pointer: fine) {
+          .pat-estatico .pat-bars { pointer-events: auto; }
+          .pat-hit { cursor: pointer; } .pat-hit:hover { fill: var(--text); fill-opacity: .04; }
+        }
+        @media (max-width: 480px) { .pat-yl { width: 44px; } .pat-yl span { right: 6px; font-size: 10.5px; } }
 `}</style>
 
       <div className="main">
@@ -11649,7 +11661,9 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const YQ = (v) => pt + 6 + (H - pt - pb - 12) * (1 - (v - qMin) / qFx);
   const curvaB = (vals) => buckets.map((k, j) => (j ? "L" : "M") + cx(j).toFixed(1) + "," + YQ(vals[k]).toFixed(1)).join(" ");
   const curto = (v) => v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
-  const guias = [0.33, 0.66, 1].map((f) => vmax / 1.08 * f);
+  // linhas de referência em valores redondos (100 mil, 200 mil...), com o valor escrito ao lado
+  const passoY = (() => { const alvo = (vmax / 1.08) / 4, p = Math.pow(10, Math.floor(Math.log10(Math.max(1, alvo)))); return [1, 2, 2.5, 5, 10].map((f) => f * p).find((x) => x >= alvo) || 10 * p; })();
+  const guias = []; for (let g = passoY; g < vmax * 0.99 && guias.length < 6; g += passoY) guias.push(g);
   const rotX = (d) => faixa === "1M" ? String(Number(d.slice(8, 10))) : (MONTHS_ABBR_PT[Number(d.slice(5, 7)) - 1] || "").slice(0, 3) + (nB > 8 ? "" : "/" + d.slice(2, 4));
   const passo = nB > 14 ? Math.ceil(nB / 7) : nB > 8 ? 2 : 1;
   const temPerda = buckets.some((k) => pts[k].v < custo(pts[k]) - 0.5);
@@ -11684,7 +11698,9 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
           <div className="pat-xl pat-xl-t" aria-hidden="true"><span>{dataTxt(pts[0].d)}</span><span>{ativo !== null ? dataTxt(atual.d) : "hoje"}</span></div>
         </div>
       ) : (
-      <div className={`chart-box pat-ch pat-bars ${pctMode ? "com-curvas" : ""}`}>
+      <div className={`chart-box pat-ch pat-bars com-eixo ${pctMode ? "com-curvas" : ""}`}>
+        <div className="pat-yl" aria-hidden="true"><span style={{ top: (Y(0) / H) * 170 + "px" }}>0</span>{guias.map((g) => <span key={g} style={{ top: (Y(g) / H) * 170 + "px" }}>{curto(g)}</span>)}</div>
+        <div className="pat-plot">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" style={{ display: "block" }} role="img" aria-label={pctMode ? "Patrimônio mês a mês com o rendimento da carteira e dos índices" : "Patrimônio mês a mês: aplicado e ganho"}>
           {guias.map((g, k) => <line key={k} x1="0" x2={W} y1={Y(g)} y2={Y(g)} className="pat-guia" vectorEffect="non-scaling-stroke" />)}
           <g className={comparar ? "revela" : ""} key={faixa}>
@@ -11700,6 +11716,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
               );
             })}
           </g>
+          {!comparar && buckets.map((k, j) => <rect key={"h" + k} x={j * bw} y="0" width={bw} height={H} fill="transparent" className="pat-hit" data-hit={pts[k].d} onClick={() => setAtivo(ativo === j ? null : j)} />)}
           {pctMode && <g className="revela" key={"c" + faixa + sel.join()}>
             <line x1="0" x2={W} y1={YQ(0)} y2={YQ(0)} stroke="var(--text-dim)" strokeOpacity=".35" vectorEffect="non-scaling-stroke" />
             {series.map((x) => <path key={x.k} d={curvaB(x.v)} fill="none" stroke={x.cor} strokeWidth="2.2" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" data-bench-linha={x.k} />)}
@@ -11707,7 +11724,9 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
           </g>}
         </svg>
         {pctMode && <div className="pat-pontos" aria-hidden="true">{[{ k: "voce", cor: corCart, v: rent }, ...series].map((x) => buckets.map((k, j) => <i key={x.k + j} className={j === j0 ? "on" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: `${(YQ(x.v[k]) / H) * 170}px`, background: x.cor }} />))}</div>}
+        {!comparar && ativo !== null && (() => { const x = pts[buckets[j0]]; return <div className="pat-bal" style={{ left: `${(cx(j0) / W) * 100}%`, top: Math.max(0, (Y(Math.max(x.v, custo(x))) / H) * 170 - 8) + "px" }}><b className="mono">{fmtBRL(x.v)}</b><small>{rotX(x.d)}{x.v - custo(x) >= 0.5 ? " · ganho " + curto(x.v - custo(x)) : x.v - custo(x) <= -0.5 ? " · perda " + curto(custo(x) - x.v) : ""}</small></div>; })()}
         <div className="pat-xl" aria-hidden="true">{buckets.map((k, j) => <span key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</span>)}</div>
+        </div>
       </div>
       )}
       {!pctMode && <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}</div>}
