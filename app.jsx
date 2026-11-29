@@ -4045,7 +4045,7 @@ function App() {
       const liquid = Math.max(0, saldoRealizado) + portfolio.positions.filter((p) => p.category === "Reserva de oportunidade" || p.category === "Renda Fixa").reduce((a, p) => a + p.value, 0);
       const months = liquid / avgExpAll;
       list.push({ id: "reserva", meses: months, tone: months >= 6 ? "good" : months >= 3 ? "warn" : "bad", title: `Sua reserva cobre ${months.toFixed(1).replace(".", ",")} meses de despesas`,
-        text: `${fmtBRL(liquid)} em caixa, renda fixa e reserva, para uma despesa média de ${fmtBRL(avgExpAll)} por mês. ${months >= 6 ? "Acima dos 6 meses que costumam ser recomendados." : "Uma referência comum é ter 6 meses guardados."}` });
+        text: `${fmtBRL(liquid)} em caixa, renda fixa e reserva, para uma despesa média de ${fmtBRL(avgExpAll)} por mês. ${months >= 6 ? "Acima dos 6 meses, uma referência comum." : "Uma referência comum é ter 6 meses guardados."}` });
     }
 
     // 11. metas
@@ -5841,6 +5841,7 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        .pat-l .pat-l-s { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-dim); margin-top: 2px; }
         .dia-apagar { color: #B91C1C; display: inline-flex; align-items: center; gap: 6px; }
         .pl-ed { display: grid; gap: 10px; margin: 4px 0 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
         .pl-ed-l { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-dim); } .pl-ed-l input { display: block; width: 100%; margin-top: 5px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: 600 15px Inter, sans-serif; color: var(--text); background: var(--surface, #fff); } .pl-ed-l .preset-row { margin-top: 6px; }
@@ -7391,7 +7392,7 @@ function irMensal(base) {
 // tipos de receita: o app já sabe como fica o imposto de cada um
 const REC_REPETE = [
   ["aluguel", "Aluguel", "Aluguel recebido no seu CPF paga imposto pelo carnê-leão. O app calcula e lembra todo mês na Contabilidade."],
-  ["dividendos", "Dividendos", "Dividendos são isentos de imposto de renda."],
+  ["dividendos", "Dividendos", "Isentos até R$ 50 mil por mês da mesma empresa. Acima disso, 10% ficam retidos na fonte (regra de 2026)."],
   ["prolabore", "Pró-labore", "Informe o valor que cai na conta. INSS e imposto já vêm descontados."],
   ["outro", "Outra", "Se tiver imposto a descontar, informe a porcentagem."],
 ];
@@ -8706,7 +8707,7 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
     ["pj", "Nota da minha empresa", "nota", "#DBEAFE", (v) => "Imposto estimado: " + fmtBRL(v.imp) + ". As guias estão na agenda abaixo."],
     ["socio", "Pix de empresa em que sou sócio", "socio", "#EDE9FE", () => "Nada a pagar. Entra como rendimento isento na declaração."],
     ["clt", "Carteira assinada", "clt", "#DCFCE7", () => "Nada a pagar. O imposto já vem descontado no holerite."],
-    ["div", "Dividendos", "div", "#FEF3C7", () => "Isentos. Não entram na conta de impostos."],
+    ["div", "Dividendos", "div", "#FEF3C7", () => "Isentos até R$ 50 mil por mês da mesma empresa; acima disso, 10% retidos na fonte."],
     ["aluguel", "Aluguel", "aluguel", "#FCE7F3", (v) => "Carnê-leão estimado: " + fmtBRL(v.imp) + ", pago até o fim do mês seguinte."],
     ["outro", "Outras receitas", "outro", "#F1F5F9", () => "Processo, Pix devolvido e restituição não têm imposto a pagar."],
   ];
@@ -8966,7 +8967,7 @@ function irrfMensal2026(bruto, inss) {
 
 function socioRetencoes(proLabore) {
   const pl = Math.max(0, Number(proLabore) || 0);
-  const inss = r2(Math.min(pl, INSS_TETO_2026) * 0.11);
+  const inss = r2(pl > 0 ? Math.min(Math.max(pl, SALARIO_MINIMO_2026), INSS_TETO_2026) * 0.11 : 0); // mínimo: 11% de um salário mínimo
   return { inss, irrf: irrfMensal2026(pl, inss) };
 }
 
@@ -8986,7 +8987,7 @@ function calcSimples(p, anexoForcado) {
     { id: "das", nome: "DAS do Simples Nacional", quem: "empresa", base: receita, aliq: fx.efetiva, valor: das, guia: "DAS, uma guia única", venc: "dia 20 do mês seguinte", obs: "Reúne IRPJ, CSLL, PIS, Cofins, INSS patronal e ISS." },
   ];
   if (fgts > 0) itens.push({ id: "fgts", nome: "FGTS dos funcionários", quem: "empresa", base: folha, aliq: 8, valor: fgts, guia: "FGTS Digital", venc: "dia 20 do mês seguinte" });
-  itens.push({ id: "inss", nome: "INSS do sócio", quem: "socio", base: Math.min(pl, INSS_TETO_2026), aliq: 11, valor: s.inss, guia: "DARF da DCTFWeb, descontado do pró-labore", venc: "em geral, dia 20 do mês seguinte", obs: pl > INSS_TETO_2026 ? "Limitado ao teto do INSS." : "" });
+  itens.push({ id: "inss", nome: "INSS do sócio", quem: "socio", base: pl > 0 ? Math.min(Math.max(pl, SALARIO_MINIMO_2026), INSS_TETO_2026) : 0, aliq: 11, valor: s.inss, guia: "DARF da DCTFWeb, descontado do pró-labore", venc: "em geral, dia 20 do mês seguinte", obs: pl > INSS_TETO_2026 ? "Limitado ao teto do INSS." : "" });
   itens.push({ id: "irrf", nome: "IRRF do pró-labore", quem: "socio", base: pl, aliq: pl > 0 ? (s.irrf / pl) * 100 : 0, valor: s.irrf, guia: "DARF da DCTFWeb, descontado do pró-labore", venc: "em geral, dia 20 do mês seguinte", obs: "Tabela progressiva de 2026, com a redução para pró-labore de até R$ 7.350." });
   return fechar({ regime: "simples", receita, rbt12, pl, folha, fatorR, folha12, anexo, faixa: fx, itens }, p);
 }
@@ -9014,7 +9015,7 @@ function calcPresumido(p) {
   itens.push({ id: "iss", nome: "ISS", quem: "empresa", base: receita, aliq: iss, valor: issV, guia: "guia da prefeitura", venc: "varia conforme o município", obs: "A alíquota vai de 2% a 5%, conforme a cidade." });
   itens.push({ id: "cpp", nome: "INSS patronal", quem: "empresa", base: pl + folha, aliq: 20, valor: cpp, guia: "DARF da DCTFWeb", venc: "em geral, dia 20 do mês seguinte", obs: "20% sobre o pró-labore e os salários." });
   if (fgts > 0) itens.push({ id: "fgts", nome: "FGTS dos funcionários", quem: "empresa", base: folha, aliq: 8, valor: fgts, guia: "FGTS Digital", venc: "dia 20 do mês seguinte" });
-  itens.push({ id: "inss", nome: "INSS do sócio", quem: "socio", base: Math.min(pl, INSS_TETO_2026), aliq: 11, valor: s.inss, guia: "DARF da DCTFWeb, descontado do pró-labore", venc: "em geral, dia 20 do mês seguinte", obs: pl > INSS_TETO_2026 ? "Limitado ao teto do INSS." : "" });
+  itens.push({ id: "inss", nome: "INSS do sócio", quem: "socio", base: pl > 0 ? Math.min(Math.max(pl, SALARIO_MINIMO_2026), INSS_TETO_2026) : 0, aliq: 11, valor: s.inss, guia: "DARF da DCTFWeb, descontado do pró-labore", venc: "em geral, dia 20 do mês seguinte", obs: pl > INSS_TETO_2026 ? "Limitado ao teto do INSS." : "" });
   itens.push({ id: "irrf", nome: "IRRF do pró-labore", quem: "socio", base: pl, aliq: pl > 0 ? (s.irrf / pl) * 100 : 0, valor: s.irrf, guia: "DARF da DCTFWeb, descontado do pró-labore", venc: "em geral, dia 20 do mês seguinte", obs: "Tabela progressiva de 2026, com a redução para pró-labore de até R$ 7.350." });
   return fechar({ regime: "presumido", receita, rbt12, pl, folha, presIR, presCS, excedente, itens }, p);
 }
@@ -11257,7 +11258,7 @@ function MiniLinha({ serie, cor, id }) {
 }
 // patrimônio no estilo de corretora: valor grande, períodos e o dedo percorrendo o gráfico
 // ---- comparar a carteira com CDI, IPCA e Ibovespa (dados públicos guardados no Supabase) ----
-const BENCHS = [["cdi", "CDI", "#64748B"], ["ipca", "IPCA", "#D97706"], ["ibov", "Ibovespa", "#2563EB"]];
+const BENCHS = [["cdi", "CDI", "#64748B"], ["ipca", "IPCA", "#D97706"], ["ibov", "Ibovespa (BOVA11)", "#2563EB"]];
 let BENCH_MEM = null;
 async function rfTodos(path) { const out = []; for (let o = 0; o < 20000; o += 1000) { const r = await rfGet(path + `&limit=1000&offset=${o}`); out.push(...r); if (r.length < 1000) break; } return out; }
 async function carregarBench(desde) {
@@ -11385,7 +11386,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
     <div className={`card pat-card ${comparar ? "" : "pat-estatico"}`}>
       {comparar ? (
         <div className="pat-top">
-          <span className="pat-l">Sua carteira x índices</span>
+          <span className="pat-l">Sua carteira x índices <small className="pat-l-s">sem renda fixa e sem dividendos, antes do imposto</small></span>
           <div className={`pat-d ${rent[i] >= 0 ? "up" : "down"}`}><b className="mono">Carteira {rotPct(rent[i])}</b><span>{ativo !== null ? "até " + dataTxt(atual.d) : { "1M": "no último mês", "6M": "nos últimos 6 meses", "1A": "no último ano", Tudo: "desde o começo" }[faixa]}</span></div>
         </div>
       ) : (<>
@@ -12335,6 +12336,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                               <div className="kv-line"><span>Custo em reais<small className="kv-sub">{p.semFx ? "buscando o dólar do dia da compra…" : "pelo dólar do dia de cada compra (média " + fmtBRL(p.fxMedio).replace("R$", "R$ ") + ")"}</small></span><b className="mono">{fmtBRL(p.cost)}</b></div>
                               <div className="kv-line"><span>Valor hoje<small className="kv-sub">dólar de hoje {fmtBRL(p.fx)}</small></span><b className="mono">{fmtBRL(p.value)}</b></div>
                               {p.cotacao > 0 && <div className="kv-line"><span>Ganho do ativo (em dólar)</span><b className="mono" style={{ color: p.profitUsd >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(p.profitUsd)} {fmtUSD(Math.abs(p.profitUsd))}</b></div>}
+                              <div className="kv-line"><span>Imposto sobre o ganho<small className="kv-sub">15% na declaração anual, sem a isenção de R$ 20 mil das ações brasileiras</small></span><b className="mono">15%</b></div>
                               {!p.semFx && <div className="kv-line"><span>Efeito do dólar</span><b className="mono" style={{ color: p.efeitoCambio >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(p.efeitoCambio)} {fmtBRL(Math.abs(p.efeitoCambio))}</b></div>}
                             </> : <div className="kv-line"><span>Total investido</span><b className="mono">{fmtBRL(p.cost)}</b></div>}
                             {!ehRendaFixa(p.category) && <div className="kv-line"><span>Valor atual</span><b className="mono">{fmtBRL(p.value)}</b></div>}
