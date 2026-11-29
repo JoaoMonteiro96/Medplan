@@ -32,7 +32,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   if (!info) { ok = false; console.log('sem a escolha Só este / Todos'); }
   else {
     await p.click('[data-todos]'); await p.waitForTimeout(800);
-    const r = await p.evaluate((vid) => { const x = JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.filter((s) => s.vinculoId === vid && !s.recebido); return { n: x.length, todos1750: x.every((s) => Number(s.gross) === 1750) }; }, info.vid);
+    const r = await p.evaluate((vid) => { const dia = new Date().toISOString().slice(0, 8) + '10'; const x = JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.filter((s) => s.vinculoId === vid && !s.recebido); const dep = x.filter((s) => s.date >= dia), ant = x.filter((s) => s.date < dia); return { n: dep.length, todos1750: dep.every((s) => Number(s.gross) === 1750) && ant.every((s) => Number(s.gross) !== 1750) }; }, info.vid);
     if (!r.todos1750) { ok = false; console.log('nem todos ficaram com o valor novo', JSON.stringify(r)); }
     console.log('plantões do hospital ainda não recebidos:', r.n, 'todos com 1.750:', r.todos1750);
   }

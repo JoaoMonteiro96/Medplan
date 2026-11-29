@@ -2,6 +2,8 @@
 // O app chama ?t=HGLG11. A resposta fica guardada 24 horas na tabela "fundamentos".
 // Na primeira vez de cada ativo, também grava até 10 anos de fechamentos em "precos_hist" (sem apagar o que já existe).
 // O token fica no segredo BRAPI_TOKEN (Edge Functions > Secrets).
+// Só responde para quem está logado no app (para ninguém de fora gastar a cota da brapi); quem não está logado
+// lê o que já está guardado na tabela "fundamentos", que é aberta para leitura.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function chaveAdmin(): string {
@@ -19,6 +21,12 @@ const brapi = async (caminho: string) => {
   if (!r.ok) return null;
   return await r.json().catch(() => null);
 };
+// quem chama precisa estar logado (o app manda o login da pessoa)
+async function logado(req: Request) {
+  const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  if (!jwt || jwt.startsWith("sb_")) return false;
+  try { const { data } = await sb.auth.getUser(jwt); return !!data?.user; } catch (_e) { return false; }
+}
 const n = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
 
 // FII: P/VP, rendimento de 1 e 12 meses, valor patrimonial por cota, patrimônio, cotistas
@@ -67,6 +75,7 @@ Deno.serve(async (req) => {
   const { data: guardado } = await sb.from("fundamentos").select("dados,atualizado,hist_em").eq("ticker", t).maybeSingle();
   const fresco = guardado && Date.now() - new Date(guardado.atualizado as string).getTime() < 24 * 3600e3;
   if (fresco) return resp({ ticker: t, ...(guardado.dados as Record<string, unknown>), em: guardado.atualizado });
+  if (!(await logado(req))) return guardado ? resp({ ticker: t, ...(guardado.dados as Record<string, unknown>), em: guardado.atualizado }) : resp({ erro: "entre na sua conta para buscar" }, 401);
   let dados = /11B?$/.test(t) ? await fii(t) : null;
   if (!dados) dados = await acao(t);
   if (!dados) return resp({ ticker: t, erro: "sem dados" }, guardado ? 200 : 404);
