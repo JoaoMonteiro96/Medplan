@@ -3792,28 +3792,29 @@ function App() {
     return arr;
   })();
 
-  const totalRecebidoAllTime = useMemo(() => {
-    let total = shifts.filter((s) => s.recebido).reduce((a, s) => a + liquidoVinc(vinculoMap[s.vinculoId], s.gross), 0);
-    vinculos.filter((v) => v.tipo === "mensal").forEach((v) => {
-      const rmap = v.recebidoMonths || {};
-      Object.keys(rmap).filter((k) => rmap[k]).forEach((k) => { total += liquidoVinc(v, valorNoMes(v, "valorMensal", k.slice(0, 7))); });
-    });
-    extraRecurringIncomes.forEach((e) => {
-      const rmap = e.recebidoMonths || {};
-      Object.keys(rmap).filter((k) => rmap[k]).forEach((k) => { total += netOf(valorNoMes(e, "amount", k.slice(0, 7)), e.taxOverride); });
-    });
-    oneOffIncomes.forEach((o) => { if (o.recebido) total += Number(o.amount || 0); });
-    return total;
-  }, [shifts, vinculos, extraRecurringIncomes, oneOffIncomes, vinculoMap, netOf]);
-
-  const totalPagoAllTime = useMemo(() => {
-    let total = expenses.filter((e) => e.paid).reduce((a, e) => a + Number(e.amount || 0), 0);
-    recurringExpenses.forEach((r) => {
-      const pmap = r.paidMonths || {};
-      total += Object.values(pmap).filter((x) => x && x.paid).length * Number(r.amount || 0);
-    });
-    return total;
-  }, [expenses, recurringExpenses]);
+  // caixa de todos os meses (29/11/2026): soma as mesmas listas de cada mês que a Hoje e Contas mostram,
+  // assim o saldo bate com o "ainda livre" (antes ficavam de fora os dividendos e os valores ajustados por mês)
+  const caixaTodos = (() => {
+    const ks = [];
+    const mes = (d) => { const t = String(d || "").slice(0, 7); if (/^\d{4}-\d{2}$/.test(t)) ks.push(t); };
+    shifts.forEach((x) => { mes(x.date); mes(payDateOf(x)); });
+    oneOffIncomes.forEach((x) => mes(x.date)); expenses.forEach((x) => mes(x.dueDate));
+    [...vinculos, ...extraRecurringIncomes].forEach((x) => { mes(x.startMonth); Object.keys(x.recebidoMonths || {}).forEach(mes); });
+    recurringExpenses.forEach((x) => { mes(x.startMonth); Object.keys(x.paidMonths || {}).forEach(mes); });
+    if (provNosRecebimentos) proventosLista.forEach((x) => mes(x.pag));
+    if (!ks.length) return { rec: 0, pag: 0 };
+    const hoje = todayStr().slice(0, 7), num = (k) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1;
+    const ini = Math.max(num(hoje) - 120, Math.min(...ks.map(num))), fim = Math.min(num(hoje) + 36, Math.max(num(hoje), ...ks.map(num)));
+    let rec = 0, pag = 0;
+    for (let k = ini; k <= fim; k++) {
+      const y = Math.floor(k / 12), m = k % 12;
+      buildIncomeItems(y, m).forEach((it) => { if (it.recebido) rec += Number(it.net) || 0; });
+      buildExpenseItems(y, m).forEach((it) => { if (it.paid) pag += Number(it.amount) || 0; });
+    }
+    return { rec, pag };
+  })();
+  const totalRecebidoAllTime = caixaTodos.rec;
+  const totalPagoAllTime = caixaTodos.pag;
 
   const totalInvestedAllTime = investments.filter((i) => !i.posicaoInicial).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0);
   // os ajustes de preço médio entram aqui para o patrimônio não mudar quando o custo da posição é corrigido
@@ -3866,7 +3867,7 @@ function App() {
   }, [loaded, portfolio.totalValue, portfolio.totalBought, portfolio.totalSold]);
   // meta: valor informado à mão, o valor atual dos investimentos ou o patrimônio total (os dois últimos mudam sozinhos)
   // ---- patrimônio total (recebido - pago, independente de estar em caixa ou investido) ----
-  const patrimonioTotal = totalRecebidoAllTime - totalPagoAllTime + posicaoInicialTotal + portfolio.unrealized;
+  const patrimonioTotal = totalRecebidoAllTime - totalPagoAllTime + posicaoInicialTotal + portfolio.unrealized + (inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0);
   const valorDaMeta = (g) => (g.fonte === "carteira" ? (portfolio.totalValue || 0) : g.fonte === "patrimonio" ? Math.max(0, patrimonioTotal) : Number(g.valorAtual) || 0);
   // ---- "Vale a pena esse plantão?": média por hora dos últimos 3 meses e o hospital que paga melhor ----
   const valeInfo = (() => {
@@ -3896,7 +3897,9 @@ function App() {
     if (cur - primeiro <= 0) return Math.max(0, lanc.filter((i) => idx(i.date) === cur).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0));
     return Math.max(0, tot / meses);
   }, [investments]);
-  const saldoRealizado = totalRecebidoAllTime - totalPagoAllTime - totalInvestedAllTime;
+  // investimento com data antes do primeiro mês de uso já era carteira: não saiu do caixa do app
+  const invAntesDoUso = inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0;
+  const saldoRealizado = totalRecebidoAllTime - totalPagoAllTime - (totalInvestedAllTime - invAntesDoUso);
 
   const scopedExpenseAmounts = chartScope === "all" ? expenses.concat(recurringExpenses.map(r => ({ description: r.description, amount: r.amount }))) : monthExpenseItems;
   const scopedInvestments = chartScope === "all" ? investments : monthInvestments;
