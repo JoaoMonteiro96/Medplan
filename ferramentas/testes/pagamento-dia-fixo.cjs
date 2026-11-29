@@ -1,0 +1,61 @@
+// Hospital que paga todo dia N do mês seguinte, calendário começando na segunda e clique no plantão (computador) abrindo a edição.
+const path = require('path');
+const { chromium } = require('playwright');
+const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
+const OUT = path.join(__dirname, '..', 'saida');
+const prox = (iso, dia) => { const [y, m] = iso.split('-').map(Number); const t = new Date(y, m, 1); const ult = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(Math.min(dia, ult)).padStart(2, '0')}`; };
+(async () => {
+  const s = await servidor(); const nav = await chromium.launch(); let ok = true;
+  const d = dadosDeTeste('completo');
+  const dias = { 'Hospital Central': 15, 'Hospital São Lucas': 10, 'UPA Norte': 20 };
+  d.vinculos.forEach((v) => { if (dias[v.nome]) v.prazoPadrao = -dias[v.nome]; });
+  d.shifts.forEach((x) => { const v = d.vinculos.find((y) => y.id === x.vinculoId); if (v && dias[v.nome]) { x.prazoDias = -dias[v.nome]; x.payDate = prox(x.date, dias[v.nome]); } });
+  d.contab = { ...(d.contab || {}), semanaSegunda: true };
+  for (const [nome, w, h] of [['pc', 1440, 1000], ['cel', 390, 844]]) {
+    const ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: w > 900 ? 1 : 2, isMobile: w < 900, hasTouch: w < 900, locale: 'pt-BR', serviceWorkers: 'block' });
+    await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, d);
+    const p = await ctx.newPage(); p.on('pageerror', (e) => { ok = false; console.log('ERRO', e.message); });
+    await p.route(/^https?:\/\/(?!localhost|127)/, (r) => r.abort());
+    await p.goto(s.url); await p.waitForTimeout(2200);
+    await p.addStyleTag({ content: '#splash{display:none!important} .aviso{display:none!important} *,*::before,*::after{animation:none!important;transition:none!important}' });
+    if (w > 900) await irPara(p, 'calendario'); else await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click());
+    await p.waitForTimeout(800);
+    const cab = await p.evaluate(() => [...document.querySelectorAll('.weekday-label')].map((x) => x.textContent).join(''));
+    if (cab !== 'STQQSSD') { ok = false; console.log(nome, 'semana não começa na segunda:', cab); }
+    const g = await p.$('.calendar-grid'); await g.screenshot({ path: path.join(OUT, `dia-fixo-${nome}.png`) });
+    if (w > 900) {
+      const pag = await p.evaluate(() => [...document.querySelectorAll('.cl-in')].map((x) => x.textContent));
+      const dup = pag.filter((t, i) => pag.indexOf(t) !== i && /^Pagamento/.test(t)).length;
+      console.log(nome, 'linhas de pagamento no mês:', pag.filter((t) => /^Pagamento/.test(t)).length);
+      // clique no plantão abre a edição com o valor
+      await p.click('[data-plt]'); await p.waitForTimeout(600);
+      const editando = await p.evaluate(() => !!document.querySelector('[data-editar-plantao]'));
+      if (!editando) { ok = false; console.log('clique no plantão não abriu a edição'); }
+      await p.screenshot({ path: path.join(OUT, 'dia-fixo-editar.png') });
+    }
+    await ctx.close();
+  }
+  // o prazo "dia fixo" no cadastro calcula a data certa
+  const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block' });
+  await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, dadosDeTeste('completo'));
+  const p = await ctx.newPage(); await p.route(/^https?:\/\/(?!localhost|127)/, (r) => r.abort());
+  await p.goto(s.url); await p.waitForTimeout(2200);
+  await p.addStyleTag({ content: '#splash{display:none!important} *,*::before,*::after{animation:none!important;transition:none!important}' });
+  await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(600);
+  await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === '3'); c.click(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('.dia-rap-b.outro').click()); await p.waitForTimeout(500);
+  await p.click('#pl-mais'); await p.waitForTimeout(200);
+  await p.click('[data-prazo-fixo]'); await p.waitForTimeout(200);
+  await p.selectOption('.prazo-fixo select', '15'); await p.waitForTimeout(200);
+  const hint = await p.evaluate(() => (document.querySelector('#pl-form .field-hint') || {}).textContent || '');
+  await p.evaluate(() => document.querySelector('.prazo-fixo').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
+  await p.screenshot({ path: path.join(OUT, 'dia-fixo-form.png') });
+  const esperado = prox(new Date().toISOString().slice(0, 7) + '-03', 15).split('-').reverse().join('/');
+  if (!hint.includes(esperado)) { ok = false; console.log('data errada no cadastro:', hint, 'esperado', esperado); }
+  await p.click('#day-save'); await p.waitForTimeout(600);
+  const ult = await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts; return x[x.length - 1]; });
+  if (ult.prazoDias !== -15 || !String(ult.payDate).endsWith('-15')) { ok = false; console.log('plantão salvo sem o dia fixo', JSON.stringify(ult)); }
+  console.log('cadastro:', hint, '| salvo:', ult.payDate);
+  console.log(ok ? 'Tudo certo' : 'FALHOU');
+  await nav.close(); s.fechar(); process.exit(ok ? 0 : 1);
+})();
