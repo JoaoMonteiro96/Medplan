@@ -1916,9 +1916,9 @@ const AJUDA = [
   { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair, toque em Caiu na conta. Quando pagar uma conta, toque em Paguei.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, contabilidade (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
-  { c: "plantoes", q: "Como lanço um plantão?", p: ["Toque no botão verde + (no computador, Novo lançamento) e escolha Plantão.", "Escolha o hospital, o dia e o valor.", "Escolha o turno: SD é de dia (7h às 19h) e SN é à noite (19h às 7h).", "Se o plantão se repete toda semana, marque como fixo. O app lança os próximos sozinho.", "Toque em Salvar. Você volta para o calendário."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um plantão?", p: ["No calendário, toque no dia. Em Lançar plantão neste dia, toque no hospital: pronto, já entra com o valor e o turno do último.", "Para outro valor ou turno, toque em Outro plantão: escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Se o plantão se repete, abra Mais opções ou escolha Fixo, se repete."], ir: "calendario" },
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário."], ir: "calendario" },
-  { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Abra o calendário e toque no dia.", "Toque no plantão: dá para mudar o valor, o turno, as horas e a cor do hospital.", "Para tirar, toque em Apagar. Para tirar vários do mesmo hospital, use Apagar vários de...", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
+  { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Abra o calendário e toque no dia.", "Para apagar, toque na lixeira ao lado do plantão.", "Para mudar o valor, o turno, as horas ou a cor, toque no nome do hospital.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de...", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, toque em Caiu na conta.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
@@ -7263,6 +7263,30 @@ function App() {
         .dia-lixo { width: 32px; height: 32px; color: var(--text-dim); flex-shrink: 0; } .dia-lixo:hover { color: #DC2626; }
         .dia-it.pl .dia-dir { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: end; column-gap: 4px; row-gap: 4px; } .dia-it.pl .dia-dir > .dia-v { grid-column: 1 / -1; }
         @media (max-width: 360px) { .dia-rap-l { grid-template-columns: 1fr; } }
+        /* cadastro de plantão enxuto (29/11/2026): hospital, turno, valor e salvar; o resto em "Mais opções" */
+        .plf { display: flex; flex-direction: column; gap: 18px; margin: 14px 0 16px; }
+        .plf-l { font-size: 13px; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; display: block; }
+        .plf-hosp { display: flex; flex-wrap: wrap; gap: 8px; }
+        .plf-h { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; max-width: 100%; }
+        .plf-h i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .plf-h.on { border-color: #16A34A; background: rgba(22,163,74,0.08); color: #15803D; }
+        .plf-h.novo { border-style: dashed; color: var(--text-dim); } .plf-h.novo.on { border-style: solid; color: #15803D; }
+        .plf-in { margin-top: 10px; width: 100%; height: 46px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 14px; font: inherit; font-size: 15px; color: var(--text); }
+        .plf-in:focus, .plf-campo input:focus, .plf-horas input:focus { outline: none; border-color: #16A34A; box-shadow: 0 0 0 3px rgba(22,163,74,0.12); }
+        .plf-turno { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+        .plf-t { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 10px 4px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; min-width: 0; }
+        .plf-t b { font-size: 15px; font-weight: 800; } .plf-t small { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+        .plf-t.on { border-color: #16A34A; background: rgba(22,163,74,0.08); } .plf-t.on b { color: #15803D; }
+        .plf-horas { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 14px; color: var(--text-dim); } .plf-horas input { width: 90px; height: 42px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 12px; font: inherit; color: var(--text); }
+        .plf-dois { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+        .plf-campo { display: flex; flex-direction: column; min-width: 0; } .plf-campo input { height: 48px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 14px; font: inherit; font-size: 17px; font-weight: 700; color: var(--text); width: 100%; }
+        .plf-mais { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--hair, var(--border)); background: var(--surface-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+        .plf-mais span { display: flex; flex-direction: column; min-width: 0; } .plf-mais b { font-size: 14px; } .plf-mais small { font-size: 12.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .plf-mais svg { color: var(--text-dim); flex-shrink: 0; transition: transform .2s var(--ease); } .plf-mais.on svg { transform: rotate(180deg); }
+        .plf-op { display: flex; flex-direction: column; gap: 16px; padding: 4px 2px 0; }
+        .plf-salvar { width: 100%; min-height: 50px; font-size: 16px; justify-content: center; }
+        .pl-add .plf-sec { margin-bottom: 16px; } .pl-add .btn-primary { justify-content: center; min-height: 50px; font-size: 16px; }
+        @media (max-width: 360px) { .plf-turno { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 `}</style>
 
       <div className="main">
@@ -7405,7 +7429,7 @@ function App() {
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
         <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)}
-          vinculos={vinculos} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
+          vinculos={vinculos} shifts={shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
           addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} />
       )}
 
@@ -7500,7 +7524,7 @@ function useVoltar(aberto, fechar) {
     };
   }, [aberto]);
 }
-function AddSheet({ inicial, onClose, onDespesa, onOutro, vinculos, taxaPadrao, monthKey, addPlantao, addVinculo, addExtra, addOneOff, simples = false }) {
+function AddSheet({ inicial, onClose, onDespesa, onOutro, vinculos, shifts = [], taxaPadrao, monthKey, addPlantao, addVinculo, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
   const [funcao, setFuncao] = useState("Diarismo");
@@ -7520,7 +7544,7 @@ function AddSheet({ inicial, onClose, onDespesa, onOutro, vinculos, taxaPadrao, 
             ))}
           </>
         )}
-        {kind === "plantao" && <PlantaoAddForm vinculos={vinculos} taxaPadrao={taxaPadrao} onSave={(d) => { addPlantao(d); onClose(); }} />}
+        {kind === "plantao" && <PlantaoAddForm vinculos={vinculos} shifts={shifts} taxaPadrao={taxaPadrao} onSave={(d) => { addPlantao(d); onClose(); }} />}
         {kind === "cargo" && (
           <>
             <div className="field"><label>Função</label>
@@ -7535,8 +7559,10 @@ function AddSheet({ inicial, onClose, onDespesa, onOutro, vinculos, taxaPadrao, 
     </div>
   );
 }
-function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
-  const locais = vinculos.filter((v) => v.tipo === "plantao");
+function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
+  // hospitais em ordem de uso (o mais usado primeiro)
+  const locais = vinculos.filter((v) => v.tipo === "plantao").map((v) => ({ v, n: shifts.filter((x) => x.vinculoId === v.id).length })).sort((a, b) => b.n - a.n).map((x) => x.v);
+  const [novoLocal, setNovoLocal] = useState(false), [maisOp, setMaisOp] = useState(false);
   const [local, setLocal] = useState("");
   const [modo, setModo] = useState("um");
   const [data, setData] = useState(todayStr());
@@ -7552,7 +7578,11 @@ function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
   const [taxaSocio, setTaxaSocio] = useState("");
   const [prazo, setPrazo] = useState(0);
   const [erro, setErro] = useState("");
-  const escolherLocal = (v) => { setLocal(v.nome); setForma(formaDe(v)); if (v.taxOverride !== null && v.taxOverride !== undefined && formaDe(v) === "pj") setTaxa(String(v.taxOverride).replace(".", ",")); setTaxaSocio(Number(v.taxSocio) > 0 ? String(v.taxSocio).replace(".", ",") : ""); setPrazo(Number(v.prazoPadrao) || 0); setErro(""); };
+  const localExiste = locais.some((v) => v.nome === local);
+  useEffect(() => { if (locais.length && !local) escolherLocal(locais[0]); }, []);
+  const escolherLocal = (v) => { setNovoLocal(false); const ult = shifts.filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    if (ult) { setValor(Number(ult.gross)); const h = Number(ult.hours) || 12; setDur(ult.periodo ? ult.periodo : h === 12 ? "SD" : h === 24 ? 24 : "outra"); if (!ult.periodo && h !== 12 && h !== 24) setDurOutra(String(h)); }
+    setLocal(v.nome); setForma(formaDe(v)); if (v.taxOverride !== null && v.taxOverride !== undefined && formaDe(v) === "pj") setTaxa(String(v.taxOverride).replace(".", ",")); setTaxaSocio(Number(v.taxSocio) > 0 ? String(v.taxSocio).replace(".", ",") : ""); setPrazo(Number(v.prazoPadrao) || 0); setErro(""); };
   const horas = dur === "outra" ? Number(String(durOutra).replace(",", ".")) || 0 : dur === "SD" || dur === "SN" ? 12 : dur;
   const periodo = dur === "SD" || dur === "SN" ? dur : "";
   const tx = forma === "pj" ? Number(String(taxa).replace(",", ".")) || 0 : forma === "socio" ? Math.min(99, Math.max(0, Number(String(taxaSocio).replace(",", ".")) || 0)) : 0;
@@ -7571,8 +7601,13 @@ function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
   };
   return (
     <div className="mini-form pl-add">
-      <div className="field"><label htmlFor="pa-local">Onde</label><input id="pa-local" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Ex.: Hospital São Lucas" />
-        {locais.length > 0 && <div className="chip-row" style={{ marginTop: 6 }}>{locais.slice(0, 6).map((v) => <button key={v.id} type="button" className={`chip sm ${local === v.nome ? "active" : ""}`} onClick={() => escolherLocal(v)}>{v.nome}</button>)}</div>}</div>
+      <div className="plf-sec"><div className="plf-l">Onde?</div>
+        <div className="plf-hosp" role="group" aria-label="Hospital">
+          {locais.slice(0, 6).map((v) => { const on = !novoLocal && local === v.nome; return <button key={v.id} type="button" data-local={v.nome} className={`plf-h ${on ? "on" : ""}`} aria-pressed={on} onClick={() => escolherLocal(v)}><i style={{ background: v.cor }} />{v.nome}</button>; })}
+          {locais.length > 0 && <button type="button" className={`plf-h novo ${novoLocal ? "on" : ""}`} aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setValor(""); setErro(""); }}><IconPlus size={14} />Novo</button>}
+        </div>
+        {(novoLocal || !locais.length) && <input id="pa-local" className="plf-in" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Nome do hospital ou da UPA" autoComplete="off" />}
+      </div>
       <div className="field"><label>Esse plantão é</label>
         <div className="seg2" role="group"><button type="button" className={modo === "um" ? "on" : ""} aria-pressed={modo === "um"} onClick={() => setModo("um")}>Só um dia</button><button type="button" className={modo === "fixo" ? "on" : ""} aria-pressed={modo === "fixo"} onClick={() => setModo("fixo")}>Fixo, se repete</button></div></div>
       {modo === "um" ? (
@@ -7589,14 +7624,19 @@ function PlantaoAddForm({ vinculos = [], taxaPadrao, onSave }) {
         </>
       )}
       <div className="esc-grid" style={{ marginTop: 10 }}>
-        <div style={{ gridColumn: "1 / -1" }}><span className="esc-l">Duração</span><div className="seg2 seg-per">{["SD", "SN", 24, "outra"].map((d) => <button key={d} type="button" className={dur === d ? "on" : ""} aria-pressed={dur === d} onClick={() => setDur(d)}>{d === "outra" ? "Outra" : d === "SD" ? <>SD<small>12h dia</small></> : d === "SN" ? <>SN<small>12h noite</small></> : d + "h"}</button>)}</div>
-          {dur === "outra" && <input style={{ marginTop: 6 }} type="text" inputMode="decimal" placeholder="Horas, ex.: 6" value={durOutra} onChange={(e) => setDurOutra(e.target.value.replace(/[^0-9,.]/g, ""))} />}</div>
-        <label><span className="esc-l">Valor do plantão</span><MoneyInput value={valor} onChange={(v) => { setValor(v); setErro(""); }} /></label>
+        <div style={{ gridColumn: "1 / -1" }}><span className="plf-l">Turno</span>
+          <div className="plf-turno" role="group" aria-label="Turno">{[["SD", "SD", "7h às 19h"], ["SN", "SN", "19h às 7h"], [24, "24h", "dia inteiro"], ["outra", "Outro", "horas"]].map(([d, t, sub]) => <button key={d} type="button" className={`plf-t ${dur === d ? "on" : ""}`} aria-pressed={dur === d} onClick={() => setDur(d)}><b>{t}</b><small>{sub}</small></button>)}</div>
+          {dur === "outra" && <input className="plf-in" type="text" inputMode="decimal" placeholder="Horas, ex.: 6" value={durOutra} onChange={(e) => setDurOutra(e.target.value.replace(/[^0-9,.]/g, ""))} />}</div>
+        <label className="plf-campo" style={{ gridColumn: "1 / -1" }}><span className="plf-l">Valor</span><MoneyInput value={valor} onChange={(v) => { setValor(v); setErro(""); }} /></label>
       </div>
-      <FormaPicker value={forma} onChange={setForma} />
-      {forma === "pj" && <div className="field"><label>Imposto da sua empresa (%)</label><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <div className="field-hint">Sugerido pela Contabilidade: {String(taxaPadrao).replace(".", ",")}%.</div> : null}</div>}
-      {forma === "socio" && <SocioImposto value={taxaSocio} onChange={(v) => { setTaxaSocio(v); setErro(""); }} />}
-      <div className="field"><label>Quando paga</label><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} /></div>
+      {localExiste && <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)} style={{ marginTop: 14 }}>
+        <span><b>Mais opções</b><small>{FORMAS.find((f) => f[0] === forma)[1]}{forma === "pj" && taxa !== "" ? ` · imposto ${taxa}%` : ""} · {prazo > 0 ? `recebe em ${prazo} dias` : "recebe no dia"}</small></span><IconChevronDown size={17} /></button>}
+      {(!localExiste || maisOp) && <>
+        <FormaPicker value={forma} onChange={setForma} />
+        {forma === "pj" && <div className="field"><label>Imposto da sua empresa (%)</label><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <div className="field-hint">Sugerido pela Contabilidade: {String(taxaPadrao).replace(".", ",")}%.</div> : null}</div>}
+        {forma === "socio" && <SocioImposto value={taxaSocio} onChange={(v) => { setTaxaSocio(v); setErro(""); }} />}
+        <div className="field"><label>Quando paga</label><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} /></div>
+      </>}
       {Number(valor) > 0 && (
         <div className="rc-info ok" data-resumo>
           {modo === "um" ? <>Plantão {periodo ? periodo + " (" + fmtHoras(horas) + (periodo === "SD" ? " de dia)" : " à noite)") : "de " + fmtHoras(horas)} em {fmtDatePt(data)}: {fmtBRL(Number(valor))}{tx > 0 ? <>, {forma === "socio" ? "cai no seu Pix" : "fica com você"} {fmtBRL(liq)}</> : null}.</>
@@ -11000,6 +11040,17 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const [repMeses, setRepMeses] = useState(60);
   const [fixoId, setFixoId] = useState("");
   const plLocais = vinculos.filter((v) => v.tipo === "plantao");
+  const [novoLocal, setNovoLocal] = useState(false), [turnoOutro, setTurnoOutro] = useState(false), [maisOp, setMaisOp] = useState(false);
+  const localNovo = !plLocais.some((v) => stripAcc(v.nome).trim() === stripAcc(local).trim());
+  // ao abrir o cadastro, já vem com o hospital mais usado escolhido
+  useEffect(() => { if (addAberto && modo === "plantao" && !local && !novoLocal && rapidos.length) escolherLocal(rapidos[0].v); }, [addAberto]);
+  // escolher o hospital já preenche o valor, o turno, o imposto e o prazo do último plantão dele
+  const escolherLocal = (v) => {
+    const ult = (shifts || []).filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    setNovoLocal(false); setLocal(v.nome); setPrazoDias(Number(v.prazoPadrao) || 0); setErro("");
+    setTaxa(formaDe(v) === "socio" ? (Number(v.taxSocio) > 0 ? String(v.taxSocio) : "0") : v.taxOverride !== null && v.taxOverride !== undefined ? String(v.taxOverride) : "");
+    const h = ult ? Number(ult.hours) || 12 : 12; if (ult) setGross(Number(ult.gross)); setTurnoOutro(false); if (ult && ult.periodo) { setPeriodo(ult.periodo); setHours(12); } else if (h === 12) { setPeriodo("SD"); setHours(12); } else { setPeriodo(""); setHours(h); if (h !== 24) setTurnoOutro(true); }
+  };
   const fixos = vinculos.filter((v) => v.tipo === "mensal");
   const fixoSel = fixos.find((v) => v.id === fixoId) || fixos[0] || null;
   const diaIso = selectedDay ? dateStr(viewYear, viewMonth, selectedDay) : "";
@@ -11033,10 +11084,10 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const apagarRapido = (e) => { const copia = { ...e }; delete copia._kind; removeShift(e.id); avisar("Plantão apagado", onRestaurarPlantao ? () => onRestaurarPlantao(copia) : undefined); };
 
   const submitPlantao = () => {
-    if (!String(local).trim()) { setErro("Digite onde foi o plantão."); return; }
+    if (!String(local).trim()) { setErro(plLocais.length ? "Escolha o hospital." : "Digite onde foi o plantão."); return; }
     if (!(Number(gross) > 0)) { setErro("Informe o valor do plantão."); return; }
-    if (String(taxa).trim() === "" || !(Number(taxa) >= 0)) { setErro("Informe a tributação do plantão. Use 0 se não tiver imposto."); return; }
-    addPlantao({ local, gross, hours, prazoDias, datas, taxa, periodo });
+    if (localNovo && (String(taxa).trim() === "" || !(Number(taxa) >= 0))) { setErro("Informe o imposto deste hospital. Use 0 se não tiver."); return; }
+    addPlantao({ local, gross, hours: hours || 12, prazoDias, datas, taxa: String(taxa).trim() === "" ? undefined : taxa, periodo });
     setGross(""); setHours(""); setPeriodo(""); setErro(""); setRep("nao");
     setAddAberto(false); setSelectedDay(null); // salvou: fecha o cadastro e volta ao calendário
   };
@@ -11251,47 +11302,47 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
               </>
             ) : modo === "plantao" ? (
               <>
-                <div className="field" style={{ marginTop: 12 }}>
-                  <label htmlFor="pl-local">Onde foi o plantão?</label>
-                  <input id="pl-local" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Ex.: Hospital São Lucas, UPA Centro" autoComplete="off" />
-                  {plLocais.length > 0 && (
-                    <div className="chip-row pl-chips" role="group" aria-label="Locais já usados">
-                      {plLocais.map((v) => { const on = stripAcc(local).trim() === stripAcc(v.nome).trim(); return <button key={v.id} type="button" data-local={v.nome} className={`chip sm ${on ? "active" : ""}`} aria-pressed={on} onClick={() => { setLocal(v.nome); setPrazoDias(Number(v.prazoPadrao) || 0); setTaxa(formaDe(v) === "socio" ? (Number(v.taxSocio) > 0 ? String(v.taxSocio) : "0") : v.taxOverride !== null && v.taxOverride !== undefined ? String(v.taxOverride) : ""); setErro(""); }}><i style={{ background: v.cor }} />{v.nome}</button>; })}
+                <div className="plf" id="pl-form">
+                  <div className="plf-sec">
+                    <div className="plf-l">Onde?</div>
+                    <div className="plf-hosp" role="group" aria-label="Hospital">
+                      {plLocais.map((v) => { const on = !novoLocal && stripAcc(local).trim() === stripAcc(v.nome).trim(); return <button key={v.id} type="button" data-local={v.nome} className={`plf-h ${on ? "on" : ""}`} aria-pressed={on} onClick={() => escolherLocal(v)}><i style={{ background: v.cor }} />{v.nome}</button>; })}
+                      <button type="button" className={`plf-h novo ${novoLocal || !plLocais.length ? "on" : ""}`} id="pl-novo-local" aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setTaxa(""); setGross(""); setErro(""); }}><IconPlus size={14} />Novo</button>
                     </div>
-                  )}
-                </div>
-                <div className="form-grid" style={{ marginTop: 10 }}>
-                  <div className="field"><label htmlFor="pl-valor">Valor do plantão (R$) *</label><MoneyInput id="pl-valor" value={gross} onChange={(v) => { setGross(v); setErro(""); }} /></div>
-                  <div className="field"><label htmlFor="pl-taxa">Tributação (%) *</label><input id="pl-taxa" type="number" inputMode="decimal" min="0" value={taxa} onChange={(e) => { setTaxa(e.target.value); setErro(""); }} placeholder="Ex.: 20" /></div>
-                  <div className="field" style={{ gridColumn: "1 / -1" }}>
-                    <label htmlFor="pl-horas">Horas trabalhadas (opcional)</label>
-                    <input id="pl-horas" type="number" inputMode="decimal" value={hours} onChange={(e) => { setHours(e.target.value); setPeriodo(""); }} placeholder="12" />
-                    <div className="preset-row">
-                      <button type="button" className={`preset-btn ${periodo === "SD" ? "on" : ""}`} data-periodo="SD" aria-pressed={periodo === "SD"} onClick={() => { setHours(12); setPeriodo("SD"); }}>SD · dia</button>
-                      <button type="button" className={`preset-btn ${periodo === "SN" ? "on" : ""}`} data-periodo="SN" aria-pressed={periodo === "SN"} onClick={() => { setHours(12); setPeriodo("SN"); }}>SN · noite</button>
-                      <button type="button" className={`preset-btn ${!periodo && Number(hours) === 24 ? "on" : ""}`} onClick={() => { setHours(24); setPeriodo(""); }}>24h</button>
-                      <button type="button" className={`preset-btn ${!periodo && Number(hours) === 6 ? "on" : ""}`} onClick={() => { setHours(6); setPeriodo(""); }}>6h</button>
+                    {(novoLocal || !plLocais.length) && <input id="pl-local" className="plf-in" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Nome do hospital ou da UPA" autoComplete="off" autoFocus={plLocais.length > 0} />}
+                  </div>
+                  <div className="plf-sec">
+                    <div className="plf-l">Turno</div>
+                    <div className="plf-turno" role="group" aria-label="Turno">
+                      {[["SD", "SD", "7h às 19h", 12], ["SN", "SN", "19h às 7h", 12], ["24", "24h", "dia inteiro", 24], ["outro", "Outro", "horas", 0]].map(([k, t, sub, h]) => { const on = k === "SD" || k === "SN" ? periodo === k : k === "24" ? !periodo && Number(hours) === 24 && !turnoOutro : turnoOutro; return (
+                        <button key={k} type="button" className={`plf-t ${on ? "on" : ""}`} data-periodo={k} aria-pressed={on} onClick={() => { if (k === "outro") { setTurnoOutro(true); setPeriodo(""); return; } setTurnoOutro(false); setHours(h); setPeriodo(k === "24" ? "" : k); }}><b>{t}</b><small>{sub}</small></button>); })}
                     </div>
+                    {turnoOutro && <label className="plf-horas">Quantas horas?<input id="pl-horas" type="number" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="Ex.: 6" /></label>}
                   </div>
-                  <div className="field" style={{ gridColumn: "1 / -1" }}>
-                    <label>Quando você recebe?</label>
-                    <PrazoPicker key={"pl:" + prazoDias} unit="dias" value={prazoDias} onChange={setPrazoDias} />
-                    {selectedDay && <div className="field-hint">Cairá no caixa em <b>{fmtDatePt(addDaysIso(diaIso, prazoDias))}</b></div>}
+                  <div className="plf-sec plf-dois">
+                    <label className="plf-campo"><span className="plf-l">Valor</span><MoneyInput id="pl-valor" value={gross} onChange={(v) => { setGross(v); setErro(""); }} /></label>
+                    {localNovo && <label className="plf-campo"><span className="plf-l">Imposto (%)</span><input id="pl-taxa" type="number" inputMode="decimal" min="0" value={taxa} onChange={(e) => { setTaxa(e.target.value); setErro(""); }} placeholder="Ex.: 15" /></label>}
                   </div>
-                </div>
-                <div className="pl-rep" id="pl-rep">
-                  <div className="escala-q">Este plantão se repete?</div>
-                  <div className="chip-row" role="group" aria-label="Repetição">
-                    {[["nao", "Não, só este dia"], ["1", "Toda semana"], ["2", "Semana sim, semana não"], ["3", "A cada 3 semanas"], ["mes", "1 vez por mês"]].map(([k, l]) => <button key={k} type="button" data-rep={k} className={`chip sm ${rep === k ? "active" : ""}`} aria-pressed={rep === k} onClick={() => setRep(k)}>{l}</button>)}
-                  </div>
-                  {rep !== "nao" && (
-                    <>
-                      <div className="escala-prox" id="pl-resumo">Serão lançados <b>{datas.length} plantões</b>{rep === "mes" ? ` (${ordemTxt(diaIso)})` : ""}: {datas.slice(0, 4).map((d) => fmtDatePt(d).slice(0, 5)).join(", ")}{datas.length > 4 ? ` … até ${fmtDatePt(datas[datas.length - 1])}` : ""}. Depois dá para apagar ou ajustar cada um.</div>
-                    </>
+                  <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} id="pl-mais" aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)}>
+                    <span><b>Mais opções</b><small>{prazoDias > 0 ? `recebe em ${prazoDias} dias` : "recebe no dia"} · {rep === "nao" ? "só este dia" : rep === "mes" ? "1 vez por mês" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
+                  </button>
+                  {maisOp && (
+                    <div className="plf-op">
+                      {!localNovo && <label className="plf-campo"><span className="plf-l">Imposto (%)</span><input id="pl-taxa" type="number" inputMode="decimal" min="0" value={taxa} onChange={(e) => { setTaxa(e.target.value); setErro(""); }} placeholder="o de sempre" /></label>}
+                      <div><div className="plf-l">Quando você recebe?</div><PrazoPicker key={"pl:" + prazoDias} unit="dias" value={prazoDias} onChange={setPrazoDias} />
+                        {selectedDay && <div className="field-hint">Cai na conta em <b>{fmtDatePt(addDaysIso(diaIso, prazoDias))}</b></div>}</div>
+                      <div className="pl-rep" id="pl-rep">
+                        <div className="plf-l">Este plantão se repete?</div>
+                        <div className="chip-row" role="group" aria-label="Repetição">
+                          {[["nao", "Só este dia"], ["1", "Toda semana"], ["2", "A cada 2 semanas"], ["3", "A cada 3 semanas"], ["mes", "1 vez por mês"]].map(([k, l]) => <button key={k} type="button" data-rep={k} className={`chip sm ${rep === k ? "active" : ""}`} aria-pressed={rep === k} onClick={() => setRep(k)}>{l}</button>)}
+                        </div>
+                        {rep !== "nao" && <div className="escala-prox" id="pl-resumo">Serão lançados <b>{datas.length} plantões</b>{rep === "mes" ? ` (${ordemTxt(diaIso)})` : ""}: {datas.slice(0, 4).map((d) => fmtDatePt(d).slice(0, 5)).join(", ")}{datas.length > 4 ? ` … até ${fmtDatePt(datas[datas.length - 1])}` : ""}.</div>}
+                      </div>
+                    </div>
                   )}
                 </div>
                 {erro && <div className="note-bad" id="day-erro" style={{ marginBottom: 10 }}>{erro}</div>}
-                <button className="btn btn-primary" id="day-save" onClick={submitPlantao}><IconPlus size={15} /> {datas.length > 1 ? `Salvar ${datas.length} plantões` : "Salvar plantão"}</button>
+                <button className="btn btn-primary plf-salvar" id="day-save" onClick={submitPlantao}>{datas.length > 1 ? `Salvar ${datas.length} plantões` : "Salvar plantão"}</button>
               </>
             ) : showNewVinculo ? (
               <>

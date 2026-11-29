@@ -25,7 +25,8 @@ const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
   if (!/localhost|127\.0\.0\.1/.test(p.url())) falhas.push('saiu do app: ' + p.url());
   // 2) salvar fecha tudo e volta ao calendário
   await abrirDia(); await p.click('#day-add-abrir'); await p.waitForTimeout(300);
-  await p.fill('#pl-local', 'Hospital Central'); await p.fill('#pl-valor', '1200'); await p.fill('#pl-horas', '12'); if (!(await p.inputValue('#pl-taxa'))) await p.fill('#pl-taxa', '10');
+  // formulário enxuto: escolhe o hospital no botão (valor e imposto já vêm), o turno e salva
+  await p.click('[data-local="Hospital Central"]'); await p.click('[data-periodo="SD"]'); await p.fill('#pl-valor', '1200');
   await p.waitForTimeout(200);
   const antes = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.length);
   await p.click('#day-save'); await p.waitForTimeout(700);
