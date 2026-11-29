@@ -7212,7 +7212,6 @@ function App() {
             </div>
           </div>
           <div className="tb-right">
-            <span className={`tb-nuvem ${cloud.status}`} title={cloudLabel}><i aria-hidden="true" />{cloudLabel}</span>
             <div className="month-pill">
               <button onClick={() => changeMonth(-1)} aria-label="Mês anterior"><IconChevronLeft size={17} /></button>
               <button className="mp-open" onClick={() => setPickerYear(viewYear)} aria-label="Ver todos os meses"><span className="mp-l">{MONTHS_PT[viewMonth]} {viewYear}</span><span className="mp-c">{MONTHS_ABBR_PT[viewMonth]} {viewYear}</span></button>
