@@ -7447,6 +7447,8 @@ button.hj-lin{cursor:pointer}
 .hj-perg .hj-av{flex:none}
 .hj-perg .hj-bt{flex:none;min-height:40px;padding:0 16px;width:auto}
 .hj-mais{display:block;margin:-2px auto 6px;font-size:13px}
+
+.desk-fim{margin-top:16px}
 `}</style>
 
       <div className="main">
@@ -10543,8 +10545,6 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, to
           <div className="greet"><h2>{hello}!</h2><p>{ehMesAtual ? dataHoje : `Este é o resumo de ${mesNome} de ${viewYear}.`}</p></div>
           {guia}
           {extrasDesk}
-          {alerts.length > 0 && <Avisos alerts={alerts} />}
-          <InsightsCaixa items={insights} />
           {ehMesAtual && <ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} />}
           <div className="dhero" id="mes-simples">
             <div className="dhero-s"><span>Sobra em {mesNome}</span><b className="mono" style={sobraMes < 0 ? { color: "#FCA5A5" } : null}><CountUp value={sobraMes} /></b><small>Já caiu <strong className="mono">{fmtBRL(jaCaiu)}</strong> de <strong className="mono">{fmtBRL(curStats.net)}</strong></small>{separar}</div>
@@ -10559,6 +10559,7 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, to
             {hoje && <div><HojeCard itens={hojeInfo.itens} onCobrar={onCobrar} pagar={hojeInfo.pagar} onPagar={() => setActiveTab("organizacao")} />{!hojeInfo.itens.some((x) => x.tipo === "pagar") && <PagarAgoraMini p={hojeInfo.pagar} onVer={() => setActiveTab("organizacao")} />}</div>}
             <div className="card"><div className="card-head"><h3 className="card-title">Próximos lançamentos</h3></div><DProximos incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} max={8} onVer={() => setActiveTab("despesas")} /></div>
           </div>
+          <div className="desk-fim">{alerts.length > 0 && <Avisos alerts={alerts} />}<InsightsCaixa items={insights} /></div>
         </div>
       );
     }
@@ -10593,10 +10594,6 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, to
         <div className="greet"><h2>{hello}!</h2></div>
         {guia}
         {extrasDesk}
-        {alerts.length > 0 && (
-          <Avisos alerts={alerts} />
-        )}
-        <InsightsCaixa items={insights} />
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} />}
         <div className="dhero">
           <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small></div>
@@ -10632,6 +10629,7 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, to
             })}</div>}
           </DGv>
         </DGrid>
+        <div className="desk-fim">{alerts.length > 0 && <Avisos alerts={alerts} />}<InsightsCaixa items={insights} /></div>
         <button className="btn btn-ghost" style={{ marginTop: 16 }} onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>
       </div>
     );
