@@ -9,7 +9,7 @@ const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
   const p = await ctx.newPage(); await p.route(/^https?:\/\/(?!localhost|127)/, (r) => r.abort());
   await p.goto(s.url); await p.waitForTimeout(2500); await p.addStyleTag({ content: '#splash{display:none!important} .aviso{display:none!important}' });
   await irPara(p, 'calendario');
-  const abrirDia = async () => { await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell, [data-dia], .cal-day, button')].find((x) => x.offsetParent && x.textContent.trim() === '12'); c && c.click(); }); await p.waitForTimeout(500); };
+  const abrirDia = async () => { await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.offsetParent && /^12(\D|$)/.test(x.textContent.trim())); c && c.click(); }); await p.waitForTimeout(500); };
   const folha = () => p.evaluate(() => !!document.querySelector('.sheet-backdrop .sheet.tall'));
   const cadastro = () => p.evaluate(() => !!document.querySelector('#day-save'));
   // 1) voltar com o cadastro aberto: fecha o cadastro, depois a folha do dia, e o app continua aberto

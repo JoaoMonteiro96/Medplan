@@ -3253,6 +3253,8 @@ function App() {
     return prev.map((x) => x.id === id ? velho : x).concat(nova);
   });
   const updateExtraPrazo = (id, val) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, prazoMeses: Number(val) || 0 } : e));
+  const ajustarPlantao = (id, patch) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, ...patch } : s));
+  const corDoVinculo = (id, cor) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cor } : v));
   const updateShiftPrazo = (id, val) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, prazoDias: Number(val) || 0, payDate: addDaysIso(s.date, Number(val) || 0) } : s));
   const salvarNumeroCobranca = (id, num) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cobrarWhats: num } : v));
   // tudo que esse hospital ainda deve (este mês e o anterior), para a mensagem de cobrança
@@ -3264,6 +3266,13 @@ function App() {
       .sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)));
   };
   const updateVinculoEscala = (id, escala) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, escala } : v));
+  // muda só um dia da escala do cargo fixo (turno e horas); null volta ao normal
+  const ajustarEscalaDia = (vid, slotId, date, patch) => setVinculos((prev) => prev.map((v) => {
+    if (v.id !== vid) return v;
+    const aj = { ...(v.escalaAjuste || {}) }, k = slotId + "|" + date;
+    if (patch === null) delete aj[k]; else aj[k] = { ...(aj[k] || {}), ...patch };
+    return { ...v, escalaAjuste: aj };
+  }));
   const toggleEscalaOff = (id, date) => setVinculos((prev) => prev.map((v) => {
     if (v.id !== id) return v;
     const off = { ...(v.escalaOff || {}) };
@@ -5813,6 +5822,11 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        .dia-apagar { color: #B91C1C; display: inline-flex; align-items: center; gap: 6px; }
+        .pl-ed { display: grid; gap: 10px; margin: 4px 0 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+        .pl-ed-l { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-dim); } .pl-ed-l input { display: block; width: 100%; margin-top: 5px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: 600 15px Inter, sans-serif; color: var(--text); background: var(--surface, #fff); } .pl-ed-l .preset-row { margin-top: 6px; }
+        .pl-cores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .pl-cores button { width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255,255,255,.6); } .pl-cores button.on { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 4px var(--text); }
+
         .hj-tk-per { font-weight: 800; color: var(--text); margin-right: 2px; }
         .seg2.seg-per { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .seg-per button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: nowrap; } .seg-per button small { font-size: 10.5px; font-weight: 500; opacity: .75; }
         .preset-btn.on { background: #16A34A; color: #fff; border-color: #16A34A; } .preset-row { flex-wrap: wrap; } .preset-row .preset-btn { white-space: nowrap; }
@@ -6966,7 +6980,7 @@ function App() {
           <CalendarTab
             cells={cells} entriesByDay={entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
-            addShift={addShift} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} updateShiftPrazo={updateShiftPrazo}
+            addShift={addShift} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
             vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoDia} desk={desk}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
@@ -9188,10 +9202,10 @@ function escalaSemanas(s, n) {
 function escalaDoMes(v, y, m) {
   if (!v || v.tipo !== "mensal" || !Array.isArray(v.escala) || v.escala.length === 0) return [];
   if (v.startMonth && v.startMonth > monthKeyOf(y, m)) return [];
-  const out = [], n = new Date(y, m + 1, 0).getDate(), off = v.escalaOff || {}, feito = v.escalaFeito || {};
+  const out = [], n = new Date(y, m + 1, 0).getDate(), off = v.escalaOff || {}, feito = v.escalaFeito || {}, aj = v.escalaAjuste || {};
   for (let d = 1; d <= n; d++) {
     const wd = new Date(y, m, d).getDay(), date = dateStr(y, m, d);
-    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: s.turno, hours: Number(s.horas), off: !!off[date], feito: !!feito[date] }); });
+    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: (aj[s.id + "|" + date] || {}).turno || s.turno, hours: Number((aj[s.id + "|" + date] || {}).horas) || Number(s.horas), ajustado: !!aj[s.id + "|" + date], off: !!off[date], feito: !!feito[date] }); });
   }
   return out;
 }
@@ -10594,7 +10608,7 @@ function GoalsTab({ onVale = null, valoresPlantao = [], goals, addGoal, removeGo
   );
 }
 
-function CalendarTab({ cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
+function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
   addShift, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes }) {
   const [modo, setModo] = useState("plantao");
@@ -10765,25 +10779,54 @@ function CalendarTab({ cells, entriesByDay, selectedDay, setSelectedDay, viewYea
                       <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>
                       {aberto && (
                         <div className="dia-det">
-                          <div className="stub-row"><span className="k">Valor bruto</span><span className="v mono">{fmtBRL(e.gross)}</span></div>
+                          {ajustarPlantao ? (
+                            <div className="pl-ed" data-editar-plantao={e.id}>
+                              <label className="pl-ed-l">Valor do plantão (R$)<MoneyInput value={e.gross} onChange={(v) => ajustarPlantao(e.id, { gross: Number(v) || 0 })} /></label>
+                              <div className="pl-ed-l">Turno
+                                <div className="preset-row">
+                                  {[["SD", "SD · dia", 12], ["SN", "SN · noite", 12], ["", "24h", 24], ["", "6h", 6]].map(([per, rot, h]) => { const on = per ? e.periodo === per : !e.periodo && Number(e.hours) === h; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => ajustarPlantao(e.id, { hours: h, periodo: per || undefined })}>{rot}</button>; })}
+                                </div>
+                              </div>
+                              <label className="pl-ed-l">Horas<input type="number" inputMode="decimal" value={e.hours || ""} onChange={(ev) => ajustarPlantao(e.id, { hours: Number(ev.target.value) || 0, periodo: undefined })} /></label>
+                              {v && corDoVinculo && <div className="pl-ed-l">Cor de {nome}<div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={v.cor === c ? "on" : ""} style={{ background: c }} aria-label={"Usar esta cor"} aria-pressed={v.cor === c} onClick={() => corDoVinculo(v.id, c)} />)}</div></div>}
+                            </div>
+                          ) : <div className="stub-row"><span className="k">Valor bruto</span><span className="v mono">{fmtBRL(e.gross)}</span></div>}
                           <div className="stub-row"><span className="k">{formaDe(v) === "socio" ? "Imposto pago pela empresa" : "Imposto"}</span><span className="v mono" style={{ color: "var(--brick)" }}>− {fmtBRL(e.gross - liq)}</span></div>
                           <div className="stub-row"><span className="k">Prazo de pagamento</span>
                     <select className="tax-mini wide" value={e.prazoDias || 0} onChange={(ev) => updateShiftPrazo(e.id, ev.target.value)}>
                       {prazoOptions("dias", e.prazoDias || 0).map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
                     </select></div>
                           {e.serie && (() => { const n = (shifts || []).filter((x) => x.serie === e.serie && x.date > e.date).length; return n > 0 ? <div className="stub-row"><span className="k">Plantão que se repete</span><button type="button" className="link-btn" data-serie-del onClick={() => removeShiftSerie(e.serie, e.date)}>Apagar este e os {n} seguintes</button></div> : null; })()}
-                          <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button className="btn-icon" aria-label="Apagar este plantão" onClick={() => removeShift(e.id)}><IconTrash size={15} /></button></div>
+                          <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} onClick={() => removeShift(e.id)}><IconTrash size={15} /> Apagar este plantão</button></div>
                         </div>
                       )}
                     </div>
                   );
                 }
                 if (e._kind === "escala") {
+                  const abertoE = diaAberto === e.id;
                   return (
-                    <div key={e.id} className={`dia-it ${e.off ? "off" : ""}`} data-escala-dia={nome}>
-                      <i className="dia-dot" style={{ background: cor }} />
-                      <span className="dia-n"><b>{nome}</b><small>{(TURNOS[e.turno] || "Escala")} · {e.off ? "não trabalhado" : fmtHoras(e.previsto)}</small></span>
+                    <div key={e.id} className={`dia-it pl ${e.off ? "off" : ""} ${abertoE ? "aberto" : ""}`} data-escala-dia={nome}>
+                      <button type="button" className="dia-row" aria-expanded={abertoE} onClick={() => setDiaAberto(abertoE ? null : e.id)}>
+                        <i className="dia-dot" style={{ background: cor }} />
+                        <span className="dia-n"><b>{nome}</b><small>{(TURNOS[e.turno] || "Escala")} · {e.off ? "não trabalhado" : fmtHoras(e.previsto)}</small></span>
+                      </button>
                       {e.off && <button type="button" className="dia-mini" onClick={() => toggleEscalaOff(e.vinculoId, e.date)}>Voltar a contar</button>}
+                      {abertoE && (
+                        <div className="dia-det">
+                          <div className="pl-ed" data-editar-escala={e.id}>
+                            {ajustarEscalaDia && e.slotId && <>
+                              <div className="pl-ed-l">Turno neste dia
+                                <div className="preset-row">{Object.entries(TURNOS).map(([k, rot]) => <button key={k} type="button" className={`preset-btn ${e.turno === k ? "on" : ""}`} aria-pressed={e.turno === k} onClick={() => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, { turno: k })}>{rot}</button>)}</div>
+                              </div>
+                              <label className="pl-ed-l">Horas neste dia<input type="number" inputMode="decimal" value={e.previsto || e.hours || ""} onChange={(ev) => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, { horas: Number(ev.target.value) || 0 })} /></label>
+                              {e.ajustado && <button type="button" className="link-btn" onClick={() => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, null)}>Voltar ao horário normal deste dia</button>}
+                            </>}
+                            {v && corDoVinculo && <div className="pl-ed-l">Cor de {nome}<div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={v.cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={v.cor === c} onClick={() => corDoVinculo(v.id, c)} />)}</div></div>}
+                          </div>
+                          <div className="dia-acoes">{!e.off && <button type="button" className="btn btn-ghost sm" data-nao-trabalhei={e.date} onClick={() => { toggleEscalaOff(e.vinculoId, e.date); setDiaAberto(null); }}>Não trabalhei neste dia</button>}</div>
+                        </div>
+                      )}
                     </div>
                   );
                 }
