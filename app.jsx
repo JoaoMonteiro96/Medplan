@@ -3432,7 +3432,7 @@ function App() {
   };
   const removeShift = (id) => setShifts((prev) => prev.filter((s) => s.id !== id));
   // Plantão lançado direto pelo nome do local: o local é criado na hora se ainda não existir. Várias datas = plantão que se repete (uma série)
-  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, periodo }) => {
+  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, periodo, base: baseDado }) => {
     const tx = taxa === undefined || taxa === null || String(taxa).trim() === "" ? undefined : Number(taxa);
     const nome = String(local || "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (!nome || !datas || !datas.length) return null;
@@ -3444,7 +3444,7 @@ function App() {
     const txCampo = tx === undefined ? {} : socio ? { taxSocio: tx } : { taxOverride: tx };
     if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(fixo ? { fixos: [...(v.fixos || []), fixo] } : {}) } : v)));
     else setVinculos((prev) => [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? tx : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
-    const serie = fixo ? fixo.id : datas.length > 1 ? uid() : null, base = uid();
+    const serie = fixo ? fixo.id : datas.length > 1 ? uid() : null, base = baseDado || uid();
     setShifts((prev) => [...prev, ...datas.map((date, n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: addDaysIso(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
     return vid;
   };
@@ -7251,6 +7251,18 @@ function App() {
           .app .month-pill .mp-open { min-width: 40px !important; padding: 0 2px !important; } .app .month-pill button:not(.mp-open) { width: 28px !important; } .app .tb-right { gap: 6px; }
           .app .tb-left > div { position: relative; } .app .tb-title .cloud-dot { position: absolute; left: -11px; top: 3px; margin: 0; width: 7px; height: 7px; }
         }
+        /* calendário (29/11/2026): lançar plantão com um toque e apagar pela lixeira */
+        .dia-rap { margin-bottom: 14px; }
+        .dia-rap-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .dia-rap-b { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+        .dia-rap-b:hover { border-color: #16A34A; background: rgba(22,163,74,0.05); }
+        .dia-rap-b > i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .dia-rap-b span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .dia-rap-b b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .dia-rap-b small { font-size: 11.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dia-rap-b > svg { color: #16A34A; flex-shrink: 0; }
+        .dia-rap-b.outro { border-style: dashed; }
+        .dia-lixo { width: 32px; height: 32px; color: var(--text-dim); flex-shrink: 0; } .dia-lixo:hover { color: #DC2626; }
+        .dia-it.pl .dia-dir { display: grid; grid-template-columns: auto auto; align-items: center; justify-items: end; column-gap: 4px; row-gap: 4px; } .dia-it.pl .dia-dir > .dia-v { grid-column: 1 / -1; }
+        @media (max-width: 360px) { .dia-rap-l { grid-template-columns: 1fr; } }
 `}</style>
 
       <div className="main">
@@ -7330,7 +7342,7 @@ function App() {
             addPresenca={addPresenca} removePresenca={removePresenca} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
             vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoDia} desk={desk}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
-            eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId}
+            eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId} onRestaurarPlantao={(x) => setShifts((p) => (p.some((y) => y.id === x.id) ? p : [...p, x]))}
           />
         )}
         {activeTab === "despesas" && (
@@ -10959,7 +10971,7 @@ function GoalsTab({ onVale = null, valoresPlantao = [], goals, addGoal, removeGo
 
 function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
   addShift, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
-  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes }) {
+  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao }) {
   const [modo, setModo] = useState("plantao");
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
@@ -11007,6 +11019,18 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const nPlantoes = allEntries.filter((e) => e._kind === "plantao").length;
   const totHoras = allEntries.reduce((a, e) => a + Number(e.hours || 0), 0);
   const usedVinc = vinculos.filter((v) => allEntries.some((e) => e.vinculoId === v.id));
+  // atalhos do dia (29/11/2026): um toque lança um plantão igual ao último de cada hospital
+  const rapidos = useMemo(() => vinculos.filter((v) => v.tipo === "plantao").map((v) => {
+    const ult = (shifts || []).filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    return ult ? { v, gross: Number(ult.gross), hours: Number(ult.hours) || 12, periodo: ult.periodo || "", prazoDias: Number(ult.prazoDias) || 0, n: (shifts || []).filter((x) => x.vinculoId === v.id).length } : null;
+  }).filter(Boolean).sort((a, b) => b.n - a.n).slice(0, 4), [vinculos, shifts]);
+  const lancarRapido = (r, iso) => {
+    const base = uid();
+    addPlantao({ local: r.v.nome, gross: r.gross, hours: r.hours, prazoDias: r.prazoDias, datas: [iso], periodo: r.periodo || undefined, base });
+    vibrar && vibrar(10);
+    avisar(`Plantão no ${r.v.nome} lançado`, () => removeShift(base + "-0"));
+  };
+  const apagarRapido = (e) => { const copia = { ...e }; delete copia._kind; removeShift(e.id); avisar("Plantão apagado", onRestaurarPlantao ? () => onRestaurarPlantao(copia) : undefined); };
 
   const submitPlantao = () => {
     if (!String(local).trim()) { setErro("Digite onde foi o plantão."); return; }
@@ -11081,6 +11105,17 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
             {fxSel && <b className={`dia-tot mono ${fxSel.entra - fxSel.sai >= 0 ? "in" : "out"}`}>{fxSel.entra - fxSel.sai >= 0 ? "+ " : "− "}{fmtBRL(Math.abs(fxSel.entra - fxSel.sai))}</b>}
             <button className="btn-icon" aria-label="Fechar" onClick={() => setSelectedDay(null)}><IconX size={16} /></button></div>
 
+          {rapidos.length > 0 && !addAberto && (
+            <div className="dia-rap" id="dia-rapido">
+              <div className="dia-sec">Lançar plantão neste dia</div>
+              <div className="dia-rap-l">
+                {rapidos.map((r) => <button key={r.v.id} type="button" className="dia-rap-b" data-rapido={r.v.nome} onClick={() => lancarRapido(r, diaIso)}>
+                  <i style={{ background: r.v.cor }} /><span><b>{r.v.nome}</b><small>{r.periodo ? r.periodo + " · " : ""}{fmtHoras(r.hours)} · {fmtBRL(r.gross)}</small></span><IconPlus size={16} />
+                </button>)}
+                <button type="button" className="dia-rap-b outro" onClick={() => setAddAberto(true)}><span><b>Outro plantão</b><small>outro hospital, valor ou turno</small></span><IconPlus size={16} /></button>
+              </div>
+            </div>
+          )}
           {!fxSel && dayEntries.length === 0 && evDoDia(diaIso).length === 0 && <div className="empty-state">Nada neste dia.</div>}
 
           {evDoDia(diaIso).length > 0 && (
@@ -11125,7 +11160,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                         <i className="dia-dot" style={{ background: cor }} />
                         <span className="dia-n"><b>{nome}</b><small>{e.periodo ? e.periodo + " · " : ""}{fmtHoras(e.hours || 0)} · cai {fmtDatePt(payDateOf(e)).slice(0, 5)}</small></span>
                       </button>
-                      <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>
+                      <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className="btn-icon dia-lixo" aria-label={"Apagar plantão no " + nome} data-lixo-plantao={e.id} onClick={() => apagarRapido(e)}><IconTrash size={15} /></button><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>
                       {aberto && (
                         <div className="dia-det">
                           {ajustarPlantao ? (
