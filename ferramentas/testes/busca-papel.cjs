@@ -55,6 +55,17 @@ const hist = () => { const out = []; let v = 160; for (let k = 400; k >= 1; k--)
     const lg = await p.evaluate(() => document.documentElement.scrollWidth); if (lg > w + 1) falhas.push(nome + ': ação sai da tela');
     await p.evaluate(() => document.querySelector('[data-anl="indicadores"]').scrollIntoView({ block: 'start' })); await p.waitForTimeout(200);
     await p.screenshot({ path: path.join(OUT, `busca-${nome}-acao.png`), fullPage: false });
+    if (w < 900) {
+      await p.click('[data-ind="evebitda"]'); await p.waitForTimeout(200);
+      const alt = await p.evaluate(() => document.querySelector('.anl-ind-rolo').getBoundingClientRect().height);
+      if (alt > 520) falhas.push('cel: indicadores altos demais (' + Math.round(alt) + ')');
+      await p.evaluate(() => document.querySelector('[data-anl="indicadores"]').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
+      await p.screenshot({ path: path.join(OUT, 'busca-cel-ind-1.png') });
+      await p.evaluate(() => { const r = document.querySelector('.anl-ind-rolo'); r.scrollTo({ left: r.clientWidth * 2 }); }); await p.waitForTimeout(600);
+      const on = await p.evaluate(() => [...document.querySelectorAll('.anl-ind-pontos button')].findIndex((b) => b.classList.contains('on')));
+      if (on !== 2) falhas.push('cel: bolinha não acompanhou (' + on + ')');
+      await p.screenshot({ path: path.join(OUT, 'busca-cel-ind-2.png') });
+    }
     await ctx.close();
   }
   console.log(falhas.length ? 'FALHOU: ' + falhas.join(' ; ') : 'Tudo certo');

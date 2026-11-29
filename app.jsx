@@ -7410,6 +7410,22 @@ function App() {
 .anl-ind-g > button > small{max-width:100%}
 .anl-ind-exp{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--surface-2);font-size:13px;line-height:1.45;color:var(--text)}
 .anl-ind-dica{display:block;margin-top:12px;font-size:12px;color:var(--text-dim)}
+
+.anl-ind-pontos{display:none}
+@media (max-width:899px){
+.anl-ind-tags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-18px;margin-right:-18px;padding:0 18px}
+.anl-ind-tags::-webkit-scrollbar{display:none}
+.anl-ind-tags span{flex:none}
+.anl-ind-h{flex-direction:column;align-items:flex-start;gap:2px}
+.anl-ind-rolo{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -18px;overscroll-behavior-x:contain}
+.anl-ind-rolo::-webkit-scrollbar{display:none}
+.anl-ind-rolo > .anl-ind-grupo{flex:0 0 100%;scroll-snap-align:start;padding:0 18px;box-sizing:border-box;margin:0!important}
+.anl-ind-rolo .anl-ind-g{align-content:start}
+.anl-ind-pontos{display:flex;justify-content:center;gap:2px;margin-top:10px}
+.anl-ind-pontos button{width:24px;height:24px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;padding:0}
+.anl-ind-pontos button::after{content:"";width:7px;height:7px;border-radius:99px;background:var(--border);transition:width .2s,background .2s}
+.anl-ind-pontos button.on::after{width:18px;background:var(--teal)}
+}
 `}</style>
 
       <div className="main">
@@ -12377,7 +12393,8 @@ function AnlIndicadores({ f, fii, preco, prov = [] }) {
       ["Preço", [["pl", "P/L", anlNum(f.pl), ""], ["pvp", "P/VP", anlNum(f.pvp), ""], ["evebitda", "EV/EBITDA", anlNum(f.evEbitda), ""], ["psr", "Preço ÷ receita (PSR)", anlNum(psr), ""], ["dy", "Dividend yield", anlPc(f.dy), "últimos 12 meses"], ["payout", "Payout", ok(payout) && payout < 5 ? anlPc(payout) : "—", ""]]],
       ["Rentabilidade", [["roe", "ROE", anlPc(f.roe), ""], ["roa", "ROA", anlPc(f.roa), ""], ["mbruta", "Margem bruta", margem(f.margemBruta), ""], ["mebitda", "Margem EBITDA", margem(f.margemEbitda), ""], ["mliq", "Margem líquida", margem(f.margemLiq), ""]]],
       ["Dívida", [["divliq", "Dívida líquida", anlGrande(divLiq), ok(f.caixa) ? "caixa " + anlGrande(f.caixa) : ""], ["divebitda", "Dívida líquida ÷ EBITDA", ok(divLiq) && f.ebitda > 0 ? anlNum(divLiq / f.ebitda) : "—", ""], ["divpl", "Dívida ÷ patrimônio", anlNum(f.dividaPl), ""], ["liq", "Liquidez corrente", anlNum(f.liqCorrente), ""]]],
-      ["Tamanho e crescimento", [["mercado", "Valor de mercado", anlGrande(f.valorMercado), ""], ["receita", "Receita 12 meses", anlGrande(f.receita), pcCresc(f.crescReceita) && pcCresc(f.crescReceita) + " no trimestre"], ["lucro", "Lucro 12 meses", anlGrande(f.lucro), pcCresc(f.crescLucro) && pcCresc(f.crescLucro) + " no trimestre"], ["fcl", "Fluxo de caixa livre", anlGrande(f.fcl), ""], ["lpa", "Lucro por ação (LPA)", ok(f.lpa) ? fmtBRL(f.lpa) : "—", ""], ["vpa", "Valor patrimonial por ação", ok(f.vpa) ? fmtBRL(f.vpa) : "—", ""], ["beta", "Beta", anlNum(f.beta), ""]]],
+      ["Tamanho e crescimento", [["mercado", "Valor de mercado", anlGrande(f.valorMercado), ""], ["receita", "Receita 12 meses", anlGrande(f.receita), pcCresc(f.crescReceita) && pcCresc(f.crescReceita) + " no trimestre"], ["lucro", "Lucro 12 meses", anlGrande(f.lucro), pcCresc(f.crescLucro) && pcCresc(f.crescLucro) + " no trimestre"], ["fcl", "Fluxo de caixa livre", anlGrande(f.fcl), ""]]],
+      ["Por ação e risco", [["lpa", "Lucro por ação (LPA)", ok(f.lpa) ? fmtBRL(f.lpa) : "—", ""], ["vpa", "Valor patrimonial por ação", ok(f.vpa) ? fmtBRL(f.vpa) : "—", ""], ["beta", "Beta", anlNum(f.beta), ""]]],
     ];
   }
   // tira o que veio vazio (dados mais antigos ou que a empresa não informa)
@@ -12386,20 +12403,28 @@ function AnlIndicadores({ f, fii, preco, prov = [] }) {
   const tags = fii && f.tipo === "fii"
     ? [f.tipoFii && String(f.tipoFii).replace(/^./, (c) => c.toUpperCase()), f.segmento, f.gestao && "Gestão " + String(f.gestao).toLowerCase(), f.administrador && "Adm. " + String(f.administrador).split(/\s+/).slice(0, 2).join(" ")]
     : [f.setor, f.industria && f.industria !== f.setor && f.industria, f.listagem && ({ NM: "Novo Mercado", N1: "Nível 1", N2: "Nível 2" }[f.listagem] || null), ok(f.funcionarios) && Number(f.funcionarios).toLocaleString("pt-BR") + " funcionários"];
+  const rolo = useRef(null);
+  const [pag, setPag] = useState(0);
+  const aoRolar = () => { const el = rolo.current; if (el && el.clientWidth) setPag(Math.round(el.scrollLeft / el.clientWidth)); };
+  const irPag = (k) => { const el = rolo.current; if (el) el.scrollTo({ left: k * el.clientWidth, behavior: "smooth" }); };
+  const abertoGrupo = grupos.find(([, its]) => its.some((x) => x[0] === aberto));
   return (
     <section className="card anl-ind" data-anl="indicadores">
       <div className="anl-ind-h"><h3>Indicadores</h3><small>{["toque para entender", quando].filter(Boolean).join(" · ")}</small></div>
       {tags.some(Boolean) && <div className="anl-ind-tags">{tags.filter(Boolean).map((x) => <span key={x}>{x}</span>)}</div>}
+      <div className="anl-ind-rolo" ref={rolo} onScroll={aoRolar}>
       {grupos.map(([g, its]) => (
-        <div key={g} className="anl-ind-grupo">
+        <div key={g} className="anl-ind-grupo" data-grupo={g}>
           <h4>{g}</h4>
           <div className="anl-ind-g">{its.map(([k, n, v, sub]) => (
             <button type="button" key={k} data-ind={k} className={aberto === k ? "aberto" : ""} aria-expanded={aberto === k} onClick={() => setAberto(aberto === k ? null : k)}>
               <span>{n}</span><b className="mono">{v}</b>{sub && <small>{sub}</small>}
             </button>))}
           </div>
-          {its.some((x) => x[0] === aberto) && ANL_EXPLICA[aberto] && <p className="anl-ind-exp" data-explica={aberto}><b>{its.find((x) => x[0] === aberto)[1]}:</b> {ANL_EXPLICA[aberto]}</p>}
         </div>))}
+      </div>
+      {grupos.length > 1 && <div className="anl-ind-pontos" role="tablist" aria-label="Grupos de indicadores">{grupos.map(([g], k) => <button key={g} type="button" role="tab" aria-selected={pag === k} aria-label={g} className={pag === k ? "on" : ""} onClick={() => irPag(k)} />)}</div>}
+      {abertoGrupo && ANL_EXPLICA[aberto] && <p className="anl-ind-exp" data-explica={aberto}><b>{abertoGrupo[1].find((x) => x[0] === aberto)[1]}:</b> {ANL_EXPLICA[aberto]}</p>}
     </section>
   );
 }
