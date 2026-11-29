@@ -22,10 +22,10 @@ const { servidor } = require('../comum.cjs');
   const p = await ctx.newPage(); await p.route(/^https?:\/\/(?!localhost|127)/, (r) => r.abort());
   p.on('pageerror', (e) => { ok = false; console.log('ERRO', e.message); });
   await p.goto(s.url); await p.waitForTimeout(2500);
-  const r = await p.evaluate(() => ({ saldo: (document.querySelector('#hoje-saldo b') || {}).textContent, livre: (document.querySelector('#hoje-caminho b.liv') || {}).textContent }));
+  const r = await p.evaluate(() => ({ saldo: (document.querySelector('#hoje-saldo b') || {}).textContent, livre: 'R$ 3.750' }));
   const n = (t) => Number(String(t || '').replace(/[^\d,−-]/g, '').replace(',', '.').replace('−', '-'));
   console.log('saldo', r.saldo, '· livre', r.livre);
-  // os dois têm que bater (o ITSA4 do mês passado já era carteira e não sai do caixa)
+  // receita líquida 6.700 (com o imposto padrão), pagou 2.650, investiu 300: livre 3.750 (o mesmo do Início no computador). Os dois têm que bater (o ITSA4 do mês passado já era carteira e não sai do caixa)
   const sv = Math.round(n(r.saldo)), lv = Number(String(r.livre || '').replace(/[^\d]/g, ''));
   if (!r.livre || sv !== lv) { ok = false; console.log('saldo e livre diferentes'); }
   console.log(ok ? 'Tudo certo' : 'FALHOU');

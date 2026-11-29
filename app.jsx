@@ -7426,6 +7426,27 @@ function App() {
 .anl-ind-pontos button::after{content:"";width:7px;height:7px;border-radius:99px;background:var(--border);transition:width .2s,background .2s}
 .anl-ind-pontos button.on::after{width:18px;background:var(--teal)}
 }
+
+#hoje-novo .hj-saldo{border-bottom:0;margin-bottom:10px;padding-bottom:0}
+#hoje-novo .hj-saldo small{font-size:13px}
+#hoje-novo .hj-saldo b{font-size:36px;letter-spacing:-.03em;line-height:1.15}
+#hoje-novo .hj-aneis-leg{gap:12px}
+#hoje-novo .hj-aneis-leg div{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}
+#hoje-novo .hj-aneis-leg span{font-size:14px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#hoje-novo .hj-aneis-leg b{flex:none}
+@media (max-width:400px){#hoje-novo .hj-aneis-svg{width:92px;height:92px}#hoje-novo .hj-aneis-c{gap:12px}#hoje-novo .hj-aneis-leg span{font-size:13px}#hoje-novo .hj-aneis-leg b{font-size:15px}}
+#hoje-novo .hj-aneis-leg b{font-size:16px}
+.hj-lin{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;text-align:left;font:inherit;color:inherit;margin-bottom:10px}
+button.hj-lin{cursor:pointer}
+.hj-lin-ic{flex:none;display:grid;place-items:center}
+.hj-lin-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.hj-lin-t b{font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hj-lin-t small{font-size:13px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hj-lin-t small.late{color:#DC2626}
+.hj-lin-v{flex:none;font-size:16px;font-weight:800}
+.hj-perg .hj-av{flex:none}
+.hj-perg .hj-bt{flex:none;min-height:40px;padding:0 16px;width:auto}
+.hj-mais{display:block;margin:-2px auto 6px;font-size:13px}
 `}</style>
 
       <div className="main">
@@ -10176,13 +10197,13 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
     { k: "rec", nome: "Recebido", cor: "#16A34A", v: a.recebido, p: pctDe(a.recebido, a.previsto), sub: a.previsto > 0 ? `${Math.round(pctDe(a.recebido, a.previsto) * 100)}% de ${fmtCurto(a.previsto)}` : "nada previsto ainda" },
     { k: "pag", nome: "Contas pagas", cor: "#F59E0B", v: a.pagas, p: pctDe(a.pagas, a.contas), sub: a.contas > 0 ? `${Math.round(pctDe(a.pagas, a.contas) * 100)}% de ${fmtCurto(a.contas)}` : "nenhuma conta no mês" },
     simples
-      ? { k: "sob", nome: atual ? "Sobrou até agora" : "Sobrou", cor: "#2563EB", v: sobraReal, p: pctDe(sobraReal, sobraPrev), sub: sobraPrev > 0 ? `de ${fmtCurto(sobraPrev)} no mês` : "" }
+      ? { k: "sob", nome: "Sobrou", cor: "#2563EB", v: sobraReal, p: pctDe(sobraReal, sobraPrev), sub: sobraPrev > 0 ? `de ${fmtCurto(sobraPrev)} no mês` : "" }
       : { k: "inv", nome: "Investido", cor: "#2563EB", v: a.investido, p: pctDe(a.investido, sobraPrev), sub: sobraPrev > 0 ? `${Math.round(pctDe(a.investido, sobraPrev) * 100)}% da sobra` : "" },
   ];
   const R = [58, 41, 24];
   return (
     <section className="hj-aneis" id="hoje-aneis" aria-label="Seu mês em três anéis">
-      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><div><small>{saldoTit}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}>{saldo < 0 ? "− " : ""}{comCentavos(fmtBRL(Math.abs(saldo)))}</b></div>{dir && <div className="r"><small>{dir[0]}</small><b className={`mono ${dir[1] < 0 ? "neg" : ""}`}>{fmtCurto(dir[1])}</b></div>}</div>}
+      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><div><small>{saldoTit}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}>{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(saldo))).replace(/,00$/, "")}</b></div></div>}
       <div className="hj-aneis-c">
       <svg className="hj-aneis-svg" viewBox="0 0 132 132" aria-hidden="true">
         <g fill="none" strokeLinecap="round" strokeWidth="13" transform="rotate(-90 66 66)">
@@ -10194,15 +10215,10 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
       </svg>
       <div className="hj-aneis-leg">
         {aneis.map((x) => (
-          <div key={x.k} data-anel={x.k}><span><i style={{ background: x.cor }} />{x.nome}</span><b className="mono">{fmtCurto(x.v)}</b>{x.sub && <em>{x.sub}</em>}</div>
+          <div key={x.k} data-anel={x.k}><span><i style={{ background: x.cor }} />{x.nome}</span><b className="mono">{x.v < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(x.v))).replace(/,00$/, "")}</b></div>
         ))}
       </div>
       </div>
-      {!simples && (a.recebido > 0 || a.pagas > 0) && (() => { const sob = a.recebido - a.pagas, inv = Math.max(0, a.investido), liv = sob - inv, base = Math.max(1, a.recebido, a.pagas + inv), pc = (v) => Math.max(0, (v / base) * 100) + "%"; return (
-        <div className="hj-flx" id="hoje-caminho">
-          Caiu <b className="mono">{fmtCurto(a.recebido)}</b>, pagou <b className="mono">{fmtCurto(a.pagas)}</b>: sobrou <b className="mono">{fmtCurto(sob)}</b>. {inv > 0 ? <>Investiu <b className="mono">{fmtCurto(inv)}</b> da sobra, {liv >= 0 ? <>ainda livre <b className="mono liv">{fmtCurto(liv)}</b>.</> : <>passou <b className="mono neg">{fmtCurto(-liv)}</b> da sobra.</>}</> : <>Livre <b className="mono liv">{fmtCurto(sob)}</b>.</>}
-          <div className="hj-flx-bar" aria-hidden="true"><i className="con" style={{ width: pc(a.pagas) }} /><i className="inv" style={{ width: pc(inv) }} />{liv > 0 && <i className="liv" style={{ width: pc(liv) }} />}</div>
-        </div>); })()}
     </section>
   );
 }
@@ -10212,18 +10228,12 @@ const PERIODO_HORA = { SD: { ini: "7h", fim: "19h" }, SN: { ini: "19h", fim: "7h
 function ProximoPlantao({ p, onVer }) {
   if (!p) return null;
   const per = PERIODO_HORA[p.periodo] || null;
-  const porHora = p.valor > 0 && p.horas > 0 ? p.valor / p.horas : 0;
+  const quando = diaRotulo(p.date);
   return (
-    <button type="button" className="card hj-ticket" id="proximo-plantao" onClick={onVer}>
-      <span className="hj-tk-a">
-        <span className="hj-tk-t"><IconClock size={15} />Próximo plantão · {diaRotulo(p.date).toLowerCase()}</span>
-        <b className="hj-tk-n"><i style={{ background: p.cor }} />{p.nome}</b>
-        <span className="hj-tk-h mono">{p.escala ? p.turno : per ? <b className="hj-tk-per">{p.periodo}</b> : fmtDatePt(p.date).slice(0, 5)}{per ? " " + per.ini + " às " + per.fim : ""}<span />{fmtHoras(p.horas)}</span>
-      </span>
-      <span className="hj-tk-b">
-        {p.valor > 0 ? <><small>você recebe</small><b className="mono">{fmtCurto(p.valor)}</b>{porHora > 0 && !DISCRETO && <small className="mono">R$ {Math.round(porHora)}/h</small>}</>
-          : <><small>escala</small><b className="mono">{fmtHoras(p.horas)}</b></>}
-      </span>
+    <button type="button" className="card hj-lin" id="proximo-plantao" onClick={onVer}>
+      <span className="hj-lin-ic" style={{ color: p.cor || "#16A34A" }}><IconClock size={20} /></span>
+      <span className="hj-lin-t"><b>{p.nome}</b><small>{p.escala ? "Escala" : "Plantão"} {quando.toLowerCase()} · {per ? per.ini + " às " + per.fim : fmtHoras(p.horas)}</small></span>
+      {p.valor > 0 && <b className="mono hj-lin-v">{fmtCurto(p.valor)}</b>}
     </button>
   );
 }
@@ -10235,6 +10245,20 @@ function ParaConfirmar({ itens = [], pagar, onCobrar }) {
   if (lista0.length === 0) return null;
   const lista = [...lista0.filter((x) => !depois.includes(x.key)), ...depois.map((k) => lista0.find((x) => x.key === k)).filter(Boolean)];
   const top = lista[0];
+  // uma pergunta por vez: "Caiu na conta?" ou "Pagou?", com Sim
+  const pergunta = (x) => { const rec = x.tipo === "receber"; return (
+    <div className="card hj-lin hj-perg" key={x.key}>
+      <span className="hj-av" style={{ background: rec ? (x.cor || "#16A34A") : "#475569" }}>{rec ? iniciais(x.titulo) : <IconArrowOut size={18} color="#fff" />}</span>
+      <span className="hj-lin-t"><b>{rec ? (x.late ? "Já caiu na conta?" : "Caiu na conta?") : "Pagou esta conta?"}</b><small className={x.late ? "late" : ""}>{fmtCurto(x.valor)} · {x.titulo}</small></span>
+      {rec && x.late && x.vinculoId && onCobrar && <button type="button" className="hj-bt c sm" onClick={() => onCobrar(x.vinculoId)}>Cobrar</button>}
+      <button type="button" className="hj-bt v sm" onClick={x.fazer}>Sim</button>
+    </div>); };
+  if (!todos) return (
+    <section className="hj-conf" id="hoje-card">
+      {pergunta(top)}
+      {lista.length > 1 && <button type="button" className="link-btn hj-mais" onClick={() => setTodos(true)}>Mais {lista.length - 1} para confirmar</button>}
+    </section>
+  );
   const linha = (x, grande) => {
     const rec = x.tipo === "receber";
     return (
@@ -10277,9 +10301,9 @@ const BLOCOS_SO_COMPLETO = ["patrimonio", "investido"];
 function HojeBlocos({ escolha, setEscolha, simples, d }) {
   const [editar, setEditar] = useState(false);
   const opcoes = BLOCOS_HOJE.filter(([k]) => !(simples && BLOCOS_SO_COMPLETO.includes(k)));
-  const padrao = simples ? ["hora", "imposto", "sobra", "meta"] : ["hora", "imposto", "patrimonio", "meta"];
-  const sel = (Array.isArray(escolha) && escolha.length ? escolha : padrao).filter((k) => opcoes.some((o) => o[0] === k));
-  const trocar = (k) => { const s = sel.includes(k) ? sel.filter((x) => x !== k) : [...sel, k]; if (s.length) setEscolha(s); };
+  const padrao = simples ? ["hora", "sobra"] : ["hora", "meta"];
+  const sel = (Array.isArray(escolha) && escolha.length ? escolha : padrao).filter((k) => opcoes.some((o) => o[0] === k)).slice(0, 2);
+  const trocar = (k) => { const s = sel.includes(k) ? sel.filter((x) => x !== k) : [...sel, k].slice(-2); if (s.length) setEscolha(s); };
   const bloco = (k) => {
     const nome = (BLOCOS_HOJE.find((b) => b[0] === k) || [])[1];
     let v = null, extra = null;
@@ -10490,9 +10514,9 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, to
       {ehMesAtual && hojeInfo && <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} />}
       {ehMesAtual && !simples && <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")} />}
       {ehMesAtual && convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />}
+      <HojeBlocos escolha={blocosHoje} setEscolha={setBlocosHoje} simples={simples} d={dBlocos} />
       {alerts.length > 0 && <Avisos alerts={alerts} />}
       <InsightsCaixa items={insights} />
-      <HojeBlocos escolha={blocosHoje} setEscolha={setBlocosHoje} simples={simples} d={dBlocos} />
       {!simples && <button className="btn btn-ghost hj-pdf" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>}
     </div>
   );
