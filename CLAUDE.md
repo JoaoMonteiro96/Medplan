@@ -168,7 +168,9 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 ## Visual (padrão atual)
 
 - Fontes: **Manrope** para títulos e valores (números com largura igual) e **Inter** para textos.
-- Cor de destaque: verde escuro (`#0B3D2E` a `#0E5640`) no cartão principal de cada tela, com números em branco. O resto fica claro e limpo.
+- Cor de destaque: verde escuro (`#0B3D2E` a `#0E5640`) só em detalhes. Desde 29/11/2026 o cartão principal do Início/Hoje, da Contabilidade e o do modo Simples é **claro** (branco, borda fina e uma faixa verde fina no topo), a pedido do João; anéis da Hoje em verde, âmbar e azul. Não voltar ao fundo verde escuro nessas telas.
+- **Caminho do dinheiro** (29/11/2026): no Início do computador, `FluxoSobra` mostra Receita líquida − Despesas = Sobra → Investiu + Ainda livre, com barra Contas/Investido/Livre; na Hoje do celular (Completo), a frase "Caiu, pagou, sobrou, investiu, ainda livre" com a mesma barra (`hoje-caminho`). O investido sai da sobra e não conta como livre.
+- **O dinheiro do mês, semana a semana** (`DFluxo`, 29/11/2026): tabela por semana (entrou, saiu, sobra até aqui), a semana atual marcada; tocar abre o que caiu e o que foi pago. Substituiu o gráfico dia a dia.
 - Centavos menores nos valores grandes (`comCentavos`).
 - Gráficos interativos: arrastar o dedo mostra os valores (`useArrasto`), com linhas de referência (`GradeEixo`).
 - Ao marcar como recebido ou pago, aparece um aviso com "Desfazer" (`avisar`, `comAviso`).

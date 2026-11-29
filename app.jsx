@@ -1527,67 +1527,83 @@ function DKpi({ label, value, sub, tone, subTone, spark, sparkColor }) {
   );
 }
 const deltaTxt = (now, prev, nome) => { if (!prev) return null; const p = ((now - prev) / Math.abs(prev)) * 100; if (!isFinite(p)) return null; return `${p >= 0 ? "▲" : "▼"} ${Math.abs(p).toFixed(1).replace(".", ",")}% vs ${nome}`; };
-// dinheiro do mês dia a dia (28/11/2026): barras do que entra e sai em cada dia, a linha do que sobra somando o mês,
-// o dia mais apertado e, ao tocar num dia, o que entrou e saiu nele
+// o caminho do dinheiro do mês (29/11/2026): recebeu − contas = sobra; da sobra saiu o investido; o que fica é o livre
+function FluxoSobra({ receita = 0, despesas = 0, investido = 0 }) {
+  const sobra = receita - despesas, inv = Math.max(0, investido), livre = sobra - inv;
+  const base = Math.max(1, receita, despesas + inv);
+  const pc = (v) => `${Math.max(0, (v / base) * 100)}%`;
+  const passo = (rot, v, cls, sub) => <div className={`fs-p ${cls}`}><small>{rot}</small><b className="mono">{comCentavos(fmtBRL(v))}</b>{sub ? <em>{sub}</em> : null}</div>;
+  return (
+    <div className="fs" id="fluxo-sobra">
+      <div className="fs-linha">
+        {passo("Receita líquida", receita, "rec")}
+        <span className="fs-op" aria-hidden="true">−</span>
+        {passo("Despesas", despesas, "con")}
+        <span className="fs-op" aria-hidden="true">=</span>
+        {passo("Sobra do mês", sobra, `sob ${sobra < 0 ? "neg" : ""}`, receita > 0 ? Math.round((sobra / receita) * 100) + "% do que recebeu" : null)}
+        <span className="fs-op fs-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+        <div className="fs-div">
+          {passo("Investiu", inv, "inv", sobra > 0 ? Math.round((inv / sobra) * 100) + "% da sobra" : null)}
+          {passo(livre < 0 ? "Faltou" : "Ainda livre", Math.abs(livre), `liv ${livre < 0 ? "neg" : ""}`, livre < 0 ? "investiu mais do que sobrou" : "já sem o investido")}
+        </div>
+      </div>
+      <div className="fs-bar" aria-label="Para onde foi o que você recebeu">
+        <i className="con" style={{ width: pc(despesas) }} title={"Contas " + fmtBRL(despesas)} />
+        <i className="inv" style={{ width: pc(inv) }} title={"Investido " + fmtBRL(inv)} />
+        {livre > 0 && <i className="liv" style={{ width: pc(livre) }} title={"Livre " + fmtBRL(livre)} />}
+      </div>
+      <div className="fs-leg"><span><i className="con" />Contas</span><span><i className="inv" />Investido</span><span><i className="liv" />Livre</span></div>
+    </div>
+  );
+}
+// o dinheiro do mês, semana a semana (29/11/2026): quanto entrou, quanto saiu e quanto sobrou até o fim de cada semana;
+// tocar na semana mostra o que caiu e o que foi pago nela
 function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
   const dias = new Date(viewYear, viewMonth + 1, 0).getDate();
   const hoje = new Date(); const ehMes = hoje.getFullYear() === viewYear && hoje.getMonth() === viewMonth;
   const corte = ehMes ? hoje.getDate() : (new Date(viewYear, viewMonth, 1) < hoje ? dias : 0);
-  let acc = 0; const pts = [];
-  for (let d = 1; d <= dias; d++) { const f = fluxoDia[d]; if (f) acc += f.entra - f.sai; pts.push(acc); }
-  const movs = Array.from({ length: dias }, (_, k) => fluxoDia[k + 1] || { entra: 0, sai: 0, itens: [] });
-  const maior = Math.max(1, ...movs.map((m) => Math.max(m.entra, m.sai)));
-  const [sel, setSel] = useState(null);
-  const padrao = corte > 0 ? corte : (movs.reduce((b, m, k) => (m.entra + m.sai > movs[b].entra + movs[b].sai ? k : b), 0) + 1);
-  const dSel = sel || padrao;
-  const W = 760, H = 200, meio = 104, alt = 78;
-  const mx = Math.max(1, ...pts.map(Math.abs));
-  const X = (k) => (k + 0.5) * (W / dias), bw = Math.max(3, (W / dias) * 0.56);
-  const YL = (v) => meio - (v / mx) * (alt - 6);
-  const linha = (a, b) => pts.slice(a, b).map((v, k) => `${X(a + k).toFixed(1)},${YL(v).toFixed(1)}`).join(" ");
-  const real = corte > 0 ? linha(0, corte) : "", prev = corte < dias ? linha(Math.max(0, corte - 1), dias) : "";
-  const fim = pts[dias - 1] || 0, hojeV = corte > 0 ? pts[corte - 1] : 0;
-  const minV = Math.min(...pts), minD = pts.indexOf(minV) + 1;
-  const m = movs[dSel - 1] || { entra: 0, sai: 0, itens: [] };
-  const nomeMes = (MONTHS_PT[viewMonth] || "").toLowerCase();
+  const semanas = [];
+  for (let ini = 1; ini <= dias; ini += 7) {
+    const fim = Math.min(dias, ini + 6); let entra = 0, sai = 0; const itens = [];
+    for (let d = ini; d <= fim; d++) { const f = fluxoDia[d]; if (f) { entra += f.entra; sai += f.sai; f.itens.forEach((it) => itens.push({ ...it, dia: d })); } }
+    semanas.push({ ini, fim, entra, sai, itens });
+  }
+  let acc = 0; semanas.forEach((w) => { acc += w.entra - w.sai; w.sobra = acc; });
+  const fim = acc;
+  const ateHoje = (() => { let a = 0; for (let d = 1; d <= Math.min(corte, dias); d++) { const f = fluxoDia[d]; if (f) a += f.entra - f.sai; } return a; })();
+  const atual = semanas.findIndex((w) => corte >= w.ini && corte <= w.fim);
+  const [aberta, setAberta] = useState(null);
+  const maior = Math.max(1, ...semanas.map((w) => Math.max(w.entra, w.sai)));
+  const nomeMes = (MONTHS_ABBR_PT[viewMonth] || "").toLowerCase();
   return (
-    <div className="dflx">
+    <div className="dflx sem">
       <div className="dflx-kpis">
-        {corte > 0 && corte < dias && <div><small>Sobra até hoje</small><b className="mono" style={{ color: hojeV >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(hojeV)}</b></div>}
-        <div><small>{corte >= dias ? "Sobrou no mês" : "No fim do mês"}</small><b className="mono" style={{ color: fim >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(fim)}</b></div>
-        <div><small>Dia mais apertado</small>{minV < 0 ? <b className="mono" style={{ color: "#B91C1C" }}>dia {minD}: {fmtBRL(minV)}</b> : <b className="dflx-ok">não fica no vermelho</b>}</div>
+        {corte > 0 && corte < dias && <div><small>Sobrou até hoje</small><b className="mono" style={{ color: ateHoje >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(ateHoje)}</b></div>}
+        <div><small>{corte >= dias ? "Sobrou no mês" : "Vai sobrar no mês"}</small><b className="mono" style={{ color: fim >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(fim)}</b></div>
       </div>
-      <div className="dflx-ch">
-        <svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`Entradas, saídas e o que sobra em ${nomeMes}, dia a dia`}>
-          <line x1="0" x2={W} y1={meio} y2={meio} stroke="var(--border)" vectorEffect="non-scaling-stroke" />
-          {movs.map((mv, k) => {
-            const fut = corte > 0 ? k + 1 > corte : true, op = (dSel === k + 1 ? 1 : fut ? 0.35 : 0.7);
-            return (
-              <g key={k} opacity={op}>
-                {mv.entra > 0 && <rect x={X(k) - bw / 2} y={meio - (mv.entra / maior) * alt} width={bw} height={(mv.entra / maior) * alt} rx="2" fill="#22C55E" />}
-                {mv.sai > 0 && <rect x={X(k) - bw / 2} y={meio} width={bw} height={(mv.sai / maior) * alt} rx="2" fill="#F87171" />}
-              </g>
-            );
-          })}
-          {real && <polyline points={real} fill="none" stroke="var(--text)" strokeWidth="2.2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />}
-          {prev && <polyline points={prev} fill="none" stroke="var(--text)" strokeWidth="2" strokeDasharray="5 5" opacity=".55" vectorEffect="non-scaling-stroke" />}
-          {minV < 0 && <circle cx={X(minD - 1)} cy={YL(minV)} r="4.5" fill="#DC2626" vectorEffect="non-scaling-stroke" />}
-          <line x1={X(dSel - 1)} x2={X(dSel - 1)} y1="6" y2={H - 6} stroke="var(--text)" strokeOpacity=".25" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <div className="dflx-hit" role="group" aria-label="Escolha um dia">{movs.map((mv, k) => <button key={k} type="button" aria-label={`Dia ${k + 1}`} aria-pressed={dSel === k + 1} onClick={() => setSel(sel === k + 1 ? null : k + 1)} />)}</div>
-        <div className="dflx-x" aria-hidden="true">{[1, 5, 10, 15, 20, 25, dias].map((d) => <span key={d} style={{ left: `${(X(d - 1) / W) * 100}%` }}>{d}</span>)}</div>
-      </div>
-      <div className="dflx-leg"><span><i className="e" />Entrou</span><span><i className="s" />Saiu</span><span><i className="l" />Sobra do mês</span></div>
-      <div className="dflx-dia" data-dia={dSel}>
-        <div className="dflx-dia-h"><b>Dia {dSel}{ehMes && dSel === corte ? " (hoje)" : ""}</b><span className="mono">sobra {fmtBRL(pts[dSel - 1] || 0)}</span></div>
-        {m.itens.length === 0 ? <div className="dflx-vazio">Nada entrou nem saiu neste dia.</div> : m.itens.map((it) => (
-          <div key={it.k} className="dflx-it"><span><b>{it.nome}</b><small>{it.in ? (it.ok ? "caiu na conta" : "a receber") : (it.ok ? "paga" : "a pagar")}</small></span><b className="mono" style={{ color: it.in ? "#15803D" : "#B91C1C" }}>{it.in ? "+ " : "− "}{fmtBRL(it.v)}</b></div>
+      <div className="sem-tab" role="table" aria-label="O dinheiro do mês por semana">
+        <div className="sem-l sem-h" role="row"><span>Semana</span><span>Entrou</span><span>Saiu</span><span>Sobra até aqui</span></div>
+        {semanas.map((w, k) => (
+          <React.Fragment key={k}>
+            <button type="button" className={`sem-l ${k === atual ? "agora" : ""} ${aberta === k ? "on" : ""} ${corte > 0 && w.ini > corte ? "fut" : ""}`} role="row" aria-expanded={aberta === k} onClick={() => setAberta(aberta === k ? null : k)}>
+              <span className="sem-n"><b>{w.ini} a {w.fim} {nomeMes}</b>{k === atual && <small>esta semana</small>}</span>
+              <span className="sem-v in"><b className="mono">{w.entra > 0 ? "+ " + fmtBRL(w.entra) : "—"}</b><i style={{ width: `${(w.entra / maior) * 100}%` }} /></span>
+              <span className="sem-v out"><b className="mono">{w.sai > 0 ? "− " + fmtBRL(w.sai) : "—"}</b><i style={{ width: `${(w.sai / maior) * 100}%` }} /></span>
+              <span className={`sem-s mono ${w.sobra < 0 ? "neg" : ""}`}>{fmtBRL(w.sobra)}</span>
+            </button>
+            {aberta === k && (
+              <div className="sem-det">
+                {w.itens.length === 0 ? <div className="dflx-vazio">Nada entrou nem saiu nesta semana.</div> : w.itens.sort((a, b) => a.dia - b.dia).map((it) => (
+                  <div key={it.k} className="dflx-it"><span><b>{it.nome}</b><small>dia {it.dia} · {it.in ? (it.ok ? "caiu na conta" : "a receber") : (it.ok ? "paga" : "a pagar")}</small></span><b className="mono" style={{ color: it.in ? "#15803D" : "#B91C1C" }}>{it.in ? "+ " : "− "}{fmtBRL(it.v)}</b></div>
+                ))}
+              </div>
+            )}
+          </React.Fragment>
         ))}
       </div>
     </div>
   );
 }
-// despesas mês a mês (28/11/2026): barras só dos meses com contas, linha da média e o mês escolhido em destaque
 function DespesasMeses({ history12 = [], viewYear, viewMonth, onOpen }) {
   const ini = history12.findIndex((h) => h.expenses > 0);
   const l = ini < 0 ? [] : history12.slice(ini);
@@ -6957,6 +6973,85 @@ function App() {
         .pat-cmp-txt { margin-top: 10px; font-size: 13px; color: var(--text-dim); } .pat-cmp-txt b { color: var(--text); }
         @media (max-width: 380px) { .pat-cmp { grid-template-columns: repeat(2, 1fr); } }
         :root[data-theme="dark"] .pat-cmp-i.voce b { color: #4ADE80; }
+        /* ================= v117 (29/11/2026): Início e Contabilidade em cartão claro (o verde escuro saiu a pedido do João) ================= */
+        :root .app.app .balance-card, :root .app.app .ct-hero, :root .app.app .dhero, :root .app.app .hj-aneis {
+          background: var(--surface); color: var(--text); border: 1px solid var(--hair, var(--border));
+          box-shadow: 0 1px 2px rgba(15,30,24,0.04), 0 16px 36px -28px rgba(15,30,24,0.28) !important; }
+        :root .app.app .balance-card::after, :root .app.app .ct-hero::after, :root .app.app .dhero::after { display: none; }
+        :root .app.app .balance-card::before, :root .app.app .ct-hero::before, :root .app.app .dhero::before, :root .app.app .hj-aneis::before { content: ""; position: absolute; left: 0; top: 0; right: 0; height: 3px; background: linear-gradient(90deg, #0E5640, #16A34A 60%, #86EFAC); z-index: 1; pointer-events: none; }
+        :root .app.app .balance-card .bc-top, :root .app.app .balance-card .bc-sub, :root .app.app .balance-card .flow span { color: var(--text-dim); }
+        :root .app.app .balance-card .bc-value, :root .app.app .balance-card .bc-sub b, :root .app.app .balance-card .flow b { color: var(--text); }
+        :root .app.app .balance-card .bc-value[style] { color: #B91C1C !important; }
+        :root .app.app .balance-card .flow { background: var(--surface-2); border: 1px solid var(--hair, var(--border)); }
+        :root .app.app .balance-card .flow-ico { background: var(--surface-3); color: var(--text); }
+        :root .app.app .balance-card .flow-ico.in { color: #15803D; } :root .app.app .balance-card .flow-ico.out { color: #B91C1C; } :root .app.app .balance-card .flow-ico.inv { color: #2563EB; }
+        :root .app.app .balance-card .delta { background: var(--surface-3); } :root .app.app .balance-card .delta.good { color: #15803D; } :root .app.app .balance-card .delta.bad { color: #B91C1C; }
+        :root .app.app .balance-card .bc-imp, :root .app.app .dhero .bc-imp { background: var(--surface-2); color: var(--text); } :root .app.app .balance-card .bc-imp b, :root .app.app .dhero .bc-imp b { color: var(--text); } :root .app.app .balance-card .bc-imp svg, :root .app.app .dhero .bc-imp svg { color: #B45309; }
+        /* Contabilidade */
+        :root .app.app .ct-hero-l, :root .app.app .ct-hero-s { color: var(--text-dim); } :root .app.app .ct-hero-v { color: var(--text); }
+        :root .app.app .ct-hero-cx { background: var(--surface-2); border: 1px solid var(--hair, var(--border)); }
+        :root .app.app .ct-hero-cx-t { color: var(--text-dim); } :root .app.app .ct-hero-cx-t b { color: var(--text); } :root .app.app .ct-hero-cx-t small { color: var(--text-dim); }
+        :root .app.app .ct-hero-bar { background: var(--surface-3); } :root .app.app .ct-hero-bar i { background: #16A34A; }
+        /* Hoje no celular */
+        :root .app.app .hj-saldo { border-bottom-color: var(--hair, var(--border)); }
+        :root .app.app .hj-saldo small, :root .app.app .hj-aneis-leg span, :root .app.app .hj-aneis-leg em { color: var(--text-dim); }
+        :root .app.app .hj-saldo b { color: var(--text); } :root .app.app .hj-saldo .r b { color: var(--text); } :root .app.app .hj-saldo b.neg { color: #B91C1C; }
+        :root .app.app .hj-aneis-leg b { color: var(--text); }
+        .hj-trilho { stroke: var(--surface-3); }
+        .hj-flx { margin-top: 16px; padding: 11px 13px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); font-size: 13px; line-height: 1.45; color: var(--text-dim); }
+        .hj-flx b { color: var(--text); font-weight: 700; white-space: nowrap; } .hj-flx b.liv { color: #15803D; } .hj-flx b.neg { color: #B91C1C; }
+        .hj-flx-bar { display: flex; height: 8px; border-radius: 8px; overflow: hidden; background: var(--surface-3); margin-top: 8px; gap: 2px; }
+        .hj-flx-bar i { display: block; height: 100%; } .hj-flx-bar i.con { background: #F59E0B; } .hj-flx-bar i.inv { background: #2563EB; } .hj-flx-bar i.liv { background: #16A34A; }
+        /* computador: Início claro */
+        @media (min-width: 1100px) {
+          :root .app.app .dhero { grid-template-columns: 1fr; gap: 18px; padding: 22px 24px 20px; }
+          :root .app.app .dhero-s { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; column-gap: 22px; row-gap: 2px; padding: 0 0 16px; border-bottom: 1px solid var(--hair, var(--border)); }
+          :root .app.app .dhero-s > span { flex-basis: 100%; }
+          :root .app.app .dhero-s > b { font-size: 36px; margin: 0 8px 0 0; }
+          :root .app.app .dhero-s > span, :root .app.app .dhero-s small { color: var(--text-dim); } :root .app.app .dhero-s > b { color: var(--text); } :root .app.app .dhero-s small strong { color: var(--text); }
+          :root .app.app .dhero-s > b[style] { color: #B91C1C !important; }
+          :root .app.app .dhero .dkpi { background: var(--surface-2); border: 1px solid var(--hair, var(--border)); color: var(--text); }
+          :root .app.app .dhero .dkpi small { color: var(--text-dim); } :root .app.app .dhero .dkpi b { color: var(--text); } :root .app.app .dhero .dkpi b[style] { color: #B91C1C !important; } :root .app.app .dhero .dkpi em { color: var(--text-dim) !important; }
+        }
+        /* caminho do dinheiro: recebeu − contas = sobra → investiu + livre */
+        .fs { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; }
+        .fs-linha { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
+        .fs-p { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); }
+        .fs-p small { font-size: 12.5px; color: var(--text-dim); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fs-p b { font-family: "Manrope", "Inter", sans-serif; font-size: 20px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .fs-p em { font-style: normal; font-size: 11.5px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fs-p.con b { color: #B45309; } .fs-p.sob { background: rgba(22,163,74,0.07); border-color: rgba(22,163,74,0.22); } .fs-p.sob b { color: #15803D; }
+        .fs-p.inv b { color: #1D4ED8; } .fs-p.liv b { color: #15803D; } .fs-p.neg b { color: #B91C1C; }
+        .fs-op { align-self: center; flex-shrink: 0; font-family: "Manrope", sans-serif; font-size: 20px; font-weight: 700; color: var(--text-dim); width: 14px; text-align: center; }
+        .fs-seta { display: inline-flex; width: 20px; color: #16A34A; }
+        .fs-div { flex: 2.1 1 0; min-width: 0; display: flex; gap: 8px; padding: 6px; border-radius: 16px; border: 1px dashed rgba(22,163,74,0.35); }
+        .fs-div .fs-p { background: var(--surface); }
+        .fs-div .fs-p.liv { position: relative; }
+        .fs-bar { display: flex; height: 10px; border-radius: 10px; overflow: hidden; background: var(--surface-3); gap: 2px; }
+        .fs-bar i { display: block; height: 100%; min-width: 0; transition: width .5s var(--ease); } .fs-bar i.con { background: #F59E0B; } .fs-bar i.inv { background: #2563EB; } .fs-bar i.liv { background: #16A34A; }
+        .fs-leg { display: flex; gap: 16px; font-size: 12px; color: var(--text-dim); } .fs-leg span { display: inline-flex; align-items: center; gap: 6px; } .fs-leg i { width: 9px; height: 9px; border-radius: 3px; }
+        .fs-leg i.con { background: #F59E0B; } .fs-leg i.inv { background: #2563EB; } .fs-leg i.liv { background: #16A34A; }
+        :root[data-theme="dark"] .fs-p.con b { color: #FBBF24; } :root[data-theme="dark"] .fs-p.sob b, :root[data-theme="dark"] .fs-p.liv b { color: #4ADE80; } :root[data-theme="dark"] .fs-p.inv b { color: #93C5FD; } :root[data-theme="dark"] .fs-p.neg b { color: #F87171; }
+        :root[data-theme="dark"] .hj-flx b.liv { color: #4ADE80; } :root[data-theme="dark"] .hj-flx b.neg { color: #F87171; }
+        @media (max-width: 1099px) { .fs-linha { flex-wrap: wrap; } .fs-div { flex-basis: 100%; } .fs-seta { display: none; } }
+        /* dinheiro do mês por semana */
+        .sem-tab { display: flex; flex-direction: column; margin-top: 12px; border: 1px solid var(--hair, var(--border)); border-radius: 14px; overflow: hidden; }
+        .sem-l { display: grid; grid-template-columns: minmax(110px, 1.1fr) 1fr 1fr minmax(110px, 0.9fr); align-items: center; gap: 12px; padding: 12px 14px; border: 0; border-top: 1px solid var(--hair, var(--border)); background: var(--surface); color: var(--text); font: inherit; text-align: left; width: 100%; cursor: pointer; transition: background .15s var(--ease); }
+        .sem-l:first-child { border-top: 0; } button.sem-l:hover { background: var(--surface-2); }
+        .sem-h { cursor: default; background: var(--surface-2); font-size: 11.5px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; padding: 9px 14px; }
+        .sem-h span:last-child, .sem-s { text-align: right; }
+        .sem-l.agora { background: rgba(22,163,74,0.06); box-shadow: inset 3px 0 0 #16A34A; }
+        .sem-l.on { background: var(--surface-2); } .sem-l.fut { color: var(--text-dim); } .sem-l.fut .sem-v b, .sem-l.fut .sem-s { opacity: .72; }
+        .sem-n { display: flex; flex-direction: column; min-width: 0; } .sem-n b { font-size: 14px; font-weight: 700; } .sem-n small { font-size: 11.5px; color: #15803D; font-weight: 600; }
+        .sem-v { display: flex; flex-direction: column; gap: 5px; min-width: 0; } .sem-v b { font-size: 14px; font-weight: 700; white-space: nowrap; }
+        .sem-v i { display: block; height: 5px; border-radius: 5px; min-width: 2px; } .sem-v.in b { color: #15803D; } .sem-v.out b { color: #B91C1C; } .sem-v.in i { background: #86EFAC; } .sem-v.out i { background: #FCA5A5; }
+        .sem-s { font-size: 15px; font-weight: 800; color: var(--text); white-space: nowrap; } .sem-s.neg { color: #B91C1C; }
+        .sem-det { padding: 6px 14px 10px; background: var(--surface-2); border-top: 1px solid var(--hair, var(--border)); }
+        .sem-det .dflx-it { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--hair, var(--border)); } .sem-det .dflx-it:last-child { border-bottom: 0; }
+        .sem-det .dflx-it span { display: flex; flex-direction: column; min-width: 0; } .sem-det .dflx-it b { font-size: 13.5px; } .sem-det .dflx-it small { font-size: 12px; color: var(--text-dim); }
+        :root[data-theme="dark"] .sem-v.in b, :root[data-theme="dark"] .sem-n small { color: #4ADE80; } :root[data-theme="dark"] .sem-v.out b, :root[data-theme="dark"] .sem-s.neg { color: #F87171; }
+        :root[data-theme="dark"] .sem-v.in i { background: #166534; } :root[data-theme="dark"] .sem-v.out i { background: #7F1D1D; }
+        @media (max-width: 520px) { .sem-l { grid-template-columns: 1fr 1fr 1fr; } .sem-n { grid-column: 1 / -1; } .sem-h span:first-child { display: none; } }
 `}</style>
 
       <div className="main">
@@ -9629,11 +9724,11 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
   if (!a) return null;
   const sobraPrev = a.previsto - a.contas, sobraReal = a.recebido - a.pagas;
   const aneis = [
-    { k: "rec", nome: "Recebido", cor: "#4ADE80", v: a.recebido, p: pctDe(a.recebido, a.previsto), sub: a.previsto > 0 ? `${Math.round(pctDe(a.recebido, a.previsto) * 100)}% de ${fmtCurto(a.previsto)}` : "nada previsto ainda" },
-    { k: "pag", nome: "Contas pagas", cor: "#FCD34D", v: a.pagas, p: pctDe(a.pagas, a.contas), sub: a.contas > 0 ? `${Math.round(pctDe(a.pagas, a.contas) * 100)}% de ${fmtCurto(a.contas)}` : "nenhuma conta no mês" },
+    { k: "rec", nome: "Recebido", cor: "#16A34A", v: a.recebido, p: pctDe(a.recebido, a.previsto), sub: a.previsto > 0 ? `${Math.round(pctDe(a.recebido, a.previsto) * 100)}% de ${fmtCurto(a.previsto)}` : "nada previsto ainda" },
+    { k: "pag", nome: "Contas pagas", cor: "#F59E0B", v: a.pagas, p: pctDe(a.pagas, a.contas), sub: a.contas > 0 ? `${Math.round(pctDe(a.pagas, a.contas) * 100)}% de ${fmtCurto(a.contas)}` : "nenhuma conta no mês" },
     simples
-      ? { k: "sob", nome: atual ? "Sobrou até agora" : "Sobrou", cor: "#7DD3FC", v: sobraReal, p: pctDe(sobraReal, sobraPrev), sub: sobraPrev > 0 ? `de ${fmtCurto(sobraPrev)} no mês` : "" }
-      : { k: "inv", nome: "Investido", cor: "#7DD3FC", v: a.investido, p: pctDe(a.investido, sobraPrev), sub: sobraPrev > 0 ? `${Math.round(pctDe(a.investido, sobraPrev) * 100)}% da sobra` : "" },
+      ? { k: "sob", nome: atual ? "Sobrou até agora" : "Sobrou", cor: "#2563EB", v: sobraReal, p: pctDe(sobraReal, sobraPrev), sub: sobraPrev > 0 ? `de ${fmtCurto(sobraPrev)} no mês` : "" }
+      : { k: "inv", nome: "Investido", cor: "#2563EB", v: a.investido, p: pctDe(a.investido, sobraPrev), sub: sobraPrev > 0 ? `${Math.round(pctDe(a.investido, sobraPrev) * 100)}% da sobra` : "" },
   ];
   const R = [58, 41, 24];
   return (
@@ -9643,7 +9738,7 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
       <svg className="hj-aneis-svg" viewBox="0 0 132 132" aria-hidden="true">
         <g fill="none" strokeLinecap="round" strokeWidth="13" transform="rotate(-90 66 66)">
           {aneis.map((x, i) => { const c = 2 * Math.PI * R[i]; return (
-            <g key={x.k}><circle cx="66" cy="66" r={R[i]} stroke="rgba(255,255,255,.1)" />
+            <g key={x.k}><circle className="hj-trilho" cx="66" cy="66" r={R[i]} />
               {x.p > 0.004 && <circle className="hj-arco" cx="66" cy="66" r={R[i]} stroke={x.cor} strokeDasharray={c.toFixed(1)} strokeDashoffset={(c * (1 - x.p)).toFixed(1)} />}</g>
           ); })}
         </g>
@@ -9654,6 +9749,11 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
         ))}
       </div>
       </div>
+      {!simples && (a.recebido > 0 || a.pagas > 0) && (() => { const sob = a.recebido - a.pagas, inv = Math.max(0, a.investido), liv = sob - inv, base = Math.max(1, a.recebido, a.pagas + inv), pc = (v) => Math.max(0, (v / base) * 100) + "%"; return (
+        <div className="hj-flx" id="hoje-caminho">
+          Caiu <b className="mono">{fmtCurto(a.recebido)}</b>, pagou <b className="mono">{fmtCurto(a.pagas)}</b>: sobrou <b className="mono">{fmtCurto(sob)}</b>. {inv > 0 ? <>Investiu <b className="mono">{fmtCurto(inv)}</b> da sobra, {liv >= 0 ? <>ainda livre <b className="mono liv">{fmtCurto(liv)}</b>.</> : <>passou <b className="mono neg">{fmtCurto(-liv)}</b> da sobra.</>}</> : <>Livre <b className="mono liv">{fmtCurto(sob)}</b>.</>}
+          <div className="hj-flx-bar" aria-hidden="true"><i className="con" style={{ width: pc(a.pagas) }} /><i className="inv" style={{ width: pc(inv) }} />{liv > 0 && <i className="liv" style={{ width: pc(liv) }} />}</div>
+        </div>); })()}
     </section>
   );
 }
@@ -10026,15 +10126,10 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, to
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} />}
         <div className="dhero">
           <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small></div>
-          <div className="dkpis">
-          <DKpi label="Receita líquida" value={fmtBRL(curStats.net)} sub={deltaTxt(curStats.net, prevStats.net, prevNome)} subTone={curStats.net >= prevStats.net ? "#15803D" : "#B91C1C"} spark={hs.map((h) => h.value)} sparkColor="#6EE7B7" />
-          <DKpi label="Despesas" value={fmtBRL(curStats.expTotal)} sub={deltaTxt(curStats.expTotal, prevStats.expTotal, prevNome)} subTone={curStats.expTotal <= prevStats.expTotal ? "#15803D" : "#B91C1C"} spark={hs.map((h) => h.expenses)} sparkColor="#FCD34D" />
-          <DKpi label="Sobra do mês" value={fmtBRL(sobra)} tone={sobra < 0 ? "#B91C1C" : null} sub={curStats.net > 0 ? Math.round((sobra / curStats.net) * 100) + "% da receita" : null} subTone="#15803D" spark={hs.map((h) => h.value - h.expenses)} sparkColor="#A7F3D0" />
-          <DKpi label="Investido no mês" value={fmtBRL(curStats.invested || 0)} sub={"carteira " + fmtBRL(portfolio.totalValue || 0)} subTone="#64748B" spark={hs.map((h) => h.invested)} sparkColor="#C4B5FD" />
-        </div>
+          <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} />
         </div>
         <div className="dgrid" style={{ gridTemplateColumns: "1.9fr 1fr" }}>
-          <div className="card"><div className="card-head"><h3 className="card-title">O dinheiro do mês, dia a dia</h3></div><DFluxo fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} /></div>
+          <div className="card"><div className="card-head"><h3 className="card-title">O dinheiro do mês, semana a semana</h3></div><DFluxo fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} /></div>
           <div className="card"><div className="card-head"><h3 className="card-title">Próximos lançamentos</h3></div><DProximos incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} max={9} onVer={() => setActiveTab("despesas")} /></div>
         </div>
         <DGrid>
