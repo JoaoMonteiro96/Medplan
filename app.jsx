@@ -3286,7 +3286,7 @@ function App() {
   // dinheiro por dia do mês em tela: o que entra (líquido) e o que sai, para colorir o calendário
   const fluxoDia = {};
   const fluxoAdd = (iso, item) => { const d = Number(String(iso).slice(8, 10)); if (!d) return; const f = (fluxoDia[d] = fluxoDia[d] || { entra: 0, sai: 0, itens: [] }); if (item.in) f.entra += item.v; else f.sai += item.v; f.itens.push(item); };
-  monthIncomeItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.nome, v: Number(it.net) || 0, in: true, ok: !!it.recebido }));
+  monthIncomeItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.nome, v: Number(it.net) || 0, in: true, ok: !!it.recebido, tipo: it.tipo }));
   monthExpenseItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.description, v: Number(it.amount) || 0, in: false, ok: !!it.paid }));
   const monthInvestments = investments.filter((i) => !i.posicaoInicial && inMonth(i.date, viewYear, viewMonth));
 
@@ -7287,6 +7287,16 @@ function App() {
         .plf-salvar { width: 100%; min-height: 50px; font-size: 16px; justify-content: center; }
         .pl-add .plf-sec { margin-bottom: 16px; } .pl-add .btn-primary { justify-content: center; min-height: 50px; font-size: 16px; }
         @media (max-width: 360px) { .plf-turno { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        /* calendário do computador (29/11/2026): plantões com o nome e a cor do hospital, sem as bolinhas */
+        @media (min-width: 721px) {
+          .cal-desk .cal-dots { display: none; }
+          .cl-plt { display: flex; align-items: center; gap: 5px; font-weight: 600; color: var(--text); background: color-mix(in srgb, var(--c) 14%, transparent); border-left: 3px solid var(--c); border-radius: 4px; padding: 1px 6px; }
+          .cl-plt i { display: none; }
+          .cl-in, .cl-out { padding-left: 2px; }
+          .cal-desk .cal-lines { margin-bottom: 18px; gap: 3px; }
+          .cal-desk .cal-lines span { white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; word-break: break-word; }
+          .cal-desk .cal-lines .cl-plt { display: -webkit-box; }
+        }
 `}</style>
 
       <div className="main">
@@ -11129,14 +11139,14 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
               )}
               {dEntries.some((e) => !e.off) && <span className="cal-hours">{(() => { const on = dEntries.filter((e) => !e.off); return on.length && on.every((e) => e.periodo) ? on.map((e) => e.periodo).join("+") : fmtHoras(dEntries.reduce((a, e) => a + Number(e.hours || 0), 0)); })()}</span>}
               {evs.length > 0 && !desk && <span className="cal-ev" title={evs.map((x) => x.titulo).join(", ")}>{evs.length > 1 ? evs.length + " eventos" : evs[0].titulo}</span>}
-              {desk && (() => { const f = fluxoDia[day]; const pl = dEntries.filter((e) => e._kind === "plantao" && !e.off).length; const its = f ? f.itens : [];
-                return (pl > 0 || its.length > 0 || evs.length > 0) ? (
-                  <div className="cal-lines">
-                    {evs.slice(0, 2).map((x) => <span key={x.id} className="cl-ev">{x.hora ? x.hora + " " : ""}{x.titulo}</span>)}
-                    {pl > 0 && <span className="cl-pl">{pl} {pl === 1 ? "plantão" : "plantões"}</span>}
-                    {its.slice(0, 3).map((x) => <span key={x.k} className={x.in ? "cl-in" : "cl-out"}>{x.in ? "+" : "−"} {x.nome}</span>)}
-                    {its.length > 3 && <span className="cl-more">+{its.length - 3}</span>}
-                  </div>) : null; })()}
+              {desk && (() => { const f = fluxoDia[day]; const trab = dEntries.filter((e) => !e.off); const its = f ? f.itens : [];
+                // computador (29/11/2026): cada plantão escrito com a cor do hospital; pagamentos em verde e contas em vermelho, sem + e −
+                const linhas = [
+                  ...evs.slice(0, 2).map((x) => <span key={x.id} className="cl-ev">{x.hora ? x.hora + " " : ""}{x.titulo}</span>),
+                  ...trab.map((e) => { const v = vinculoMap[e.vinculoId]; const cor = v ? v.cor : GOLD; return <span key={e.id} className="cl-plt" style={{ "--c": cor }} title={(v ? v.nome : "") + (e.periodo ? " · " + e.periodo : "")}><i />{e._kind === "plantao" ? "Plantão " : ""}{v ? v.nome : "?"}{e.periodo ? " · " + e.periodo : ""}</span>; }),
+                  ...its.map((x) => <span key={x.k} className={x.in ? "cl-in" : "cl-out"} title={x.nome}>{x.in && (x.tipo === "plantao" || x.tipo === "mensal") ? "Pagamento " : ""}{x.nome}</span>),
+                ];
+                return linhas.length ? <div className="cal-lines">{linhas.slice(0, 4)}{linhas.length > 4 && <span className="cl-more">mais {linhas.length - 4}</span>}</div> : null; })()}
             </div>
           );
         })}
