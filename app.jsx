@@ -8038,7 +8038,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
   if (tipo === "mensal") {
     const txN = Number(String(taxOverride).replace(",", ".")) || 0, txSN = Number(String(taxSocio).replace(",", ".")) || 0;
     const liq = (Number(valorMensal) || 0) * (forma === "pj" ? 1 - txN / 100 : forma === "socio" ? 1 - txSN / 100 : 1);
-    const FORMAS_CURTAS = [["pj", "Nota da empresa", "você paga o imposto"], ["socio", "Pix como sócio", "imposto já pago"], ["clt", "Carteira", "já cai líquido"]];
+    const FORMAS_CURTAS = [["pj", "Nota da empresa", "você paga o imposto"], ["socio", "Pix como sócio", "imposto já pago"], ["clt", "Carteira assinada", "já cai líquido"]];
     return (
       <div className="mini-form plf vf" id="cargo-form">
         <div className="plf-sec"><div className="plf-l">Nome</div><input className="plf-in" style={{ marginTop: 0 }} value={nome} onChange={(e) => { setNome(e.target.value); setErroV(""); }} placeholder="Ex.: Diarismo Hospital Central" autoComplete="off" /></div>
