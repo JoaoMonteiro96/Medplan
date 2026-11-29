@@ -3021,7 +3021,7 @@ function App() {
   const proventosLista = useMemo(() => calcProventos(investments, provDados).filter((x) => !inicioUsoInv || x.pag.slice(0, 7) >= inicioUsoInv), [investments, provDados, inicioUsoInv]);
   const provNosRecebimentos = contab.provRecebimentos !== false;
 
-  const buildIncomeItems = (y, m) => {
+  const buildIncomeItems0 = (y, m) => {
     const mk = monthKeyOf(y, m);
     const items = [];
     shifts.filter((s) => inMonth(payDateOf(s), y, m)).forEach((s) => {
@@ -3078,7 +3078,7 @@ function App() {
     return items;
   };
 
-  const buildExpenseItems = (y, m) => {
+  const buildExpenseItems0 = (y, m) => {
     const mk = monthKeyOf(y, m);
     const items = [];
     expenses.filter((e) => inMonth(e.dueDate, y, m)).forEach((e) => {
@@ -3096,6 +3096,12 @@ function App() {
     items.forEach((it) => { it.toggle = comAviso(it.toggle, it.paid, "pag", it.description); });
     return items;
   };
+  // guarda as listas de cada mês e só refaz quando algum dado muda (antes eram refeitas dezenas de vezes a cada toque)
+  const cacheMes = useRef({ deps: null, inc: {}, exp: {} });
+  const depsMes = [vinculos, shifts, presencas, extraRecurringIncomes, oneOffIncomes, expenses, recurringExpenses, proventosLista, provNosRecebimentos, taxRateGeral, contab, todayStr()];
+  if (!cacheMes.current.deps || depsMes.some((d, k) => d !== cacheMes.current.deps[k])) cacheMes.current = { deps: depsMes, inc: {}, exp: {} };
+  const buildIncomeItems = (y, m) => { const c = cacheMes.current, k = y + "-" + m; if (!c.inc[k]) c.inc[k] = buildIncomeItems0(y, m); return [...c.inc[k]]; };
+  const buildExpenseItems = (y, m) => { const c = cacheMes.current, k = y + "-" + m; if (!c.exp[k]) c.exp[k] = buildExpenseItems0(y, m); return [...c.exp[k]]; };
 
   // Lembretes: o que vence ou cai nos próximos 40 dias e ainda está em aberto. A opção fica só neste aparelho.
   const [notifOn, setNotifOnState] = useState(() => { try { return localStorage.getItem("mediplan-notif") === "1"; } catch (e) { return false; } });
@@ -5369,7 +5375,7 @@ function App() {
         .kpi-value { font-size: clamp(16px, 5vw, 22px); }
         .subtabs { min-width: 0; }
         .kpi-box { min-width: 0; }
-        @media (min-width: 481px) and (max-width: 760px) { .kpi-row.three { grid-template-columns: 1fr 1fr; } .kpi-row.three > :nth-child(3) { grid-column: 1 / -1; } }
+        @media (min-width: 481px) and (max-width: 760px) { .kpi-row.three:not(.kpi-apertado) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         @media (max-width: 480px) {
           .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
           .kpi-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -5841,6 +5847,29 @@ function App() {
         /* ================= v31: organização (caminho do dinheiro) ================= */
         .oa { max-width: 640px; } @media (min-width: 1100px) { .oa { max-width: none; } .oa-chips { max-width: 420px; } .oa.oa-rodape { max-width: none; margin-top: 12px; } }
         .oa-chips { display: flex; gap: 8px; margin-bottom: 12px; }
+        /* acabamento da análise de 29/11/2026 */
+        /* áreas de toque de pelo menos 40 px, sem mudar o desenho */
+        .tb-gear, .xl-check, .btn-icon, .month-pill button, .dia-chk, .cx-pag, .preset-btn, .link-btn, .xl-sec-btn { position: relative; }
+        .tb-gear::after, .xl-check::after, .btn-icon::after, .month-pill button:not(.mp-open)::after { content: ""; position: absolute; inset: -8px; }
+        .xl-check::after { inset: -9px; }
+        /* Contas: a categoria e o "todo mês" quebram para a linha de baixo em vez de cortar */
+        .xl-sub { flex-wrap: wrap; white-space: normal; row-gap: 0; }
+        /* Investimentos no Fold aberto e em telas médias: as abas ganham a linha toda */
+        @media (max-width: 1000px) { .subtabs-row .inv-tabs { flex: 1 1 100%; } }
+        /* números dos cartões de resumo alinhados mesmo com rótulo de duas linhas */
+        .kpi-box { display: flex; flex-direction: column; } .kpi-box .kpi-label { flex: 1 0 auto; }
+        /* letras pequenas demais nos gráficos */
+        .dv-col small { font-size: 11px; } .atv-mono { font-size: 10.5px; }
+
+        /* topo do celular (29/11/2026): o nome da tela tem prioridade; o seletor do mês encolhe */
+        @media (max-width: 460px) {
+          .month-pill .mp-open { min-width: 0 !important; padding: 0 6px !important; font-size: 12.5px !important; }
+          .month-pill span { min-width: 0 !important; } .month-pill .mp-l { display: none !important; } .month-pill .mp-c { display: inline !important; }
+          .month-pill button:not(.mp-open) { width: 30px !important; height: 34px !important; }
+          .tb-left { flex: 1 1 auto; min-width: 0; } .month-pill { flex-shrink: 0; } .month-pill .mp-open { overflow: visible; }
+        }
+        @media (max-width: 380px) { .topbar .tb-logo, .topbar2 .tb-logo { display: none !important; } .tb-title { font-size: 16px !important; letter-spacing: -0.03em; } .month-pill .mp-open { padding: 0 3px !important; } .month-pill button:not(.mp-open) { width: 28px !important; } }
+
         .pat-l .pat-l-s { display: block; font-size: 11.5px; font-weight: 500; color: var(--text-dim); margin-top: 2px; }
         .dia-apagar { color: #B91C1C; display: inline-flex; align-items: center; gap: 6px; }
         .pl-ed { display: grid; gap: 10px; margin: 4px 0 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
@@ -7689,7 +7718,7 @@ function ExtraIncomeManager({ extraRecurringIncomes, addExtraRecurringIncome, re
             <select className="tax-mini wide" value={e.prazoMeses || 0} onChange={(ev) => updateExtraPrazo(e.id, ev.target.value)}>
               {prazoOptions("meses", e.prazoMeses || 0).map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
             </select>
-            <button className="btn-icon" onClick={() => removeExtraRecurringIncome(e.id)}><IconTrash size={15} /></button>
+            <button className="btn-icon" aria-label={"Apagar " + e.description} onClick={() => removeExtraRecurringIncome(e.id)}><IconTrash size={15} /></button>
           </div>
         </div>
       ))}
@@ -10855,7 +10884,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                   <div key={e.id} className="dia-it">
                     <i className="dia-dot" style={{ background: cor }} />
                     <span className="dia-n"><b>{nome}</b><small>Presença · {fmtHoras(e.hours || 0)}</small></span>
-                    <button className="btn-icon" onClick={() => removePresenca(e.id)}><IconTrash size={15} /></button>
+                    <button className="btn-icon" aria-label="Apagar esta presença" onClick={() => removePresenca(e.id)}><IconTrash size={15} /></button>
                   </div>
                 );
               })}
@@ -11136,7 +11165,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
       {(() => { const conteudo = (
       <div className="grid-2">
         <div className="card">
-          <div className="card-head"><h3 className="card-title">{showForm ? "Nova despesa" : "Adicionar despesa"}</h3>{showForm && <button className="btn-icon" onClick={() => setShowForm(false)}><IconX size={16} /></button>}</div>
+          <div className="card-head" style={desk && !showForm ? { display: "none" } : null}><h3 className="card-title">{showForm ? "Nova despesa" : "Adicionar despesa"}</h3>{showForm && <button className="btn-icon" onClick={() => setShowForm(false)}><IconX size={16} /></button>}</div>
           {!showForm ? (
             <div>
               <button className="btn btn-primary" onClick={() => setShowForm(true)}><IconPlus size={16} color="#fff" /> Nova despesa</button>
@@ -11618,6 +11647,7 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
   const pctMeta = meta > 0 ? Math.min(100, (media / meta) * 100) : 0;
   const temAtivos = positions.some((p) => PROV_CATS.includes(p.category) && p.isQty);
   if (!temAtivos) return <div className="card"><div className="empty-state">Os dividendos aparecem aqui quando você tiver ações, FIIs ou ETFs da bolsa na carteira.</div></div>;
+  if (!lista.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><div className="dv-vazio">Nenhum dividendo ou rendimento desde que você começou a usar o app. Os próximos aparecem aqui assim que forem anunciados.</div></div>;
   const salvarMeta = () => { const v = Number(String(metaTxt).replace(/\./g, "").replace(",", ".")) || 0; setMeta && setMeta(v); setEditMeta(false); };
   return (
     <div className="dv dv-grid" id="dividendos">
@@ -12166,7 +12196,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             )}
             {quoteRun.busy && <div className="progress-track quote-track"><div className="quote-fill" style={{ width: `${quoteRun.total ? (quoteRun.done / quoteRun.total) * 100 : 0}%` }} /></div>}
             {quoteStatus && !quoteRun.busy && <div className={`quote-msg ${quoteRun.kind}`} role="status">{quoteStatus}</div>}
-            {!usaCentral && (!brapiToken || Object.values(quoteRun.marks || {}).includes("token")) && (
+            {!usaCentral && Object.values(quoteRun.marks || {}).includes("token") && (
               <div className="token-box">
                 <b>Para atualizar todos os ativos, cole um token gratuito da brapi.dev.</b>
                 <p>Sem token, o serviço só responde alguns ativos de teste, como PETR4 e VALE3. Por isso os outros preços não mudam.</p>
@@ -12408,7 +12438,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                         <td className="num mono hide-sm">{i.qty > 0 ? Number(i.qty) : "—"}</td>
                         <td className="num mono hide-sm">{i.qty > 0 || i.tipo === "ajuste" ? fmtBRL(i.price) : "—"}</td>
                         <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}</td>
-                        <td className="num"><button className="btn-icon" onClick={() => removeInvestment(i.id)}><IconTrash size={15} /></button></td>
+                        <td className="num"><button className="btn-icon" aria-label={"Apagar lançamento de " + i.description} onClick={() => removeInvestment(i.id)}><IconTrash size={15} /></button></td>
                       </tr>
                     );
                   })}
