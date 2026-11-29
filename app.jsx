@@ -7449,6 +7449,15 @@ button.hj-lin{cursor:pointer}
 .hj-mais{display:block;margin:-2px auto 6px;font-size:13px}
 
 .desk-fim{margin-top:16px}
+
+#hoje-novo .hj-aneis-leg > button{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;border:0;background:transparent;padding:4px 0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
+#hoje-novo .hj-aneis-leg > button em{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hj-apag{opacity:.35;transition:opacity .2s}
+.hj-anel-pc{font:800 14px Manrope,system-ui,sans-serif;letter-spacing:-.03em;paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+#hoje-novo .hj-aneis-c{max-width:460px}
+#hoje-novo .hj-blocos{margin-bottom:16px}
+#hoje-novo .hj-bl{min-height:0;justify-content:flex-start;gap:6px}
+#hoje-novo .hj-bl-g{align-items:start}
 `}</style>
 
       <div className="main">
@@ -10193,6 +10202,7 @@ const diaRotulo = (iso) => { const h = todayStr(); if (iso === h) return "Hoje";
   const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "").replace(/^./, (c) => c.toUpperCase()) + ", " + fmtDatePt(iso).slice(0, 5); };
 
 function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true }) {
+  const [sel, setSel] = useState(null); // anel tocado: mostra a porcentagem no meio
   if (!a) return null;
   const sobraPrev = a.previsto - a.contas, sobraReal = a.recebido - a.pagas;
   const aneis = [
@@ -10210,14 +10220,16 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
       <svg className="hj-aneis-svg" viewBox="0 0 132 132" aria-hidden="true">
         <g fill="none" strokeLinecap="round" strokeWidth="13" transform="rotate(-90 66 66)">
           {aneis.map((x, i) => { const c = 2 * Math.PI * R[i]; return (
-            <g key={x.k}><circle className="hj-trilho" cx="66" cy="66" r={R[i]} />
-              {x.p > 0.004 && <circle className="hj-arco" cx="66" cy="66" r={R[i]} stroke={x.cor} strokeDasharray={c.toFixed(1)} strokeDashoffset={(c * (1 - x.p)).toFixed(1)} />}</g>
+            <g key={x.k} className={sel && sel !== x.k ? "hj-apag" : ""} onClick={() => setSel(sel === x.k ? null : x.k)} style={{ cursor: "pointer" }}><circle className="hj-trilho" cx="66" cy="66" r={R[i]} />
+              {x.p > 0.004 && <circle className="hj-arco" cx="66" cy="66" r={R[i]} stroke={x.cor} strokeDasharray={c.toFixed(1)} strokeDashoffset={(c * (1 - x.p)).toFixed(1)} />}
+              <circle cx="66" cy="66" r={R[i]} stroke="transparent" strokeWidth="17" style={{ pointerEvents: "stroke" }} /></g>
           ); })}
         </g>
+        {sel && (() => { const x = aneis.find((y) => y.k === sel); return x ? <text x="66" y="70.5" textAnchor="middle" className="hj-anel-pc" fill={x.cor}>{Math.round(x.p * 100)}%</text> : null; })()}
       </svg>
       <div className="hj-aneis-leg">
         {aneis.map((x) => (
-          <div key={x.k} data-anel={x.k}><span><i style={{ background: x.cor }} />{x.nome}</span><b className="mono">{x.v < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(x.v))).replace(/,00$/, "")}</b></div>
+          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} />{x.nome}</span><b className="mono">{x.v < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(x.v))).replace(/,00$/, "")}</b>{sel === x.k && x.sub && <em>{x.sub}</em>}</button>
         ))}
       </div>
       </div>
