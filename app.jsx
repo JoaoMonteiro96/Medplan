@@ -12023,7 +12023,7 @@ function AnlIndicadores({ f, fii, preco }) {
     ["pvp", "P/VP", anlNum(f.pvp), "preço ÷ valor patrimonial"],
     ["dy", "Dividend yield", anlPc(f.dy), "últimos 12 meses"],
     ["roe", "ROE", anlPc(f.roe), "lucro ÷ patrimônio"],
-    ["margem", "Margem líquida", anlPc(f.margemLiq), ""],
+    ["margem", "Margem líquida", f.margemLiq !== null && f.margemLiq !== undefined && Math.abs(f.margemLiq) <= 1 ? anlPc(f.margemLiq) : "—", ""],
     ["divida", "Dívida ÷ patrimônio", anlNum(f.dividaPl), ""],
     ["mercado", "Valor de mercado", anlGrande(f.valorMercado), ""],
     ["lucro", "Lucro em 12 meses", anlGrande(f.lucro), f.crescLucro !== null && f.crescLucro !== undefined ? (f.crescLucro >= 0 ? "+" : "") + anlPc(f.crescLucro) + " no ano" : ""],
