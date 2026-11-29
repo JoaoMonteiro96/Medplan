@@ -3629,7 +3629,7 @@ function App() {
       try {
         const r = await cotacoesCentral(true);
         const hora = r && r.ultima ? new Date(r.ultima).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-        setQuoteStatus(!r || !r.n ? "Não há ações, FIIs ou ETFs com quantidade para buscar." : `${r.ok} de ${r.n} cotações${hora ? " · preços de " + hora : ""}. Os preços são atualizados sozinhos 4 vezes por dia, em dias de bolsa.${r.faltam.length ? " Ainda sem preço: " + r.faltam.join(", ") + "." : ""}`);
+        setQuoteStatus(!r || !r.n ? "Não há ações, FIIs ou ETFs com quantidade para buscar." : `${r.ok} de ${r.n} cotações${hora ? " · preços de " + hora : ""}. Durante o pregão, os preços se atualizam sozinhos a cada 5 minutos.${r.faltam.length ? " Ainda sem preço: " + r.faltam.join(", ") + "." : ""}`);
         setQuoteRun({ busy: false, done: 1, total: 1, marks: {}, kind: r && r.ok === r.n ? "ok" : "warn" });
       } catch (e) { setQuoteStatus("Não consegui buscar as cotações agora. Tente de novo em alguns minutos."); setQuoteRun({ busy: false, done: 1, total: 1, marks: {}, kind: "bad" }); }
       return;
