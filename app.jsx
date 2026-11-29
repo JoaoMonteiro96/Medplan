@@ -1923,7 +1923,7 @@ const AJUDA = [
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, contabilidade (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
   { c: "plantoes", q: "Como lanço um plantão?", p: ["No calendário, toque no dia. Em Lançar plantão neste dia, toque no hospital: pronto, já entra com o valor e o turno do último.", "Para outro valor ou turno, toque em Outro plantão: escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Se o plantão se repete, abra Mais opções ou escolha Fixo, se repete."], ir: "calendario" },
-  { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Pelo calendário: toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
   { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Abra o calendário e toque no dia.", "Para apagar, toque na lixeira ao lado do plantão.", "Para mudar o valor, o turno, as horas ou a cor, toque no nome do hospital.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de...", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
@@ -3513,8 +3513,10 @@ function App() {
     setVinculos((prev) => prev.map((v) => (v.fixos || []).some((f) => ates[f.id]) ? { ...v, fixos: v.fixos.map((f) => ates[f.id] ? { ...f, ate: ates[f.id] } : f) } : v));
   }, [vinculos.length, loaded]);
   const toggleShiftReceived = (id) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, recebido: !s.recebido } : s));
-  const addPresenca = (day, vinculoId, hours) => {
-    setPresencas((prev) => [...prev, { id: uid(), date: dateStr(viewYear, viewMonth, day), vinculoId, hours: Number(hours) || 0 }]);
+  const addPresenca = (day, vinculoId, hours, idDado) => {
+    const id = idDado || uid();
+    setPresencas((prev) => [...prev, { id, date: dateStr(viewYear, viewMonth, day), vinculoId, hours: Number(hours) || 0 }]);
+    return id;
   };
   const removePresenca = (id) => setPresencas((prev) => prev.filter((p) => p.id !== id));
 
@@ -7362,6 +7364,8 @@ function App() {
         .vf .vf-forma { grid-template-columns: repeat(3, minmax(0, 1fr)); } .vf .vf-forma .plf-t b { font-size: 13.5px; text-align: center; } .vf .vf-forma .plf-t small { white-space: normal; text-align: center; }
         .vf-liq { font-size: 14px; color: var(--text-dim); margin-top: -6px; } .vf-liq b { color: #15803D; }
         .vf .plf-campo select { height: 48px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 12px; font: inherit; color: var(--text); }
+        .dia-cargo-ed { margin-top: 10px; display: inline-block; } .dia-cargo-form { margin-top: 10px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--hair, var(--border)); }
+        .dia-rap-b.cargo { border-style: solid; }
 `}</style>
 
       <div className="main">
@@ -7440,7 +7444,7 @@ function App() {
             cells={cells} entriesByDay={entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
             addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} updateShiftPrazo={updateShiftPrazo}
-            addPresenca={addPresenca} removePresenca={removePresenca} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
+            addPresenca={addPresenca} removePresenca={removePresenca} updateVinculo={updateVinculo} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
             vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
             eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId} onRestaurarPlantao={(x) => setShifts((p) => (p.some((y) => y.id === x.id) ? p : [...p, x]))} semanaSeg={semanaSeg}
@@ -11145,7 +11149,7 @@ function GoalsTab({ onVale = null, valoresPlantao = [], goals, addGoal, removeGo
 }
 
 function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
-  addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
+  addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo" }) {
   const [modo, setModo] = useState("plantao");
   // arrastar o calendário para o lado troca o mês
@@ -11217,6 +11221,10 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
     vibrar && vibrar(10);
     avisar(`Plantão no ${r.v.nome} lançado`, () => removeShift(base + "-0"));
   };
+  // cargo fixo no dia (29/11/2026): um toque anota as horas daquele dia; a edição do cargo abre no próprio dia
+  const cargosDia = vinculos.filter((v) => v.tipo === "mensal").map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
+  const lancarCargo = (c) => { const id = uid(); addPresenca(selectedDay, c.v.id, c.horas, id); vibrar && vibrar(10); avisar(`${c.v.nome}: ${fmtHoras(c.horas)} anotadas`, () => removePresenca(id)); };
+  const [cargoEdit, setCargoEdit] = useState(null);
   const apagarRapido = (e) => { const copia = { ...e }; delete copia._kind; removeShift(e.id); avisar("Plantão apagado", onRestaurarPlantao ? () => onRestaurarPlantao(copia) : undefined); };
 
   const submitPlantao = () => {
@@ -11294,10 +11302,13 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
             {fxSel && <b className={`dia-tot mono ${fxSel.entra - fxSel.sai >= 0 ? "in" : "out"}`}>{fxSel.entra - fxSel.sai >= 0 ? "+ " : "− "}{fmtBRL(Math.abs(fxSel.entra - fxSel.sai))}</b>}
             <button className="btn-icon" aria-label="Fechar" onClick={() => setSelectedDay(null)}><IconX size={16} /></button></div>
 
-          {rapidos.length > 0 && !addAberto && (
+          {(rapidos.length > 0 || cargosDia.length > 0) && !addAberto && (
             <div className="dia-rap" id="dia-rapido">
-              <div className="dia-sec">Lançar plantão neste dia</div>
+              <div className="dia-sec">Lançar neste dia</div>
               <div className="dia-rap-l">
+                {cargosDia.filter((c) => !dayEntries.some((e) => e.vinculoId === c.v.id && !e.off)).map((c) => <button key={c.v.id} type="button" className="dia-rap-b cargo" data-rapido-cargo={c.v.nome} onClick={() => lancarCargo(c)}>
+                  <i style={{ background: c.v.cor }} /><span><b>{c.v.nome}</b><small>cargo fixo · {fmtHoras(c.horas)}</small></span><IconPlus size={16} />
+                </button>)}
                 {rapidos.map((r) => <button key={r.v.id} type="button" className="dia-rap-b" data-rapido={r.v.nome} onClick={() => lancarRapido(r, diaIso)}>
                   <i style={{ background: r.v.cor }} /><span><b>{r.v.nome}</b><small>{r.periodo ? r.periodo + " · " : ""}{fmtHoras(r.hours)} · {fmtBRL(r.gross)}</small></span><IconPlus size={16} />
                 </button>)}
@@ -11402,6 +11413,8 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                             </>}
                             {v && corDoVinculo && <div className="pl-ed-l">Cor de {nome}<div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={v.cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={v.cor === c} onClick={() => corDoVinculo(v.id, c)} />)}</div></div>}
                           </div>
+                          {updateVinculo && v && <button type="button" className="link-btn dia-cargo-ed" data-editar-cargo={v.id} onClick={() => setCargoEdit(cargoEdit === v.id ? null : v.id)}>{cargoEdit === v.id ? "Fechar edição do cargo" : "Editar cargo (salário, dia que cai, escala)"}</button>}
+                          {cargoEdit === v.id && v && <div className="dia-cargo-form"><VinculoForm inicial={v} fixo mesRef={monthKeyOf(viewYear, viewMonth)} onSubmit={(d) => { updateVinculo(v.id, d); setCargoEdit(null); avisar("Cargo atualizado"); }} onCancel={() => setCargoEdit(null)} /></div>}
                           <div className="dia-acoes">{!e.off && <button type="button" className="btn btn-ghost sm" data-nao-trabalhei={e.date} onClick={() => { toggleEscalaOff(e.vinculoId, e.date); setDiaAberto(null); }}>Não trabalhei neste dia</button>}</div>
                         </div>
                       )}
@@ -11411,8 +11424,9 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                 return (
                   <div key={e.id} className="dia-it">
                     <i className="dia-dot" style={{ background: cor }} />
-                    <span className="dia-n"><b>{nome}</b><small>Presença · {fmtHoras(e.hours || 0)}</small></span>
-                    <button className="btn-icon" aria-label="Apagar esta presença" onClick={() => removePresenca(e.id)}><IconTrash size={15} /></button>
+                    <button type="button" className="dia-row" onClick={() => setCargoEdit(cargoEdit === e.vinculoId ? null : e.vinculoId)} aria-label={"Editar " + nome}><span className="dia-n"><b>{nome}</b><small>Cargo fixo · {fmtHoras(e.hours || 0)} neste dia</small></span></button>
+                    <button className="btn-icon" aria-label="Apagar este dia de trabalho" onClick={() => { const c = { ...e }; removePresenca(e.id); avisar(`${nome}: dia apagado`, () => addPresenca(Number(String(c.date).slice(8, 10)), c.vinculoId, c.hours, c.id)); }}><IconTrash size={15} /></button>
+                    {cargoEdit === e.vinculoId && v && <div className="dia-cargo-form" style={{ gridColumn: "1 / -1" }}><VinculoForm inicial={v} fixo mesRef={monthKeyOf(viewYear, viewMonth)} onSubmit={(d) => { updateVinculo(v.id, d); setCargoEdit(null); avisar("Cargo atualizado"); }} onCancel={() => setCargoEdit(null)} /></div>}
                   </div>
                 );
               })}
