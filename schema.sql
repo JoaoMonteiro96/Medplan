@@ -427,3 +427,32 @@ begin
 end $$;
 revoke all on function public.resumo_uso(int) from public;
 grant execute on function public.resumo_uso(int) to anon, authenticated;
+
+-- ============================================================
+-- Plano Pro da brapi (29/11/2026)
+-- ============================================================
+-- Indicadores de FIIs e ações (função "fundamentos"), guardados 24 horas. Leitura pública, como os preços.
+create table if not exists public.fundamentos (
+  ticker     text primary key,
+  dados      jsonb not null,
+  atualizado timestamptz not null default now(),
+  hist_em    timestamptz            -- quando o histórico longo (10 anos) foi gravado em precos_hist
+);
+alter table public.fundamentos enable row level security;
+drop policy if exists "todos leem fundamentos" on public.fundamentos;
+create policy "todos leem fundamentos" on public.fundamentos for select to anon, authenticated using (true);
+
+-- cabeçalhos das tarefas automáticas (igual ao bloco de proteções; repetido aqui para este bloco rodar sozinho)
+create or replace function public.sallos_cron_headers()
+returns jsonb language sql stable security definer set search_path = public, vault as $$
+  select jsonb_build_object('Content-Type', 'application/json', 'x-sallos-cron',
+    coalesce((select decrypted_secret from vault.decrypted_secrets where name = 'sallos_cron' limit 1), ''));
+$$;
+revoke all on function public.sallos_cron_headers() from public, anon, authenticated;
+
+-- Cotações a cada 5 minutos durante o pregão (10h às 18h de Brasília = 13h às 21h UTC), mais o fechamento às 18h30
+select cron.unschedule(jobname) from cron.job where jobname in ('sallos-cotacoes', 'sallos-cotacoes-fechamento');
+select cron.schedule('sallos-cotacoes', '*/5 13-20 * * 1-5',
+  $$ select net.http_post(url := 'https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/cotacoes', headers := public.sallos_cron_headers(), body := '{"todos": true}'::jsonb, timeout_milliseconds := 60000) $$);
+select cron.schedule('sallos-cotacoes-fechamento', '30 21 * * 1-5',
+  $$ select net.http_post(url := 'https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/cotacoes', headers := public.sallos_cron_headers(), body := '{"todos": true}'::jsonb, timeout_milliseconds := 60000) $$);

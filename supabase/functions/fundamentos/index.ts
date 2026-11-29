@@ -1,0 +1,78 @@
+// Sallos: indicadores de um FII ou de uma ação (plano Pro da brapi, 29/11/2026) e histórico longo de preços.
+// O app chama ?t=HGLG11. A resposta fica guardada 24 horas na tabela "fundamentos".
+// Na primeira vez de cada ativo, também grava até 10 anos de fechamentos em "precos_hist" (sem apagar o que já existe).
+// O token fica no segredo BRAPI_TOKEN (Edge Functions > Secrets).
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+function chaveAdmin(): string {
+  const velha = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (velha) return velha;
+  try { const j = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); const v = Object.values(j)[0]; if (typeof v === "string") return v; } catch (_e) { /* */ }
+  return "";
+}
+const sb = createClient(Deno.env.get("SUPABASE_URL")!, chaveAdmin(), { auth: { persistSession: false } });
+const TOKEN = Deno.env.get("BRAPI_TOKEN") ?? "";
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
+const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: cors });
+const brapi = async (caminho: string) => {
+  const r = await fetch("https://brapi.dev" + caminho, { headers: { Authorization: "Bearer " + TOKEN } });
+  if (!r.ok) return null;
+  return await r.json().catch(() => null);
+};
+const n = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
+
+// FII: P/VP, rendimento de 1 e 12 meses, valor patrimonial por cota, patrimônio, cotistas
+async function fii(t: string) {
+  const j = await brapi("/api/v2/fii/indicators?symbols=" + encodeURIComponent(t));
+  const x = j?.fiis?.[0];
+  if (!x) return null;
+  return {
+    tipo: "fii", data: String(x.asOfDate || "").slice(0, 10) || null, nome: x.name || null,
+    pvp: n(x.priceToNav), vpCota: n(x.navPerShare), dy12: n(x.dividendYield12m), dy1: n(x.dividendYield1m), retornoMes: n(x.monthlyReturn),
+    cotistas: n(x.totalInvestors), cotas: n(x.sharesOutstanding), patrimonio: n(x.equity), ativos: n(x.totalAssets),
+    tipoFii: x.segmentType || null, segmento: x.segmentoAtuacao || null, gestao: x.tipoGestao || null, administrador: x.administratorName || null,
+  };
+}
+// ação, unit, ETF ou BDR: múltiplos e números da empresa
+async function acao(t: string) {
+  const j = await brapi("/api/quote/" + encodeURIComponent(t) + "?modules=defaultKeyStatistics,financialData");
+  const x = j?.results?.[0];
+  if (!x) return null;
+  const k = x.defaultKeyStatistics || {}, f = x.financialData || {};
+  return {
+    tipo: "acao", nome: x.longName || x.shortName || null,
+    pl: n(x.priceEarnings) ?? n(k.trailingPE), pvp: n(k.priceToBook), lpa: n(x.earningsPerShare) ?? n(k.trailingEps), vpa: n(k.bookValue),
+    dy: n(k.dividendYield), roe: n(f.returnOnEquity), margemLiq: n(f.profitMargins) ?? n(k.profitMargins), margemEbitda: n(f.ebitdaMargins),
+    dividaPl: n(f.debtToEquity), divida: n(f.totalDebt), caixa: n(f.totalCash), receita: n(f.totalRevenue), lucro: n(k.netIncomeToCommon),
+    valorMercado: n(x.marketCap) ?? n(k.marketCap), crescReceita: n(f.revenueGrowth), crescLucro: n(f.earningsGrowth),
+  };
+}
+// até 10 anos de fechamentos (preço do dia, sem ajuste), para o gráfico de 5 anos na Análise completa
+async function historico(t: string) {
+  const j = await brapi("/api/quote/" + encodeURIComponent(t) + "?range=10y&interval=1d");
+  const h = (j?.results?.[0]?.historicalDataPrice ?? []) as Record<string, number>[];
+  const linhas = h.filter((x) => n(x.close) && x.close > 0 && n(x.date)).map((x) => ({
+    ticker: t, data: new Date((x.date - 3 * 3600) * 1000).toISOString().slice(0, 10), // dia em Brasília
+    fechamento: Math.round(x.close * 100) / 100, maxima: n(x.high), minima: n(x.low),
+  }));
+  for (let i = 0; i < linhas.length; i += 1000) await sb.from("precos_hist").upsert(linhas.slice(i, i + 1000), { onConflict: "ticker,data", ignoreDuplicates: true });
+  return linhas.length;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return resp("ok");
+  if (!TOKEN) return resp({ erro: "Falta o segredo BRAPI_TOKEN" }, 500);
+  const t = (new URL(req.url).searchParams.get("t") || "").toUpperCase().trim();
+  if (!/^[A-Z0-9]{4}\d{1,2}B?$/.test(t)) return resp({ erro: "código inválido" }, 400);
+  const { data: guardado } = await sb.from("fundamentos").select("dados,atualizado,hist_em").eq("ticker", t).maybeSingle();
+  const fresco = guardado && Date.now() - new Date(guardado.atualizado as string).getTime() < 24 * 3600e3;
+  if (fresco) return resp({ ticker: t, ...(guardado.dados as Record<string, unknown>), em: guardado.atualizado });
+  let dados = /11B?$/.test(t) ? await fii(t) : null;
+  if (!dados) dados = await acao(t);
+  if (!dados) return resp({ ticker: t, erro: "sem dados" }, guardado ? 200 : 404);
+  let histEm = guardado?.hist_em ?? null;
+  if (!histEm) { try { if (await historico(t)) histEm = new Date().toISOString(); } catch (_e) { /* tenta de novo amanhã */ } }
+  const agora = new Date().toISOString();
+  await sb.from("fundamentos").upsert({ ticker: t, dados, atualizado: agora, hist_em: histEm });
+  return resp({ ticker: t, ...dados, em: agora });
+});

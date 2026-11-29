@@ -3575,6 +3575,15 @@ function App() {
     return { n: tickers.length, ok: Object.keys(novo).length, ultima, faltam: tickers.filter((t) => !novo[t]) };
   };
   useEffect(() => { if (!loaded || !session) return; cotacoesCentral(true).catch(() => {}); }, [loaded, session, investments.length]);
+  // plano Pro (29/11/2026): com o app aberto durante o pregão, lê os preços novos a cada 5 minutos
+  useEffect(() => {
+    if (!loaded || !session) return;
+    const id = setInterval(() => {
+      const d = new Date(Date.now() - 3 * 3600e3), min = d.getUTCHours() * 60 + d.getUTCMinutes(), dia = d.getUTCDay();
+      if (document.visibilityState === "visible" && dia >= 1 && dia <= 5 && min >= 600 && min <= 1110) cotacoesCentral(false).catch(() => {});
+    }, 5 * 60e3);
+    return () => clearInterval(id);
+  }, [loaded, session, investments.length]);
   const refreshQuotes = async () => {
     if (quoteRun.busy) return;
     if (session && cloudCfg) {
@@ -7209,6 +7218,14 @@ function App() {
           .pat-hit { cursor: pointer; } .pat-hit:hover { fill: var(--text); fill-opacity: .04; }
         }
         @media (max-width: 480px) { .pat-yl { width: 44px; } .pat-yl span { right: 6px; font-size: 10.5px; } }
+        /* Análise completa: indicadores do plano Pro (29/11/2026) */
+        .anl-ind { padding: 18px; }
+        .anl-ind-h { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; } .anl-ind-h h3 { margin: 0; font-size: 16px; font-weight: 800; } .anl-ind-h small { font-size: 12px; color: var(--text-dim); }
+        .anl-ind-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; } .anl-ind-tags span { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); color: var(--text-dim); }
+        .anl-ind-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        @media (min-width: 900px) { .anl-ind-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        .anl-ind-g > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 13px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); min-width: 0; }
+        .anl-ind-g span { font-size: 12px; color: var(--text-dim); font-weight: 600; } .anl-ind-g b { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .anl-ind-g small { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 `}</style>
 
       <div className="main">
@@ -11989,15 +12006,50 @@ const ANL_CACHE = {};
 const anlTipo = (t) => ({ RENDIMENTO: "Rendimento", DIVIDENDO: "Dividendo", "JRS CAP PROPRIO": "JCP", AMORTIZACAO: "Amortização", "AMORTIZAÇÃO": "Amortização" }[String(t || "").toUpperCase().trim()] || (String(t || "").charAt(0) + String(t || "").slice(1).toLowerCase()));
 const anlPct = (n) => (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(2).replace(".", ",") + "%";
 const anlVal = (v) => (DISCRETO ? "R$ ••••" : "R$ " + Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: v > 0 && v < 1 ? 4 : 2 }));
+// indicadores do ativo (plano Pro da brapi): só os números, sem dizer se está caro ou barato (regras da CVM)
+const anlNum = (v, d = 2) => (v === null || v === undefined || !isFinite(v) ? "—" : Number(v).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const anlPc = (v) => (v === null || v === undefined || !isFinite(v) ? "—" : anlNum(v * 100, 1) + "%");
+const anlGrande = (v) => { if (v === null || v === undefined || !isFinite(v)) return "—"; const a = Math.abs(v); return (v < 0 ? "− " : "") + "R$ " + (a >= 1e9 ? anlNum(a / 1e9, 1) + " bi" : a >= 1e6 ? anlNum(a / 1e6, 1) + " mi" : anlNum(a, 0)); };
+function AnlIndicadores({ f, fii, preco }) {
+  const itens = fii && f.tipo === "fii" ? [
+    ["pvp", "P/VP", anlNum(f.pvp), "preço ÷ patrimônio"],
+    ["vpcota", "Valor patrimonial por cota", f.vpCota ? fmtBRL(f.vpCota) : "—", preco && f.vpCota ? "cota hoje " + fmtBRL(preco) : ""],
+    ["dy12", "Rendimento 12 meses", anlPc(f.dy12), ""],
+    ["dy1", "Rendimento do mês", anlPc(f.dy1), ""],
+    ["patrimonio", "Patrimônio do fundo", anlGrande(f.patrimonio), ""],
+    ["cotistas", "Cotistas", f.cotistas ? Number(f.cotistas).toLocaleString("pt-BR") : "—", ""],
+  ] : [
+    ["pl", "P/L", anlNum(f.pl), "preço ÷ lucro por ação"],
+    ["pvp", "P/VP", anlNum(f.pvp), "preço ÷ valor patrimonial"],
+    ["dy", "Dividend yield", anlPc(f.dy), "últimos 12 meses"],
+    ["roe", "ROE", anlPc(f.roe), "lucro ÷ patrimônio"],
+    ["margem", "Margem líquida", anlPc(f.margemLiq), ""],
+    ["divida", "Dívida ÷ patrimônio", anlNum(f.dividaPl), ""],
+    ["mercado", "Valor de mercado", anlGrande(f.valorMercado), ""],
+    ["lucro", "Lucro em 12 meses", anlGrande(f.lucro), f.crescLucro !== null && f.crescLucro !== undefined ? (f.crescLucro >= 0 ? "+" : "") + anlPc(f.crescLucro) + " no ano" : ""],
+  ];
+  const quando = f.tipo === "fii" && f.data ? "dados de " + fmtDatePt(f.data).slice(3) : "";
+  return (
+    <section className="card anl-ind" data-anl="indicadores">
+      <div className="anl-ind-h"><h3>Indicadores</h3>{quando && <small>{quando}</small>}</div>
+      {fii && f.tipo === "fii" && (f.tipoFii || f.gestao) && <div className="anl-ind-tags">{f.tipoFii && <span>{String(f.tipoFii).replace(/^./, (c) => c.toUpperCase())}</span>}{f.gestao && <span>Gestão {String(f.gestao).toLowerCase()}</span>}</div>}
+      <div className="anl-ind-g">{itens.map(([k, n, v, sub]) => <div key={k} data-ind={k}><span>{n}</span><b className="mono">{v}</b>{sub && <small>{sub}</small>}</div>)}</div>
+    </section>
+  );
+}
 async function carregarAnalise(t) {
   const c = ANL_CACHE[t];
   if (c && Date.now() - c.em < 30 * 60e3) return c;
-  const desde = new Date(Date.now() - 372 * 864e5).toISOString().slice(0, 10);
-  const [hist, prov] = await Promise.all([
-    rfGet(`precos_hist?ticker=eq.${encodeURIComponent(t)}&data=gte.${desde}&select=data,fechamento,maxima,minima&order=data.asc`),
+  // indicadores do plano Pro da brapi; na primeira vez de cada ativo, a função grava 10 anos de preços (por isso vem antes do histórico)
+  const fund = await fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/fundamentos?t=" + encodeURIComponent(t)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const desde = new Date(Date.now() - 1840 * 864e5).toISOString().slice(0, 10); // 5 anos (o banco entrega 1.000 linhas por vez)
+  const q = `precos_hist?ticker=eq.${encodeURIComponent(t)}&data=gte.${desde}&select=data,fechamento,maxima,minima&order=data.asc`;
+  const [h1, h2, prov] = await Promise.all([
+    rfGet(q + "&limit=1000&offset=0"), rfGet(q + "&limit=1000&offset=1000"),
     fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/proventos?t=" + encodeURIComponent(t)).then((r) => r.json()).catch(() => ({ proventos: [] })),
   ]);
-  const out = { em: Date.now(), hist: (hist || []).map((h) => ({ d: h.data, v: Number(h.fechamento), mx: Number(h.maxima) || Number(h.fechamento), mn: Number(h.minima) || Number(h.fechamento) })), prov: (prov && prov.proventos) || [], nome: String((prov && prov.nome) || "").trim() };
+  const hist = [...(Array.isArray(h1) ? h1 : []), ...(Array.isArray(h2) ? h2 : [])];
+  const out = { em: Date.now(), fund: fund && !fund.erro ? fund : null, hist: (hist || []).map((h) => ({ d: h.data, v: Number(h.fechamento), mx: Number(h.maxima) || Number(h.fechamento), mn: Number(h.minima) || Number(h.fechamento) })), prov: (prov && prov.proventos) || [], nome: String((prov && prov.nome) || "").trim() };
   ANL_CACHE[t] = out;
   return out;
 }
@@ -12038,7 +12090,8 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   }, [prov]);
   const temMeses = meses.some((m) => m.value > 0);
   // gráfico de preço
-  const dias = { "1M": 31, "6M": 183, "12M": 366 }[faixa];
+  const dias = { "1M": 31, "6M": 183, "12M": 366, "5A": 1830 }[faixa];
+  const temLongo = serie.length > 0 && serie[0].d < new Date(Date.now() - 420 * 864e5).toISOString().slice(0, 10);
   const corte = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
   const pts = serie.filter((x) => x.d >= corte);
   const W = 600, H = 190, pt = 10, pb = 10;
@@ -12073,7 +12126,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
             <small>{ult.vivo ? "agora" : "fechamento de " + fmtDatePt(ult.d)}{p.qty > 0 && <> · você tem {fmtQty(p.qty)} {unid} = <strong className="mono">{fmtBRL(p.qty * ult.v)}</strong></>}</small>
             <div className="anl-tiles">
               <div data-anl="var12"><span>Valorização 12 meses</span><b className={"mono " + (var12 === null ? "" : var12 >= 0 ? "up" : "down")}>{var12 === null ? "—" : anlPct(var12)}</b></div>
-              <div data-anl="dy"><span>{fii ? "Rendimento 12 meses" : "Dividendos 12 meses"}</span><b className="mono">{prov.length ? dy12.toFixed(2).replace(".", ",") + "%" : "—"}</b></div>
+              <div data-anl="dy"><span>{fii ? "Rendimento 12 meses" : "Dividendos 12 meses"}</span><b className="mono">{prov.length ? dy12.toFixed(2).replace(".", ",") + "%" : dados.fund && (dados.fund.dy12 ?? dados.fund.dy) != null ? ((dados.fund.dy12 ?? dados.fund.dy) * 100).toFixed(2).replace(".", ",") + "%" : "—"}</b></div>
             </div>
           </section>
           <section className="card anl-faixa" data-anl="faixa">
@@ -12081,11 +12134,12 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
             <div className="anl-bar" aria-hidden="true"><i style={{ left: `${posFaixa * 100}%` }} /></div>
             <small>Hoje está {posFaixa < 0.2 ? "perto da mínima" : posFaixa > 0.8 ? "perto da máxima" : "no meio da faixa"} do último ano.</small>
           </section>
+          {dados.fund && <AnlIndicadores f={dados.fund} fii={fii} preco={ult.v} />}
           <section className="card pat-card anl-graf" onPointerLeave={saiuDoGrafico(() => setAtivo(null))}>
             <div className="pat-top">
               <span className="pat-l">Preço de fechamento</span>
               <div className="pat-v mono">{comCentavos(fmtBRL(sel ? sel.v : 0))}</div>
-              <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({anlPct(difPct)})</b><span>{ativo !== null && sel ? dataTxt(sel.d) : { "1M": "no último mês", "6M": "nos últimos 6 meses", "12M": "nos últimos 12 meses" }[faixa]}</span></div>
+              <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({anlPct(difPct)})</b><span>{ativo !== null && sel ? dataTxt(sel.d) : { "1M": "no último mês", "6M": "nos últimos 6 meses", "12M": "nos últimos 12 meses", "5A": serie[0] && serie[0].d > new Date(Date.now() - 1800 * 864e5).toISOString().slice(0, 10) ? "desde " + fmtDatePt(serie[0].d).slice(3) : "nos últimos 5 anos" }[faixa]}</span></div>
             </div>
             <div className="chart-box pat-ch">
               <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr}>
@@ -12096,7 +12150,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
               </svg>
               {xy[ia] && <span className="pat-pt" style={{ left: `${(xy[ia][0] / W) * 100}%`, top: `${(xy[ia][1] / H) * 170}px`, background: cor }} />}
             </div>
-            <div className="pat-f" role="tablist">{["1M", "6M", "12M"].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
+            <div className="pat-f" role="tablist">{["1M", "6M", "12M", ...(temLongo ? ["5A"] : [])].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
           </section>
           <h3 className="anl-sec">Proventos</h3>
           {!ultProv ? <section className="card anl-vazio">A B3 não mostra proventos de {t} no último ano.</section> : (<>
