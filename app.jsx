@@ -434,7 +434,7 @@ const ordemNoDia = (i) => (i.tipo === "ajuste" ? 2 : i.tipo === "venda" || Numbe
 // Calcula posições da carteira (preço médio, valor atual, rentabilidade) a partir dos lançamentos
 const DOLAR_PADRAO = 5.3;
 const dolarHoje = (cotacoes) => numOf(cotacoes && cotacoes.__USD) || numOf(cotacoes && cotacoes.__USDauto) || DOLAR_PADRAO;
-const fmtUSD = (v) => "US$ " + (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtUSD = (v) => DISCRETO ? "US$ ••••" : "US$ " + (Number(v) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // Exterior (como as corretoras e a Receita): preço médio em dólar; custo em reais pelo dólar (PTAX) do dia de cada compra,
 // que fica fixo; só o valor de hoje usa o dólar de hoje. Sem o dólar da data guardado (i.fx), usa o de hoje até buscar.
 function computePortfolio(investments, cotacoes) {
@@ -929,7 +929,7 @@ function RangeTabs({ value, onChange, options = [3, 6, 12, 24] }) {
 }
 
 // valor curto para eixos: R$ 12 mil, R$ 1,2 mi
-const fmtEixo = (v) => { const a = Math.abs(v), s = v < 0 ? "−" : ""; if (a >= 1e6) return s + "R$ " + (a / 1e6).toFixed(1).replace(".", ",").replace(",0", "") + " mi"; if (a >= 1e3) return s + "R$ " + Math.round(a / 1e3) + " mil"; return s + "R$ " + Math.round(a); };
+const fmtEixo = (v) => { if (DISCRETO) return "••"; const a = Math.abs(v), s = v < 0 ? "−" : ""; if (a >= 1e6) return s + "R$ " + (a / 1e6).toFixed(1).replace(".", ",").replace(",0", "") + " mi"; if (a >= 1e3) return s + "R$ " + Math.round(a / 1e3) + " mil"; return s + "R$ " + Math.round(a); };
 // arrastar o dedo (ou o mouse) pelo gráfico mostra cada ponto; vibra de leve no Android ao trocar
 // largura real do gráfico no computador: acima de 600 px o desenho cresce sem aumentar as letras
 function useLargura(min = 600) {
@@ -2366,7 +2366,7 @@ function MonthPicker({ year, setYear, viewYear, viewMonth, statsOf, onPick, onCl
                 </div>
                 <div className="mp-row"><span>Receitas</span><b className="mono" style={{ color: "var(--teal)" }}>{short(x.net)}</b></div>
                 <div className="mp-row"><span>Gastos</span><b className="mono" style={{ color: "var(--brick)" }}>{short(x.expTotal)}</b></div>
-                <div className="mp-row hr"><span>{x.workHours > 0 ? fmtHoras(x.workHours) : "Horas"}</span><b className="mono">{x.workHours > 0 ? "R$ " + Math.round(x.workHourly).toLocaleString("pt-BR") + "/h" : "—"}</b></div>
+                <div className="mp-row hr"><span>{x.workHours > 0 ? fmtHoras(x.workHours) : "Horas"}</span><b className="mono">{x.workHours > 0 ? (DISCRETO ? "R$ ••••" : "R$ " + Math.round(x.workHourly).toLocaleString("pt-BR") + "/h") : "—"}</b></div>
                 <div className="mp-row bal"><span>Saldo</span><b className="mono" style={{ color: bal >= 0 ? "var(--text)" : "var(--brick)" }}>{empty ? "—" : (bal >= 0 ? "+" : "−") + short(Math.abs(bal))}</b></div>
               </button>
             );
@@ -3404,6 +3404,17 @@ function App() {
   });
   const updateExtraPrazo = (id, val) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, prazoMeses: Number(val) || 0 } : e));
   const ajustarPlantao = (id, patch) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, ...patch } : s));
+  // edição de plantão (29/11/2026): leva valor, turno, horas e prazo deste plantão para os outros do mesmo hospital que ainda não caíram
+  const aplicarATodos = (id) => {
+    const s0 = shifts.find((x) => x.id === id); if (!s0) return;
+    const alvo = shifts.filter((x) => x.vinculoId === s0.vinculoId && x.id !== id && !x.recebido);
+    if (!alvo.length) return;
+    const antes = alvo.map((x) => ({ ...x })), vAntes = vinculos.find((v) => v.id === s0.vinculoId);
+    const prazo = Number(s0.prazoDias) || 0;
+    setShifts((prev) => prev.map((x) => x.vinculoId === s0.vinculoId && x.id !== id && !x.recebido ? { ...x, gross: s0.gross, hours: s0.hours, ...(s0.periodo ? { periodo: s0.periodo } : { periodo: undefined }), prazoDias: prazo, payDate: pagEm(x.date, prazo) } : x));
+    setVinculos((prev) => prev.map((v) => v.id === s0.vinculoId ? { ...v, prazoPadrao: prazo, fixos: (v.fixos || []).map((f) => (f.fim ? f : { ...f, gross: s0.gross, hours: s0.hours, prazo, ...(s0.periodo ? { periodo: s0.periodo } : {}) })) } : v));
+    avisar(`${alvo.length} ${alvo.length === 1 ? "plantão atualizado" : "plantões atualizados"}`, () => { const m = Object.fromEntries(antes.map((x) => [x.id, x])); setShifts((prev) => prev.map((x) => m[x.id] || x)); if (vAntes) setVinculos((prev) => prev.map((v) => v.id === vAntes.id ? vAntes : v)); });
+  };
   const corDoVinculo = (id, cor) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cor } : v));
   const updateShiftPrazo = (id, val) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, prazoDias: Number(val) || 0, payDate: pagEm(s.date, Number(val) || 0) } : s));
   const salvarNumeroCobranca = (id, num) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cobrarWhats: num } : v));
@@ -7314,6 +7325,14 @@ function App() {
         .sem-op { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; }
         .prazo-fixo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; color: var(--text-dim); } .prazo-fixo select { height: 40px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; padding: 0 10px; }
         .cal-cfg-prev { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; } .cal-cfg-prev i { font-style: normal; text-align: center; font-size: 12.5px; font-weight: 700; padding: 8px 0; border-radius: 10px; background: var(--surface-2); color: var(--text-dim); } .cal-cfg-prev i.fds { background: rgba(22,163,74,0.1); color: #15803D; }
+        /* ocultar valores (29/11/2026): no computador, olho na barra de cima para todas as telas; no celular, o botão no topo de cada tela */
+        .tb-olho { display: none; width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+        .tb-olho.on { border-color: #16A34A; color: #15803D; } .tb-olho:hover { background: var(--surface-2); }
+        @media (min-width: 1100px) { .tb-olho { display: inline-flex; } .app .olho-pag { display: none !important; } }
+        .app .pg > .olho-pag { margin: -4px 0 8px; }
+        .pl-todos { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); }
+        .pl-todos span { display: flex; flex-direction: column; } .pl-todos b { font-size: 13.5px; } .pl-todos small { font-size: 12px; color: var(--text-dim); }
+        .pl-todos-bts { display: flex; gap: 8px; flex-wrap: wrap; } .pl-todos-bts .btn { flex: 1 1 auto; justify-content: center; }
 `}</style>
 
       <div className="main">
@@ -7334,6 +7353,7 @@ function App() {
               <button className="mp-open" onClick={() => setPickerYear(viewYear)} aria-label="Ver todos os meses"><span className="mp-l">{MONTHS_PT[viewMonth]} {viewYear}</span><span className="mp-c">{MONTHS_ABBR_PT[viewMonth]}{viewYear === new Date().getFullYear() ? "" : " " + String(viewYear).slice(2)}</span></button>
               <button onClick={() => changeMonth(1)} aria-label="Próximo mês"><IconChevronRight size={17} /></button>
             </div>
+            <button type="button" className={`tb-olho ${discreto ? "on" : ""}`} aria-pressed={discreto} aria-label={discreto ? "Mostrar valores" : "Ocultar valores"} title={discreto ? "Mostrar valores" : "Ocultar valores"} onClick={() => setDiscreto(!discreto)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z" /><circle cx="12" cy="12" r="3" />{discreto && <line x1="3" y1="3" x2="21" y2="21" />}</svg></button>
             <button type="button" className={`tb-ajuda ${ajudaAberta ? "on" : ""}`} aria-label="Ajuda" title="Ajuda" onClick={() => setAjudaAberta(true)}><IconAjuda size={19} /><span>Ajuda</span></button>
             <button type="button" className={`tb-gear ${activeTab === "backup" ? "on" : ""}`} aria-label="Configurações" title="Configurações" aria-current={activeTab === "backup" ? "page" : undefined} onClick={() => goTab("backup")}><IconGear size={19} /></button>
             <button className="btn btn-primary tb-new" onClick={() => setQuickOpen(true)}><IconPlus size={16} color="#fff" /> Novo</button>
@@ -7347,6 +7367,7 @@ function App() {
       <div className="page">
       <div key={activeTab} className={`panel pg pg-${navDir}`}>
         {!desk && (activeTab === "calendario" || activeTab === "faturamento") && <GrupoSeg itens={[["calendario", "Agenda"], ["faturamento", "Recebimentos"]]} ativo={activeTab} onPick={goTab} />}
+        {["inicio", "calendario", "despesas", "organizacao", "metas", "contabilidade"].includes(activeTab) && <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />}
 
         {activeTab === "inicio" && (
           <DashboardTab
@@ -7389,7 +7410,7 @@ function App() {
           <CalendarTab
             cells={cells} entriesByDay={entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
-            addShift={addShift} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} updateShiftPrazo={updateShiftPrazo}
+            addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
             vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoDia} desk={desk}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
@@ -8541,7 +8562,7 @@ function LembretesCard({ on, setOn, itens }) {
 // botão de olho: esconde ou mostra os valores (é o mesmo modo discreto)
 function EyeBtn({ on, toggle }) {
   return (
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
+    <div className="olho-pag" style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}>
       <button type="button" className="btn btn-ghost sm" onClick={toggle} aria-pressed={on} aria-label={on ? "Mostrar valores" : "Ocultar valores"} title={on ? "Mostrar valores" : "Ocultar valores"}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z" /><circle cx="12" cy="12" r="3" />{on && <line x1="3" y1="3" x2="21" y2="21" />}
@@ -10004,7 +10025,7 @@ function InsightsCaixa({ items = [] }) {
 }
 // ---- tela Hoje: lista do que pede ação hoje, com um toque para resolver ----
 // ================= Hoje (v116): anéis do mês, próximo plantão, "Para confirmar" e blocos do mês =================
-const fmtCurto = (n) => { const v = Number(n) || 0, a = Math.abs(v), s = v < 0 ? "− " : "";
+const fmtCurto = (n) => { if (DISCRETO) return "R$ ••••"; const v = Number(n) || 0, a = Math.abs(v), s = v < 0 ? "− " : "";
   if (a >= 1e6) return s + "R$ " + (a / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mi";
   if (a >= 1e5) return s + "R$ " + Math.round(a / 1e3).toLocaleString("pt-BR") + " mil";
   if (a >= 1000) return s + "R$ " + Math.round(a).toLocaleString("pt-BR");
@@ -10066,7 +10087,7 @@ function ProximoPlantao({ p, onVer }) {
         <span className="hj-tk-h mono">{p.escala ? p.turno : per ? <b className="hj-tk-per">{p.periodo}</b> : fmtDatePt(p.date).slice(0, 5)}{per ? " " + per.ini + " às " + per.fim : ""}<span />{fmtHoras(p.horas)}</span>
       </span>
       <span className="hj-tk-b">
-        {p.valor > 0 ? <><small>você recebe</small><b className="mono">{fmtCurto(p.valor)}</b>{porHora > 0 && <small className="mono">R$ {Math.round(porHora)}/h</small>}</>
+        {p.valor > 0 ? <><small>você recebe</small><b className="mono">{fmtCurto(p.valor)}</b>{porHora > 0 && !DISCRETO && <small className="mono">R$ {Math.round(porHora)}/h</small>}</>
           : <><small>escala</small><b className="mono">{fmtHoras(p.horas)}</b></>}
       </span>
     </button>
@@ -10128,7 +10149,7 @@ function HojeBlocos({ escolha, setEscolha, simples, d }) {
   const bloco = (k) => {
     const nome = (BLOCOS_HOJE.find((b) => b[0] === k) || [])[1];
     let v = null, extra = null;
-    if (k === "hora") { v = d.hora > 0 ? "R$ " + Math.round(d.hora) : "—"; if (d.hora > 0 && d.horaAnt > 0) { const p = ((d.hora - d.horaAnt) / d.horaAnt) * 100; extra = <span className={`hj-pill ${p >= 0 ? "up" : "dn"}`}>{p >= 0 ? "+" : "−"}{Math.abs(p).toFixed(0)}%</span>; } }
+    if (k === "hora") { v = d.hora > 0 ? (DISCRETO ? "R$ ••••" : "R$ " + Math.round(d.hora)) : "—"; if (d.hora > 0 && d.horaAnt > 0) { const p = ((d.hora - d.horaAnt) / d.horaAnt) * 100; extra = <span className={`hj-pill ${p >= 0 ? "up" : "dn"}`}>{p >= 0 ? "+" : "−"}{Math.abs(p).toFixed(0)}%</span>; } }
     if (k === "imposto") { v = fmtCurto(d.imposto); extra = <small>do que entra no mês</small>; }
     if (k === "patrimonio") v = fmtCurto(d.carteira);
     if (k === "meta") { if (!d.meta) { v = "—"; extra = <small>nenhuma meta</small>; } else { v = Math.round(d.meta.pct) + "%"; extra = <><small className="hj-bl-meta">{d.meta.nome}</small><span className="hj-bar"><i style={{ width: d.meta.pct + "%", background: d.meta.cor || "#16A34A" }} /></span></>; } }
@@ -11048,7 +11069,7 @@ function GoalsTab({ onVale = null, valoresPlantao = [], goals, addGoal, removeGo
 }
 
 function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
-  addShift, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
+  addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false }) {
   const [modo, setModo] = useState("plantao");
   // arrastar o calendário para o lado troca o mês
@@ -11270,6 +11291,11 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                     <select className="tax-mini wide" value={e.prazoDias || 0} onChange={(ev) => updateShiftPrazo(e.id, ev.target.value)}>
                       {prazoOptions("dias", e.prazoDias || 0).map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
                     </select></div>
+                          {aplicarATodos && (() => { const n = (shifts || []).filter((x) => x.vinculoId === e.vinculoId && x.id !== e.id && !x.recebido).length; return n > 0 ? (
+                            <div className="pl-todos" data-aplicar-todos>
+                              <span><b>Valer para quais plantões?</b><small>Este já está salvo. Os outros {n} de {nome} que ainda não caíram continuam como estavam.</small></span>
+                              <div className="pl-todos-bts"><button type="button" className="btn btn-ghost sm" onClick={() => setDiaAberto(null)}>Só este</button><button type="button" className="btn btn-primary sm" data-todos={e.vinculoId} onClick={() => { aplicarATodos(e.id); setDiaAberto(null); }}>Todos de {nome} ({n + 1})</button></div>
+                            </div>) : null; })()}
                           {e.serie && (() => { const n = (shifts || []).filter((x) => x.serie === e.serie && x.date > e.date).length; return n > 0 ? <div className="stub-row"><span className="k">Plantão que se repete</span><button type="button" className="link-btn" data-serie-del onClick={() => removeShiftSerie(e.serie, e.date)}>Apagar este e os {n} seguintes</button></div> : null; })()}
                           <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} onClick={() => removeShift(e.id)}><IconTrash size={15} /> Apagar este plantão</button></div>
                         </div>
@@ -11827,7 +11853,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const qMin = Math.min(0, ...pB), qMax = Math.max(0.5, ...pB), qFx = Math.max(0.5, qMax - qMin);
   const YQ = (v) => pt + 6 + (H - pt - pb - 12) * (1 - (v - qMin) / qFx);
   const curvaB = (vals) => buckets.map((k, j) => (j ? "L" : "M") + cx(j).toFixed(1) + "," + YQ(vals[k]).toFixed(1)).join(" ");
-  const curto = (v) => v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
+  const curto = (v) => DISCRETO ? "••" : v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
   // linhas de referência em valores redondos (100 mil, 200 mil...), com o valor escrito ao lado
   const passoY = (() => { const alvo = (vmax / 1.08) / 4, p = Math.pow(10, Math.floor(Math.log10(Math.max(1, alvo)))); return [1, 2, 2.5, 5, 10].map((f) => f * p).find((x) => x >= alvo) || 10 * p; })();
   const guias = []; for (let g = passoY; g < vmax * 0.99 && guias.length < 6; g += passoY) guias.push(g);
