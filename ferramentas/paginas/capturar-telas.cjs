@@ -37,5 +37,27 @@ const DEST = path.join(__dirname, '..', '..', 'conheca', 'img');
   // Investimentos
   await p.evaluate(() => { const b = [...document.querySelectorAll('.dock .dk-btn')].find((x) => /Mais/.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(500);
   await tocar('^Investimentos'); await p.waitForTimeout(900); await p.evaluate(() => window.scrollTo(0, 0)); await foto('n-investimentos');
+  // Análise completa de um FII (indicadores e preços de exemplo, sem chamar a internet)
+  await p.route('**/functions/v1/fundamentos**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ticker: 'HGLG11', tipo: 'fii', data: '2026-10-01', pvp: 0.89, vpCota: 165.02, dy12: 0.092, dy1: 0.008, cotistas: 633787, patrimonio: 7.66e9, tipoFii: 'tijolo', gestao: 'Ativa' }) }));
+  await p.route('**/rest/v1/precos_hist**', (r) => { const q = new URL(r.request().url()).searchParams; if (Number(q.get('offset') || 0) > 0) return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '[]' });
+    const out = []; let v = 150, sd = 7; const rnd = () => { sd = (sd * 9301 + 49297) % 233280; return sd / 233280; }; const dt = new Date(Date.now() - 1830 * 864e5);
+    while (dt < new Date(Date.now() - 864e5)) { dt.setDate(dt.getDate() + 1); if (dt.getDay() === 0 || dt.getDay() === 6) continue; v = Math.max(130, Math.min(180, v + (rnd() - 0.48) * 1.4)); out.push({ data: dt.toISOString().slice(0, 10), fechamento: +v.toFixed(2), maxima: +(v + 1).toFixed(2), minima: +(v - 1).toFixed(2) }); }
+    return r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(out) }); });
+  await p.route('**/functions/v1/proventos**', (r) => { const out = []; const h = new Date(); for (let k = 0; k < 12; k++) { const dc = new Date(h.getFullYear(), h.getMonth() - k, 10); out.push({ data_com: dc.toISOString().slice(0, 10), pagamento: new Date(dc.getTime() + 9 * 864e5).toISOString().slice(0, 10), valor: 1.1, tipo: 'RENDIMENTO', ref: '' }); }
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ nome: 'FII HGLG PAX', proventos: out }) }); });
+  await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim() === 'Ativos'); if (b) b.click(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelectorAll('.cl-tab .cl-head[aria-expanded="false"]').forEach((b) => b.click())); await p.waitForTimeout(300);
+  await p.evaluate(() => { const a = document.querySelector('[data-asset="HGLG11"] .ac-top') || document.querySelector('[data-asset="HGLG11"]'); if (a) a.click(); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const b = document.querySelector('[data-analise="HGLG11"]'); if (b) b.click(); }); await p.waitForTimeout(1800);
+  await p.evaluate(() => { const el = document.querySelector('.anl'); const s = el && el.querySelector('.anl-ind'); if (s) el.scrollTo(0, Math.max(0, s.offsetTop - 330)); }); await foto('n-analise');
+  // Computador: Início (1440 x 900)
+  const pc = await nav.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });
+  await pc.addInitScript(([d]) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); const mk = new Date().toISOString().slice(0, 7);
+    Object.entries({ 'mediplan-cloud-skip': '1', 'mediplan-uso-off': '1', 'mediplan-guia': 'antigo', 'mediplan-tema': 'claro', 'mediplan-convite-lembrete': '1', 'mediplan-convite-colega': '1', 'mediplan-lembrete-carteira': mk, 'mediplan-resumo-visto': mk }).forEach(([k, v]) => localStorage.setItem(k, v));
+    localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [d]);
+  const q = await pc.newPage(); await q.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await q.goto(s.url); await q.waitForTimeout(2800);
+  await q.addStyleTag({ content: '#splash{display:none!important} .aviso{display:none!important} *{scrollbar-width:none!important} *,*::before,*::after{animation:none!important;transition:none!important}' });
+  await q.waitForTimeout(500); await q.screenshot({ path: path.join(DEST, 'pc-inicio.jpg'), type: 'jpeg', quality: 86 }); console.log('ok pc-inicio');
   await nav.close(); s.fechar();
 })();

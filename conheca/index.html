@@ -4,150 +4,262 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sallos · O dinheiro dos seus plantões, organizado</title>
-<meta name="description" content="Plantões, recebimentos, contas e imposto num lugar só. Feito para médicos que dão plantão." />
+<meta name="description" content="Plantões, recebimentos, contas, impostos e investimentos num lugar só. Feito para médicos que dão plantão." />
 <meta property="og:title" content="Sallos · O dinheiro dos seus plantões, organizado" />
-<meta property="og:description" content="Veja o que vai cair, o que vence e quanto separar para o imposto, sem planilha." />
+<meta property="og:description" content="Saiba o que vai cair, o que vence e quanto separar para o imposto. Sem planilha." />
 <meta property="og:image" content="https://sallos.com.br/conheca/img/pc-inicio.jpg" />
 <meta name="theme-color" content="#061C15" />
 <link rel="icon" type="image/png" sizes="32x32" href="../sallos-32.png" />
 <link rel="apple-touch-icon" href="../sallos-180.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" />
+<link rel="preload" href="../fontes/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
 <style>
-  /* Página de apresentação enxuta: um herói, três recursos com a tela inteira, "e mais", vídeo, como começar, perguntas e chamada final */
+  /* Página de apresentação (29/11/2026): título, proposta, demonstração, ação, credibilidade e o resto.
+     Duas cores só (verde escuro e menta), muito espaço, e animações leves que respeitam "reduzir movimento". */
+  @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(../fontes/inter-latin-400-normal.woff2) format("woff2")}
+  @font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(../fontes/inter-latin-500-normal.woff2) format("woff2")}
+  @font-face{font-family:Inter;font-weight:600;font-display:swap;src:url(../fontes/inter-latin-600-normal.woff2) format("woff2")}
+  @font-face{font-family:Inter;font-weight:700;font-display:swap;src:url(../fontes/inter-latin-700-normal.woff2) format("woff2")}
+  @font-face{font-family:Manrope;font-weight:700;font-display:swap;src:url(../fontes/manrope-latin-700-normal.woff2) format("woff2")}
+  @font-face{font-family:Manrope;font-weight:800;font-display:swap;src:url(../fontes/manrope-latin-800-normal.woff2) format("woff2")}
   :root {
-    --noite: #061C15; --deep: #0B3D2E; --deep-2: #0E5640; --mint: #6EE7B7; --mint-2: #34D399;
-    --ink: #0F1A16; --dim: #5B6B65; --paper: #F4F6F5; --card: #FFFFFF; --line: rgba(15,26,22,0.08);
+    --noite: #061C15; --deep: #0B3D2E; --deep-2: #0E5640; --mint: #6EE7B7; --mint-2: #34D399; --verde: #16A34A;
+    --ink: #0F1A16; --dim: #5B6B65; --paper: #F6F8F7; --card: #FFFFFF; --line: rgba(15,26,22,0.08); --soft: #EAF2EE;
     --ease: cubic-bezier(.22,1,.36,1);
   }
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #E8EFEB; --dim: #9AB0A8; --paper: #0A110F; --card: #111A17; --line: rgba(255,255,255,0.08); color-scheme: dark; } }
-  :root[data-theme="dark"] { --ink: #E8EFEB; --dim: #9AB0A8; --paper: #0A110F; --card: #111A17; --line: rgba(255,255,255,0.08); color-scheme: dark; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #E8EFEB; --dim: #9AB0A8; --paper: #0A110F; --card: #111A17; --line: rgba(255,255,255,0.08); --soft: #13201B; color-scheme: dark; } }
+  :root[data-theme="dark"] { --ink: #E8EFEB; --dim: #9AB0A8; --paper: #0A110F; --card: #111A17; --line: rgba(255,255,255,0.08); --soft: #13201B; color-scheme: dark; }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  html { scroll-behavior: smooth; scroll-padding-top: 80px; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
   img { max-width: 100%; display: block; }
   a { color: inherit; }
-  h1, h2, h3 { font-family: Manrope, Inter, sans-serif; letter-spacing: -0.03em; margin: 0; text-wrap: balance; }
-  .wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; padding: 0 26px; border-radius: 14px; font-weight: 700; font-size: 16px; text-decoration: none; transition: transform .2s var(--ease), background .2s; }
-  .btn-cheio { background: var(--mint); color: var(--noite); }
-  .btn-cheio:hover { transform: translateY(-1px); background: #86EFC6; }
+  h1, h2, h3 { font-family: Manrope, Inter, sans-serif; letter-spacing: -0.035em; margin: 0; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 54px; padding: 0 26px; border-radius: 14px; font-weight: 700; font-size: 16px; text-decoration: none; transition: transform .25s var(--ease), background .2s, box-shadow .25s var(--ease); white-space: nowrap; }
+  .btn-cheio { background: var(--mint); color: var(--noite); box-shadow: 0 10px 30px -10px rgba(110,231,183,0.55); }
+  .btn-cheio:hover { transform: translateY(-2px); background: #86EFC6; box-shadow: 0 16px 36px -12px rgba(110,231,183,0.65); }
+  .btn-verde { background: var(--deep-2); color: #fff; }
+  .btn-verde:hover { transform: translateY(-2px); background: var(--deep); }
   .btn-linha { color: #fff; border: 1px solid rgba(255,255,255,0.22); }
   .btn-linha:hover { background: rgba(255,255,255,0.08); }
-  .btn svg { width: 16px; height: 16px; }
+  .btn-claro { color: var(--ink); border: 1px solid var(--line); background: var(--card); }
+  .btn-claro:hover { border-color: var(--deep-2); }
+  .btn svg { width: 18px; height: 18px; }
   :focus-visible { outline: 3px solid var(--mint-2); outline-offset: 3px; border-radius: 8px; }
+  .kick { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--deep-2); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kick { color: var(--mint); } }
 
-  /* celular: moldura fina e realista, tela inteira sem cortes */
-  .cel { position: relative; width: 100%; max-width: 300px; margin: 0 auto; padding: 9px; border-radius: 46px; background: linear-gradient(160deg, #2A332F, #0C100E 55%); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.10), 0 1px 0 rgba(255,255,255,0.06), 0 40px 70px -35px rgba(4,20,14,0.55), 0 18px 30px -20px rgba(4,20,14,0.35); }
-  .cel::before { content: ""; position: absolute; top: 3px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #1B2521; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); }
-  .cel img { width: 100%; height: auto; aspect-ratio: 390 / 844; object-fit: cover; border-radius: 37px; background: #F2F4F3; }
+  /* aparecer ao rolar */
+  .rv { opacity: 0; transform: translateY(26px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: var(--d, 0s); }
+  .rv.on { opacity: 1; transform: none; }
+
+  /* celular e computador */
+  .cel { position: relative; width: 100%; max-width: 290px; margin: 0 auto; padding: 9px; border-radius: 46px; background: linear-gradient(160deg, #2A332F, #0C100E 55%); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.10), 0 50px 80px -40px rgba(4,20,14,0.6), 0 20px 34px -22px rgba(4,20,14,0.4); }
+  .cel::before { content: ""; position: absolute; top: 3px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #1B2521; }
+  .cel .tela { position: relative; border-radius: 37px; overflow: hidden; aspect-ratio: 390 / 844; background: #F2F4F3; }
+  .cel .tela img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; transition: opacity .6s var(--ease), transform .8s var(--ease); }
+  .cel .tela img:not(.on) { opacity: 0; transform: scale(1.03); }
+  .pc { position: relative; border-radius: 16px; padding: 10px 10px 0; background: linear-gradient(180deg, #1D2622, #0E1411); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08), 0 50px 90px -40px rgba(0,0,0,0.6); }
+  .pc img { border-radius: 8px 8px 0 0; width: 100%; height: auto; aspect-ratio: 1440 / 900; object-fit: cover; object-position: top left; }
+  .pc::after { content: ""; position: absolute; left: -6%; right: -6%; bottom: -14px; height: 14px; border-radius: 0 0 14px 14px; background: linear-gradient(180deg, #2A332F, #151B18); }
 
   /* topo */
-  header.topo { position: absolute; top: 0; left: 0; right: 0; z-index: 5; padding-top: calc(env(safe-area-inset-top, 0px) + 18px); }
-  .topo .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .marca { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font: 800 21px Manrope, sans-serif; letter-spacing: -0.03em; }
+  header.topo { position: fixed; top: 0; left: 0; right: 0; z-index: 20; padding-top: env(safe-area-inset-top, 0px); transition: background .3s, box-shadow .3s, backdrop-filter .3s; }
+  header.topo.fixo { background: rgba(6,28,21,0.82); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); box-shadow: 0 1px 0 rgba(255,255,255,0.06); }
+  .topo .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 70px; }
+  .marca { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font: 800 21px Manrope, sans-serif; letter-spacing: -0.03em; flex-shrink: 0; }
   .marca i { width: 34px; height: 34px; border-radius: 10px; background: var(--mint-2); display: grid; place-items: center; }
   .marca span span { color: var(--mint); }
+  .menu { display: flex; gap: 4px; }
+  .menu a { color: #C9DAD3; text-decoration: none; font-size: 15px; font-weight: 500; padding: 8px 12px; border-radius: 10px; transition: color .2s, background .2s; }
+  .menu a:hover { color: #fff; background: rgba(255,255,255,0.06); }
   .topo .btn { min-height: 42px; padding: 0 18px; font-size: 15px; }
 
   /* herói */
-  .heroi { background: radial-gradient(ellipse at 75% 30%, #0F4D39 0%, var(--noite) 60%); color: #fff; margin-top: calc(-1 * env(safe-area-inset-top, 0px)); padding-top: calc(env(safe-area-inset-top, 0px) + 120px); padding-bottom: 72px; overflow: hidden; }
-  .heroi .wrap { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 48px; align-items: center; }
-  .selo { display: inline-block; font-size: 14px; font-weight: 600; color: var(--mint); margin-bottom: 18px; }
-  .heroi h1 { font-size: clamp(38px, 6vw, 64px); line-height: 1.04; font-weight: 800; }
-  .heroi p { color: #B8CEC5; font-size: clamp(17px, 2vw, 19px); margin: 20px 0 32px; max-width: 30em; }
+  .heroi { position: relative; background: radial-gradient(ellipse 80% 70% at 78% 35%, #0F4D39 0%, var(--noite) 62%); color: #fff; padding: calc(env(safe-area-inset-top, 0px) + 128px) 0 0; overflow: hidden; }
+  .heroi::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px); background-size: 46px 46px; -webkit-mask-image: radial-gradient(ellipse at 70% 40%, #000 20%, transparent 70%); mask-image: radial-gradient(ellipse at 70% 40%, #000 20%, transparent 70%); pointer-events: none; }
+  .heroi .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 40px; align-items: center; }
+  .heroi .kick { color: var(--mint); margin-bottom: 18px; }
+  .heroi h1 { font-size: clamp(40px, 6vw, 68px); line-height: 1.02; font-weight: 800; }
+  .heroi h1 em { font-style: normal; color: var(--mint); }
+  .heroi .sub { color: #B8CEC5; font-size: clamp(17px, 2vw, 20px); margin: 22px 0 32px; max-width: 29em; }
   .acoes { display: flex; flex-wrap: wrap; gap: 12px; }
-  .heroi .cel { max-width: 290px; }
-  .heroi-cel { position: relative; }
-  .heroi-cel::before { content: ""; position: absolute; inset: 10% -10% 0; background: radial-gradient(closest-side, rgba(110,231,183,0.22), transparent); filter: blur(10px); }
-  .confia { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 28px; font-size: 14px; color: #92ADA3; padding: 0; list-style: none; }
-  .confia li { display: flex; align-items: center; gap: 7px; }
-  .confia svg { width: 16px; height: 16px; color: var(--mint); flex-shrink: 0; }
+  .nota-acao { margin-top: 16px; font-size: 14px; color: #8FAAA0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .nota-acao span { display: inline-flex; align-items: center; gap: 6px; }
+  .nota-acao svg { width: 15px; height: 15px; color: var(--mint); }
+  .demo { position: relative; padding: 10px 0 70px; }
+  .demo .pc { width: 100%; transform: perspective(1600px) rotateY(-8deg) rotateX(2deg); transform-origin: left center; }
+  .demo .cel { position: absolute; right: -2%; bottom: 20px; max-width: 190px; padding: 7px; border-radius: 34px; }
+  .demo .cel .tela { border-radius: 28px; }
+  .chip { position: absolute; z-index: 3; display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 10px; border-radius: 16px; background: rgba(255,255,255,0.96); color: var(--ink); box-shadow: 0 20px 40px -18px rgba(0,0,0,0.45); font-size: 13px; line-height: 1.3; white-space: nowrap; animation: flutua 6s ease-in-out infinite; animation-delay: var(--f, 0s); }
+  .chip i { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+  .chip i svg { width: 17px; height: 17px; }
+  .chip b { display: block; font-size: 14px; font-family: Manrope, sans-serif; letter-spacing: -0.02em; }
+  .chip small { color: var(--dim); font-size: 12px; }
+  .chip.c1 { left: -6%; top: 12%; } .chip.c1 i { background: #DCFCE7; color: #15803D; }
+  .chip.c2 { left: 8%; bottom: 26px; --f: -2s; } .chip.c2 i { background: #FEF3C7; color: #B45309; }
+  .chip.c3 { right: 30%; top: -2%; --f: -4s; } .chip.c3 i { background: #E0E7FF; color: #4338CA; }
+  @keyframes flutua { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .entra { animation: entra 1s var(--ease) both; animation-delay: var(--d, 0s); }
+  @keyframes entra { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 
-  /* recursos: texto e tela lado a lado, alternando */
-  section { padding: 96px 0; }
-  .titulo-sec { max-width: 640px; margin-bottom: 56px; }
-  .titulo-sec h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.1; font-weight: 800; }
-  .titulo-sec p { color: var(--dim); margin: 14px 0 0; }
-  .rec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-  .rec + .rec { margin-top: 96px; }
-  .rec:nth-child(even) .rec-txt { order: 2; }
-  .rec-txt small { display: block; font-size: 14px; font-weight: 700; color: var(--deep-2); margin-bottom: 10px; }
-  .rec-txt h3 { font-size: clamp(26px, 3vw, 34px); line-height: 1.15; font-weight: 800; }
-  .rec-txt p { color: var(--dim); margin: 14px 0 0; max-width: 28em; }
-  .rec-cel { background: linear-gradient(180deg, #E3EEE9, #EEF3F1); border-radius: 28px; padding: 40px 20px; display: flex; justify-content: center; }
-  .rec-cel .cel { max-width: 260px; }
+  /* faixa de confiança (fatos, sem números inventados) */
+  .confia { background: var(--noite); color: #B8CEC5; border-top: 1px solid rgba(255,255,255,0.06); }
+  .confia .wrap { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; padding-top: 26px; padding-bottom: 26px; }
+  .confia div { display: flex; align-items: center; gap: 12px; font-size: 14.5px; line-height: 1.35; }
+  .confia svg { width: 22px; height: 22px; color: var(--mint); flex-shrink: 0; }
+  .confia b { color: #fff; display: block; font-weight: 600; }
+
+  /* seções */
+  section { padding: 112px 0; }
+  .titulo-sec { max-width: 680px; margin-bottom: 56px; }
+  .titulo-sec.centro { margin-left: auto; margin-right: auto; text-align: center; }
+  .titulo-sec h2 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.08; font-weight: 800; margin-top: 12px; }
+  .titulo-sec p { color: var(--dim); margin: 16px 0 0; font-size: 18px; }
+
+  /* problema → solução */
+  .dores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .dor { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 26px; display: flex; flex-direction: column; gap: 14px; }
+  .dor .antes { color: var(--dim); font-size: 15.5px; display: flex; gap: 10px; }
+  .dor .antes svg { width: 20px; height: 20px; color: #DC2626; flex-shrink: 0; margin-top: 2px; }
+  .dor hr { border: 0; border-top: 1px dashed var(--line); margin: 0; width: 100%; }
+  .dor .depois { font-weight: 600; display: flex; gap: 10px; }
+  .dor .depois svg { width: 20px; height: 20px; color: var(--verde); flex-shrink: 0; margin-top: 2px; }
+
+  /* como funciona */
+  .passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; counter-reset: p; padding: 0; list-style: none; margin: 0; position: relative; }
+  .passos::before { content: ""; position: absolute; top: 27px; left: 8%; right: 8%; height: 2px; background: linear-gradient(90deg, transparent, var(--line) 15%, var(--line) 85%, transparent); }
+  .passos li { counter-increment: p; position: relative; min-width: 0; text-align: center; padding: 0 10px; }
+  .passos li::before { content: counter(p); position: relative; display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 18px; border-radius: 18px; background: var(--deep); color: var(--mint); font: 800 22px Manrope, sans-serif; box-shadow: 0 0 0 8px var(--paper); }
+  .passos b { display: block; font-family: Manrope, sans-serif; font-size: 20px; letter-spacing: -0.02em; }
+  .passos span { color: var(--dim); font-size: 16px; display: block; margin-top: 6px; }
+
+  /* recursos: celular fixo que troca de tela (computador) */
+  .rec-area { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr); gap: 72px; }
+  .rec-lista { display: flex; flex-direction: column; }
+  .rec { min-height: 78vh; display: flex; flex-direction: column; justify-content: center; padding: 30px 0; opacity: .35; transition: opacity .5s var(--ease); }
+  .rec.on { opacity: 1; }
+  .rec small { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--deep-2); }
+  .rec h3 { font-size: clamp(28px, 3.2vw, 38px); line-height: 1.12; font-weight: 800; margin-top: 10px; }
+  .rec p { color: var(--dim); margin: 16px 0 0; max-width: 30em; font-size: 17.5px; }
+  .rec ul { margin: 18px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .rec li { display: flex; gap: 10px; font-size: 16px; }
+  .rec li svg { width: 20px; height: 20px; color: var(--verde); flex-shrink: 0; margin-top: 2px; }
+  .rec .cel-m { display: none; }
+  .rec-cel { position: sticky; top: 12vh; height: 76vh; display: flex; align-items: center; justify-content: center; }
+  .rec-cel::before { content: ""; position: absolute; width: 80%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(52,211,153,0.22), transparent); }
+  .rec-cel .cel { max-width: 300px; }
+  .rec-pts { position: absolute; right: -6px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; }
+  .rec-pts i { width: 6px; height: 6px; border-radius: 6px; background: var(--line); transition: height .3s var(--ease), background .3s; }
+  .rec-pts i.on { height: 22px; background: var(--deep-2); }
 
   /* e mais */
   .mais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .mais div { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px; min-width: 0; }
-  .mais svg { width: 22px; height: 22px; color: var(--deep-2); }
-  .mais b { display: block; font-family: Manrope, sans-serif; font-size: 17px; margin: 12px 0 4px; letter-spacing: -0.02em; }
+  .mais div { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 24px; min-width: 0; transition: transform .3s var(--ease), border-color .3s; }
+  .mais div:hover { transform: translateY(-3px); border-color: rgba(14,86,64,0.3); }
+  .mais svg { width: 24px; height: 24px; color: var(--deep-2); }
+  .mais b { display: block; font-family: Manrope, sans-serif; font-size: 17.5px; margin: 14px 0 4px; letter-spacing: -0.02em; }
   .mais span { color: var(--dim); font-size: 15px; line-height: 1.5; }
 
   /* vídeo */
   .video { background: var(--noite); color: #fff; }
-  .video .titulo-sec { text-align: center; margin: 0 auto 40px; }
   .video .titulo-sec p { color: #9DB8AE; }
-  .video-moldura { max-width: 960px; margin: 0 auto; border-radius: 20px; overflow: hidden; border: 1px solid rgba(255,255,255,0.10); background: #000; }
+  .video .kick { color: var(--mint); }
+  .video-moldura { max-width: 980px; margin: 0 auto; border-radius: 22px; overflow: hidden; border: 1px solid rgba(255,255,255,0.10); background: #000; box-shadow: 0 50px 90px -40px rgba(0,0,0,0.7); }
   .video-moldura video { width: 100%; display: block; aspect-ratio: 16 / 9; background: #000; }
 
-  /* começar */
-  .passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; counter-reset: p; padding: 0; list-style: none; margin: 0; }
-  .passos li { counter-increment: p; min-width: 0; }
-  .passos li::before { content: counter(p); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--deep); color: var(--mint); font: 800 18px Manrope, sans-serif; margin-bottom: 16px; }
-  .passos b { display: block; font-family: Manrope, sans-serif; font-size: 19px; letter-spacing: -0.02em; }
-  .passos span { color: var(--dim); font-size: 15.5px; }
-  .dados { margin-top: 64px; padding: 26px 28px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); display: flex; gap: 18px; align-items: center; }
-  .dados svg { width: 28px; height: 28px; color: var(--deep-2); flex-shrink: 0; }
-  .dados p { margin: 0; color: var(--dim); font-size: 15.5px; }
-  .dados b { color: var(--ink); }
+  /* planos */
+  .planos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; max-width: 920px; margin: 0 auto; align-items: stretch; }
+  .plano { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 32px; display: flex; flex-direction: column; }
+  .plano.pro { background: linear-gradient(160deg, #0E5640, #0B3D2E 55%, #072A20); color: #fff; border-color: transparent; box-shadow: 0 40px 70px -40px rgba(6,36,27,0.7); }
+  .plano .selo { position: absolute; top: -13px; left: 32px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; background: var(--mint); color: var(--noite); padding: 5px 12px; border-radius: 999px; }
+  .plano h3 { font-size: 24px; font-weight: 800; }
+  .plano .para { color: var(--dim); font-size: 15.5px; margin: 6px 0 20px; }
+  .plano.pro .para { color: #B8CEC5; }
+  .plano .preco { font: 800 40px/1 Manrope, sans-serif; letter-spacing: -0.04em; }
+  .plano .preco small { font: 600 15px Inter, sans-serif; color: var(--dim); letter-spacing: 0; margin-left: 4px; }
+  .plano.pro .preco small { color: #B8CEC5; }
+  .plano ul { list-style: none; margin: 24px 0 28px; padding: 24px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 11px; flex: 1; }
+  .plano.pro ul { border-top-color: rgba(255,255,255,0.12); }
+  .plano li { display: flex; gap: 10px; font-size: 15.5px; line-height: 1.45; }
+  .plano li svg { width: 19px; height: 19px; flex-shrink: 0; margin-top: 1px; color: var(--verde); }
+  .plano.pro li svg { color: var(--mint); }
+  .plano li.nao { color: var(--dim); } .plano li.nao svg { color: #A3B3AD; }
+  .plano li b { font-weight: 700; }
+  .plano .btn { width: 100%; }
+  .planos-nota { text-align: center; color: var(--dim); font-size: 15px; margin: 26px auto 0; max-width: 36em; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .planos-nota svg { width: 18px; height: 18px; color: var(--verde); flex-shrink: 0; }
 
   /* perguntas */
-  .faq { max-width: 760px; }
+  .faq { max-width: 780px; margin: 0 auto; }
   details { border-bottom: 1px solid var(--line); }
-  summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; padding: 20px 0; font-weight: 600; font-size: 17px; }
+  summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px 0; font-weight: 600; font-size: 17.5px; }
   summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; color: var(--deep-2); font-weight: 700; font-size: 22px; line-height: 1; }
-  details[open] summary::after { content: "–"; }
-  details p { margin: 0 0 20px; color: var(--dim); font-size: 16px; }
+  summary::after { content: ""; width: 12px; height: 12px; border-right: 2px solid var(--deep-2); border-bottom: 2px solid var(--deep-2); transform: rotate(45deg) translateY(-3px); transition: transform .3s var(--ease); flex-shrink: 0; }
+  details[open] summary::after { transform: rotate(-135deg) translateY(-3px); }
+  details p { margin: 0 0 22px; color: var(--dim); font-size: 16px; }
 
   /* chamada final */
-  .final { background: radial-gradient(ellipse at 50% 0%, #0F4D39, var(--noite) 70%); color: #fff; text-align: center; }
-  .final h2 { font-size: clamp(32px, 4.5vw, 50px); line-height: 1.08; font-weight: 800; max-width: 14em; margin: 0 auto; }
-  .final p { color: #A9C2B9; margin: 16px auto 32px; max-width: 30em; }
-  footer { background: #04140F; color: #7E978E; font-size: 14px; padding: 26px 0 calc(26px + env(safe-area-inset-bottom, 0px)); }
+  .final { position: relative; background: radial-gradient(ellipse at 50% 0%, #0F4D39, var(--noite) 70%); color: #fff; text-align: center; overflow: hidden; }
+  .final h2 { font-size: clamp(34px, 5vw, 54px); line-height: 1.06; font-weight: 800; max-width: 14em; margin: 0 auto; }
+  .final p { color: #A9C2B9; margin: 18px auto 34px; max-width: 30em; font-size: 18px; }
+  .final .acoes { justify-content: center; }
+  footer { background: #04140F; color: #7E978E; font-size: 14px; padding: 28px 0 calc(28px + env(safe-area-inset-bottom, 0px)); }
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
   footer a { color: #B6CCC4; }
 
-  @media (max-width: 860px) {
-    section { padding: 72px 0; }
-    .heroi { padding-top: calc(env(safe-area-inset-top, 0px) + 96px); padding-bottom: 56px; }
-    .heroi .wrap { grid-template-columns: 1fr; gap: 44px; }
-    .heroi .cel { max-width: 250px; }
-    .rec { grid-template-columns: 1fr; gap: 28px; }
-    .rec + .rec { margin-top: 72px; }
-    .rec:nth-child(even) .rec-txt { order: 0; }
-    .rec-cel { padding: 28px 16px; }
-    .rec-cel .cel { max-width: 236px; }
-    .mais { grid-template-columns: 1fr 1fr; }
-    .passos { grid-template-columns: 1fr; gap: 24px; }
+  @media (max-width: 980px) {
+    .menu { display: none; }
+    .heroi .wrap { grid-template-columns: 1fr; gap: 30px; }
+    .demo { max-width: 620px; margin: 0 auto; width: 100%; }
+    .confia .wrap { grid-template-columns: 1fr 1fr; }
+    .rec-area { grid-template-columns: 1fr; }
+    .rec-cel { display: none; }
+    .rec { min-height: 0; opacity: 1; padding: 0; }
+    .rec + .rec { margin-top: 80px; }
+    .rec .cel-m { display: block; margin-top: 30px; padding: 32px 0; border-radius: 28px; background: var(--soft); }
+    .rec .cel-m .cel { max-width: 250px; }
+    .rec .cel-m .tela img { opacity: 1; transform: none; }
+  }
+  @media (max-width: 760px) {
+    section { padding: 80px 0; }
+    .heroi { padding-top: calc(env(safe-area-inset-top, 0px) + 100px); }
     .titulo-sec { margin-bottom: 40px; }
+    .dores, .mais, .planos { grid-template-columns: 1fr; }
+    .passos { grid-template-columns: 1fr; gap: 28px; }
+    .passos::before { display: none; }
+    .chip.c3 { display: none; }
+    .chip.c1 { left: 0; top: 4%; } .chip.c2 { left: 0; bottom: 18px; }
+    .demo .cel { max-width: 140px; right: 0; }
+    .plano { padding: 26px; }
   }
   @media (max-width: 520px) {
-    .mais { grid-template-columns: 1fr; }
     .acoes .btn { flex: 1 1 100%; }
-    .dados { flex-direction: column; align-items: flex-start; }
+    .topo .btn { padding: 0 14px; }
+    .confia .wrap { grid-template-columns: 1fr; gap: 14px; }
+    .chip { font-size: 12px; padding: 8px 12px 8px 8px; } .chip b { font-size: 13px; } .chip i { width: 28px; height: 28px; }
   }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .btn { transition: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .rv { opacity: 1; transform: none; transition: none; }
+    .chip, .entra { animation: none; }
+    .cel .tela img { transition: none; }
+    .demo .pc { transform: none; }
+  }
 </style>
 </head>
 <body>
-<header class="topo">
+<header class="topo" id="topo">
   <div class="wrap">
-    <a class="marca" href="/conheca/" aria-label="Sallos"><i><svg width="20" height="20" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(0 4)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#0B3D2E"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#0B3D2E"/><circle cx="61.5" cy="17" r="7" fill="#FFFFFF"/></g></svg></i><span>Sa<span>ll</span>os</span></a>
-    <a class="btn btn-cheio" href="/">Abrir o app</a>
+    <a class="marca" href="/conheca/" aria-label="Sallos, início da página"><i><svg width="20" height="20" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(0 4)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#0B3D2E"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#0B3D2E"/><circle cx="61.5" cy="17" r="7" fill="#FFFFFF"/></g></svg></i><span>Sa<span>ll</span>os</span></a>
+    <nav class="menu" aria-label="Seções da página">
+      <a href="#como-funciona">Como funciona</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#planos">Planos</a>
+      <a href="#perguntas">Perguntas</a>
+    </nav>
+    <a class="btn btn-cheio" href="/">Criar minha conta</a>
   </div>
 </header>
 
@@ -155,62 +267,131 @@
   <div class="heroi">
     <div class="wrap">
       <div>
-        <span class="selo">Para médicos que dão plantão</span>
-        <h1>O dinheiro dos seus plantões, organizado.</h1>
-        <p>Veja o que vai cair, o que vence e quanto separar para o imposto. Sem planilha e sem entender de contabilidade.</p>
-        <div class="acoes">
-          <a class="btn btn-cheio" href="/">Começar agora</a>
+        <span class="kick entra">Para médicos que dão plantão</span>
+        <h1 class="entra" style="--d:.08s">O dinheiro dos seus plantões, <em>organizado.</em></h1>
+        <p class="sub entra" style="--d:.16s">Saiba o que vai cair na conta, o que vence e quanto separar para o imposto. Tudo num lugar só, sem planilha e sem entender de contabilidade.</p>
+        <div class="acoes entra" style="--d:.24s">
+          <a class="btn btn-cheio" href="/">Começar gratuitamente</a>
           <a class="btn btn-linha" href="#video"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Ver como funciona</a>
         </div>
-        <ul class="confia">
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Celular e computador</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Seus dados ficam com você</li>
-          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Começa em 2 minutos</li>
-        </ul>
+        <div class="nota-acao entra" style="--d:.32s">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Sem cartão de crédito</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Sem baixar da loja</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Pronto em 2 minutos</span>
+        </div>
       </div>
-      <div class="heroi-cel"><div class="cel"><img src="img/n-hoje.jpg" alt="Tela Hoje do Sallos com saldo, o que já caiu, contas pagas e o próximo plantão (dados de exemplo)" width="390" height="844" fetchpriority="high" /></div></div>
+      <div class="demo entra" style="--d:.2s">
+        <div class="pc"><img src="img/pc-inicio.jpg" alt="Tela Início do Sallos no computador: saldo, caminho do dinheiro do mês e próximos lançamentos (dados de exemplo)" width="1440" height="900" fetchpriority="high" /></div>
+        <div class="cel"><div class="tela" id="heroi-tela">
+          <img class="on" src="img/n-hoje.jpg" alt="Tela Hoje no celular (dados de exemplo)" width="390" height="844" />
+          <img src="img/n-recebimentos.jpg" alt="" width="390" height="844" loading="lazy" />
+          <img src="img/n-contas.jpg" alt="" width="390" height="844" loading="lazy" />
+        </div></div>
+        <div class="chip c1"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></i><span><b>+ R$ 1.360 caiu na conta</b><small>Hospital Central</small></span></div>
+        <div class="chip c2"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></i><span><b>Separe R$ 10.585</b><small>para o imposto do mês</small></span></div>
+        <div class="chip c3"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><span><b>Próximo plantão: amanhã</b><small>UPA Norte · SN 19h às 7h</small></span></div>
+      </div>
     </div>
   </div>
 
-  <section id="recursos">
+  <div class="confia" aria-label="Por que confiar">
     <div class="wrap">
-      <div class="titulo-sec">
-        <h2>Feito para a rotina de quem dá plantão</h2>
-        <p>Vários hospitais, pagamentos em datas diferentes, Pix como sócio, nota pela empresa. O Sallos entende isso.</p>
+      <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 3h3.4v6.5a3.8 3.8 0 0 0 7.6 0V3h3.4"/><path d="M12 13.3V17a4 4 0 0 0 8 0v-1.5"/><circle cx="20" cy="13.5" r="2"/></svg><span><b>Criado por um médico</b>para a rotina de plantão</span></div>
+      <div class="rv" style="--d:.08s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Seus dados são seus</b>ninguém mais vê; exclua quando quiser</span></div>
+      <div class="rv" style="--d:.16s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 8"/></svg><span><b>Dados oficiais</b>B3, Banco Central e Tesouro</span></div>
+      <div class="rv" style="--d:.24s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span><b>Celular e computador</b>funciona até sem internet</span></div>
+    </div>
+  </div>
+
+  <section id="problema">
+    <div class="wrap">
+      <div class="titulo-sec centro rv">
+        <span class="kick">O problema</span>
+        <h2>Dar plantão é fácil. Difícil é saber onde está o dinheiro.</h2>
+        <p>Vários hospitais, cada um paga numa data. Imposto que chega de surpresa. O Sallos junta tudo e mostra o mês inteiro numa tela.</p>
       </div>
-      <div class="rec">
-        <div class="rec-txt"><small>Recebimentos</small><h3>Saiba o que cada hospital ainda te deve</h3><p>Cada plantão vira um valor a receber, com a data. Se atrasou, o botão Cobrar monta a mensagem para o financeiro no WhatsApp.</p></div>
-        <div class="rec-cel"><div class="cel"><img src="img/n-recebimentos.jpg" alt="Recebimentos do mês separados por hospital (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div>
+      <div class="dores">
+        <div class="dor rv" style="--d:0.0s"><div class="antes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg><span>Você não sabe ao certo quanto cada hospital ainda te deve.</span></div><hr /><div class="depois"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg><span>Cada plantão vira um valor a receber, com a data. Atrasou? O app avisa e monta a cobrança.</span></div></div>
+        <div class="dor rv" style="--d:0.1s"><div class="antes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg><span>O imposto chega de surpresa e o dinheiro já foi gasto.</span></div><hr /><div class="depois"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg><span>O app diz quanto separar de cada recebimento e lembra das guias antes de vencer.</span></div></div>
+        <div class="dor rv" style="--d:0.2s"><div class="antes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg><span>No fim do mês, o dinheiro some e você não sabe para onde foi.</span></div><hr /><div class="depois"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg><span>Você vê o caminho: o que caiu, o que pagou, quanto investiu e quanto ainda está livre.</span></div></div>
       </div>
-      <div class="rec">
-        <div class="rec-txt"><small>Contas</small><h3>Recebe, paga e vê quanto sobra</h3><p>O mês em três passos: o que entra, o que sai e quanto fica livre para guardar. Importe a fatura do cartão e o app separa cada compra.</p></div>
-        <div class="rec-cel"><div class="cel"><img src="img/n-contas.jpg" alt="Tela Contas com o mês em três passos (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div>
-      </div>
-      <div class="rec">
-        <div class="rec-txt"><small>Impostos</small><h3>Quanto separar, sem fazer conta</h3><p>O app calcula o imposto do mês, avisa o vencimento das guias e lembra das notas para emitir. No fim do ano, ajuda no imposto de renda.</p></div>
-        <div class="rec-cel"><div class="cel"><img src="img/n-impostos.jpg" alt="Tela de impostos com o valor do mês e as guias (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div>
+    </div>
+  </section>
+
+  <section id="como-funciona" style="padding-top: 0">
+    <div class="wrap">
+      <div class="titulo-sec centro rv"><span class="kick">Como funciona</span><h2>Três passos, todo mês</h2></div>
+      <ol class="passos">
+        <li class="rv"><b>Lance os plantões</b><span>Hospital, dia, turno e valor. O plantão fixo você lança uma vez.</span></li>
+        <li class="rv" style="--d:.1s"><b>Marque o que caiu e o que pagou</b><span>Um toque. Atrasou? O app monta a cobrança no WhatsApp.</span></li>
+        <li class="rv" style="--d:.2s"><b>Veja para onde foi o dinheiro</b><span>Quanto entrou, quanto pagou, quanto investiu e quanto ainda está livre.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="recursos" style="padding-top: 0">
+    <div class="wrap">
+      <div class="titulo-sec rv"><span class="kick">Recursos</span><h2>Feito para a rotina de quem dá plantão</h2></div>
+      <div class="rec-area">
+        <div class="rec-lista">
+          <div class="rec">
+            <small>Hoje</small><h3>O seu mês numa tela só</h3><p>Saldo, o que já caiu, as contas pagas e quanto investiu. E o caminho do dinheiro: do que recebeu até o que ainda está livre.</p>
+            <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Próximo plantão com horário</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Para confirmar: um toque no que caiu ou foi pago</span></li></ul>
+            <div class="cel-m"><div class="cel"><div class="tela"><img class="on" src="img/n-hoje.jpg" alt="Tela Hoje com saldo, anéis do mês e o caminho do dinheiro (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div></div>
+          </div>
+          <div class="rec">
+            <small>Recebimentos</small><h3>Saiba o que cada hospital ainda te deve</h3><p>Cada plantão vira um valor a receber, separado por hospital. Se atrasou, o botão Cobrar abre o WhatsApp do financeiro com a mensagem pronta.</p>
+            <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Plantão fixo e cargo com salário</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Dividendos entram sozinhos</span></li></ul>
+            <div class="cel-m"><div class="cel"><div class="tela"><img class="on" src="img/n-recebimentos.jpg" alt="Recebimentos do mês separados por hospital (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div></div>
+          </div>
+          <div class="rec">
+            <small>Contas</small><h3>Recebe, paga e vê quanto sobra</h3><p>As contas fixas voltam sozinhas todo mês. A semana mostra o que vence em cada dia, e a fatura do cartão entra com cada compra separada.</p>
+            <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Paguei com um toque, com Desfazer</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Quanto ainda está livre para gastar</span></li></ul>
+            <div class="cel-m"><div class="cel"><div class="tela"><img class="on" src="img/n-contas.jpg" alt="Tela Contas com a semana e a lista de contas (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div></div>
+          </div>
+          <div class="rec">
+            <small>Impostos</small><h3>Quanto separar, sem fazer conta</h3><p>O app calcula o imposto do mês pelo jeito que você recebe, avisa o vencimento das guias e lembra das notas para emitir.</p>
+            <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Imposto de renda do ano</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Relatório para o contador</span></li></ul>
+            <div class="cel-m"><div class="cel"><div class="tela"><img class="on" src="img/n-impostos.jpg" alt="Tela de impostos com o valor do mês e as guias (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div></div>
+          </div>
+          <div class="rec">
+            <small>Investimentos</small><h3>A carteira com análise completa</h3><p>Ações, fundos imobiliários, renda fixa, exterior e bitcoin, com preço atualizado durante o pregão. Toque num ativo para ver os indicadores e 5 anos de gráfico.</p>
+            <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>P/VP, rendimento, P/L e ROE</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Importe a nota da corretora</span></li></ul>
+            <div class="cel-m"><div class="cel"><div class="tela"><img class="on" src="img/n-analise.jpg" alt="Análise completa de um fundo imobiliário com indicadores (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div></div>
+          </div>
+        </div>
+        <div class="rec-cel" aria-hidden="true">
+          <div class="cel"><div class="tela" id="rec-tela">
+            <img src="img/n-hoje.jpg" alt="" loading="lazy" width="390" height="844" />
+            <img src="img/n-recebimentos.jpg" alt="" loading="lazy" width="390" height="844" />
+            <img src="img/n-contas.jpg" alt="" loading="lazy" width="390" height="844" />
+            <img src="img/n-impostos.jpg" alt="" loading="lazy" width="390" height="844" />
+            <img src="img/n-analise.jpg" alt="" loading="lazy" width="390" height="844" />
+          </div></div>
+          <div class="rec-pts" id="rec-pts"><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
       </div>
     </div>
   </section>
 
   <section style="padding-top: 0">
     <div class="wrap">
-      <div class="titulo-sec"><h2>E mais</h2></div>
+      <div class="titulo-sec rv"><span class="kick">E mais</span><h2>O que mais o Sallos faz</h2></div>
       <div class="mais">
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><b>Calendário do mês</b><span>Plantões, recebimentos e contas em cada dia.</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><b>Férias sem susto</b><span>Veja quanto deixa de receber antes de sair.</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg><b>Vale a pena esse plantão?</b><span>Quanto entra e quanto dá por hora.</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg><b>Metas em plantões</b><span>Quantos plantões pagam a sua meta.</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 8"/></svg><b>Investimentos</b><span>Carteira com cotação automática (no modo Completo).</span></div>
-        <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6 3.8 3.8 0 0 1-.6 7.4H7z"/></svg><b>Celular e computador</b><span>Os mesmos dados nos dois, com cópia na nuvem.</span></div>
+        <div class="rv" style="--d:0.00s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><b>Calendário do mês</b><span>Plantões de dia (SD) e de noite (SN), recebimentos, contas e seus eventos.</span></div>
+        <div class="rv" style="--d:0.08s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg><b>Férias sem susto</b><span>Veja quanto deixa de receber e se as contas continuam pagas.</span></div>
+        <div class="rv" style="--d:0.16s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/></svg><b>Vale a pena esse plantão?</b><span>Quanto entra de verdade e quanto dá por hora.</span></div>
+        <div class="rv" style="--d:0.00s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg><b>Metas em plantões</b><span>Quantos plantões em cada hospital pagam a sua meta.</span></div>
+        <div class="rv" style="--d:0.08s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><path d="M12 17.3v.1"/></svg><b>Ajuda passo a passo</b><span>Perguntas com o caminho de cada tela, dentro do app.</span></div>
+        <div class="rv" style="--d:0.16s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6 3.8 3.8 0 0 1-.6 7.4H7z"/></svg><b>Celular e computador</b><span>Os mesmos dados nos dois, com cópia na nuvem.</span></div>
       </div>
     </div>
   </section>
 
   <section class="video" id="video">
     <div class="wrap">
-      <div class="titulo-sec"><h2>Veja o Sallos funcionando</h2><p>O dia a dia em poucos minutos, com dados de exemplo.</p></div>
-      <div class="video-moldura">
+      <div class="titulo-sec centro rv"><span class="kick">Demonstração</span><h2>Veja o Sallos funcionando</h2><p>O mês de um plantonista, do primeiro plantão ao imposto, com dados de exemplo.</p></div>
+      <div class="video-moldura rv">
         <video controls preload="none" playsinline poster="img/video-capa.jpg">
           <source src="sallos-demonstracao.mp4" type="video/mp4" />
         </video>
@@ -218,25 +399,32 @@
     </div>
   </section>
 
-  <section id="comecar">
+  <section id="planos">
     <div class="wrap">
-      <div class="titulo-sec"><h2>Comece em dois minutos</h2><p>Sem loja de aplicativo e sem cadastro longo.</p></div>
-      <ol class="passos">
-        <li><b>Abra no celular</b><span>Entre em sallos.com.br pelo navegador.</span></li>
-        <li><b>Coloque na tela inicial</b><span>iPhone: Compartilhar › "Adicionar à Tela de Início". Android: menu › "Instalar app".</span></li>
-        <li><b>Lance o seu mês</b><span>Cadastre os hospitais, os plantões e as contas fixas.</span></li>
-      </ol>
-      <div class="dados">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-        <p><b>Seus dados são seus.</b> Tudo fica no seu aparelho e, se você quiser, numa conta só sua na nuvem. Dá para pôr senha e excluir tudo quando quiser. Veja a <a href="/privacidade/">Política de privacidade</a>.</p>
+      <div class="titulo-sec centro rv"><span class="kick">Planos</span><h2>Comece de graça. Cresça quando quiser.</h2><p>O plano gratuito organiza o dia a dia. O Completo cuida também dos impostos e dos investimentos.</p></div>
+      <div class="planos">
+        <div class="plano rv " style="--d:0.0s">
+          <h3>Grátis</h3><p class="para">Para organizar o dia a dia</p>
+          <div class="preco">R$ 0<small>para sempre</small></div>
+          <ul><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Plantões, calendário e plantão fixo</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Recebimentos e cobrança no WhatsApp</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Contas fixas e o caminho do dinheiro</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Quanto separar para o imposto</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Metas, férias e “Vale a pena?”</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Celular e computador, com cópia na nuvem</span></li><li class="nao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Até 3 hospitais</span></li><li class="nao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Histórico dos últimos 12 meses</span></li></ul>
+          <a class="btn btn-claro" href="/">Começar gratuitamente</a>
+        </div>
+        <div class="plano rv pro" style="--d:0.1s"><span class="selo">Mais completo</span>
+          <h3>Completo</h3><p class="para">Para cuidar também dos impostos e dos investimentos</p>
+          <div class="preco">Em breve<small>assinatura mensal</small></div>
+          <ul><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span><b>Tudo do Grátis</b>, sem limite de hospitais e de histórico</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Guias com vencimento, notas do mês e IR do ano</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Relatório pronto para o contador</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Investimentos com preço atualizado no pregão</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Análise completa: indicadores e 5 anos de gráfico</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Dividendos que entram sozinhos nos recebimentos</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Importar nota da corretora e fatura do cartão</span></li></ul>
+          <a class="btn btn-cheio" href="/">Criar minha conta</a>
+        </div>
       </div>
+      <p class="planos-nota rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Durante o lançamento, todos os recursos estão liberados para quem criar a conta.</p>
     </div>
   </section>
 
   <section style="padding-top: 0" id="perguntas">
     <div class="wrap">
-      <div class="titulo-sec"><h2>Perguntas frequentes</h2></div>
-      <div class="faq">
+      <div class="titulo-sec centro rv"><span class="kick">Perguntas</span><h2>Perguntas frequentes</h2></div>
+      <div class="faq rv">
+        <details><summary>Quanto custa?</summary><p>O plano Grátis é gratuito para sempre. O Completo terá uma assinatura mensal, com o preço anunciado no lançamento. Até lá, todos os recursos estão liberados.</p></details>
         <details><summary>Substitui o meu contador?</summary><p>Não. O Sallos organiza seus números e estima os impostos para você não ter surpresa. Ele também gera um relatório para mandar ao contador.</p></details>
         <details><summary>Preciso baixar na loja de aplicativos?</summary><p>Não. Abra sallos.com.br no navegador e coloque na tela inicial. Ele funciona como um aplicativo, inclusive sem internet.</p></details>
         <details><summary>Preciso entender de contabilidade?</summary><p>Não. Você lança o que recebe e o que paga, e o app mostra quanto separar para o imposto, em reais.</p></details>
@@ -247,10 +435,10 @@
   </section>
 
   <section class="final">
-    <div class="wrap">
+    <div class="wrap rv">
       <h2>Organize o seu próximo mês de plantões</h2>
-      <p>Abra o Sallos, lance os plantões e as contas e veja o mês inteiro em uma tela.</p>
-      <a class="btn btn-cheio" href="/">Começar agora</a>
+      <p>Crie a sua conta, lance os plantões e as contas e veja o mês inteiro numa tela.</p>
+      <div class="acoes"><a class="btn btn-cheio" href="/">Começar gratuitamente</a></div>
     </div>
   </section>
 </main>
@@ -258,8 +446,35 @@
 <footer>
   <div class="wrap">
     <span>Sallos · sallos.com.br · telas com dados de exemplo</span>
-    <span>Feito para médicos no Brasil. &nbsp;<a href="/privacidade/">Privacidade</a> &nbsp;<a href="/termos/">Termos</a></span>
+    <span>O Sallos organiza e informa; não faz recomendação de investimento. &nbsp;<a href="/privacidade/">Privacidade</a> &nbsp;<a href="/termos/">Termos</a></span>
   </div>
 </footer>
+
+<script>
+  (function () {
+    var calmo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // topo escuro e fixo depois de rolar
+    var topo = document.getElementById('topo');
+    var marcaTopo = function () { topo.classList.toggle('fixo', scrollY > 20); };
+    addEventListener('scroll', marcaTopo, { passive: true }); marcaTopo();
+    // aparecer ao rolar
+    var rv = document.querySelectorAll('.rv');
+    if ('IntersectionObserver' in window && !calmo) {
+      var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+      rv.forEach(function (el) { io.observe(el); });
+    } else rv.forEach(function (el) { el.classList.add('on'); });
+    // celular do topo troca de tela sozinho
+    var hs = document.querySelectorAll('#heroi-tela img'), hi = 0;
+    if (hs.length > 1 && !calmo) setInterval(function () { hs[hi].classList.remove('on'); hi = (hi + 1) % hs.length; hs[hi].classList.add('on'); }, 3200);
+    // recursos: o celular fixo mostra a tela do recurso que está no meio da tela
+    var recs = document.querySelectorAll('.rec'), telas = document.querySelectorAll('#rec-tela img'), pts = document.querySelectorAll('#rec-pts i');
+    var mostra = function (k) { recs.forEach(function (r, j) { r.classList.toggle('on', j === k); }); telas.forEach(function (t, j) { t.classList.toggle('on', j === k); }); pts.forEach(function (p, j) { p.classList.toggle('on', j === k); }); };
+    if ('IntersectionObserver' in window) {
+      var io2 = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) mostra([].indexOf.call(recs, e.target)); }); }, { rootMargin: '-45% 0px -45% 0px' });
+      recs.forEach(function (r) { io2.observe(r); });
+    }
+    mostra(0);
+  })();
+</script>
 </body>
 </html>

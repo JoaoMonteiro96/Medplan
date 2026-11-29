@@ -1759,7 +1759,8 @@ function BvIlu({ tipo }) {
     <div className="bvi">
       <div className="bvi-card">
         <div className="bvi-tit">Novo plantão</div>
-        {linha("Onde", "Hospital Central")}{linha("Quando", "Sábado, 12 horas")}{linha("Quanto", "R$ 1.500,00")}
+        {linha("Onde", "Hospital Central")}{linha("Quando", "Sábado")}{linha("Quanto", "R$ 1.500,00")}
+        <div className="bvi-turno"><i className="on">SD 7h às 19h</i><i>SN 19h às 7h</i></div>
         <div className="bvi-dias">{["D", "S", "T", "Q", "Q", "S", "S"].map((d, i) => <i key={i} className={i === 6 ? "on" : ""}>{d}</i>)}<small>Fixo, todo sábado</small></div>
       </div>
       <span className="bvi-mais" aria-hidden="true"><IconPlus size={24} color="#fff" /></span>
@@ -1775,11 +1776,12 @@ function BvIlu({ tipo }) {
   );
   if (tipo === "contas") return (
     <div className="bvi"><div className="bvi-card">
-      <div className="bvi-tit">Novembro</div>
-      <div className="bvi-passo"><i>1</i><span>Você recebe</span><b className="mono" style={{ color: "#15803D" }}>R$ 32.400,00</b></div>
-      <div className="bvi-passo"><i>2</i><span>Paga as contas</span><b className="mono">R$ 14.700,00</b></div>
-      <div className="bvi-passo fim"><i>3</i><span>Sobra para investir</span><b className="mono">R$ 17.700,00</b></div>
-      <div className="bvi-dica"><IconWallet size={15} />Dá para pagar o aluguel com o que já caiu</div>
+      <div className="bvi-tit">O caminho do dinheiro</div>
+      <div className="bvi-passo"><i>1</i><span>Caiu na conta</span><b className="mono" style={{ color: "#15803D" }}>R$ 32.400</b></div>
+      <div className="bvi-passo"><i>2</i><span>Pagou as contas</span><b className="mono">R$ 14.700</b></div>
+      <div className="bvi-passo"><i>3</i><span>Investiu da sobra</span><b className="mono" style={{ color: "#1D4ED8" }}>R$ 9.000</b></div>
+      <div className="bvi-passo fim"><i>4</i><span>Ainda livre</span><b className="mono">R$ 8.700</b></div>
+      <div className="bvi-barra" aria-hidden="true"><i style={{ width: "45%", background: "#F59E0B" }} /><i style={{ width: "28%", background: "#2563EB" }} /><i style={{ width: "27%", background: "#16A34A" }} /></div>
     </div></div>
   );
   if (tipo === "resumo") return (
@@ -1843,21 +1845,32 @@ function BvIlu({ tipo }) {
       <div className="bvi-tit">Carteira <b className="mono" style={{ color: "#15803D" }}>▲ 12,4% no ano</b></div>
       <div className="bvi-grande mono">R$ 184.320,00</div>
       <svg className="bvi-graf" viewBox="0 0 200 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 38 L20 35 L40 36 L60 30 L80 31 L100 25 L120 22 L140 24 L160 15 L180 12 L200 6" fill="none" stroke="#16A34A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      <div className="bvi-ind"><span><small>P/VP</small><b className="mono">0,89</b></span><span><small>Rendimento 12m</small><b className="mono">9,2%</b></span><span><small>Gráfico</small><b className="mono">5 anos</b></span></div>
       {it("#334155", <IconUpload size={16} />, "Nota da corretora", "PDF, print ou planilha", null, "Importar")}
     </div></div>
   );
 }
+function BvIluAjuda() {
+  return (
+    <div className="bvi"><div className="bvi-card">
+      <div className="bvi-tit">Ajuda</div>
+      <div className="bvi-busca"><IconBusca size={14} />Procurar: férias, imposto...</div>
+      {["Como lanço um plantão?", "Como cobro um hospital que atrasou?", "Quanto devo separar para o imposto?"].map((q, k) => <div key={q} className={`bvi-q ${k === 0 ? "on" : ""}`}><b>{q}</b>{k === 0 && <small><i>1</i>Toque no + e escolha Plantão</small>}</div>)}
+    </div></div>
+  );
+}
 const BV_PASSOS = [
-  ["plantao", "Lance seus plantões", "Toque no + e diga onde, quando e quanto. Plantão fixo você lança uma vez e o app repete nos próximos.", "dois"],
+  ["plantao", "Lance seus plantões", "Toque no + e diga onde, quando e quanto. Escolha SD (de dia) ou SN (à noite). Plantão fixo você lança uma vez; para mudar o valor ou apagar, toque nele no calendário.", "dois"],
   ["recebi", "Marque quando o dinheiro cair", "A tela Hoje mostra o que já devia ter caído na conta. Caiu? Toque em Recebi. Atrasou? Toque em Cobrar e a mensagem vai pronta pelo WhatsApp para o financeiro do hospital.", "dois"],
-  ["contas", "Recebe, paga e sobra", "Cadastre as contas fixas uma vez; elas voltam todo mês. A tela Contas mostra o mês em 3 passos: o que você recebe, o que paga e quanto sobra para investir.", "dois"],
+  ["contas", "Para onde foi o dinheiro", "Cadastre as contas fixas uma vez; elas voltam todo mês. A tela Hoje mostra o caminho: o que caiu, o que pagou, quanto investiu da sobra e quanto ainda está livre.", "dois"],
   ["resumo", "Como foi o mês", "Nos primeiros dias de cada mês, a tela Hoje mostra quanto entrou, quanto saiu, quanto sobrou e qual hospital pagou melhor por hora.", "dois"],
   ["calendario", "O mês inteiro no calendário", "Cada dia mostra plantões, recebimentos e contas. Verde: entrou mais. Vermelho: saiu mais. Anote também seus eventos, e arraste para o lado para trocar de mês.", "dois"],
   ["ferias", "Planeje suas férias", "No calendário, toque em Férias e escolha o período. O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "dois"],
   ["vale", "Vale a pena esse plantão?", "Digite o valor oferecido e as horas. O app mostra quanto entra, quanto dá por hora e compara com a sua média.", "dois"],
   ["metas", "Metas contadas em plantões", "Diga quanto quer juntar e até quando. O app mostra quantos plantões em cada hospital pagam a meta.", "dois"],
   ["impostos", "Impostos sem susto", "No Simples, o app mostra quanto separar de cada recebimento. No Completo, também avisa as guias, lembra das notas para emitir e estima o imposto de renda.", "dois"],
-  ["invest", "Investimentos e importação", "Ações, fundos, renda fixa, exterior e bitcoin com preço atualizado sozinho. Importe a nota da corretora ou a fatura do cartão em vez de digitar.", "completo"],
+  ["invest", "Investimentos com análise completa", "Ações, fundos, renda fixa, exterior e bitcoin com preço atualizado no pregão. Toque num ativo para ver os indicadores e o gráfico de 5 anos. Importe a nota da corretora em vez de digitar.", "completo"],
+  ["ajuda", "Ficou com dúvida?", "Toque no ponto de interrogação no topo. A Ajuda tem o passo a passo de cada parte do app e uma busca.", "dois"],
 ];
 function BoasVindas({ onFim, rever = false }) {
   const [i, setI] = useState(0);
@@ -1873,7 +1886,7 @@ function BoasVindas({ onFim, rever = false }) {
             <span className="bv-marca"><span className="bv-logo"><IconLogo size={26} /></span><span className="bv-nome">Sa<span>ll</span>os</span></span>
             {!ult && <button type="button" className="bv-pular" onClick={() => (rever ? onFim(null) : setI(BV_PASSOS.length))}>{rever ? "Fechar" : "Pular"}</button>}
           </div>
-          {!ult && <div key={i} className="bv-ilu"><BvIlu tipo={passo[0]} /></div>}
+          {!ult && <div key={i} className="bv-ilu">{passo[0] === "ajuda" ? <BvIluAjuda /> : <BvIlu tipo={passo[0]} />}</div>}
         </div>
         <div className="bv-txt">
           <div className="bv-pontos" aria-hidden="true">{Array.from({ length: BV_PASSOS.length + (rever ? 0 : 1) }, (_, n) => <i key={n} className={n === i ? "on" : ""} />)}</div>
@@ -7226,6 +7239,18 @@ function App() {
         @media (min-width: 900px) { .anl-ind-g { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
         .anl-ind-g > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 13px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); min-width: 0; }
         .anl-ind-g span { font-size: 12px; color: var(--text-dim); font-weight: 600; } .anl-ind-g b { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .anl-ind-g small { font-size: 11px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* tour (29/11/2026): turno, caminho do dinheiro, indicadores e Ajuda */
+        .bvi-turno { display: flex; gap: 6px; margin-top: 8px; } .bvi-turno i { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 5px 9px; border-radius: 999px; background: #F1F5F9; color: #475569; } .bvi-turno i.on { background: #0E5640; color: #fff; }
+        .bvi-barra { display: flex; gap: 2px; height: 8px; border-radius: 8px; overflow: hidden; margin-top: 10px; } .bvi-barra i { display: block; height: 100%; }
+        .bvi-ind { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0; } .bvi-ind span { display: flex; flex-direction: column; padding: 7px 8px; border-radius: 10px; background: #F6F8F7; } .bvi-ind small { font-size: 10.5px; color: #64748B; } .bvi-ind b { font-size: 14px; color: #0F1A16; }
+        .bvi-busca { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 10px; background: #F6F8F7; color: #64748B; font-size: 12.5px; margin-bottom: 8px; }
+        .bvi-q { padding: 9px 2px; border-bottom: 1px solid #EEF2F0; } .bvi-q:last-child { border-bottom: 0; } .bvi-q b { display: block; font-size: 13px; color: #0F1A16; }
+        .bvi-q small { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: #475569; } .bvi-q small i { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-style: normal; font-size: 10.5px; font-weight: 700; background: #DCFCE7; color: #15803D; }
+        /* topo do celular (29/11/2026): mês curto ("Nov") para o título caber ao lado da Ajuda */
+        @media (max-width: 720px) {
+          .app .month-pill .mp-open { min-width: 40px !important; padding: 0 2px !important; } .app .month-pill button:not(.mp-open) { width: 28px !important; } .app .tb-right { gap: 6px; }
+          .app .tb-left > div { position: relative; } .app .tb-title .cloud-dot { position: absolute; left: -11px; top: 3px; margin: 0; width: 7px; height: 7px; }
+        }
 `}</style>
 
       <div className="main">
@@ -7243,7 +7268,7 @@ function App() {
           <div className="tb-right">
             <div className="month-pill">
               <button onClick={() => changeMonth(-1)} aria-label="Mês anterior"><IconChevronLeft size={17} /></button>
-              <button className="mp-open" onClick={() => setPickerYear(viewYear)} aria-label="Ver todos os meses"><span className="mp-l">{MONTHS_PT[viewMonth]} {viewYear}</span><span className="mp-c">{MONTHS_ABBR_PT[viewMonth]} {viewYear}</span></button>
+              <button className="mp-open" onClick={() => setPickerYear(viewYear)} aria-label="Ver todos os meses"><span className="mp-l">{MONTHS_PT[viewMonth]} {viewYear}</span><span className="mp-c">{MONTHS_ABBR_PT[viewMonth]}{viewYear === new Date().getFullYear() ? "" : " " + String(viewYear).slice(2)}</span></button>
               <button onClick={() => changeMonth(1)} aria-label="Próximo mês"><IconChevronRight size={17} /></button>
             </div>
             <button type="button" className={`tb-ajuda ${ajudaAberta ? "on" : ""}`} aria-label="Ajuda" title="Ajuda" onClick={() => setAjudaAberta(true)}><IconAjuda size={19} /><span>Ajuda</span></button>
