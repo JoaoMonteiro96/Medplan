@@ -12106,20 +12106,22 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
       )}
       {!pctMode && <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}</div>}
       <div className="pat-f" role="tablist">{["1M", "6M", "1A", "Tudo"].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
+      {comparar && (
       <div className="pat-cmp" id="comparar-indices" aria-label="Comparar com índices">
-        <div className={`pat-cmp-i voce ${comparar ? "on" : ""}`}><span>Sua carteira</span><b className="mono">{pctTxt(comparar ? rent[i] : pct)}</b></div>
-        {BENCHS.map(([k, nome, c]) => (
-          comparar ? (
-            <button key={k} type="button" className={`pat-cmp-i ${cmp.includes(k) ? "on" : ""}`} aria-pressed={cmp.includes(k)} disabled={benchPct[k] === null} onClick={() => alternaCmp(k)} data-bench={k} style={{ "--c": c }}>
-              <span><i />{nome}</span><b className="mono">{benchPct[k] === null ? "—" : pctTxt(cmp.includes(k) && series.find((x) => x.k === k) ? series.find((x) => x.k === k).v[i] : benchPct[k])}</b>
-            </button>
-          ) : (
-            <div key={k} className={`pat-cmp-i ${benchPct[k] === null ? "off" : ""}`} data-bench={k} style={{ "--c": c }}>
-              <span><i />{nome}</span><b className="mono">{benchPct[k] === null ? "—" : pctTxt(benchPct[k])}</b>
-            </div>
-          )
-        ))}
-      </div>
+          <div className={`pat-cmp-i voce ${comparar ? "on" : ""}`}><span>Sua carteira</span><b className="mono">{pctTxt(comparar ? rent[i] : pct)}</b></div>
+          {BENCHS.map(([k, nome, c]) => (
+            comparar ? (
+              <button key={k} type="button" className={`pat-cmp-i ${cmp.includes(k) ? "on" : ""}`} aria-pressed={cmp.includes(k)} disabled={benchPct[k] === null} onClick={() => alternaCmp(k)} data-bench={k} style={{ "--c": c }}>
+                <span><i />{nome}</span><b className="mono">{benchPct[k] === null ? "—" : pctTxt(cmp.includes(k) && series.find((x) => x.k === k) ? series.find((x) => x.k === k).v[i] : benchPct[k])}</b>
+              </button>
+            ) : (
+              <div key={k} className={`pat-cmp-i ${benchPct[k] === null ? "off" : ""}`} data-bench={k} style={{ "--c": c }}>
+                <span><i />{nome}</span><b className="mono">{benchPct[k] === null ? "—" : pctTxt(benchPct[k])}</b>
+              </div>
+            )
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -12814,7 +12816,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {analise && <AnaliseAtivo p={analise} cotacoes={cotacoes} onClose={() => setAnalise(null)} />}
       <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />
       <BuscaPapel positions={positions} onAbrir={setAnalise} />
-      {tab === "resumo" && positions.length > 0 && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} />}
+      {positions.length > 0 && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} />}
 
       <div className="subtabs-row">
         <div className="subtabs inv-tabs" role="tablist">
