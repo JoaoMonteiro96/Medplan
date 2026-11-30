@@ -1118,6 +1118,49 @@ function SvgDualBarChart({ data, height = 200, onOpen }) {
   );
 }
 
+// Resumo de Investimentos: rosca com cada ativo de uma classe (ações, FIIs, ETFs, exterior); tocar numa fatia mostra a %
+const DONUT_CORES = ["#4F9BD6", "#5BC0E6", "#7FDCE0", "#A7E3BC", "#F6D86B", "#EFA07E", "#E97A8E", "#D366A8", "#D78FCB", "#DFB9EE", "#9D94EC", "#7C72DD", "#98B9F7", "#AE3633", "#5DBA62", "#3F8F7A", "#C9A227", "#8A6FD1"];
+function DonutAtivos({ positions = [] }) {
+  const grupos = [["Ações", "Ações"], ["FII", "FIIs"], ["ETF", "ETFs"], ["Exterior", "Exterior"]].filter(([c]) => positions.some((p) => p.category === c && p.value > 0));
+  const [cat, setCat] = useState(null);
+  const [sel, setSel] = useState(null);
+  const atual = grupos.some(([c]) => c === cat) ? cat : grupos.length ? grupos[0][0] : null;
+  if (!atual) return null;
+  const itens = positions.filter((p) => p.category === atual && p.value > 0).sort((a, b) => b.value - a.value).map((p, i) => ({ t: p.description, v: p.value, cor: DONUT_CORES[i % DONUT_CORES.length] }));
+  const total = itens.reduce((a, x) => a + x.v, 0);
+  const W = 360, H = 300, cx = W / 2, cy = H / 2, R = 92, r0 = 56;
+  let ac = -Math.PI / 2;
+  const fatias = itens.map((x) => { const a0 = ac, a1 = ac + (x.v / total) * Math.PI * 2; ac = a1; return { ...x, a0, a1, m: (a0 + a1) / 2 }; });
+  const pt = (a, rr) => [cx + Math.cos(a) * rr, cy + Math.sin(a) * rr];
+  const arco = (f, ext) => { const R2 = R + ext; if (f.a1 - f.a0 >= Math.PI * 2 - 1e-6) return `M${cx},${cy - R2} A${R2},${R2} 0 1 1 ${cx - 0.01},${cy - R2} L${cx - 0.01},${cy - r0} A${r0},${r0} 0 1 0 ${cx},${cy - r0} Z`;
+    const [x0, y0] = pt(f.a0, R2), [x1, y1] = pt(f.a1, R2), [x2, y2] = pt(f.a1, r0), [x3, y3] = pt(f.a0, r0), g = f.a1 - f.a0 > Math.PI ? 1 : 0;
+    return `M${x0},${y0} A${R2},${R2} 0 ${g} 1 ${x1},${y1} L${x2},${y2} A${r0},${r0} 0 ${g} 0 ${x3},${y3} Z`; };
+  // rótulos de fora, sem encostar um no outro
+  const rot = fatias.map((f, i) => { const dir = Math.cos(f.m) >= 0, y = pt(f.m, R + 22)[1]; return { i, dir, y, x: dir ? cx + R + 30 : cx - R - 30 }; });
+  [true, false].forEach((lado) => { const l = rot.filter((q) => q.dir === lado).sort((a, b) => a.y - b.y); if (!l.length) return;
+    l.forEach((q) => { q.y = Math.max(10, Math.min(H - 8, q.y)); });
+    for (let k = 1; k < l.length; k++) if (l[k].y - l[k - 1].y < 14) l[k].y = l[k - 1].y + 14;
+    const exc = l[l.length - 1].y - (H - 8); if (exc > 0) { l[l.length - 1].y -= exc; for (let k = l.length - 2; k >= 0; k--) if (l[k + 1].y - l[k].y < 14) l[k].y = l[k + 1].y - 14; } });
+  const s = sel !== null && fatias[sel] ? fatias[sel] : null;
+  const pc = (v) => ((v / total) * 100).toFixed(1).replace(".", ",") + "%";
+  return (
+    <div className="card dn-at" data-donut-ativos>
+      <div className="card-head"><h3 className="card-title">Por ativo</h3></div>
+      {grupos.length > 1 && <div className="dn-at-tabs" role="tablist">{grupos.map(([c, n]) => <button key={c} type="button" role="tab" aria-selected={atual === c} className={atual === c ? "on" : ""} onClick={() => { setCat(c); setSel(null); }}>{n}</button>)}</div>}
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="dn-at-svg" role="img" aria-label={"Divisão de " + atual + " por ativo"}>
+        {fatias.map((f, i) => <path key={f.t} d={arco(f, sel === i ? 6 : 0)} fill={f.cor} stroke="var(--surface)" strokeWidth="1.5" opacity={sel !== null && sel !== i ? 0.35 : 1} style={{ cursor: "pointer" }} data-fatia={f.t} onClick={() => setSel(sel === i ? null : i)} />)}
+        {rot.map((q) => { const f = fatias[q.i], [ax, ay] = pt(f.m, R + 3), [bx, by] = pt(f.m, R + 12), ex = q.dir ? q.x + 6 : q.x - 6; return (
+          <g key={"r" + f.t} opacity={sel !== null && sel !== q.i ? 0.35 : 1} style={{ cursor: "pointer" }} onClick={() => setSel(sel === q.i ? null : q.i)}>
+            <polyline points={`${ax},${ay} ${bx},${by} ${q.x},${q.y} ${ex},${q.y}`} fill="none" stroke={f.cor} strokeWidth="1" />
+            <text x={q.dir ? ex + 3 : ex - 3} y={q.y + 3.5} textAnchor={q.dir ? "start" : "end"} className="dn-at-rot">{f.t}</text>
+          </g>); })}
+        <text x={cx} y={cy - 8} textAnchor="middle" className="dn-at-c1">{s ? s.t : itens.length + (itens.length === 1 ? " ativo" : " ativos")}</text>
+        <text x={cx} y={cy + 12} textAnchor="middle" className="dn-at-c2" fill={s ? s.cor : "currentColor"}>{s ? pc(s.v) : fmtCurto(total)}</text>
+        {s && <text x={cx} y={cy + 28} textAnchor="middle" className="dn-at-c3">{fmtCurto(s.v)}</text>}
+      </svg>
+    </div>
+  );
+}
 function InteractiveDonut({ data, size = 160, stroke = 22, centerLabel = "total" }) {
   const [act, setAct] = useState(null);
   const total = data.reduce((a, d) => a + Math.max(0, Number(d.value) || 0), 0);
@@ -7458,6 +7501,15 @@ button.hj-lin{cursor:pointer}
 #hoje-novo .hj-blocos{margin-bottom:16px}
 #hoje-novo .hj-bl{min-height:0;justify-content:flex-start;gap:6px}
 #hoje-novo .hj-bl-g{align-items:start}
+
+.dn-at-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 6px}
+.dn-at-tabs button{border:1px solid var(--border);background:var(--surface);color:var(--text-dim);font:600 13px Inter,system-ui,sans-serif;border-radius:999px;padding:7px 14px;cursor:pointer;min-height:36px}
+.dn-at-tabs button.on{background:var(--text);color:var(--surface);border-color:var(--text)}
+.dn-at-svg{display:block;max-width:520px;margin:0 auto;color:var(--text)}
+.dn-at-rot{font:600 10.5px Inter,system-ui,sans-serif;fill:var(--text)}
+.dn-at-c1{font:600 11px Inter,system-ui,sans-serif;fill:var(--text-dim)}
+.dn-at-c2{font:800 18px Manrope,system-ui,sans-serif;letter-spacing:-.02em}
+.dn-at-c3{font:700 11px Manrope,system-ui,sans-serif;fill:var(--text-dim)}
 `}</style>
 
       <div className="main">
@@ -12963,6 +13015,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
               {perf.length === 0 ? <div className="empty-state">Informe a cotação (ou o valor atual) de cada ativo na aba “Ativos” para ver quem está subindo e quem está caindo.</div> : <PerfBars items={perf} />}
             </div>
           </div>
+          <DonutAtivos positions={positions} />
         </div>
       )}
 
