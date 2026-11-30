@@ -8518,6 +8518,9 @@ function FaturamentoTab({
               <div key={x.nome}><span><b><span className="legend-dot" style={{ background: x.cor, marginRight: 8 }} />{x.nome}</b><small>{x.bruto > 0 ? ((x.imp / x.bruto) * 100).toFixed(1).replace(".", ",") + "% do bruto" : ""}</small></span><b className="mono">{fmtBRL(x.imp)}</b></div>
             ))}</div>
           </DGv>
+          <DGv id="fat-pend" icon={<IconCalendar size={18} />} tone="#B45309" title="A receber" sub={monthIncomeItems.filter((i) => !i.recebido && i.dateIso < todayStr()).length ? monthIncomeItems.filter((i) => !i.recebido && i.dateIso < todayStr()).length + " atrasado(s)" : "nada atrasado"} val={fmtBRL(monthIncomeItems.filter((i) => !i.recebido).reduce((a, i) => a + i.net, 0))}>
+            <DProximos incomeItems={monthIncomeItems} expenseItems={[]} max={10} />
+          </DGv>
         </DGrid>
       )}
     </div>
@@ -8937,7 +8940,7 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
       <div className="cx-3" id="cx-caixinhas">
         {caixa("recebi", "", totRec > 0 ? recebido / totRec : 0, "#16A34A", "#DCFCE7", rel > 0 ? "Vai receber" : "Recebi", semC(rel > 0 ? totRec : recebido), rel > 0 ? "previsto" : totRec > 0 ? Math.round((recebido / totRec) * 100) + "% do mês" : "nada lançado")}
         {caixa("contas", "", totContas > 0 ? pagas / totContas : 1, "#F59E0B", "#FEF3C7", "Contas", semC(aPagar > 0.005 ? aPagar : pagas), aPagar > 0.005 ? "faltam pagar" : totContas > 0 ? "tudo pago" : "nenhuma conta")}
-        {caixa("livre", `cx-livre ${livreCx < 0 ? "neg" : ""}`, recebido > 0 ? Math.max(0, livreCx) / Math.max(recebido, 1) : 0, "#6EE7B7", "rgba(255,255,255,0.15)", livreCx < 0 ? "Falta" : "Livre", semC(Math.abs(livreCx)), livreCx < 0 ? "para pagar tudo" : rel < 0 ? "sobrou no mês" : rel > 0 ? "previsto" : "depois das contas")}
+        {caixa("livre", `cx-livre ${livreCx < 0 ? "neg" : ""}`, recebido > 0 ? Math.max(0, livreCx) / Math.max(recebido, 1) : 0, "#6EE7B7", "rgba(255,255,255,0.15)", livreCx < 0 ? "Falta" : "Livre", semC(Math.abs(livreCx)), livreCx < 0 ? "para pagar tudo" : rel < 0 ? "sobrou no mês" : rel > 0 ? "previsto" : "pode gastar")}
       </div>
     );
     const linha = (rot, v, cls = "") => <div className={`cx-dl ${cls}`}><span>{rot}</span><b className="mono">{v}</b></div>;
@@ -10616,8 +10619,25 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, to
             <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}><RangeTabs value={chartMonths} onChange={setChartMonths} /></div>
             <SvgDualBarChart data={history12} height={230} onOpen={(d) => goMonth(d.y, d.m)} />
           </DGv>
+          <DGv id="ini-vinc" icon={<IconReceipt size={18} />} tone="#2563EB" title="Receita por vínculo" sub={vincData.length ? `${vincData[0].nome} é o maior` : "sem receitas"} val={vincData.length + " fonte" + (vincData.length === 1 ? "" : "s")}>
+            {vincData.length === 0 ? <div className="empty-state">Nenhuma receita ainda.</div> : <InteractiveDonut data={vincData.map((h) => ({ nome: h.nome, value: h.value, cor: h.cor }))} size={170} stroke={22} centerLabel="mês" />}
+          </DGv>
+          <DGv id="ini-hora" icon={<IconCalendar size={18} />} tone="#DB2777" title="Ganho por hora e trabalho" sub={`${monthShiftsCount} plantões · ${workCur.dias} dias trabalhados`} val={workCur.hourly > 0 ? fmtBRL(workCur.hourly) + "/h" : "—"}>{workCard}</DGv>
           <DGv id="ini-cat" icon={<IconWallet size={18} />} tone="#F59E0B" title="Gastos por categoria" sub={byCat.length ? `${byCat[0].nome} é o maior gasto` : "sem despesas"} val={fmtBRL(spentAll)}>
             {byCat.length === 0 ? <div className="empty-state">Nenhuma despesa neste mês ainda.</div> : <InteractiveDonut data={byCat} size={170} stroke={22} centerLabel="gasto no mês" />}
+          </DGv>
+          <DGv id="ini-teto" icon={<IconTarget size={18} />} tone="#0F766E" title="Teto de gastos" sub={limits.__total > 0 ? `${Math.round((spentAll / limits.__total) * 100)}% do teto usado` : "ainda não definido"} val={limits.__total > 0 ? fmtBRL(limits.__total) : ""}>
+            {limits.__total > 0 && <LimitRow label="Limite geral do mês" spent={spentAll} limit={limits.__total} color={TEAL} />}
+            {limited.map((x) => <LimitRow key={x.id} label={x.m.label} spent={x.sp} limit={x.lim} color={x.m.color} icon={<ExpIcon id={x.id} size={17} color={x.m.color} />} />)}
+            {Object.keys(limits).length === 0 && <div className="empty-state" style={{ padding: "10px 0" }}>Defina o teto em Metas. O app avisa em 80% e quando passar.</div>}
+            <button className="link-btn" onClick={() => setActiveTab("metas")}>gerenciar teto</button>
+          </DGv>
+          <DGv id="ini-metas" icon={<IconTarget size={18} />} tone="#7C3AED" title="Metas" sub={goals.length ? goals.slice(0, 2).map((g) => g.nome).join(" · ") : "nenhuma meta ainda"} val={metasNoRitmo ? metasNoRitmo + " meta" + (metasNoRitmo === 1 ? "" : "s") : ""}>
+            {goals.length === 0 ? <div className="empty-state">Defina uma meta para acompanhar aqui.</div> : <div className="dmetas">{goals.map((g) => {
+              const at = g.fonte === "carteira" ? (portfolio.totalValue || 0) : g.fonte === "patrimonio" ? Math.max(0, patrimonioTotal) : Number(g.valorAtual) || 0;
+              const pct = Math.min(100, (at / Math.max(g.valorAlvo, 1)) * 100);
+              return <div key={g.id}><Ring pct={pct} size={58} stroke={7} color={g.cor}><b style={{ fontSize: 12 }}>{pct.toFixed(0)}%</b></Ring><span><b>{g.nome}</b><small className="mono">{fmtBRL(at)} de {fmtBRL(g.valorAlvo)}</small></span></div>;
+            })}</div>}
           </DGv>
         </DGrid>
         <div className="desk-fim">{alerts.length > 0 && <Avisos alerts={alerts} />}<InsightsCaixa items={insights} /></div>
@@ -13226,7 +13246,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {tab === "dividendos" && <DividendosTab inicio={provInicio} lista={proventos} positions={positions} nosRecebimentos={provNosRec} setNosRecebimentos={setProvNosRec} meta={provMeta} setMeta={setProvMeta} />}
       {tab === "evolucao" && positions.length > 0 && <PatrimonioCard modo="comparar" cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} />}
       {tab === "evolucao" && (
-        <div className="grid-2">
+        <div>
           <div className="card">
             <div className="card-head"><h3 className="card-title">Aportes líquidos</h3><RangeTabs value={chartMonths} onChange={setChartMonths} /></div>
             <SvgBarChart data={investmentsHistory12} height={200} color={GOLD} negativeColor={BRICK} signed valueKey="aporte" />
