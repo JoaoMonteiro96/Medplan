@@ -1984,7 +1984,8 @@ const AJUDA = [
   { c: "impostos", q: "Quanto devo separar para o imposto?", p: ["No modo Completo, abra Impostos, aba Este mês, e veja Separe do que recebeu.", "Cada recebimento mostra quanto guardar. Marque quando separar.", "No modo Simples, o valor aparece no resumo do mês."], ir: "contabilidade" },
   { c: "impostos", q: "Como marco uma guia paga ou uma nota emitida?", m: "completo", p: ["Em Impostos, aba Este mês, toque em Paguei na guia.", "Na aba Notas, toque em Emiti em cada nota do mês.", "Na mesma aba sai o relatório para o contador."], ir: "contabilidade" },
   { c: "impostos", q: "Como ajusto o jeito de calcular meus impostos?", m: "completo", p: ["Em Impostos, aba Este mês, abra Ajustar os impostos.", "Escolha como a sua empresa paga (Simples Nacional, presumido) e o pró-labore.", "Em De onde vem o imposto você vê a conta de cada forma de receber."], ir: "contabilidade" },
-  { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, renda fixa, exterior, cripto), o código e a quantidade.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
+  { c: "invest", q: "Apaguei um lançamento sem querer. E agora?", m: "completo", p: ["Antes de apagar, o app pergunta se você tem certeza.", "Se apagou, toque em Desfazer no aviso que aparece embaixo da tela, logo em seguida."], ir: "investimentos" },
+  { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, exterior, cripto) e o código.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
   { c: "invest", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
@@ -3753,7 +3754,7 @@ function App() {
     setQuoteRun({ busy: false, done: n, total: n, marks, kind: okList.length === n ? "ok" : okList.length ? "warn" : "bad" });
   };
 
-  const removeInvestment = (id) => setInvestments((prev) => prev.filter((i) => i.id !== id));
+  const removeInvestment = (id) => { const tirado = investments.find((i) => i.id === id); setInvestments((prev) => prev.filter((i) => i.id !== id)); if (tirado) avisar("Lançamento excluído", () => setInvestments((prev) => (prev.some((i) => i.id === tirado.id) ? prev : [...prev, tirado]))); };
   // Posição inicial: investimento que já existia antes de usar o app. Fica na carteira, mas não é aporte nem sai do caixa.
   const setPosicaoInicial = (date, on) => setInvestments((prev) => prev.map((i) => {
     if (i.date !== date) return i;
@@ -7510,6 +7511,15 @@ button.hj-lin{cursor:pointer}
 .dn-at-c1{font:600 11px Inter,system-ui,sans-serif;fill:var(--text-dim)}
 .dn-at-c2{font:800 18px Manrope,system-ui,sans-serif;letter-spacing:-.02em}
 .dn-at-c3{font:700 11px Manrope,system-ui,sans-serif;fill:var(--text-dim)}
+
+.apg-inv .sheet-title{font-size:18px;line-height:1.3}
+.apg-inv-box{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:14px;background:var(--surface-2);margin:6px 0 16px}
+.apg-inv-box > b{font:800 16px Manrope,system-ui,sans-serif}
+.apg-inv-box span{font-size:13.5px;color:var(--text-dim)}
+.apg-inv-box span b{color:var(--text)}
+.apg-inv-bts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.apg-inv-bts .btn{min-height:46px;justify-content:center}
+.apg-inv-ok{background:#DC2626;color:#fff;border:0}
 `}</style>
 
       <div className="main">
@@ -12732,6 +12742,29 @@ function RfLigar({ p, investments, tdHoje, carregarTd, cdiUltimo, onLigar }) {
     </div>);
 }
 
+// confirmação antes de excluir um lançamento de investimento (toque sem querer na lixeira)
+function ApagarLancSheet({ i, onCancel, onOk }) {
+  useVoltar(true, onCancel);
+  const sell = i.tipo === "venda" || Number(i.amount) < 0, usd = i.moeda === "USD", fm = usd ? fmtUSD : fmtBRL;
+  const tipo = i.tipo === "ajuste" ? "Ajuste" : i.posicaoInicial ? "Carteira inicial" : sell ? "Venda" : "Compra";
+  return (
+    <div className="sheet-backdrop" onClick={onCancel}>
+      <div className="sheet apg-inv" role="alertdialog" aria-modal="true" aria-label="Excluir lançamento" id="apagar-lancamento" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title">Tem certeza que deseja excluir este lançamento?</div>
+        <div className="apg-inv-box">
+          <b>{i.description}</b>
+          <span>{tipo} · {fmtDatePt(i.date)}</span>
+          <span className="mono">{i.qty > 0 ? `${fmtQty(i.qty)} × ${fm(i.price)} = ` : ""}<b>{i.tipo === "ajuste" ? fmtBRL(Math.abs(i.ajuste || 0)) : fm(Math.abs(Number(i.amount) || 0))}</b></span>
+        </div>
+        <div className="apg-inv-bts">
+          <button type="button" className="btn btn-ghost" onClick={onCancel} autoFocus>Cancelar</button>
+          <button type="button" className="btn apg-inv-ok" data-confirmar-excluir onClick={onOk}>Excluir</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarInvestido, removerAtivo,
   setCotacao, tdHoje = [], carregarTd, cdiUltimo = "", ligarRendaFixa, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, discreto, setDiscreto, abrirPrint, desk, proventos = [], provInicio = "", provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta }) {
   const gv = useGv();
@@ -12742,6 +12775,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const [sortBy, setSortBy] = useState("valor");
   const [openKey, setOpenKey] = useState(null);
   const [analise, setAnalise] = useState(null);
+  const [apagarInv, setApagarInv] = useState(null); // lançamento com a confirmação de excluir aberta
   const [tirar, setTirar] = useState(null); // ativo com a confirmação de "Remover da carteira" aberta
   const [catsAbertas, setCatsAbertas] = useState(null); // null = só a maior classe aberta
   const [catsTodas, setCatsTodas] = useState({});
@@ -12753,8 +12787,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   // ----- formulário -----
   const [tipo, setTipo] = useState("compra");
   const [category, setCategory] = useState("Ações");
-  const [scope, setScope] = useState("geral");      // geral = valor total da categoria | ativo = por ação/fundo
-  const [entry, setEntry] = useState("valor");      // valor = só o valor gasto | qtd = quantidade x preço
+  const [scope, setScope] = useState("ativo");      // geral = valor total da categoria | ativo = por ação/fundo
+  const [entry, setEntry] = useState("qtd");      // valor = só o valor gasto | qtd = quantidade x preço
   const [description, setDescription] = useState("");
   const [assetName, setAssetName] = useState("");
   const [qty, setQty] = useState("");
@@ -12767,7 +12801,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const meta = invCatMeta(category);
   const isTicker = meta.kind === "ticker";
   const isCripto = meta.kind === "cripto";
-  const byAsset = isTicker && scope === "ativo";
+  const byAsset = (isTicker && scope === "ativo") || category === "Exterior"; // exterior também por quantidade e preço médio
   const needsDesc = !isTicker || byAsset;
   const useQty = byAsset && entry === "qtd";
   const criptoPreco = isCripto && numOf(qty) > 0 ? numOf(amount) / numOf(qty) : 0;
@@ -12791,6 +12825,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     let desc = description.trim(), name = assetName;
     if (isTicker && !byAsset) { desc = `${category} (geral)`; name = "Lançamento geral da categoria"; }
     else if (isTicker) { desc = desc.toUpperCase(); name = name || ASSET_NAME[desc] || ""; }
+    else if (category === "Exterior") desc = desc.toUpperCase().trim();
     if (!desc) return;
     if (useQty && numOf(qty) <= 0) return;
     if (rfCat && !isTicker) {
@@ -12866,6 +12901,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   return (
     <div>
       {analise && <AnaliseAtivo p={analise} cotacoes={cotacoes} onClose={() => setAnalise(null)} />}
+      {apagarInv && <ApagarLancSheet i={apagarInv} onCancel={() => setApagarInv(null)} onOk={() => { removeInvestment(apagarInv.id); setApagarInv(null); }} />}
       <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />
       <BuscaPapel positions={positions} onAbrir={setAnalise} />
       {positions.length > 0 && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} />}
@@ -12909,7 +12945,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
           <div className="form-grid" style={{ marginTop: 14 }}>
             {needsDesc && (
               <div className="field" style={{ gridColumn: "1 / -1" }}>
-                <label>{isTicker ? "Ativo" : "Descrição"}</label>
+                <label>{isTicker || category === "Exterior" ? "Ativo" : "Descrição"}</label>
                 {isCripto ? (
                   <div className="chip-row" id="inv-cripto">{CRIPTO_MOEDAS.map((c) => <button key={c.t} type="button" className={`chip ${description === c.t ? "active" : ""}`} aria-pressed={description === c.t} onClick={() => { setDescription(c.t); setAssetName(c.n); }}>{c.n} <span className="mono" style={{ opacity: 0.6 }}>{c.t}</span></button>)}</div>
                 ) : meta.kind === "free" ? (
@@ -12937,8 +12973,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             {byAsset && (
               <div className="field" style={{ gridColumn: "1 / -1" }}>
                 <div className="segmented sm" style={{ marginBottom: 0 }}>
-                  <button className={`seg-btn ${entry === "valor" ? "active" : ""}`} onClick={() => setEntry("valor")}>Valor gasto</button>
-                  <button className={`seg-btn ${entry === "qtd" ? "active" : ""}`} onClick={() => setEntry("qtd")}>Quantidade x preço</button>
+                  <button className={`seg-btn ${entry === "qtd" ? "active" : ""}`} onClick={() => setEntry("qtd")}>Quantidade e preço médio</button>
+                  <button className={`seg-btn ${entry === "valor" ? "active" : ""}`} onClick={() => setEntry("valor")}>Só o valor gasto</button>
                 </div>
               </div>
             )}
@@ -12950,8 +12986,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
               </>
             ) : useQty ? (
               <>
-                <div className="field"><label>Quantidade</label><input type="number" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" /></div>
-                <div className="field"><label>Preço unitário ({simb})</label><MoneyInput value={price} onChange={setPrice} /></div>
+                <div className="field"><label htmlFor="inv-qtd">Quantidade de {category === "FII" ? "cotas" : category === "ETF" ? "cotas" : "ações"}</label><input id="inv-qtd" type="number" inputMode="decimal" step="any" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="0" /></div>
+                <div className="field" id="inv-pm"><label>{tipo === "venda" ? `Preço de venda (${simb})` : `Preço médio (${simb})`}</label><MoneyInput value={price} onChange={setPrice} /></div>
               </>
             ) : (
               <div className="field"><label>{tipo === "venda" ? `Valor resgatado / vendido (${simb})` : `Valor investido (${simb})`}</label><MoneyInput value={amount} onChange={setAmount} /></div>
@@ -13284,9 +13320,9 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                         <td className="grow"><b>{i.description}</b><span className="cell-sub">{i.category}</span></td>
                         <td><span className={`badge ${i.posicaoInicial || i.tipo === "ajuste" ? "" : sell ? "badge-pending" : "badge-paid"}`} style={{ cursor: "default" }}>{i.tipo === "ajuste" ? (ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste de preço médio") : i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span></td>
                         <td className="num mono hide-sm">{i.qty > 0 ? Number(i.qty) : "—"}</td>
-                        <td className="num mono hide-sm">{i.qty > 0 || i.tipo === "ajuste" ? fmtBRL(i.price) : "—"}</td>
+                        <td className="num mono hide-sm">{i.qty > 0 || i.tipo === "ajuste" ? (i.moeda === "USD" ? fmtUSD(i.price) : fmtBRL(i.price)) : "—"}</td>
                         <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}</td>
-                        <td className="num"><button className="btn-icon" aria-label={"Apagar lançamento de " + i.description} onClick={() => removeInvestment(i.id)}><IconTrash size={15} /></button></td>
+                        <td className="num"><button className="btn-icon" aria-label={"Apagar lançamento de " + i.description} onClick={() => setApagarInv(i)}><IconTrash size={15} /></button></td>
                       </tr>
                     );
                   })}
