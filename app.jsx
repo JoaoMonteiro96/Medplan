@@ -1990,6 +1990,7 @@ const AJUDA = [
   { c: "invest", q: "Apaguei um lançamento sem querer. E agora?", m: "completo", p: ["Antes de apagar, o app pergunta se você tem certeza.", "Se apagou, toque em Desfazer no aviso que aparece embaixo da tela, logo em seguida."], ir: "investimentos" },
   { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, exterior, cripto) e o código.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
+  { c: "invest", q: "Como mostro o rendimento da renda fixa (Tesouro, CDB)?", m: "completo", p: ["Em Investimentos › Ativos, toque no título.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app: o app lê saldo, rendimento e vencimento de todos os títulos de uma vez.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
   { c: "invest", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
@@ -4388,6 +4389,10 @@ function App() {
     });
     const newInv = [...novos, ...ajustes];
     setInvestments((p) => [...p, ...newInv]);
+    // renda fixa com saldo (print da corretora): o saldo de hoje e o vencimento vão para cotacoes.__RF
+    const rfS = {};
+    rows.filter((r) => r.rf && Number(r.saldo) > 0).forEach((r) => { rfS[r.existe ? r.existe.description : r.ticker] = { v: Number(r.saldo), c: Math.round((Number(r.inv) || 0) * 100) / 100, d: todayStr(), ...(r.venc ? { venc: r.venc } : {}) }; });
+    if (Object.keys(rfS).length) setCotacoes((p) => ({ ...p, __RF: { ...(p.__RF || {}), ...rfS } }));
     if (Object.keys(cot).length) setCotacoes((p) => ({ ...p, ...cot }));
     const entry = { id: bid, date: todayStr(), label: (ext ? "Carteira no exterior" : "Carteira") + (modo === "inicial" ? " (carteira inicial)" : " (compra nova)"), despesas: 0, entradas: 0, baixas: 0, investimentos: newInv.length, ajustados, cotacoes: Object.keys(cot).length, total: 0 };
     setImportLog((p) => [entry, ...p].slice(0, 30));
@@ -7527,6 +7532,10 @@ button.hj-lin{cursor:pointer}
 .rf-bar{grid-column:1/-1}
 .rf-quando{grid-column:1/-1;font-size:12px;color:var(--text-dim)}
 .ac-stat b small{font-size:12px;font-weight:700}
+[data-rf-rend] small{display:block;margin-top:4px;font-size:12px;font-weight:700}
+
+.ci-rf-saldo{display:block;margin-bottom:4px}
+.ci-rf-saldo .up{color:#15803D}.ci-rf-saldo .down{color:#DC2626}
 `}</style>
 
       <div className="main">
@@ -12772,33 +12781,42 @@ function ApagarLancSheet({ i, onCancel, onOk }) {
     </div>
   );
 }
-// renda fixa: saldo de hoje (como na corretora), rendimento e vencimento; o app não calcula sozinho (ficou ruim em 23/11/2026)
-function RfSaldo({ p, cotacoes, setCotacao }) {
+// renda fixa: saldo de hoje e rendimento como a corretora mostra; o investido vira saldo − rendimento (o app não calcula sozinho: ficou ruim em 23/11/2026)
+function RfSaldo({ p, cotacoes, setCotacao, ajustarInvestido }) {
   const atual = (cotacoes.__RF || {})[p.description] || null;
-  const [rascunho, setRascunho] = useState(null);
+  const [saldoD, setSaldoD] = useState(null);
+  const [rendD, setRendD] = useState(null);
   const [venc, setVenc] = useState((atual && atual.venc) || "");
-  const salvar = (v, novoVenc) => {
+  const saldoV = saldoD !== null ? saldoD : p.saldoRF ? Math.round(p.value * 100) / 100 : "";
+  const rendV = rendD !== null ? rendD : p.saldoRF ? Math.round(p.profit * 100) / 100 : "";
+  const gravar = (saldo, investido, novoVenc) => {
     const mapa = { ...(cotacoes.__RF || {}) };
-    if (!(Number(v) > 0)) { const { [p.description]: _, ...resto } = mapa; setCotacao("__RF", { ...resto, ...(novoVenc ? { [p.description]: { venc: novoVenc } } : {}) }); return; }
-    mapa[p.description] = { v: Number(v), c: Math.round(p.cost * 100) / 100, d: todayStr(), ...(novoVenc ? { venc: novoVenc } : {}) };
+    mapa[p.description] = { ...(saldo > 0 ? { v: saldo, c: Math.round(investido * 100) / 100, d: todayStr() } : {}), ...(novoVenc ? { venc: novoVenc } : {}) };
     setCotacao("__RF", mapa);
   };
-  const valor = rascunho !== null ? rascunho : p.saldoRF ? Math.round(p.value * 100) / 100 : "";
-  const mudou = rascunho !== null && Math.abs((Number(rascunho) || 0) - (p.saldoRF ? Math.round(p.value * 100) / 100 : 0)) >= 0.005;
+  const editando = saldoD !== null || rendD !== null;
+  const sN = Number(saldoV) || 0, rN = rendD !== null ? Number(rendD) || 0 : null;
+  const invNovo = rN !== null ? sN - rN : p.cost; // com o rendimento da corretora, o investido fica igual ao dela
+  const salvar = () => {
+    if (!(sN > 0)) return;
+    if (rN !== null && ajustarInvestido && Math.abs(invNovo - p.cost) >= 0.005) ajustarInvestido(p, Math.round(invNovo * 100) / 100);
+    gravar(sN, invNovo, venc); setSaldoD(null); setRendD(null); avisar("Saldo atualizado");
+  };
   return (<>
-    <div className="ac-stat" data-rf-saldo><span>Saldo hoje (R$)</span><MoneyInput className="cell-input ac-input pm-in" aria-label={"Saldo de hoje em " + p.description} value={valor} placeholder="como na corretora" onChange={(v) => setRascunho(v)} /></div>
-    <div className="ac-stat"><span>Rendimento</span>{p.saldoRF ? <b className="mono" style={{ color: p.profit >= 0 ? "var(--teal)" : "var(--brick)" }}>{(p.profit >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(p.profit))} <small>({(p.profitPct >= 0 ? "+" : "−") + Math.abs(p.profitPct).toFixed(2).replace(".", ",")}%)</small></b> : <b className="mono rf-sem">—</b>}</div>
-    <div className="ac-stat"><span>Vencimento</span><input className="cell-input ac-input" type="date" aria-label={"Vencimento de " + p.description} value={venc} onChange={(e) => { setVenc(e.target.value); salvar(p.saldoRF ? p.value : 0, e.target.value); }} /></div>
-    {mudou && (
+    <div className="ac-stat" data-rf-saldo><span>Saldo hoje (R$)</span><MoneyInput className="cell-input ac-input pm-in" aria-label={"Saldo de hoje em " + p.description} value={saldoV} placeholder="como na corretora" onChange={(v) => setSaldoD(v)} /></div>
+    <div className="ac-stat" data-rf-rend><span>Rendimento (R$)</span><MoneyInput className="cell-input ac-input pm-in" aria-label={"Rendimento de " + p.description} value={rendV} placeholder="como na corretora" onChange={(v) => setRendD(v)} />
+      {p.saldoRF && !editando && <small className="mono" style={{ color: p.profit >= 0 ? "var(--teal)" : "var(--brick)" }}>{(p.profitPct >= 0 ? "+" : "−") + Math.abs(p.profitPct).toFixed(2).replace(".", ",")}% desde a compra</small>}</div>
+    <div className="ac-stat"><span>Vencimento</span><input className="cell-input ac-input" type="date" aria-label={"Vencimento de " + p.description} value={venc} onChange={(e) => { setVenc(e.target.value); gravar(p.saldoRF ? p.value : 0, p.cost, e.target.value); }} /></div>
+    {editando && (
       <div className="pm-bar rf-bar" data-rf-bar>
-        <p>{Number(rascunho) > 0 ? <>Saldo de hoje: <b>{fmtBRL(Number(rascunho))}</b>. Rendimento desde a compra: <b>{(Number(rascunho) - p.cost >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(Number(rascunho) - p.cost))}</b>.</> : "Digite o saldo que a corretora mostra."}</p>
+        <p>{sN > 0 ? <>Saldo <b>{fmtBRL(sN)}</b>{rN !== null ? <>, rendimento <b>{fmtBRL(rN)}</b>: o valor investido fica <b>{fmtBRL(invNovo)}</b>, igual à corretora.</> : <>: rendimento desde a compra de <b>{(sN - p.cost >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(sN - p.cost))}</b>.</>}</> : "Digite o saldo que a corretora mostra."}</p>
         <div className="pm-btns">
-          <button type="button" className="btn btn-primary sm" data-rf-salvar disabled={!(Number(rascunho) > 0)} onClick={() => { salvar(rascunho, venc); setRascunho(null); avisar("Saldo atualizado"); }}>Salvar saldo</button>
-          <button type="button" className="btn btn-ghost sm" onClick={() => setRascunho(null)}>Cancelar</button>
+          <button type="button" className="btn btn-primary sm" data-rf-salvar disabled={!(sN > 0) || invNovo < 0} onClick={salvar}>Salvar</button>
+          <button type="button" className="btn btn-ghost sm" onClick={() => { setSaldoD(null); setRendD(null); }}>Cancelar</button>
         </div>
       </div>
     )}
-    {p.saldoRF && p.saldoEm && !mudou && <small className="rf-quando">Saldo informado em {fmtDatePt(p.saldoEm)}</small>}
+    {p.saldoRF && p.saldoEm && !editando && <small className="rf-quando">Saldo informado em {fmtDatePt(p.saldoEm)}</small>}
   </>);
 }
 function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarInvestido, removerAtivo,
@@ -13247,7 +13265,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                                 ? <div className="ac-stat"><span>Valor investido (R$)</span><MoneyInput className="cell-input ac-input pm-in" aria-label={"Valor investido em " + p.description} value={pmDraft[p.key] !== undefined ? pmDraft[p.key] : Math.round(p.cost * 100) / 100} onChange={(v) => setPmDraft((d) => ({ ...d, [p.key]: v }))} /></div>
                                 : <div className="ac-stat"><span>Investido</span><b className="mono">{fmtBRL(p.cost)}</b></div>}
                               {!ehRendaFixa(p.category) && <div className="ac-stat"><span>Valor atual ({p.usd ? "US$" : "R$"})</span>{quoteInput}</div>}
-                              {ehRendaFixa(p.category) && <RfSaldo p={p} cotacoes={cotacoes} setCotacao={setCotacao} />}
+                              {ehRendaFixa(p.category) && <RfSaldo p={p} cotacoes={cotacoes} setCotacao={setCotacao} ajustarInvestido={ajustarInvestido} />}
                             </>
                           )}
                           {!ehRendaFixa(p.category) && <div className="ac-stat"><span>Resultado</span><b className="mono" style={hasQuote ? { color: p.profit >= 0 ? "var(--teal)" : "var(--brick)" } : null}>{hasQuote ? sgn(p.profit) + " " + fmtBRL(Math.abs(p.profit)) : "—"}</b></div>}
@@ -13526,8 +13544,39 @@ const LBL = {
   inv: /valor investido|valor aplicado|custo total|total investido|cost basis|investimento inicial|valor da aplica[cç][aã]o/i,
 };
 const temData = (l) => /\b\d{4}-\d{2}-\d{2}\b|\b\d{2}\/\d{2}\/\d{4}\b/.test(l);
+// Renda fixa em cartões (ex.: app da XP): título, "Saldo R$ x", "Rendimento R$ y", "Vencimento dd/mm/aaaa".
+// Devolve [{ ticker: nome com o ano, rf: true, saldo, ganho, inv: saldo − rendimento, venc }]
+function lerRendaFixaCartoes(linhas, loc) {
+  const out = []; let cur = null;
+  const din = (l) => { const m = l.match(/R\s?\$\s*-?\s*[\d][\d.,]*/); return m ? numLoc(m[0].replace(/[^\d.,]/g, ""), loc) : null; };
+  const codigo = (l) => { const m = l.match(/^(NTN-?\s?[A-Z]\s?\d?|LTN|LFT)\b/i); return m ? m[1].toUpperCase().replace(/\s+/g, "").replace(/^NTN(?!-)/, "NTN-") : ""; };
+  const fecha = () => {
+    if (cur && cur.saldo > 0) {
+      let nome = cur.nome;
+      if (!/20\d{2}/.test(nome) && cur.venc) nome += " " + cur.venc.slice(0, 4);
+      const ganho = Number(cur.ganho) || 0;
+      out.push({ ticker: nome, rf: true, saldo: cur.saldo, value: cur.saldo, ganho, inv: Math.round((cur.saldo - ganho) * 100) / 100, ...(cur.venc ? { venc: cur.venc } : {}) });
+    }
+    cur = null;
+  };
+  linhas.forEach((l) => {
+    const nm = /tesouro direto\s*[-–]/i.test(l) ? "" : nomeRendaFixa(l) || codigo(l);
+    if (nm) { fecha(); cur = { nome: nm }; return; }
+    if (!cur) return;
+    if (!cur.saldo && /juros\s+semestrais/i.test(l) && !/semestrais/i.test(cur.nome)) { const a = (l.match(/20\d{2}/) || [""])[0]; cur.nome = (cur.nome.replace(/\s+20\d{2}$/, "") + " com Juros Semestrais " + a).trim(); return; }
+    if (/^saldo\b/i.test(l)) { const v = din(l); if (v > 0) cur.saldo = v; return; }
+    if (/^rendimento\b/i.test(l)) { const v = din(l); if (v !== null) cur.ganho = /[-−▼▾]\s*R\s?\$|R\s?\$\s*-/.test(l) ? -v : v; return; }
+    if (/^vencimento\b/i.test(l)) { const m = l.match(/(\d{2})\/(\d{2})\/(\d{4})/); if (m) cur.venc = `${m[3]}-${m[2]}-${m[1]}`; fecha(); }
+  });
+  fecha();
+  return out;
+}
 // Lê a carteira: devolve [{ticker, qty, pm, price, value, inv}]
 function lerCarteiraTexto(texto, ext) {
+  if (!ext && /\bsaldo\b/i.test(texto) && /vencimento/i.test(texto)) {
+    const cartoes = lerRendaFixaCartoes(String(texto || "").split(/\r?\n/).map((l) => l.replace(/[|_]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean), detectLoc(texto));
+    if (cartoes.length) return cartoes;
+  }
   const linhas = String(texto || "").split(/\r?\n/).map((l) => l.replace(/[|_]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
   const loc = detectLoc(texto);
   const mapa = {}; const ordem = [];
@@ -13611,7 +13660,7 @@ function lerCarteiraTabelas(tables, ext) {
 // Junta o que veio de vários arquivos: o PDF traz a quantidade, o print traz o preço médio…
 function juntarCarteira(lista) {
   const m = {};
-  lista.forEach((r) => { const a = m[r.ticker] = m[r.ticker] || { ticker: r.ticker }; ["qty", "pm", "price", "value", "inv", "ganho", "rf"].forEach((k) => { if (r[k] !== undefined && a[k] === undefined) a[k] = r[k]; }); });
+  lista.forEach((r) => { const a = m[r.ticker] = m[r.ticker] || { ticker: r.ticker }; ["qty", "pm", "price", "value", "inv", "ganho", "rf", "saldo", "venc"].forEach((k) => { if (r[k] !== undefined && a[k] === undefined) a[k] = r[k]; }); });
   return Object.values(m).map((r) => {
     if (!(r.pm > 0) && r.inv > 0 && r.qty > 0) r.pm = Math.round((r.inv / r.qty) * 10000) / 10000;
     if (!(r.price > 0) && r.value > 0 && r.qty > 0) r.price = Math.round((r.value / r.qty) * 10000) / 10000;
@@ -13740,7 +13789,7 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
   const marcados = rows.filter((r) => r.on), faltando = marcados.filter((r) => r.falta);
   const adicionar = () => {
     if (!marcados.length || faltando.length) return;
-    const e = commitPrint(marcados.map((r) => r.rf ? { ticker: r.ticker, rf: true, inv: r.invUse, existe: r.existe } : ({ ticker: r.ticker, qty: Number(r.qty) || 0, pm: Number(r.pm) || 0, inv: Number(r.inv) || 0, price: Number(r.price) || 0, value: Number(r.value) || 0 })), modo, modo === "aporte" ? data : todayStr(), ext);
+    const e = commitPrint(marcados.map((r) => r.rf ? { ticker: r.ticker, rf: true, inv: r.invUse, existe: r.existe, saldo: Number(r.saldo) || 0, venc: r.venc } : ({ ticker: r.ticker, qty: Number(r.qty) || 0, pm: Number(r.pm) || 0, inv: Number(r.inv) || 0, price: Number(r.price) || 0, value: Number(r.value) || 0 })), modo, modo === "aporte" ? data : todayStr(), ext);
     setFeito(e); setLidos([]); setEdits({});
   };
   const numIn = (v, on) => <input inputMode="decimal" value={v === undefined || v === "" ? "" : String(v).replace(".", ",")} onChange={(e) => { const t = e.target.value.replace(/[^\d,.]/g, ""); on(t === "" ? "" : (isNaN(numLoc(t, "br")) ? "" : t.endsWith(",") ? t : numLoc(t, "br"))); }} />;
@@ -13772,7 +13821,8 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
               <div className="ci-tk"><b>{r.ticker}</b><small>{r.rf ? (r.existe ? "já está na carteira" : "Renda fixa") : jaTem.has(r.ticker) ? "já está na carteira" : ext ? "Exterior" : b3Category(r.ticker)}</small></div>
               {r.rf ? (
                 <div className="ci-semq" data-rf>
-                  <span>{r.existe ? (Math.abs(r.existe.cost - r.invUse) < 0.005 ? <>Já está com <b>{fmtBRL(r.existe.cost)}</b>. Nada muda.</> : <>Hoje está com <b>{fmtBRL(r.existe.cost)}</b>. Vai ficar <b>{fmtBRL(r.invUse)}</b>, sem somar.</>) : <>Entra com o valor investido{r.value > 0 && Number(r.inv) > 0 ? <> (hoje vale {fmtBRL(r.value)})</> : null}.</>}</span>
+                  {r.saldo > 0 && <span className="ci-rf-saldo" data-rf-lido>Saldo <b>{fmtBRL(r.saldo)}</b> · Rendimento <b className={(Number(r.saldo) - r.invUse) >= 0 ? "up" : "down"}>{(Number(r.saldo) - r.invUse >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(Number(r.saldo) - r.invUse))}</b>{r.venc ? <> · vence {fmtDatePt(r.venc)}</> : null}</span>}
+                  <span>{r.existe ? (Math.abs(r.existe.cost - r.invUse) < 0.005 ? <>Já está com <b>{fmtBRL(r.existe.cost)}</b>. Nada muda.</> : <>Investido hoje no app: <b>{fmtBRL(r.existe.cost)}</b>. Vai ficar <b>{fmtBRL(r.invUse)}</b>, igual à corretora, sem somar.</>) : r.saldo > 0 ? <>Entra com <b>{fmtBRL(r.invUse)}</b> investidos (saldo menos rendimento).</> : <>Entra com o valor investido{r.value > 0 && Number(r.inv) > 0 ? <> (hoje vale {fmtBRL(r.value)})</> : null}.</>}</span>
                   <label className="ci-f"><small>Valor investido (R$)</small>{numIn(r.invUse || "", (v) => setRow(r.ticker, { inv: v }))}</label>
                 </div>
               ) : r.semQtd ? (
