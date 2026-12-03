@@ -6195,7 +6195,7 @@ function App() {
         @media (max-width: 379px) { .inv-tabs .subtab { font-size: 9.6px; letter-spacing: -0.02em; padding: 7px 0; } .subtabs.inv-tabs { gap: 2px; padding: 3px; } }
         /* aba Dividendos */
         .dv-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } .dv .card { min-width: 0; margin: 0; }
-        @media (min-width: 1000px) { .dv-grid { grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.4fr); grid-template-areas: "res ch" "rk ch" "rk px"; align-items: start; } .dv-res { grid-area: res; } .dv-ch { grid-area: ch; align-self: stretch; } .dv-rk { grid-area: rk; align-self: stretch; } .dv-px { grid-area: px; align-self: stretch; } }
+        @media (min-width: 1000px) { .dv-grid { grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.4fr); grid-template-areas: "res ch" "gav gav"; align-items: start; } .dv-res { grid-area: res; } .dv-ch { grid-area: ch; align-self: stretch; } .dv-rk { grid-area: rk; align-self: stretch; } .dv-px { grid-area: px; align-self: stretch; } }
         .dv-l { display: block; font-size: 13.5px; font-weight: 600; color: var(--text-dim); } .dv-l small { font-weight: 500; margin-left: 4px; }
         .dv-big { font: 800 clamp(30px, 8vw, 38px) Manrope, Inter, sans-serif; letter-spacing: -0.03em; margin: 4px 0 10px; }
         .dv-meta { display: flex; justify-content: space-between; font-size: 13.5px; color: var(--text-dim); } .dv-meta b { color: var(--text); }
@@ -7564,6 +7564,21 @@ button.hj-lin{cursor:pointer}
 .dv-var.dn{background:rgba(220,38,38,.1);color:#B91C1C}
 .dv-var.eq{background:var(--surface-2);color:var(--text-dim)}
 .dv-cmp .dv-it > .dv-var{margin-left:auto;font-size:13px;padding:4px 10px}
+
+.dv-gav{padding:0!important;align-self:start;height:auto!important;min-height:0!important;margin:0!important}
+.dv-gavs{grid-column:1/-1;grid-area:gav;display:grid;gap:12px;align-items:start}
+.dv-gavs > .dv-gav{grid-area:auto!important;align-self:start!important}
+@media (min-width:900px){.dv-gavs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dv-gav-h{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:transparent;padding:16px 18px;cursor:pointer;font:inherit;color:inherit;text-align:left;min-height:56px}
+.dv-gav-h .card-title{margin:0}
+.dv-gav-r{display:flex;align-items:center;gap:8px;color:var(--text-dim);font-size:13px;flex:none}
+.dv-gav-r svg{transition:transform .2s}
+.dv-gav.on .dv-gav-r svg{transform:rotate(180deg)}
+.dv-gav-s{display:flex;gap:6px;align-items:center;font-weight:700}
+.dv-gav-s em{font-style:normal;padding:2px 8px;border-radius:999px;background:var(--surface-2);font-size:12px}
+.dv-gav-s em.up{background:rgba(22,163,74,.12);color:#15803D}
+.dv-gav-s em.dn{background:rgba(220,38,38,.1);color:#B91C1C}
+.dv-gav-c{padding:0 18px 14px}
 `}</style>
 
       <div className="main">
@@ -12367,6 +12382,19 @@ function calcProventos(investments, dados) {
   });
   return out.sort((a, b) => String(b.pag).localeCompare(String(a.pag)));
 }
+// gaveta da aba Dividendos: título com um resumo; a lista só aparece ao tocar (para não poluir a tela)
+function DvGaveta({ id, titulo, resumo, children, aberta: abertaIni = false, className = "" }) {
+  const [aberta, setAberta] = useState(abertaIni);
+  return (
+    <div className={`card dv-gav ${aberta ? "on" : ""} ${className}`} id={id}>
+      <button type="button" className="dv-gav-h" aria-expanded={aberta} onClick={() => setAberta(!aberta)}>
+        <span className="card-title">{titulo}</span>
+        <span className="dv-gav-r">{resumo}<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span>
+      </button>
+      {aberta && <div className="dv-gav-c">{children}</div>}
+    </div>
+  );
+}
 // selo da variação do valor por cota contra o pagamento anterior do mesmo papel
 function DvVar({ x }) {
   if (!x || x.estimado || x.varAnt === undefined) return null;
@@ -12454,27 +12482,26 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
             ))}
           </div>
         </div>
-        {comparar.length > 0 && <div className="card dv-cmp" id="dv-comparar">
-          <div className="card-head"><h3 className="card-title">Último pagamento x anterior</h3><span className="card-note">por {comparar.every((x) => x.cat === "FII") ? "cota" : "cota ou ação"}</span></div>
+        <div className="dv-gavs">
+        {comparar.length > 0 && <DvGaveta id="dv-comparar" className="dv-cmp" titulo="Último pagamento x anterior" resumo={(() => { const sub = comparar.filter((x) => x.varAnt >= 0.05).length, cai = comparar.filter((x) => x.varAnt <= -0.05).length; return <span className="dv-gav-s">{sub > 0 && <em className="up">▲ {sub}</em>}{cai > 0 && <em className="dn">▼ {cai}</em>}{!sub && !cai && <em>iguais</em>}</span>; })()}>
           {(cmpTodos ? comparar : comparar.slice(0, 6)).map((x) => (
             <div key={x.ticker + x.tipo} className="dv-it" data-cmp={x.ticker}><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span className="dv-it-n"><b>{x.ticker}</b><small>{x.tipo === "JCP" ? "JCP · " : ""}{anlVal(x.unit)} · antes {anlVal(x.antUnit)}</small></span><DvVar x={x} /></div>
           ))}
           {comparar.length > 6 && <button type="button" className="dv-link" onClick={() => setCmpTodos(!cmpTodos)}>{cmpTodos ? "Mostrar menos" : `Ver os ${comparar.length}`}</button>}
-        </div>}
-        <div className="card dv-rk">
-          <div className="card-head"><h3 className="card-title">Quem mais pagou</h3><span className="card-note">{nMeses >= 12 ? "12 meses" : nMeses === 1 ? "este mês" : nMeses + " meses"}</span></div>
+        </DvGaveta>}
+        <DvGaveta id="dv-quem" className="dv-rk" titulo="Quem mais pagou" resumo={<span className="dv-gav-s">{porAtivo[0] ? porAtivo[0].t : ""}</span>}>
           {porAtivo.length === 0 && <div className="dv-vazio">Nenhum pagamento nos últimos 12 meses.</div>}
           {(todos ? porAtivo : porAtivo.slice(0, 6)).map((a) => (
             <div key={a.t} className="dv-rank"><AtivoLogo t={a.t} cor={invCatMeta(a.cat).color} /><span className="dv-rank-n"><span><b>{a.t}</b><b className="mono">{fmtBRL(a.v)}</b></span><span className="dv-rank-bar"><i style={{ width: `${(a.v / porAtivo[0].v) * 100}%`, background: invCatMeta(a.cat).color }} /></span><small>{a.n} {a.n === 1 ? "pagamento" : "pagamentos"} · {tot12 > 0 ? Math.round((a.v / tot12) * 100) : 0}% do total</small></span></div>
           ))}
           {porAtivo.length > 6 && <button type="button" className="dv-link" onClick={() => setTodos(!todos)}>{todos ? "Mostrar menos" : `Ver os ${porAtivo.length}`}</button>}
-        </div>
-        <div className="card dv-px">
-          <div className="card-head"><h3 className="card-title">Próximos pagamentos</h3>{aReceber.length > 0 && <span className="card-note mono">{fmtBRL(totRec)}</span>}</div>
+        </DvGaveta>
+        <DvGaveta id="dv-proximos" className="dv-px" titulo="Próximos pagamentos" resumo={<span className="dv-gav-s mono">{aReceber.length ? fmtBRL(totRec) : "nenhum"}</span>}>
           {aReceber.length === 0 && <div className="dv-vazio">Nenhum pagamento anunciado ainda.</div>}
           {aReceber.slice(0, 8).map((x, k) => (
             <div key={k} className="dv-it">{x.semData ? <span className="dv-dia"><b>—</b>a definir</span> : <span className="dv-dia"><b>{Number(x.pag.slice(8, 10))}</b>{(MONTHS_ABBR_PT[Number(x.pag.slice(5, 7)) - 1] || "").toLowerCase()}</span>}<span className="dv-it-n"><b>{x.ticker}{x.estimado && <em className="dv-est">estimado</em>}<DvVar x={x} /></b><small>{x.tipo.replace(" (estimado)", "")} · com {fmtQty(x.qtd)} {x.cat === "FII" ? "cotas" : "ações"}{x.semData ? " · data de pagamento a definir" : ""}</small></span><b className="mono dv-rec">{fmtBRL(x.liquido)}</b></div>
           ))}
+        </DvGaveta>
         </div>
     </div>
   );
