@@ -1974,6 +1974,7 @@ const AJUDA_CATS = [["comecar", "Começar"], ["plantoes", "Plantões"], ["recebe
 const AJUDA = [
   { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair, toque em Caiu na conta. Quando pagar uma conta, toque em Paguei.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, contabilidade (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
+  { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em Saldo em caixa (no computador, em De onde vem o saldo?) para ver a conta: o que sobrou dos meses anteriores e o que entrou e saiu neste mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
   { c: "plantoes", q: "Como lanço um plantão?", p: ["No calendário, toque no dia. Em Lançar plantão neste dia, toque no hospital: pronto, já entra com o valor e o turno do último.", "Para outro valor ou turno, toque em Outro plantão: escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Se o plantão se repete, abra Mais opções ou escolha Fixo, se repete."], ir: "calendario" },
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Pelo calendário: toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
@@ -7579,6 +7580,20 @@ button.hj-lin{cursor:pointer}
 .dv-gav-s em.up{background:rgba(22,163,74,.12);color:#15803D}
 .dv-gav-s em.dn{background:rgba(220,38,38,.1);color:#B91C1C}
 .dv-gav-c{padding:0 18px 14px}
+
+.hj-saldo-bt{border:0;background:transparent;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column}
+.hj-saldo-bt:disabled{cursor:default}
+.hj-saldo-bt small{display:inline-flex;align-items:center;gap:4px}
+.hj-conta{margin:-2px 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:7px}
+.hj-conta-l{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.hj-conta-l span{color:var(--text-dim)}
+.hj-conta-l b{font-weight:800}
+.hj-conta-l.in b{color:#15803D}.hj-conta-l.out b{color:#B91C1C}
+.hj-conta-l.tot{border-top:1px solid var(--border);padding-top:8px;margin-top:2px}
+.hj-conta-l.tot span{color:var(--text);font-weight:700}
+.hj-conta-n{font-size:12px;color:var(--text-dim)}
+.hj-conta-ver{display:block;margin-top:8px;font-size:13px;text-align:left}
+.dhero-s .hj-conta{margin:10px 0 0;max-width:420px}
 `}</style>
 
       <div className="main">
@@ -7618,7 +7633,7 @@ button.hj-lin{cursor:pointer}
         {activeTab === "inicio" && (
           <DashboardTab
             viewMonth={viewMonth} viewYear={viewYear}
-            patrimonioTotal={patrimonioTotal} saldoRealizado={saldoRealizado} totalInvestedAllTime={totalInvestedAllTime}
+            patrimonioTotal={patrimonioTotal} saldoRealizado={saldoRealizado} inicioUso={inicioUsoInv} totalInvestedAllTime={totalInvestedAllTime}
             totalNet={totalNet} totalPendingExpenses={totalPendingExpenses} alerts={alerts}
             history12={history12} goals={goals} generateMonthlyReport={generateMonthlyReport}
             setActiveTab={goTab} curStats={curStats} prevStats={prevStats} portfolio={portfolio}
@@ -10321,8 +10336,31 @@ const iniciais = (nome) => String(nome || "?").replace(/\b(de|da|do|das|dos|e)\b
 const diaRotulo = (iso) => { const h = todayStr(); if (iso === h) return "Hoje"; if (iso === addDaysIso(h, 1)) return "Amanhã";
   const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "").replace(/^./, (c) => c.toUpperCase()) + ", " + fmtDatePt(iso).slice(0, 5); };
 
-function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true }) {
-  const [sel, setSel] = useState(null); // anel tocado: mostra a porcentagem no meio
+// de onde vem o saldo em caixa: o que sobrou antes deste mês + o que caiu − contas pagas − investido no mês
+function SaldoConta({ conta, saldo, simples }) {
+  const l = (rot, v, sinal, cls = "") => <div className={`hj-conta-l ${cls}`}><span>{rot}</span><b className="mono">{sinal}{fmtBRL(Math.abs(v))}</b></div>;
+  return (
+    <div className="hj-conta" id="saldo-conta">
+      {conta.desde ? l(conta.antes >= 0 ? `Sobrou até ${conta.mesAnt}` : `Faltou até ${conta.mesAnt}`, conta.antes, conta.antes >= 0 ? "" : "− ") : null}
+      {l(`Caiu em ${conta.mes}`, conta.rec, "+ ", "in")}
+      {l(`Contas pagas em ${conta.mes}`, conta.pag, "− ", "out")}
+      {!simples && l(`Investido em ${conta.mes}`, conta.inv, "− ", "out")}
+      {l("Saldo em caixa", saldo, saldo < 0 ? "− " : "= ", "tot")}
+      {conta.desde && <small className="hj-conta-n">Conta desde {conta.desde}, quando você começou a usar o app.</small>}
+    </div>
+  );
+}
+function SaldoContaDesk({ conta, saldo, simples }) {
+  const [ver, setVer] = useState(false);
+  if (!conta) return null;
+  return (<>
+    <button type="button" className="link-btn hj-conta-ver" aria-expanded={ver} onClick={() => setVer(!ver)}>{ver ? "Fechar a conta" : "De onde vem o saldo?"}</button>
+    {ver && <SaldoConta conta={conta} saldo={saldo} simples={simples} />}
+  </>);
+}
+function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true, conta = null }) {
+  const [sel, setSel] = useState(null);
+  const [verConta, setVerConta] = useState(false); // de onde vem o saldo em caixa // anel tocado: mostra a porcentagem no meio
   if (!a) return null;
   const sobraPrev = a.previsto - a.contas, sobraReal = a.recebido - a.pagas;
   const aneis = [
@@ -10335,7 +10373,8 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
   const R = [58, 41, 24];
   return (
     <section className="hj-aneis" id="hoje-aneis" aria-label="Seu mês em três anéis">
-      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><div><small>{saldoTit}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}>{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(saldo))).replace(/,00$/, "")}</b></div></div>}
+      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><button type="button" className="hj-saldo-bt" aria-expanded={verConta} disabled={!conta} onClick={() => setVerConta(!verConta)}><small>{saldoTit}{conta && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: verConta ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}>{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(saldo))).replace(/,00$/, "")}</b></button></div>}
+      {saldo !== null && conta && verConta && <SaldoConta conta={conta} saldo={saldo} simples={simples} />}
       <div className="hj-aneis-c">
       <svg className="hj-aneis-svg" viewBox="0 0 132 132" aria-hidden="true">
         <g fill="none" strokeLinecap="round" strokeWidth="13" transform="rotate(-90 66 66)">
@@ -10576,7 +10615,7 @@ function ValePlantao({ vinculos = [], netOf, info, onClose }) {
   );
 }
 
-function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
+function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
   const gv = useGv();
   const todayIso = todayStr();
   const h = new Date().getHours();
@@ -10638,12 +10677,20 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, to
     receber: Math.max(0, curStats.net - jaCaiuH), nReceber: monthIncomeItems.filter((i) => !i.recebido).length, pagar: totalPendingExpenses, nPagar: monthExpenseItems.filter((e) => !e.paid).length,
     ir: { hora: () => setActiveTab("faturamento"), imposto: () => setActiveTab("contabilidade"), patrimonio: () => setActiveTab("investimentos"), meta: () => setActiveTab("metas"), receber: () => setActiveTab("faturamento"), pagar: () => setActiveTab("despesas"), despesas: () => setActiveTab("despesas"), receitas: () => setActiveTab("faturamento"), investido: () => setActiveTab("investimentos"), sobra: () => setActiveTab("despesas") } };
   const aneisMes = { recebido: jaCaiuH, previsto: curStats.net, pagas: monthExpenseItems.filter((e) => e.paid).reduce((a, e) => a + (Number(e.amount) || 0), 0), contas: monthExpenseItems.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, curStats.invested || 0) };
+  // de onde vem o saldo em caixa: o que sobrou antes deste mês + o que caiu − pagas − investido no mês
+  const contaSaldo = (() => {
+    const rec = aneisMes.recebido || 0, pag = aneisMes.pagas || 0, inv = simples ? 0 : aneisMes.investido || 0;
+    const ini = inicioUso || "", mk = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+    const ant = new Date(viewYear, viewMonth - 1, 1);
+    return { rec, pag, inv, antes: saldoRealizado - (rec - pag - inv), mes: MONTHS_PT[viewMonth].toLowerCase(), mesAnt: MONTHS_PT[ant.getMonth()].toLowerCase(),
+      desde: ini && ini < mk ? MONTHS_PT[Number(ini.slice(5, 7)) - 1].toLowerCase() + " de " + ini.slice(0, 4) : "" };
+  })();
   const hojeNovo = (
     <div className="hj" id="hoje-novo">
       <div className="hj-ola"><small>{ehMesAtual ? dataHoje : `${MONTHS_PT[viewMonth]} de ${viewYear}`}</small><h2>{hello}</h2></div>
       {guia}
       {ehMesAtual && <ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} />}
-      <HojeAneis a={aneisMes} simples={simples} atual={ehMesAtual} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
+      <HojeAneis a={aneisMes} simples={simples} atual={ehMesAtual} conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
       {ehMesAtual && hojeInfo && <ProximoPlantao p={hojeInfo.proximo} onVer={() => setActiveTab("calendario")} />}
       {ehMesAtual && hojeInfo && <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} />}
       {ehMesAtual && !simples && <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")} />}
@@ -10728,7 +10775,7 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, to
         {extrasDesk}
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} />}
         <div className="dhero">
-          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small></div>
+          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
           <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} />
         </div>
         <div className="dgrid" style={{ gridTemplateColumns: "1.9fr 1fr" }}>
