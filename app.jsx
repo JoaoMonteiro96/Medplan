@@ -4042,6 +4042,13 @@ function App() {
     setCotacoes((p) => { const n = { ...p }; descs.forEach((d) => { delete n[d]; }); return n; });
     try { localStorage.removeItem("mediplan-rf-tesouro"); localStorage.removeItem("mediplan-rf-cdi"); } catch (e) {}
   }, [investments]);
+  // saldo de renda fixa de título que não existe mais (apagado ou importação desfeita) sai do registro
+  useEffect(() => {
+    const rf = cotacoes && cotacoes.__RF; if (!rf || !investments.length) return;
+    const tem = new Set(investments.map((i) => i.description));
+    const sobra = Object.keys(rf).filter((k) => !tem.has(k));
+    if (sobra.length) setCotacoes((p) => { const n = { ...(p.__RF || {}) }; sobra.forEach((k) => delete n[k]); return { ...p, __RF: n }; });
+  }, [investments, cotacoes && cotacoes.__RF]);
   const criptoKey = [...new Set(investments.filter((i) => i.category === "Cripto" && CRIPTO_MAP[String(i.description || "").toUpperCase()]).map((i) => String(i.description).toUpperCase()))].sort().join(",");
   useEffect(() => {
     if (!criptoKey) return;
@@ -4392,13 +4399,16 @@ function App() {
     // renda fixa com saldo (print da corretora): o saldo de hoje e o vencimento vão para cotacoes.__RF
     const rfS = {};
     rows.filter((r) => r.rf && Number(r.saldo) > 0).forEach((r) => { rfS[r.existe ? r.existe.description : r.ticker] = { v: Number(r.saldo), c: Math.round((Number(r.inv) || 0) * 100) / 100, d: todayStr(), ...(r.venc ? { venc: r.venc } : {}) }; });
-    if (Object.keys(rfS).length) setCotacoes((p) => ({ ...p, __RF: { ...(p.__RF || {}), ...rfS } }));
+    const rfAntes = {};
+    if (Object.keys(rfS).length) { Object.keys(rfS).forEach((k) => { rfAntes[k] = (cotacoes.__RF || {})[k] || null; }); setCotacoes((p) => ({ ...p, __RF: { ...(p.__RF || {}), ...rfS } })); }
     if (Object.keys(cot).length) setCotacoes((p) => ({ ...p, ...cot }));
-    const entry = { id: bid, date: todayStr(), label: (ext ? "Carteira no exterior" : "Carteira") + (modo === "inicial" ? " (carteira inicial)" : " (compra nova)"), despesas: 0, entradas: 0, baixas: 0, investimentos: newInv.length, ajustados, cotacoes: Object.keys(cot).length, total: 0 };
+    const entry = { id: bid, date: todayStr(), label: (ext ? "Carteira no exterior" : "Carteira") + (modo === "inicial" ? " (carteira inicial)" : " (compra nova)"), despesas: 0, entradas: 0, baixas: 0, investimentos: newInv.length, ajustados, cotacoes: Object.keys(cot).length, total: 0, ...(Object.keys(rfAntes).length ? { rfAntes } : {}) };
     setImportLog((p) => [entry, ...p].slice(0, 30));
     return entry;
   };
   const undoImport = (bid) => {
+    const ent = importLog.find((x) => x.id === bid);
+    if (ent && ent.rfAntes) setCotacoes((p) => { const rf = { ...(p.__RF || {}) }; Object.entries(ent.rfAntes).forEach(([k, v]) => { if (v) rf[k] = v; else delete rf[k]; }); return { ...p, __RF: rf }; });
     setInvestments((p) => p.filter((i) => i.batch !== bid));
     setExpenses((p) => p.filter((e) => e.batch !== bid));
     setOneOffIncomes((p) => p.filter((o) => o.batch !== bid));
@@ -13536,6 +13546,14 @@ function nomeRendaFixa(linha) {
   return "";
 }
 const chaveRF = (n) => normH(n).replace(/[^a-z0-9+%]/g, "");
+// outros nomes do mesmo título: a XP mostra Educa+ e Renda+ como "NTN-B1" com o ano do último pagamento
+// (Educa+ AAAA paga por 5 anos: último em dezembro de AAAA+4; Renda+ AAAA paga por 20 anos: último em AAAA+19)
+const chavesRF = (n) => {
+  const ks = [chaveRF(n)];
+  const m = String(n || "").match(/^NTN-?B1\s+(20\d{2})$/i);
+  if (m) { const y = Number(m[1]); ks.push(chaveRF("Tesouro Educa+ " + (y - 4)), chaveRF("Tesouro Renda+ Aposentadoria Extra " + (y - 19)), chaveRF("Tesouro Renda+ " + (y - 19))); }
+  return ks;
+};
 const LBL = {
   qty: /quantidade|\bqtde?\b|\bcotas\b|\bshares\b|quantity/i,
   pm: /pre[cç]o m[eé]dio|custo m[eé]dio|\bp\.?m\.?\b|average|avg/i,
@@ -13778,7 +13796,7 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
   const rows = base.map((r) => {
     const e = edits[r.ticker] || {};
     const pmCalc = !(lidos.some((l) => l.itens.some((x) => x.ticker === r.ticker && x.pm > 0))) && r.pm > 0;
-    const existe = r.rf ? rfTem.get(chaveRF(r.ticker)) || null : null;
+    const existe = r.rf ? chavesRF(r.ticker).map((k) => rfTem.get(k)).find(Boolean) || null : null;
     const o = { ...r, pmCalc, existe, on: r.rf ? true : !jaTem.has(r.ticker), ...e };
     o.semQtd = !(Number(o.qty) > 0);
     if (o.rf) { o.invUse = e.inv !== undefined ? Number(e.inv) || 0 : Number(r.inv) > 0 ? Number(r.inv) : Number(r.value) || 0; o.falta = o.on && !(o.invUse > 0); }
@@ -13818,7 +13836,7 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
           {rows.map((r) => (
             <div key={r.ticker} className={`ci-row ${r.on ? "" : "off"} ${r.falta ? "falta" : ""}`} data-tk={r.ticker}>
               <input type="checkbox" checked={r.on} onChange={(e) => setRow(r.ticker, { on: e.target.checked })} aria-label={"Incluir " + r.ticker} />
-              <div className="ci-tk"><b>{r.ticker}</b><small>{r.rf ? (r.existe ? "já está na carteira" : "Renda fixa") : jaTem.has(r.ticker) ? "já está na carteira" : ext ? "Exterior" : b3Category(r.ticker)}</small></div>
+              <div className="ci-tk"><b>{r.ticker}</b><small>{r.rf ? (r.existe ? (chaveRF(r.existe.description) !== chaveRF(r.ticker) ? "é o seu " + r.existe.description : "já está na carteira") : "Renda fixa") : jaTem.has(r.ticker) ? "já está na carteira" : ext ? "Exterior" : b3Category(r.ticker)}</small></div>
               {r.rf ? (
                 <div className="ci-semq" data-rf>
                   {r.saldo > 0 && <span className="ci-rf-saldo" data-rf-lido>Saldo <b>{fmtBRL(r.saldo)}</b> · Rendimento <b className={(Number(r.saldo) - r.invUse) >= 0 ? "up" : "down"}>{(Number(r.saldo) - r.invUse >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(Number(r.saldo) - r.invUse))}</b>{r.venc ? <> · vence {fmtDatePt(r.venc)}</> : null}</span>}

@@ -10,6 +10,7 @@ const TEXTO = ['Tesouro Selic 2029', 'Tesouro Direto - Pós-Fixado', 'Risco Baix
 (async () => {
   const s = await servidor(); const nav = await chromium.launch(); const falhas = [];
   const d = dadosDeTeste('completo');
+  d.investments.push({ id: 'edu', description: 'Tesouro Educa+ 2036', category: 'Renda Fixa', tipo: 'compra', qty: 0, price: 0, amount: 7000, date: '2026-05-01', posicaoInicial: true }); // a XP mostra como NTN-B1 2040
   const ctx = await nav.newContext({ viewport: { width: 412, height: 900 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block' });
   await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, d);
   const p = await ctx.newPage(); p.on('pageerror', (e) => falhas.push('erro: ' + e.message));
@@ -36,6 +37,8 @@ const TEXTO = ['Tesouro Selic 2029', 'Tesouro Direto - Pós-Fixado', 'Risco Baix
   await p.fill('.cart-colar', TEXTO); await p.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Ler lista').click()); await p.waitForTimeout(500);
   const linhas = await p.$$eval('.ci-row', (r) => r.map((y) => y.getAttribute('data-tk')));
   const esperado = ['Tesouro Selic 2029', 'NTN-B1 2040', 'Tesouro IPCA+ com Juros Semestrais 2035'];
+  const reconhece = await p.evaluate(() => document.querySelector('[data-tk="NTN-B1 2040"] .ci-tk small').textContent);
+  if (!/Educa\+ 2036/.test(reconhece)) falhas.push('NTN-B1 2040 não reconheceu o Educa+ 2036: ' + reconhece);
   if (JSON.stringify(linhas) !== JSON.stringify(esperado)) falhas.push('lidos: ' + linhas.join(', '));
   await p.evaluate(() => document.querySelector('.pr-res').scrollIntoView({ block: 'start' })); await p.screenshot({ path: path.join(OUT, 'rf-colar.png') });
   await p.evaluate(() => [...document.querySelectorAll('button')].find((b) => /^Adicionar \d/.test(b.textContent.trim())).click()); await p.waitForTimeout(700);
@@ -43,6 +46,15 @@ const TEXTO = ['Tesouro Selic 2029', 'Tesouro Direto - Pós-Fixado', 'Risco Baix
   const r1 = x.cotacoes.__RF['Tesouro Selic 2029'], r3 = x.cotacoes.__RF['Tesouro IPCA+ com Juros Semestrais 2035'];
   if (!r1 || r1.v !== 12345.67 || r1.c !== 11111.11 || r1.venc !== '2029-03-01') falhas.push('Selic: ' + JSON.stringify(r1));
   if (!r3 || r3.v !== 2000 || r3.c !== 2050) falhas.push('rendimento negativo: ' + JSON.stringify(r3));
+  const edu = x.cotacoes.__RF['Tesouro Educa+ 2036'];
+  if (!edu || edu.v !== 8000 || edu.c !== 7500) falhas.push('Educa+: ' + JSON.stringify(edu));
+  if (x.investments.some((i) => /^NTN-B1/.test(i.description))) falhas.push('criou NTN-B1 duplicado');
+  // desfazer a importação devolve o saldo anterior
+  p.on('dialog', (dg) => dg.accept());
+  await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((y) => y.offsetParent && /^Desfazer$/i.test(y.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(600);
+  x = await dados();
+  if (x.cotacoes.__RF['Tesouro Educa+ 2036'] || x.cotacoes.__RF['Tesouro Selic 2029']) falhas.push('desfazer deixou o saldo: ' + Object.keys(x.cotacoes.__RF).join(','));
+  if (!x.cotacoes.__RF['Tesouro IPCA+']) falhas.push('desfazer apagou o saldo digitado antes');
   console.log(falhas.length ? 'FALHOU: ' + falhas.join(' ; ') : 'Tudo certo');
   await nav.close(); s.fechar(); process.exit(falhas.length ? 1 : 0);
 })();
