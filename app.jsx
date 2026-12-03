@@ -1998,7 +1998,7 @@ const AJUDA = [
   { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, exterior, cripto) e o código.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
   { c: "invest", q: "Como mostro o rendimento da renda fixa (Tesouro, CDB)?", m: "completo", p: ["Em Investimentos › Ativos, toque no título.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app: o app lê saldo, rendimento e vencimento de todos os títulos de uma vez.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
-  { c: "invest", q: "Como vejo se o FII pagou mais ou menos que no mês anterior?", m: "completo", p: ["Em Investimentos › Dividendos, veja o quadro Último pagamento x anterior.", "Cada papel mostra o valor por cota (ou ação) do último pagamento, o anterior e a diferença em %: verde se subiu, vermelho se caiu.", "O mesmo selo aparece nos pagamentos do mês e nos próximos pagamentos."], ir: "investimentos" },
+  { c: "invest", q: "Como vejo se o FII pagou mais ou menos que no mês anterior?", m: "completo", p: ["Em Investimentos › Dividendos, abra o quadro FIIs: último x anterior.", "Cada fundo mostra o valor por cota do último pagamento, o anterior e a diferença em %: verde se subiu, vermelho se caiu.", "O mesmo selo aparece nos pagamentos do mês e nos próximos pagamentos."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
   { c: "invest", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
@@ -7566,9 +7566,9 @@ button.hj-lin{cursor:pointer}
 .dv-cmp .dv-it > .dv-var{margin-left:auto;font-size:13px;padding:4px 10px}
 
 .dv-gav{padding:0!important;align-self:start;height:auto!important;min-height:0!important;margin:0!important}
-.dv-gavs{grid-column:1/-1;grid-area:gav;display:grid;gap:12px;align-items:start}
+.dv-gavs{grid-column:1/-1;grid-area:auto;display:grid;gap:12px;align-items:start;min-width:0}
 .dv-gavs > .dv-gav{grid-area:auto!important;align-self:start!important}
-@media (min-width:900px){.dv-gavs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1000px){.dv-gavs{grid-area:gav;grid-template-columns:repeat(3,minmax(0,1fr))}}
 .dv-gav-h{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:0;background:transparent;padding:16px 18px;cursor:pointer;font:inherit;color:inherit;text-align:left;min-height:56px}
 .dv-gav-h .card-title{margin:0}
 .dv-gav-r{display:flex;align-items:center;gap:8px;color:var(--text-dim);font-size:13px;flex:none}
@@ -12397,7 +12397,7 @@ function DvGaveta({ id, titulo, resumo, children, aberta: abertaIni = false, cla
 }
 // selo da variação do valor por cota contra o pagamento anterior do mesmo papel
 function DvVar({ x }) {
-  if (!x || x.estimado || x.varAnt === undefined) return null;
+  if (!x || x.estimado || x.varAnt === undefined || x.cat !== "FII") return null; // só fundos imobiliários (pedido do João, 03/12/2026)
   const v = x.varAnt, igual = Math.abs(v) < 0.05;
   return <span className={`dv-var ${igual ? "eq" : v > 0 ? "up" : "dn"}`} title={"Antes: " + anlVal(x.antUnit) + " por " + (x.cat === "FII" ? "cota" : "ação")}>{igual ? "igual" : (v > 0 ? "▲ " : "▼ ") + Math.abs(v).toFixed(1).replace(".", ",") + "%"}</span>;
 }
@@ -12430,7 +12430,7 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
   const escolheMes = (ev) => { const r = ev.currentTarget.getBoundingClientRect(); if (!r.width) return; const k = Math.max(0, Math.min(porMes.length - 1, Math.floor(((ev.clientX - r.left) / r.width) * porMes.length))); const mk = porMes[k] && porMes[k].mk; if (mk && mk !== mesSel) { setMesSel(mk); vibrar(4); } };
   const porAtivo = Object.values(pagos12.reduce((acc, x) => { const a = acc[x.ticker] || (acc[x.ticker] = { t: x.ticker, cat: x.cat, v: 0, n: 0 }); a.v += x.liquido; a.n++; return acc; }, {})).sort((a, b) => b.v - a.v);
   // último pagamento anunciado de cada papel (e tipo) com o anterior para comparar; FIIs primeiro, depois as maiores mudanças
-  const comparar = Object.values(lista.filter((x) => !x.estimado && x.varAnt !== undefined).reduce((acc, x) => { const k = x.ticker + "|" + x.tipo; if (!acc[k] || x.dataCom > acc[k].dataCom) acc[k] = x; return acc; }, {}))
+  const comparar = Object.values(lista.filter((x) => x.cat === "FII" && !x.estimado && x.varAnt !== undefined).reduce((acc, x) => { const k = x.ticker + "|" + x.tipo; if (!acc[k] || x.dataCom > acc[k].dataCom) acc[k] = x; return acc; }, {}))
     .sort((a, b) => (a.cat === "FII" ? 0 : 1) - (b.cat === "FII" ? 0 : 1) || Math.abs(b.varAnt) - Math.abs(a.varAnt));
   const nomeMes = (mk, curto) => { const m = MONTHS_PT[Number(mk.slice(5, 7)) - 1] || ""; return curto ? m.slice(0, 3) : m.toLowerCase() + " de " + mk.slice(0, 4); };
   const pctMeta = meta > 0 ? Math.min(100, (media / meta) * 100) : 0;
@@ -12483,7 +12483,7 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
           </div>
         </div>
         <div className="dv-gavs">
-        {comparar.length > 0 && <DvGaveta id="dv-comparar" className="dv-cmp" titulo="Último pagamento x anterior" resumo={(() => { const sub = comparar.filter((x) => x.varAnt >= 0.05).length, cai = comparar.filter((x) => x.varAnt <= -0.05).length; return <span className="dv-gav-s">{sub > 0 && <em className="up">▲ {sub}</em>}{cai > 0 && <em className="dn">▼ {cai}</em>}{!sub && !cai && <em>iguais</em>}</span>; })()}>
+        {comparar.length > 0 && <DvGaveta id="dv-comparar" className="dv-cmp" titulo="FIIs: último x anterior" resumo={(() => { const sub = comparar.filter((x) => x.varAnt >= 0.05).length, cai = comparar.filter((x) => x.varAnt <= -0.05).length; return <span className="dv-gav-s">{sub > 0 && <em className="up">▲ {sub}</em>}{cai > 0 && <em className="dn">▼ {cai}</em>}{!sub && !cai && <em>iguais</em>}</span>; })()}>
           {(cmpTodos ? comparar : comparar.slice(0, 6)).map((x) => (
             <div key={x.ticker + x.tipo} className="dv-it" data-cmp={x.ticker}><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span className="dv-it-n"><b>{x.ticker}</b><small>{x.tipo === "JCP" ? "JCP · " : ""}{anlVal(x.unit)} · antes {anlVal(x.antUnit)}</small></span><DvVar x={x} /></div>
           ))}
