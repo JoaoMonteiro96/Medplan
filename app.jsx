@@ -1998,6 +1998,7 @@ const AJUDA = [
   { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, exterior, cripto) e o código.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
   { c: "invest", q: "Como mostro o rendimento da renda fixa (Tesouro, CDB)?", m: "completo", p: ["Em Investimentos › Ativos, toque no título.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app: o app lê saldo, rendimento e vencimento de todos os títulos de uma vez.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
+  { c: "invest", q: "Como vejo se o FII pagou mais ou menos que no mês anterior?", m: "completo", p: ["Em Investimentos › Dividendos, veja o quadro Último pagamento x anterior.", "Cada papel mostra o valor por cota (ou ação) do último pagamento, o anterior e a diferença em %: verde se subiu, vermelho se caiu.", "O mesmo selo aparece nos pagamentos do mês e nos próximos pagamentos."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
   { c: "invest", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
@@ -7557,6 +7558,12 @@ button.hj-lin{cursor:pointer}
 
 .ci-rf-saldo{display:block;margin-bottom:4px}
 .ci-rf-saldo .up{color:#15803D}.ci-rf-saldo .down{color:#DC2626}
+
+.dv-var{display:inline-flex;align-items:center;margin-left:8px;padding:2px 8px;border-radius:999px;font:700 11.5px Manrope,system-ui,sans-serif;white-space:nowrap;vertical-align:middle}
+.dv-var.up{background:rgba(22,163,74,.12);color:#15803D}
+.dv-var.dn{background:rgba(220,38,38,.1);color:#B91C1C}
+.dv-var.eq{background:var(--surface-2);color:var(--text-dim)}
+.dv-cmp .dv-it > .dv-var{margin-left:auto;font-size:13px;padding:4px 10px}
 `}</style>
 
       <div className="main">
@@ -12332,8 +12339,12 @@ function calcProventos(investments, dados) {
       const q = qtdNaData(investments, t, x.data_com);
       if (!(q > 0)) return;
       const bruto = q * Number(x.valor);
+      // pagamento anterior do mesmo papel e do mesmo tipo (rendimento com rendimento, JCP com JCP), para comparar o valor por cota
+      const tp = provNomeTipo(x.tipo);
+      const ant = (lista || []).filter((y) => y && y.data_com && y.data_com < x.data_com && Number(y.valor) > 0 && provNomeTipo(y.tipo) === tp).sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)))[0];
+      const antUnit = ant ? Number(ant.valor) : 0;
       const semData = !x.pagamento || /^9999/.test(x.pagamento); // a empresa ainda não marcou o dia do pagamento
-      out.push({ ticker: t, cat, dataCom: x.data_com, pag: semData ? "9999-12-31" : x.pagamento, semData, unit: Number(x.valor), qtd: q, bruto, liquido: provLiquido(x.tipo, bruto, semData ? "9999" : x.pagamento), tipo: provNomeTipo(x.tipo) });
+      out.push({ ticker: t, cat, dataCom: x.data_com, pag: semData ? "9999-12-31" : x.pagamento, semData, unit: Number(x.valor), qtd: q, bruto, liquido: provLiquido(x.tipo, bruto, semData ? "9999" : x.pagamento), tipo: provNomeTipo(x.tipo), ...(antUnit > 0 ? { antUnit, varAnt: (Number(x.valor) / antUnit - 1) * 100, antData: ant.data_com } : {}) });
     });
   });
   // FIIs pagam todo mês, mas o rendimento só é anunciado perto da data com (fim do mês). Enquanto não sai,
@@ -12356,11 +12367,18 @@ function calcProventos(investments, dados) {
   });
   return out.sort((a, b) => String(b.pag).localeCompare(String(a.pag)));
 }
+// selo da variação do valor por cota contra o pagamento anterior do mesmo papel
+function DvVar({ x }) {
+  if (!x || x.estimado || x.varAnt === undefined) return null;
+  const v = x.varAnt, igual = Math.abs(v) < 0.05;
+  return <span className={`dv-var ${igual ? "eq" : v > 0 ? "up" : "dn"}`} title={"Antes: " + anlVal(x.antUnit) + " por " + (x.cat === "FII" ? "cota" : "ação")}>{igual ? "igual" : (v > 0 ? "▲ " : "▼ ") + Math.abs(v).toFixed(1).replace(".", ",") + "%"}</span>;
+}
 // aba Dividendos (28/11/2026): média por mês com meta, mês a mês (pagos e a receber), quem mais pagou e os próximos pagamentos
 function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false }) {
   const hoje = todayStr();
   const [mesSel, setMesSel] = useState(hoje.slice(0, 7));
   const [todos, setTodos] = useState(false);
+  const [cmpTodos, setCmpTodos] = useState(false);
   const [editMeta, setEditMeta] = useState(false);
   const [metaTxt, setMetaTxt] = useState(meta ? String(meta) : "");
   const ini12a = (() => { const d = new Date(hoje + "T12:00:00"); d.setMonth(d.getMonth() - 11, 1); return d.toISOString().slice(0, 7); })();
@@ -12383,6 +12401,9 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
   // escolhe o mês pela posição exata do dedo (colunas estreitas no celular: o toque não pode cair na do lado); arrastar troca o mês
   const escolheMes = (ev) => { const r = ev.currentTarget.getBoundingClientRect(); if (!r.width) return; const k = Math.max(0, Math.min(porMes.length - 1, Math.floor(((ev.clientX - r.left) / r.width) * porMes.length))); const mk = porMes[k] && porMes[k].mk; if (mk && mk !== mesSel) { setMesSel(mk); vibrar(4); } };
   const porAtivo = Object.values(pagos12.reduce((acc, x) => { const a = acc[x.ticker] || (acc[x.ticker] = { t: x.ticker, cat: x.cat, v: 0, n: 0 }); a.v += x.liquido; a.n++; return acc; }, {})).sort((a, b) => b.v - a.v);
+  // último pagamento anunciado de cada papel (e tipo) com o anterior para comparar; FIIs primeiro, depois as maiores mudanças
+  const comparar = Object.values(lista.filter((x) => !x.estimado && x.varAnt !== undefined).reduce((acc, x) => { const k = x.ticker + "|" + x.tipo; if (!acc[k] || x.dataCom > acc[k].dataCom) acc[k] = x; return acc; }, {}))
+    .sort((a, b) => (a.cat === "FII" ? 0 : 1) - (b.cat === "FII" ? 0 : 1) || Math.abs(b.varAnt) - Math.abs(a.varAnt));
   const nomeMes = (mk, curto) => { const m = MONTHS_PT[Number(mk.slice(5, 7)) - 1] || ""; return curto ? m.slice(0, 3) : m.toLowerCase() + " de " + mk.slice(0, 4); };
   const pctMeta = meta > 0 ? Math.min(100, (media / meta) * 100) : 0;
   const temAtivos = positions.some((p) => PROV_CATS.includes(p.category) && p.isQty);
@@ -12429,10 +12450,17 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
             <div className="dv-sel-h"><b className="dv-sel-m">{nomeMes(sel.mk)}</b><b className="mono">{fmtBRL(sel.pago + sel.rec)}</b></div>
             {sel.itens.length === 0 && <div className="dv-vazio">Nenhum pagamento neste mês.</div>}
             {[...sel.itens].sort((a, b) => a.pag.localeCompare(b.pag)).map((x, k) => (
-              <div key={k} className="dv-it"><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span className="dv-it-n"><b>{x.ticker}</b><small>{x.tipo} · {fmtQty(x.qtd)} × {fmtBRL(x.unit).replace(/(,\d\d)$/, "$1")} · {x.pag > hoje ? "cai " : "caiu "}{fmtDatePt(x.pag).slice(0, 5)}</small></span><b className={`mono ${x.pag > hoje ? "dv-rec" : ""}`}>{fmtBRL(x.liquido)}</b></div>
+              <div key={k} className="dv-it"><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span className="dv-it-n"><b>{x.ticker}<DvVar x={x} /></b><small>{x.tipo} · {fmtQty(x.qtd)} × {fmtBRL(x.unit).replace(/(,\d\d)$/, "$1")} · {x.pag > hoje ? "cai " : "caiu "}{fmtDatePt(x.pag).slice(0, 5)}</small></span><b className={`mono ${x.pag > hoje ? "dv-rec" : ""}`}>{fmtBRL(x.liquido)}</b></div>
             ))}
           </div>
         </div>
+        {comparar.length > 0 && <div className="card dv-cmp" id="dv-comparar">
+          <div className="card-head"><h3 className="card-title">Último pagamento x anterior</h3><span className="card-note">por {comparar.every((x) => x.cat === "FII") ? "cota" : "cota ou ação"}</span></div>
+          {(cmpTodos ? comparar : comparar.slice(0, 6)).map((x) => (
+            <div key={x.ticker + x.tipo} className="dv-it" data-cmp={x.ticker}><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span className="dv-it-n"><b>{x.ticker}</b><small>{x.tipo === "JCP" ? "JCP · " : ""}{anlVal(x.unit)} · antes {anlVal(x.antUnit)}</small></span><DvVar x={x} /></div>
+          ))}
+          {comparar.length > 6 && <button type="button" className="dv-link" onClick={() => setCmpTodos(!cmpTodos)}>{cmpTodos ? "Mostrar menos" : `Ver os ${comparar.length}`}</button>}
+        </div>}
         <div className="card dv-rk">
           <div className="card-head"><h3 className="card-title">Quem mais pagou</h3><span className="card-note">{nMeses >= 12 ? "12 meses" : nMeses === 1 ? "este mês" : nMeses + " meses"}</span></div>
           {porAtivo.length === 0 && <div className="dv-vazio">Nenhum pagamento nos últimos 12 meses.</div>}
@@ -12445,7 +12473,7 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
           <div className="card-head"><h3 className="card-title">Próximos pagamentos</h3>{aReceber.length > 0 && <span className="card-note mono">{fmtBRL(totRec)}</span>}</div>
           {aReceber.length === 0 && <div className="dv-vazio">Nenhum pagamento anunciado ainda.</div>}
           {aReceber.slice(0, 8).map((x, k) => (
-            <div key={k} className="dv-it">{x.semData ? <span className="dv-dia"><b>—</b>a definir</span> : <span className="dv-dia"><b>{Number(x.pag.slice(8, 10))}</b>{(MONTHS_ABBR_PT[Number(x.pag.slice(5, 7)) - 1] || "").toLowerCase()}</span>}<span className="dv-it-n"><b>{x.ticker}{x.estimado && <em className="dv-est">estimado</em>}</b><small>{x.tipo.replace(" (estimado)", "")} · com {fmtQty(x.qtd)} {x.cat === "FII" ? "cotas" : "ações"}{x.semData ? " · data de pagamento a definir" : ""}</small></span><b className="mono dv-rec">{fmtBRL(x.liquido)}</b></div>
+            <div key={k} className="dv-it">{x.semData ? <span className="dv-dia"><b>—</b>a definir</span> : <span className="dv-dia"><b>{Number(x.pag.slice(8, 10))}</b>{(MONTHS_ABBR_PT[Number(x.pag.slice(5, 7)) - 1] || "").toLowerCase()}</span>}<span className="dv-it-n"><b>{x.ticker}{x.estimado && <em className="dv-est">estimado</em>}<DvVar x={x} /></b><small>{x.tipo.replace(" (estimado)", "")} · com {fmtQty(x.qtd)} {x.cat === "FII" ? "cotas" : "ações"}{x.semData ? " · data de pagamento a definir" : ""}</small></span><b className="mono dv-rec">{fmtBRL(x.liquido)}</b></div>
           ))}
         </div>
     </div>
