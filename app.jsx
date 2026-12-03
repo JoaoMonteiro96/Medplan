@@ -451,6 +451,13 @@ function computePortfolio(investments, cotacoes) {
     const c0 = g.cost, q0 = g.qty, b0 = g.bought, s0 = g.sold, cb0 = g.costBrl;
     if (i.assetName && !g.assetName) g.assetName = i.assetName;
     // ajuste manual do preço médio: muda só o custo da posição, sem compra, venda nem movimento de caixa
+    if (i.tipo === "ajuste" && i.saldoRF !== undefined) {
+      // renda fixa: saldo de hoje informado (como a corretora mostra); vale o mais novo
+      if (!g.saldoReg || (i.date || "") > g.saldoReg.d || ((i.date || "") === g.saldoReg.d && (Number(i.em) || 0) >= (g.saldoReg.em || 0)))
+        g.saldoReg = { v: Number(i.saldoRF) || 0, c: Number(i.base) || 0, d: i.date, em: Number(i.em) || 0, venc: i.venc || (g.saldoReg && g.saldoReg.venc) || "" };
+      else if (i.venc && !g.saldoReg.venc) g.saldoReg.venc = i.venc;
+      return;
+    }
     if (i.tipo === "ajuste") {
       if (g.qty > 0) { const antes = g.cost; g.cost = Math.max(0, g.cost + Number(i.ajuste || 0)); if (usdCat) g.costBrl = Math.max(0, g.costBrl + (g.cost - antes) * fxI); }
       // renda fixa: corrige o valor investido (conta como carteira inicial, não como aporte nem como ganho)
@@ -481,7 +488,7 @@ function computePortfolio(investments, cotacoes) {
     const isQty = !rf && g.qty > 0.0000001;
     const cot = !rf && cotacoes ? numOf(cotacoes[g.description]) : 0;
     // renda fixa: saldo de hoje digitado pela pessoa (ou lido do print da corretora); aportes e resgates depois dele entram pela diferença do investido
-    const sRF = rf && cotacoes && cotacoes.__RF ? cotacoes.__RF[g.description] : null;
+    const sRF = rf ? g.saldoReg || (cotacoes && cotacoes.__RF ? cotacoes.__RF[g.description] : null) : null;
     const saldoRF = sRF && Number(sRF.v) > 0 ? Math.max(0, Number(sRF.v) + (g.cost - (Number(sRF.c) || 0))) : 0;
     const value = rf ? (saldoRF > 0 ? saldoRF : g.cost) : isQty ? (cot > 0 ? g.qty * cot + g.legacyCost : g.cost) : (cot > 0 ? cot : g.cost);
     const base = { ...g, meta, isQty, cotacao: cot, ...(rf ? { saldoRF: saldoRF > 0, saldoEm: sRF && sRF.d, venc: sRF && sRF.venc } : {}), avg: isQty ? g.cost / g.qty : 0, value, profit: value - g.cost, profitPct: g.cost > 0 ? ((value - g.cost) / g.cost) * 100 : 0 };
@@ -3656,6 +3663,10 @@ function App() {
     avisar(p.description + " saiu da carteira", () => setInvestments((prev) => [...prev, ...antes.filter((a) => !prev.some((x) => x.id === a.id))]));
   };
   // renda fixa: muda o valor investido de um título (vira um ajuste da carteira inicial, sem mexer no caixa)
+  // renda fixa: o saldo de hoje vira um lançamento próprio (ajuste de valor zero), para não se perder na sincronização
+  // (antes ficava em cotacoes.__RF, que os outros aparelhos regravavam a cada atualização de cotações)
+  const saldoRFItem = (desc, cat, assetName, saldo, base, venc, extra = {}) => ({ id: uid() + "s", description: desc, assetName: assetName || "", category: cat, date: todayStr(), tipo: "ajuste", qty: 0, price: 0, amount: 0, ajuste: 0, saldoRF: Math.round((Number(saldo) || 0) * 100) / 100, base: Math.round((Number(base) || 0) * 100) / 100, em: Date.now(), ...(venc ? { venc } : {}), ...extra });
+  const registrarSaldoRF = (p, saldo, base, venc) => setInvestments((prev) => [...prev, saldoRFItem(p.description, p.category, p.assetName, saldo, base, venc)]);
   const ajustarInvestido = (p, novo, batch) => {
     const n = numOf(novo);
     if (!p || !ehRendaFixa(p.category) || !(n >= 0)) return false;
@@ -4042,13 +4053,17 @@ function App() {
     setCotacoes((p) => { const n = { ...p }; descs.forEach((d) => { delete n[d]; }); return n; });
     try { localStorage.removeItem("mediplan-rf-tesouro"); localStorage.removeItem("mediplan-rf-cdi"); } catch (e) {}
   }, [investments]);
-  // saldo de renda fixa de título que não existe mais (apagado ou importação desfeita) sai do registro
+  // formato antigo (02/12/2026): saldo da renda fixa em cotacoes.__RF vira lançamento de saldo, e o __RF sai
   useEffect(() => {
-    const rf = cotacoes && cotacoes.__RF; if (!rf || !investments.length) return;
-    const tem = new Set(investments.map((i) => i.description));
-    const sobra = Object.keys(rf).filter((k) => !tem.has(k));
-    if (sobra.length) setCotacoes((p) => { const n = { ...(p.__RF || {}) }; sobra.forEach((k) => delete n[k]); return { ...p, __RF: n }; });
-  }, [investments, cotacoes && cotacoes.__RF]);
+    const rf = cotacoes && cotacoes.__RF; if (!loaded || !rf) return;
+    const novos = [];
+    Object.entries(rf).forEach(([desc, x]) => {
+      const it = investments.find((i) => i.description === desc && ehRendaFixa(i.category));
+      if (it && x && (Number(x.v) > 0 || x.venc) && !investments.some((i) => i.description === desc && i.saldoRF !== undefined)) novos.push({ ...saldoRFItem(desc, it.category, it.assetName, x.v, x.c, x.venc), date: x.d || todayStr() });
+    });
+    if (novos.length) setInvestments((p) => [...p, ...novos]);
+    setCotacoes((p) => { const { __RF, ...resto } = p; return resto; });
+  }, [loaded, cotacoes && cotacoes.__RF]);
   const criptoKey = [...new Set(investments.filter((i) => i.category === "Cripto" && CRIPTO_MAP[String(i.description || "").toUpperCase()]).map((i) => String(i.description).toUpperCase()))].sort().join(",");
   useEffect(() => {
     if (!criptoKey) return;
@@ -4394,21 +4409,17 @@ function App() {
         qty: comQtd ? r.qty : 0, price: comQtd ? r.pm : 0, amount: comQtd ? Math.round(r.qty * r.pm * 100) / 100 : Math.round((r.inv || 0) * 100) / 100, source: "print",
         ...(ext ? { moeda: "USD" } : {}), ...(modo === "inicial" ? { posicaoInicial: true } : {}) };
     });
-    const newInv = [...novos, ...ajustes];
+    // renda fixa com saldo (print da corretora): o saldo de hoje e o vencimento entram como lançamento do lote
+    const saldos = rows.filter((r) => r.rf && Number(r.saldo) > 0).map((r) => saldoRFItem(r.existe ? r.existe.description : r.ticker, r.existe ? r.existe.category : "Renda Fixa", r.existe ? r.existe.assetName : "", r.saldo, r.inv, r.venc, { batch: bid, source: "print" }));
+    const newInv = [...novos, ...ajustes, ...saldos];
     setInvestments((p) => [...p, ...newInv]);
-    // renda fixa com saldo (print da corretora): o saldo de hoje e o vencimento vão para cotacoes.__RF
-    const rfS = {};
-    rows.filter((r) => r.rf && Number(r.saldo) > 0).forEach((r) => { rfS[r.existe ? r.existe.description : r.ticker] = { v: Number(r.saldo), c: Math.round((Number(r.inv) || 0) * 100) / 100, d: todayStr(), ...(r.venc ? { venc: r.venc } : {}) }; });
-    const rfAntes = {};
-    if (Object.keys(rfS).length) { Object.keys(rfS).forEach((k) => { rfAntes[k] = (cotacoes.__RF || {})[k] || null; }); setCotacoes((p) => ({ ...p, __RF: { ...(p.__RF || {}), ...rfS } })); }
+
     if (Object.keys(cot).length) setCotacoes((p) => ({ ...p, ...cot }));
-    const entry = { id: bid, date: todayStr(), label: (ext ? "Carteira no exterior" : "Carteira") + (modo === "inicial" ? " (carteira inicial)" : " (compra nova)"), despesas: 0, entradas: 0, baixas: 0, investimentos: newInv.length, ajustados, cotacoes: Object.keys(cot).length, total: 0, ...(Object.keys(rfAntes).length ? { rfAntes } : {}) };
+    const entry = { id: bid, date: todayStr(), label: (ext ? "Carteira no exterior" : "Carteira") + (modo === "inicial" ? " (carteira inicial)" : " (compra nova)"), despesas: 0, entradas: 0, baixas: 0, investimentos: newInv.length, ajustados, cotacoes: Object.keys(cot).length, total: 0 };
     setImportLog((p) => [entry, ...p].slice(0, 30));
     return entry;
   };
   const undoImport = (bid) => {
-    const ent = importLog.find((x) => x.id === bid);
-    if (ent && ent.rfAntes) setCotacoes((p) => { const rf = { ...(p.__RF || {}) }; Object.entries(ent.rfAntes).forEach(([k, v]) => { if (v) rf[k] = v; else delete rf[k]; }); return { ...p, __RF: rf }; });
     setInvestments((p) => p.filter((i) => i.batch !== bid));
     setExpenses((p) => p.filter((e) => e.batch !== bid));
     setOneOffIncomes((p) => p.filter((o) => o.batch !== bid));
@@ -7642,7 +7653,7 @@ button.hj-lin{cursor:pointer}
         )}
         {activeTab === "investimentos" && (
           <InvestmentsTab investments={investments} portfolio={portfolio} cotacoes={cotacoes}
-            addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarInvestido={ajustarInvestido} removerAtivo={removerAtivo}
+            addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarInvestido={ajustarInvestido} registrarSaldoRF={registrarSaldoRF} removerAtivo={removerAtivo}
             setCotacao={setCotacao} brapiToken={brapiToken} setBrapiToken={setBrapiToken} refreshQuotes={refreshQuotes} quoteStatus={quoteStatus} quoteRun={quoteRun} usaCentral={!!(session && cloudCfg)}
             viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
             proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
@@ -12772,7 +12783,7 @@ function RfLigar({ p, investments, tdHoje, carregarTd, cdiUltimo, onLigar }) {
 function ApagarLancSheet({ i, onCancel, onOk }) {
   useVoltar(true, onCancel);
   const sell = i.tipo === "venda" || Number(i.amount) < 0, usd = i.moeda === "USD", fm = usd ? fmtUSD : fmtBRL;
-  const tipo = i.tipo === "ajuste" ? "Ajuste" : i.posicaoInicial ? "Carteira inicial" : sell ? "Venda" : "Compra";
+  const tipo = i.saldoRF !== undefined ? "Saldo informado" : i.tipo === "ajuste" ? "Ajuste" : i.posicaoInicial ? "Carteira inicial" : sell ? "Venda" : "Compra";
   return (
     <div className="sheet-backdrop" onClick={onCancel}>
       <div className="sheet apg-inv" role="alertdialog" aria-modal="true" aria-label="Excluir lançamento" id="apagar-lancamento" onClick={(e) => e.stopPropagation()}>
@@ -12781,7 +12792,7 @@ function ApagarLancSheet({ i, onCancel, onOk }) {
         <div className="apg-inv-box">
           <b>{i.description}</b>
           <span>{tipo} · {fmtDatePt(i.date)}</span>
-          <span className="mono">{i.qty > 0 ? `${fmtQty(i.qty)} × ${fm(i.price)} = ` : ""}<b>{i.tipo === "ajuste" ? fmtBRL(Math.abs(i.ajuste || 0)) : fm(Math.abs(Number(i.amount) || 0))}</b></span>
+          <span className="mono">{i.qty > 0 ? `${fmtQty(i.qty)} × ${fm(i.price)} = ` : ""}<b>{i.saldoRF !== undefined ? fmtBRL(i.saldoRF || 0) : i.tipo === "ajuste" ? fmtBRL(Math.abs(i.ajuste || 0)) : fm(Math.abs(Number(i.amount) || 0))}</b></span>
         </div>
         <div className="apg-inv-bts">
           <button type="button" className="btn btn-ghost" onClick={onCancel} autoFocus>Cancelar</button>
@@ -12792,18 +12803,14 @@ function ApagarLancSheet({ i, onCancel, onOk }) {
   );
 }
 // renda fixa: saldo de hoje e rendimento como a corretora mostra; o investido vira saldo − rendimento (o app não calcula sozinho: ficou ruim em 23/11/2026)
-function RfSaldo({ p, cotacoes, setCotacao, ajustarInvestido }) {
-  const atual = (cotacoes.__RF || {})[p.description] || null;
+function RfSaldo({ p, cotacoes, registrarSaldoRF, ajustarInvestido }) {
+  const atual = p.venc ? { venc: p.venc } : null;
   const [saldoD, setSaldoD] = useState(null);
   const [rendD, setRendD] = useState(null);
   const [venc, setVenc] = useState((atual && atual.venc) || "");
   const saldoV = saldoD !== null ? saldoD : p.saldoRF ? Math.round(p.value * 100) / 100 : "";
   const rendV = rendD !== null ? rendD : p.saldoRF ? Math.round(p.profit * 100) / 100 : "";
-  const gravar = (saldo, investido, novoVenc) => {
-    const mapa = { ...(cotacoes.__RF || {}) };
-    mapa[p.description] = { ...(saldo > 0 ? { v: saldo, c: Math.round(investido * 100) / 100, d: todayStr() } : {}), ...(novoVenc ? { venc: novoVenc } : {}) };
-    setCotacao("__RF", mapa);
-  };
+  const gravar = (saldo, investido, novoVenc) => registrarSaldoRF(p, saldo > 0 ? saldo : 0, Math.round(investido * 100) / 100, novoVenc);
   const editando = saldoD !== null || rendD !== null;
   const sN = Number(saldoV) || 0, rN = rendD !== null ? Number(rendD) || 0 : null;
   const invNovo = rN !== null ? sN - rN : p.cost; // com o rendimento da corretora, o investido fica igual ao dela
@@ -12829,7 +12836,7 @@ function RfSaldo({ p, cotacoes, setCotacao, ajustarInvestido }) {
     {p.saldoRF && p.saldoEm && !editando && <small className="rf-quando">Saldo informado em {fmtDatePt(p.saldoEm)}</small>}
   </>);
 }
-function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarInvestido, removerAtivo,
+function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarInvestido, registrarSaldoRF, removerAtivo,
   setCotacao, tdHoje = [], carregarTd, cdiUltimo = "", ligarRendaFixa, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, discreto, setDiscreto, abrirPrint, desk, proventos = [], provInicio = "", provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta }) {
   const gv = useGv();
   const [tab, setTab] = useState("resumo");
@@ -13275,7 +13282,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                                 ? <div className="ac-stat"><span>Valor investido (R$)</span><MoneyInput className="cell-input ac-input pm-in" aria-label={"Valor investido em " + p.description} value={pmDraft[p.key] !== undefined ? pmDraft[p.key] : Math.round(p.cost * 100) / 100} onChange={(v) => setPmDraft((d) => ({ ...d, [p.key]: v }))} /></div>
                                 : <div className="ac-stat"><span>Investido</span><b className="mono">{fmtBRL(p.cost)}</b></div>}
                               {!ehRendaFixa(p.category) && <div className="ac-stat"><span>Valor atual ({p.usd ? "US$" : "R$"})</span>{quoteInput}</div>}
-                              {ehRendaFixa(p.category) && <RfSaldo p={p} cotacoes={cotacoes} setCotacao={setCotacao} ajustarInvestido={ajustarInvestido} />}
+                              {ehRendaFixa(p.category) && <RfSaldo p={p} cotacoes={cotacoes} registrarSaldoRF={registrarSaldoRF} ajustarInvestido={ajustarInvestido} />}
                             </>
                           )}
                           {!ehRendaFixa(p.category) && <div className="ac-stat"><span>Resultado</span><b className="mono" style={hasQuote ? { color: p.profit >= 0 ? "var(--teal)" : "var(--brick)" } : null}>{hasQuote ? sgn(p.profit) + " " + fmtBRL(Math.abs(p.profit)) : "—"}</b></div>}
@@ -13323,6 +13330,14 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                             <div className="ac-hist-title">{hist.length} {hist.length === 1 ? "lançamento" : "lançamentos"}</div>
                             {hist.map((i) => {
                               const sell = i.tipo === "venda" || Number(i.amount) < 0;
+                              if (i.tipo === "ajuste" && i.saldoRF !== undefined) return (
+                                <div key={i.id} className="ac-hist" data-saldo>
+                                  <span className="ah-date">{fmtDatePt(i.date)}</span>
+                                  <span className="ah-kind" style={{ color: "var(--text-dim)" }}>{Number(i.saldoRF) > 0 ? "Saldo informado" : "Vencimento"}</span>
+                                  <span className="ah-qty mono">{i.venc ? "vence " + fmtDatePt(i.venc) : ""}</span>
+                                  <b className="mono">{Number(i.saldoRF) > 0 ? fmtBRL(i.saldoRF) : ""}</b>
+                                </div>
+                              );
                               if (i.tipo === "ajuste") return (
                                 <div key={i.id} className="ac-hist" data-ajuste>
                                   <span className="ah-date">{fmtDatePt(i.date)}</span>
@@ -13383,10 +13398,10 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                       <tr key={i.id}>
                         <td>{fmtDatePt(i.date).slice(0, 5)}<span className="cell-sub">{i.date.slice(0, 4)}</span></td>
                         <td className="grow"><b>{i.description}</b><span className="cell-sub">{i.category}</span></td>
-                        <td><span className={`badge ${i.posicaoInicial || i.tipo === "ajuste" ? "" : sell ? "badge-pending" : "badge-paid"}`} style={{ cursor: "default" }}>{i.tipo === "ajuste" ? (ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste de preço médio") : i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span></td>
+                        <td><span className={`badge ${i.posicaoInicial || i.tipo === "ajuste" ? "" : sell ? "badge-pending" : "badge-paid"}`} style={{ cursor: "default" }}>{i.tipo === "ajuste" ? (i.saldoRF !== undefined ? "Saldo informado" : ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste de preço médio") : i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span></td>
                         <td className="num mono hide-sm">{i.qty > 0 ? Number(i.qty) : "—"}</td>
-                        <td className="num mono hide-sm">{i.qty > 0 || i.tipo === "ajuste" ? (i.moeda === "USD" ? fmtUSD(i.price) : fmtBRL(i.price)) : "—"}</td>
-                        <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}</td>
+                        <td className="num mono hide-sm">{i.saldoRF !== undefined ? "—" : i.qty > 0 || i.tipo === "ajuste" ? (i.moeda === "USD" ? fmtUSD(i.price) : fmtBRL(i.price)) : "—"}</td>
+                        <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.saldoRF !== undefined ? fmtBRL(i.saldoRF) : i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}</td>
                         <td className="num"><button className="btn-icon" aria-label={"Apagar lançamento de " + i.description} onClick={() => setApagarInv(i)}><IconTrash size={15} /></button></td>
                       </tr>
                     );
