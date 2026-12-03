@@ -3666,7 +3666,7 @@ function App() {
   // renda fixa: o saldo de hoje vira um lançamento próprio (ajuste de valor zero), para não se perder na sincronização
   // (antes ficava em cotacoes.__RF, que os outros aparelhos regravavam a cada atualização de cotações)
   const saldoRFItem = (desc, cat, assetName, saldo, base, venc, extra = {}) => ({ id: uid() + "s", description: desc, assetName: assetName || "", category: cat, date: todayStr(), tipo: "ajuste", qty: 0, price: 0, amount: 0, ajuste: 0, saldoRF: Math.round((Number(saldo) || 0) * 100) / 100, base: Math.round((Number(base) || 0) * 100) / 100, em: Date.now(), ...(venc ? { venc } : {}), ...extra });
-  const registrarSaldoRF = (p, saldo, base, venc) => setInvestments((prev) => [...prev, saldoRFItem(p.description, p.category, p.assetName, saldo, base, venc)]);
+  const registrarSaldoRF = (p, saldo, base, venc) => setInvestments((prev) => [...prev.filter((i) => !(i.description === p.description && i.saldoRF !== undefined && i.date === todayStr() && !i.batch)), saldoRFItem(p.description, p.category, p.assetName, saldo, base, venc)]); // o do mesmo dia é substituído
   const ajustarInvestido = (p, novo, batch) => {
     const n = numOf(novo);
     if (!p || !ehRendaFixa(p.category) || !(n >= 0)) return false;
