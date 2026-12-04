@@ -2000,6 +2000,7 @@ const AJUDA = [
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
   { c: "invest", q: "Como mostro o rendimento da renda fixa (Tesouro, CDB)?", m: "completo", p: ["Em Investimentos › Ativos, toque no título.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app: o app lê saldo, rendimento e vencimento de todos os títulos de uma vez.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
   { c: "invest", q: "Como vejo se o FII pagou mais ou menos que no mês anterior?", m: "completo", p: ["Em Investimentos › Dividendos, abra o quadro FIIs: último x anterior.", "Cada fundo mostra o valor por cota do último pagamento, o anterior e a diferença em %: verde se subiu, vermelho se caiu.", "O mesmo selo aparece nos pagamentos do mês e nos próximos pagamentos."], ir: "investimentos" },
+  { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", m: "completo", p: ["Lance a venda em Investimentos › Novo lançamento › Venda, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
   { c: "invest", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
@@ -6192,7 +6193,7 @@ function App() {
         .inv-tabs .subtab.active { background: var(--surface, #fff); color: var(--text); box-shadow: 0 1px 2px rgba(15,30,24,.08), 0 6px 16px -10px rgba(15,30,24,.35); border-bottom: 0; }
         .inv-tabs .subtab.active svg { color: #16A34A; opacity: 1; }
         :root[data-theme="dark"] .subtabs.inv-tabs { background: rgba(255,255,255,.05); } :root[data-theme="dark"] .inv-tabs .subtab.active { background: rgba(255,255,255,.1); } :root[data-theme="dark"] .inv-tabs .subtab.active svg { color: #4ADE80; }
-        @media (max-width: 560px) { .subtabs.inv-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; } .inv-tabs .subtab { flex-direction: column; justify-content: center; gap: 3px; padding: 7px 2px; font-size: 11.5px; letter-spacing: -0.01em; } .inv-tabs .subtab svg { width: 17px; height: 17px; } }
+        @media (max-width: 560px) { .subtabs.inv-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; } .inv-tabs .subtab { flex-direction: column; justify-content: center; gap: 3px; padding: 7px 1px; font-size: 10.5px; letter-spacing: -0.01em; } .inv-tabs .subtab svg { width: 17px; height: 17px; } }
         @media (max-width: 379px) { .inv-tabs .subtab { font-size: 9.6px; letter-spacing: -0.02em; padding: 7px 0; } .subtabs.inv-tabs { gap: 2px; padding: 3px; } }
         /* aba Dividendos */
         .dv-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } .dv .card { min-width: 0; margin: 0; }
@@ -7597,6 +7598,38 @@ button.hj-lin{cursor:pointer}
 
 .cx-dnota{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--text-dim)}
 .cx-dnota b{color:var(--text)}
+
+.vd{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.vd > *{min-width:0}
+@media (min-width:1000px){.vd{grid-template-columns:minmax(300px,.8fr) minmax(0,1.4fr);align-items:start}}
+.vd-res{display:flex;flex-direction:column;gap:4px}
+.vd-per{display:flex;gap:6px;margin-bottom:10px}
+.vd-per button{border:1px solid var(--border);background:var(--surface);color:var(--text-dim);font:600 13px Inter,system-ui,sans-serif;border-radius:999px;padding:6px 14px;cursor:pointer;min-height:34px}
+.vd-per button.on{background:var(--text);color:var(--surface);border-color:var(--text)}
+.vd-l{font-size:13px;color:var(--text-dim)}
+.vd-big{font:800 30px Manrope,system-ui,sans-serif;letter-spacing:-.03em}
+.vd-pc{font-size:13px;font-weight:600}
+.vd .up{color:#15803D}.vd .down{color:#B91C1C}
+.vd-tipos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.vd-tp{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2);cursor:pointer;font:inherit;color:inherit;text-align:left;min-width:0}
+.vd-tp.on{border-color:var(--text);box-shadow:inset 0 0 0 1px var(--text)}
+.vd-tp small{font-size:12px;color:var(--text-dim);font-weight:600}
+.vd-tp b{font:800 17px Manrope,system-ui,sans-serif;white-space:nowrap}
+.vd-tp em{font-style:normal;font-size:11.5px;color:var(--text-dim)}
+.vd-it{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
+.vd-it:first-of-type{border-top:0}
+.vd-it .atv-logo{flex:none}
+.vd-it-n{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.vd-it-n b{font:700 15px Manrope,system-ui,sans-serif;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vd-it-n small{font-size:12px;color:var(--text-dim)}
+.vd-tag{font:700 10.5px Inter,system-ui,sans-serif;font-style:normal;padding:2px 7px;border-radius:999px;background:var(--surface-2);color:var(--text-dim)}
+.vd-tag.day{background:rgba(124,58,237,.12);color:#6D28D9}
+.vd-it-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.vd-it-r b{font:800 15px Manrope,system-ui,sans-serif;white-space:nowrap}
+.vd-pill{font:700 11.5px Manrope,system-ui,sans-serif;font-style:normal;padding:2px 8px;border-radius:999px}
+.vd-pill.up{background:rgba(22,163,74,.12)}.vd-pill.down{background:rgba(220,38,38,.1)}
+.vd-lanc{display:block;font-weight:700}
+.vd-lanc.up{color:#15803D}.vd-lanc.down{color:#B91C1C}
 `}</style>
 
       <div className="main">
@@ -12457,6 +12490,74 @@ function DvVar({ x }) {
   const v = x.varAnt, igual = Math.abs(v) < 0.05;
   return <span className={`dv-var ${igual ? "eq" : v > 0 ? "up" : "dn"}`} title={"Antes: " + anlVal(x.antUnit) + " por " + (x.cat === "FII" ? "cota" : "ação")}>{igual ? "igual" : (v > 0 ? "▲ " : "▼ ") + Math.abs(v).toFixed(1).replace(".", ",") + "%"}</span>;
 }
+// resultado de cada venda (04/12/2026): lucro ou prejuízo pelo preço médio; day trade quando houve compra do mesmo ativo
+// no mesmo dia (aí o custo é o da compra do dia, como na Receita); swing trade nos outros casos. Exterior em dólar.
+function resultadoVendas(investments) {
+  const porAtivo = {};
+  investments.filter((i) => Number(i.qty) > 0 && i.tipo !== "ajuste" || (i.tipo === "ajuste" && i.saldoRF === undefined)).forEach((i) => { const k = (i.category || "Outro") + "|" + i.description; (porAtivo[k] = porAtivo[k] || []).push(i); });
+  const out = [];
+  Object.values(porAtivo).forEach((lista) => {
+    let qtd = 0, custo = 0;
+    const diaCompra = {}; // dia -> { q, v } comprado no dia, ainda não usado em day trade
+    lista.sort((a, b) => (a.date || "").localeCompare(b.date || "") || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id))).forEach((i) => {
+      if (i.tipo === "ajuste") { if (qtd > 0) custo = Math.max(0, custo + Number(i.ajuste || 0)); return; }
+      const q = Number(i.qty) || 0, v = Math.abs(Number(i.amount) || 0);
+      if (i.tipo !== "venda") { qtd += q; custo += v; if (!i.posicaoInicial) { const d = diaCompra[i.date] || (diaCompra[i.date] = { q: 0, v: 0 }); d.q += q; d.v += v; } return; }
+      const vend = Math.min(q, qtd); if (!(vend > 0)) return;
+      const pv = v / q; // preço de venda por unidade
+      const dc = diaCompra[i.date];
+      const qDay = dc ? Math.min(vend, dc.q) : 0, custoDay = qDay > 0 ? (dc.v / dc.q) * qDay : 0;
+      const qSw = vend - qDay, avg = qtd > 0 ? custo / qtd : 0;
+      // tira da posição: o day trade sai pelo preço da compra do dia; o resto, pelo preço médio
+      const custoSw = qSw * (qtd - qDay > 0 ? Math.max(0, custo - custoDay) / (qtd - qDay) : avg);
+      if (dc && qDay > 0) { dc.v -= custoDay; dc.q -= qDay; }
+      qtd -= vend; custo = Math.max(0, custo - custoDay - custoSw);
+      const base = { id: i.id, data: i.date, ativo: i.description, cat: i.category, usd: invCatMeta(i.category).moeda === "USD", precoVenda: pv };
+      if (qDay > 0) out.push({ ...base, key: i.id + "d", tipo: "day", qtd: qDay, custo: custoDay, valor: pv * qDay, lucro: pv * qDay - custoDay, pct: custoDay > 0 ? ((pv * qDay - custoDay) / custoDay) * 100 : 0, pm: custoDay / qDay });
+      if (qSw > 0) out.push({ ...base, key: i.id + "s", tipo: "swing", qtd: qSw, custo: custoSw, valor: pv * qSw, lucro: pv * qSw - custoSw, pct: custoSw > 0 ? ((pv * qSw - custoSw) / custoSw) * 100 : 0, pm: custoSw / qSw });
+    });
+  });
+  return out.sort((a, b) => (b.data || "").localeCompare(a.data || ""));
+}
+// aba Vendas: cada venda com lucro/prejuízo, valor e %; totais do mês e do ano, separados em day trade e swing trade
+function VendasTab({ vendas = [], viewYear, viewMonth }) {
+  const [filtro, setFiltro] = useState("todos");
+  const [periodo, setPeriodo] = useState("ano");
+  const mk = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
+  const noPer = vendas.filter((x) => (periodo === "mes" ? String(x.data).slice(0, 7) === mk : periodo === "ano" ? String(x.data).slice(0, 4) === String(viewYear) : true));
+  const lista = noPer.filter((x) => filtro === "todos" || x.tipo === filtro);
+  const brl = (x) => !x.usd; // totais só em reais (exterior aparece na lista em dólar)
+  const soma = (l) => { const r = l.filter(brl); const lu = r.reduce((a, x) => a + x.lucro, 0), cu = r.reduce((a, x) => a + x.custo, 0); return { lu, cu, pct: cu > 0 ? (lu / cu) * 100 : 0, n: l.length, ganhos: l.filter((x) => x.lucro > 0.004).length }; };
+  const tot = soma(lista), day = soma(noPer.filter((x) => x.tipo === "day")), sw = soma(noPer.filter((x) => x.tipo === "swing"));
+  const sinal = (v) => (v >= 0 ? "+ " : "− ");
+  const pc = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2).replace(".", ",") + "%";
+  const nomePer = periodo === "mes" ? MONTHS_PT[viewMonth].toLowerCase() + " de " + viewYear : periodo === "ano" ? String(viewYear) : "desde o começo";
+  if (!vendas.length) return <div className="card"><div className="card-head"><h3 className="card-title">Vendas</h3></div><div className="empty-state">Nenhuma venda ainda. Quando você lançar uma venda (Novo lançamento › Venda), o resultado aparece aqui: lucro ou prejuízo, em R$ e em %.</div></div>;
+  return (
+    <div className="vd" id="vendas">
+      <div className="card vd-res">
+        <div className="vd-per" role="group" aria-label="Período">{[["mes", "Mês"], ["ano", "Ano"], ["tudo", "Tudo"]].map(([k, n]) => <button key={k} type="button" className={periodo === k ? "on" : ""} aria-pressed={periodo === k} onClick={() => setPeriodo(k)}>{n}</button>)}</div>
+        <span className="vd-l">Resultado das vendas · {nomePer}</span>
+        <b className={`vd-big mono ${tot.lu >= 0 ? "up" : "down"}`}>{sinal(tot.lu)}{fmtBRL(Math.abs(tot.lu))}</b>
+        <span className={`vd-pc ${tot.lu >= 0 ? "up" : "down"}`}>{pc(tot.pct)} sobre o custo · {tot.n} {tot.n === 1 ? "venda" : "vendas"}{tot.n ? ` · ${tot.ganhos} com lucro` : ""}</span>
+        <div className="vd-tipos">
+          <button type="button" className={`vd-tp ${filtro === "day" ? "on" : ""}`} onClick={() => setFiltro(filtro === "day" ? "todos" : "day")} aria-pressed={filtro === "day"}><small>Day trade</small><b className={`mono ${day.lu >= 0 ? "up" : "down"}`}>{day.n ? sinal(day.lu) + fmtBRL(Math.abs(day.lu)) : "—"}</b><em>{day.n ? `${day.n} ${day.n === 1 ? "venda" : "vendas"} · ${pc(day.pct)}` : "nenhuma"}</em></button>
+          <button type="button" className={`vd-tp ${filtro === "swing" ? "on" : ""}`} onClick={() => setFiltro(filtro === "swing" ? "todos" : "swing")} aria-pressed={filtro === "swing"}><small>Swing trade</small><b className={`mono ${sw.lu >= 0 ? "up" : "down"}`}>{sw.n ? sinal(sw.lu) + fmtBRL(Math.abs(sw.lu)) : "—"}</b><em>{sw.n ? `${sw.n} ${sw.n === 1 ? "venda" : "vendas"} · ${pc(sw.pct)}` : "nenhuma"}</em></button>
+        </div>
+      </div>
+      <div className="card vd-lista">
+        <div className="card-head"><h3 className="card-title">{filtro === "day" ? "Vendas em day trade" : filtro === "swing" ? "Vendas em swing trade" : "Todas as vendas"}</h3>{filtro !== "todos" && <button type="button" className="link-btn" onClick={() => setFiltro("todos")}>ver todas</button>}</div>
+        {lista.length === 0 && <div className="empty-state">Nenhuma venda neste período.</div>}
+        {lista.map((x) => { const fm = x.usd ? fmtUSD : fmtBRL; return (
+          <div key={x.key} className="vd-it" data-venda={x.ativo}>
+            <AtivoLogo t={x.ativo} ticker={invCatMeta(x.cat).kind === "ticker"} cor={invCatMeta(x.cat).color} />
+            <span className="vd-it-n"><b>{x.ativo}<em className={`vd-tag ${x.tipo}`}>{x.tipo === "day" ? "Day trade" : "Swing"}</em></b><small>{fmtDatePt(x.data).slice(0, 5)} · {fmtQty(x.qtd)} × {fm(x.precoVenda)} (médio {fm(x.pm)})</small><small>vendeu {fm(x.valor)} · custou {fm(x.custo)}</small></span>
+            <span className="vd-it-r"><b className={`mono ${x.lucro >= 0 ? "up" : "down"}`}>{sinal(x.lucro)}{fm(Math.abs(x.lucro))}</b><em className={`vd-pill ${x.lucro >= 0 ? "up" : "down"}`}>{pc(x.pct)}</em></span>
+          </div>); })}
+      </div>
+    </div>
+  );
+}
 // aba Dividendos (28/11/2026): média por mês com meta, mês a mês (pagos e a receber), quem mais pagou e os próximos pagamentos
 function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false }) {
   const hoje = todayStr();
@@ -12957,7 +13058,9 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const [sortBy, setSortBy] = useState("valor");
   const [openKey, setOpenKey] = useState(null);
   const [analise, setAnalise] = useState(null);
-  const [apagarInv, setApagarInv] = useState(null); // lançamento com a confirmação de excluir aberta
+  const [apagarInv, setApagarInv] = useState(null);
+  const vendasRes = useMemo(() => resultadoVendas(investments), [investments]);
+  const vendaDe = useMemo(() => { const m = {}; vendasRes.forEach((v) => { const a = m[v.id] || (m[v.id] = { lucro: 0, custo: 0, usd: v.usd }); a.lucro += v.lucro; a.custo += v.custo; }); return m; }, [vendasRes]); // lançamento com a confirmação de excluir aberta
   const [tirar, setTirar] = useState(null); // ativo com a confirmação de "Remover da carteira" aberta
   const [catsAbertas, setCatsAbertas] = useState(null); // null = só a maior classe aberta
   const [catsTodas, setCatsTodas] = useState({});
@@ -13090,7 +13193,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
 
       <div className="subtabs-row">
         <div className="subtabs inv-tabs" role="tablist">
-          {[["resumo", "Resumo", "M4 13h4v7H4zM10 8h4v12h-4zM16 4h4v16h-4z"], ["ativos", "Ativos", "M4 6h16M4 12h16M4 18h10"], ["evolucao", "Evolução", "M3 17l6-6 4 4 8-8M15 7h6v6"], ["dividendos", "Dividendos", "M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"], ["lancamentos", "Lançamentos", "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"]].map(([k, l, d]) => (
+          {[["resumo", "Resumo", "M4 13h4v7H4zM10 8h4v12h-4zM16 4h4v16h-4z"], ["ativos", "Ativos", "M4 6h16M4 12h16M4 18h10"], ["evolucao", "Evolução", "M3 17l6-6 4 4 8-8M15 7h6v6"], ["dividendos", "Dividendos", "M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"], ["vendas", "Vendas", "M3 7l6 6 4-4 8 8M21 11v6h-6"], ["lancamentos", "Lançamentos", "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"]].map(([k, l, d]) => (
             <button key={k} className={`subtab ${tab === k ? "active" : ""}`} data-aba={k} aria-pressed={tab === k} onClick={() => setTab(k)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{l}</button>
           ))}
         </div>
@@ -13512,7 +13615,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                         <td><span className={`badge ${i.posicaoInicial || i.tipo === "ajuste" ? "" : sell ? "badge-pending" : "badge-paid"}`} style={{ cursor: "default" }}>{i.tipo === "ajuste" ? (i.saldoRF !== undefined ? "Saldo informado" : ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste de preço médio") : i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span></td>
                         <td className="num mono hide-sm">{i.qty > 0 ? Number(i.qty) : "—"}</td>
                         <td className="num mono hide-sm">{i.saldoRF !== undefined ? "—" : i.qty > 0 || i.tipo === "ajuste" ? (i.moeda === "USD" ? fmtUSD(i.price) : fmtBRL(i.price)) : "—"}</td>
-                        <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.saldoRF !== undefined ? fmtBRL(i.saldoRF) : i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}</td>
+                        <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.saldoRF !== undefined ? fmtBRL(i.saldoRF) : i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}{vendaDe[i.id] && (() => { const r = vendaDe[i.id], pcv = r.custo > 0 ? (r.lucro / r.custo) * 100 : 0; return <span className={`cell-sub vd-lanc ${r.lucro >= 0 ? "up" : "down"}`}>{r.lucro >= 0 ? "lucro " : "prejuízo "}{(r.usd ? fmtUSD : fmtBRL)(Math.abs(r.lucro))} ({(pcv >= 0 ? "+" : "−") + Math.abs(pcv).toFixed(1).replace(".", ",")}%)</span>; })()}</td>
                         <td className="num"><button className="btn-icon" aria-label={"Apagar lançamento de " + i.description} onClick={() => setApagarInv(i)}><IconTrash size={15} /></button></td>
                       </tr>
                     );
@@ -13525,6 +13628,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       )}
 
       {/* ---------- EVOLUÇÃO ---------- */}
+      {tab === "vendas" && <VendasTab vendas={vendasRes} viewYear={viewYear} viewMonth={viewMonth} />}
       {tab === "dividendos" && <DividendosTab inicio={provInicio} lista={proventos} positions={positions} nosRecebimentos={provNosRec} setNosRecebimentos={setProvNosRec} meta={provMeta} setMeta={setProvMeta} />}
       {tab === "evolucao" && positions.length > 0 && <PatrimonioCard modo="comparar" cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} />}
       {tab === "evolucao" && (
