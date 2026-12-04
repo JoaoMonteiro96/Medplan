@@ -7594,6 +7594,9 @@ button.hj-lin{cursor:pointer}
 .hj-conta-n{font-size:12px;color:var(--text-dim)}
 .hj-conta-ver{display:block;margin-top:8px;font-size:13px;text-align:left}
 .dhero-s .hj-conta{margin:10px 0 0;max-width:420px}
+
+.cx-dnota{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--text-dim)}
+.cx-dnota b{color:var(--text)}
 `}</style>
 
       <div className="main">
@@ -7683,7 +7686,7 @@ button.hj-lin{cursor:pointer}
             monthExpenseItems={monthExpenseItems} addExpense={addExpense} addRecurringExpense={addRecurringExpense}
             viewYear={viewYear} viewMonth={viewMonth} totalPending={totalPendingExpenses} openSignal={signals.despesas} dedSignal={signals.dedutivel} limits={limits} setLimit={setLimit} updateExpense={updateExpense} updateRecurringExpense={updateRecurringExpense}
             desk={desk} simples={simples} history12={history12} chartMonths={chartMonths} setChartMonths={setChartMonths} goMonth={goMonth} goTab={goTab}
-            topo={<OrganizacaoTab parte="topo" viewYear={viewYear} viewMonth={viewMonth} incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} invItems={monthInvestments.filter((i) => i.tipo !== "ajuste").map((i) => ({ ...i, amount: valorInvBRL(i, cotacoes) }))} goTab={goTab} />}
+            topo={<OrganizacaoTab parte="topo" saldoCaixa={saldoRealizado} viewYear={viewYear} viewMonth={viewMonth} incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} invItems={monthInvestments.filter((i) => i.tipo !== "ajuste").map((i) => ({ ...i, amount: valorInvBRL(i, cotacoes) }))} goTab={goTab} />}
             rodape={<OrganizacaoTab parte="rodape" viewYear={viewYear} viewMonth={viewMonth} incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} invItems={[]} goTab={goTab} history12={history12} chartMonths={chartMonths} setChartMonths={setChartMonths} goMonth={goMonth} />}
             catAprendida={contab.catAprendida || {}} aprenderCat={(desc, cat) => { const k = chaveLoja(desc); if (k) setContab((p) => ({ ...p, catAprendida: { ...(p.catAprendida || {}), [k]: cat } })); }}
           />
@@ -8926,7 +8929,7 @@ function PinGate({ hash, bioId, onOk, onForget }) {
 }
 
 // ---- Organização financeira (modelo "caminho do dinheiro"): entra − contas − investido = livre para gastos extras ----
-function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invItems, goTab, history12 = [], chartMonths, setChartMonths, goMonth, parte = "" }) {
+function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invItems, goTab, history12 = [], chartMonths, setChartMonths, goMonth, parte = "", saldoCaixa = null }) {
   const gv = useGv();
   const [prev, setPrevState] = useState(() => lsGet("mediplan-org-previstos") !== "0");
   const setPrev = (v) => { lsSet("mediplan-org-previstos", v ? "1" : "0"); setPrevState(v); };
@@ -9061,7 +9064,9 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
   if (parte === "topo") {
     const totRec = recebido + aReceber, totContas = pagas + aPagar;
     const inv = Math.max(0, investido);
-    const livreCx = rel === 0 ? recebido - pagas - inv - aPagar : totRec - totContas - inv;
+    // tenho agora (04/12/2026): o que já caiu − o que já paguei − o que investi no mês (no mês futuro, o previsto)
+    const tenho = rel > 0 ? totRec - totContas - inv : recebido - pagas - inv;
+    const depois = tenho - (rel === 0 ? aPagar : 0); // depois de pagar as contas que faltam
     const semC = (v) => fmtBRL(Math.round(v)).replace(/,\d\d$/, "");
     const anel = (frac, cor, fundo) => (
       <svg className="cx-anel" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke={fundo} strokeWidth="5" /><circle className="cx-arco" cx="18" cy="18" r="15" fill="none" stroke={cor} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${Math.max(0.01, Math.min(1, frac)) * 94.25} 200`} transform="rotate(-90 18 18)" /></svg>
@@ -9075,8 +9080,8 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
     const caixas = (
       <div className="cx-3" id="cx-caixinhas">
         {caixa("recebi", "", totRec > 0 ? recebido / totRec : 0, "#16A34A", "#DCFCE7", rel > 0 ? "Vai receber" : "Recebi", semC(rel > 0 ? totRec : recebido), rel > 0 ? "previsto" : totRec > 0 ? Math.round((recebido / totRec) * 100) + "% do mês" : "nada lançado")}
-        {caixa("contas", "", totContas > 0 ? pagas / totContas : 1, "#F59E0B", "#FEF3C7", "Contas", semC(aPagar > 0.005 ? aPagar : pagas), aPagar > 0.005 ? "faltam pagar" : totContas > 0 ? "tudo pago" : "nenhuma conta")}
-        {caixa("livre", `cx-livre ${livreCx < 0 ? "neg" : ""}`, recebido > 0 ? Math.max(0, livreCx) / Math.max(recebido, 1) : 0, "#6EE7B7", "rgba(255,255,255,0.15)", livreCx < 0 ? "Falta" : "Livre", semC(Math.abs(livreCx)), livreCx < 0 ? "para pagar tudo" : rel < 0 ? "sobrou no mês" : rel > 0 ? "previsto" : "pode gastar")}
+        {caixa("contas", "", totContas > 0 ? pagas / totContas : 1, "#F59E0B", "#FEF3C7", rel > 0 ? "Contas" : "Paguei", semC(rel > 0 ? totContas : pagas), rel > 0 ? "previstas" : aPagar > 0.005 ? "faltam " + semC(aPagar) : totContas > 0 ? "tudo pago" : "nenhuma conta")}
+        {caixa("livre", `cx-livre ${tenho < 0 ? "neg" : ""}`, recebido > 0 ? Math.max(0, tenho) / Math.max(recebido, 1) : 0, "#6EE7B7", "rgba(255,255,255,0.15)", rel > 0 ? "Vai sobrar" : rel < 0 ? (tenho < 0 ? "Faltou" : "Sobrou") : "Tenho agora", (tenho < 0 ? "− " : "") + semC(Math.abs(tenho)), rel !== 0 ? "no mês" : aPagar > 0.005 ? "depois das contas: " + (depois < 0 ? "− " : "") + semC(Math.abs(depois)) : "para gastar ou juntar")}
       </div>
     );
     const linha = (rot, v, cls = "") => <div className={`cx-dl ${cls}`}><span>{rot}</span><b className="mono">{v}</b></div>;
@@ -9100,12 +9105,16 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
           {vaiSair.slice(0, 4).map((it) => <div key={it.key} className="cx-dli"><span>{it.description}<small>{dm(it.dateIso)}</small></span><b className="mono">{fmtBRL(it.amount)}</b></div>)}
         </>}
         {cxAberta === "livre" && <>
-          <h3 className="oa-h">{rel === 0 ? "De onde vem o livre" : "A conta do mês"}</h3>
-          {linha(rel === 0 ? "Caiu na conta" : "Entra no mês", fmtBRL(rel === 0 ? recebido : totRec), "in")}
-          {linha("− Contas pagas", fmtBRL(pagas))}
-          {inv > 0 && linha("− Investido", fmtBRL(inv))}
-          {linha("− Contas que faltam", fmtBRL(aPagar))}
-          {linha(livreCx < 0 ? "= Falta" : "= Livre para gastar", fmtBRL(Math.abs(livreCx)), "tot " + (livreCx < 0 ? "neg" : ""))}
+          <h3 className="oa-h">{rel === 0 ? "Quanto tenho agora" : "A conta do mês"}</h3>
+          {linha(rel > 0 ? "Entra no mês" : "Já caiu", fmtBRL(rel > 0 ? totRec : recebido), "in")}
+          {linha(rel > 0 ? "− Contas do mês" : "− Já paguei", fmtBRL(rel > 0 ? totContas : pagas))}
+          {inv > 0 && linha("− Investi", fmtBRL(inv))}
+          {linha(rel === 0 ? "= Tenho agora" : tenho < 0 ? "= Faltou" : "= Sobrou", (tenho < 0 ? "− " : "") + fmtBRL(Math.abs(tenho)), "tot " + (tenho < 0 ? "neg" : ""))}
+          {rel === 0 && aPagar > 0.005 && <>
+            {linha("− Contas que ainda faltam", fmtBRL(aPagar))}
+            {linha(depois < 0 ? "= Falta para pagar tudo" : "= Livre depois das contas", (depois < 0 ? "− " : "") + fmtBRL(Math.abs(depois)), "tot " + (depois < 0 ? "neg" : ""))}
+          </>}
+          {rel === 0 && saldoCaixa !== null && Math.abs(saldoCaixa - tenho) >= 1 && <div className="cx-dnota">Somando o que sobrou dos meses anteriores, você tem <b className="mono">{fmtBRL(saldoCaixa)}</b> em caixa.</div>}
         </>}
       </div>
     );
