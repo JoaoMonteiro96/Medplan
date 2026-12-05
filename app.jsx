@@ -10337,7 +10337,7 @@ function SaldoConta({ conta, saldo, simples }) {
       {conta.desde ? l(conta.antes >= 0 ? `Sobrou até ${conta.mesAnt}` : `Faltou até ${conta.mesAnt}`, conta.antes, conta.antes >= 0 ? "" : "− ") : null}
       {l(`Caiu em ${conta.mes}`, conta.rec, "+ ", "in")}
       {l(`Contas pagas em ${conta.mes}`, conta.pag, "− ", "out")}
-      {!simples && l(`Investido em ${conta.mes}`, conta.inv, "− ", "out")}
+      {(!simples || conta.inv > 0.005) && l(`Investido em ${conta.mes}`, conta.inv, "− ", "out")}
       {l("Saldo em caixa", saldo, saldo < 0 ? "− " : "= ", "tot")}
       {conta.desde && <small className="hj-conta-n">Conta desde {conta.desde}, quando você começou a usar o app.</small>}
     </div>
@@ -10672,7 +10672,7 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, in
   const aneisMes = { recebido: jaCaiuH, previsto: curStats.net, pagas: monthExpenseItems.filter((e) => e.paid).reduce((a, e) => a + (Number(e.amount) || 0), 0), contas: monthExpenseItems.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, curStats.invested || 0) };
   // de onde vem o saldo em caixa: o que sobrou antes deste mês + o que caiu − pagas − investido no mês
   const contaSaldo = (() => {
-    const rec = aneisMes.recebido || 0, pag = aneisMes.pagas || 0, inv = simples ? 0 : aneisMes.investido || 0;
+    const rec = aneisMes.recebido || 0, pag = aneisMes.pagas || 0, inv = aneisMes.investido || 0; // no Simples também: o saldo em caixa desconta o investido, então a conta mostra a linha quando houver
     const ini = inicioUso || "", mk = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
     const ant = new Date(viewYear, viewMonth - 1, 1);
     return { rec, pag, inv, antes: saldoRealizado - (rec - pag - inv), mes: MONTHS_PT[viewMonth].toLowerCase(), mesAnt: MONTHS_PT[ant.getMonth()].toLowerCase(),
