@@ -2750,6 +2750,7 @@ function App() {
   const [importLog, setImportLog] = useState([]);
   const [limits, setLimits] = useState({});
   const [contab, setContab] = useState(CONTAB_DEFAULT);
+  useEffect(() => { window.__setContab = setContab; }, []); // usado pelos testes automáticos
   const [taxRateGeral, setTaxRateGeral] = useState(27.5);
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
@@ -2939,6 +2940,21 @@ function App() {
     setCloud((cs) => ({ ...cs, status: "saving" }));
     try {
       const sb = await getSupabase(cloudCfg);
+      // configurações (férias, eventos, modo, cotações...) ficam numa linha só: antes de gravar, vê se outro aparelho mudou
+      // a nuvem desde a última vez e junta campo a campo, para um aparelho não apagar o que o outro salvou
+      const iS = rows.findIndex((x) => x.collection === "settings");
+      if (iS >= 0) {
+        const { data: rem, error: eR } = await sb.from("records").select("data,deleted").eq("user_id", sessionRef.current.user.id).eq("collection", "settings").eq("id", "main");
+        if (eR) throw eR;
+        const r0 = Array.isArray(rem) ? rem[0] : rem, base0 = syncedRef.current.__settings;
+        if (r0 && !r0.deleted && r0.data && base0 && stableStr(r0.data) !== base0) {
+          let base = null; try { base = JSON.parse(base0); } catch (e) {}
+          const junto = juntarConfig(base, r0.data, latestRef.current.settings);
+          rows[iS] = { ...rows[iS], data: junto };
+          const iA = after.findIndex((x) => x[0] === "__settings"); if (iA >= 0) after[iA] = ["__settings", null, stableStr(junto)];
+          settersRef.current.settings(junto);
+        }
+      }
       for (let i = 0; i < rows.length; i += 400) {
         const { error } = await sb.from("records").upsert(rows.slice(i, i + 400), { onConflict: "user_id,collection,id" });
         if (error) throw error;
@@ -3229,7 +3245,7 @@ function App() {
     vinculos.filter((v) => v.tipo === "mensal").forEach((v) => {
       const d = Number(v.prazoMeses || 0);
       const ck = shiftMonthKey(mk, -d);
-      if (v.startMonth > ck) return;
+      if (v.startMonth > ck || !ativoAte(v, ck)) return;
       items.push({ key: "mensal-" + v.id + "-" + ck, vinculoId: v.id, forma: formaDe(v), nome: v.nome, cor: v.cor, tipo: "mensal", dateIso: dateStr(y, m, clampDay(y, m, v.diaRecebimento || 5)),
         dateLabel: d > 0 ? `dia ${v.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${v.diaRecebimento || 5} · mensal fixo`, gross: valorNoMes(v, "valorMensal", ck), net: liquidoVinc(v, valorNoMes(v, "valorMensal", ck)),
         recebido: !!(v.recebidoMonths && v.recebidoMonths[ck]), toggle: () => toggleVinculoMensalRecebido(v.id, ck), removable: false, ref: { t: "vinculo", id: v.id } });
@@ -3245,10 +3261,10 @@ function App() {
     extraRecurringIncomes.forEach((e) => {
       const d = Number(e.prazoMeses || 0);
       const ck = shiftMonthKey(mk, -d);
-      if (e.startMonth > ck) return;
+      if (e.startMonth > ck || !ativoAte(e, ck)) return;
       items.push({ key: "extra-" + e.id + "-" + ck, vinculoId: null, forma: e.tipoReceita === "dividendos" ? "div" : e.tipoReceita === "prolabore" ? "clt" : e.tipoReceita === "aluguel" ? "aluguel" : e.tipoReceita ? "outro" : formaDe(e), nome: e.description, cor: SLATE, tipo: "extra", dateIso: dateStr(y, m, clampDay(y, m, e.diaRecebimento || 5)),
         dateLabel: d > 0 ? `dia ${e.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${e.diaRecebimento || 5} · recorrente`, gross: valorNoMes(e, "amount", ck), net: e.tipoReceita ? liquidoReceita(e, valorNoMes(e, "amount", ck), netOf) : netOf(valorNoMes(e, "amount", ck), e.taxOverride), tipoReceita: e.tipoReceita,
-        recebido: !!(e.recebidoMonths && e.recebidoMonths[ck]), toggle: () => toggleExtraIncomeRecebido(e.id, ck), removable: true, remove: () => removeExtraRecurringIncome(e.id), ref: { t: "extra", id: e.id } });
+        recebido: !!(e.recebidoMonths && e.recebidoMonths[ck]), toggle: () => toggleExtraIncomeRecebido(e.id, ck), removable: true, remove: () => removeExtraRecurringIncome(e.id, ck), ref: { t: "extra", id: e.id } });
     });
     oneOffIncomes.filter((o) => inMonth(o.date, y, m)).forEach((o) => {
       items.push({ key: "one-" + o.id, vinculoId: null, forma: o.tipoReceita === "13" ? "clt" : "outro", tipoReceita: o.tipoReceita, nome: o.description, cor: "#3B82C4", tipo: "avulsa", dateIso: o.date, dateLabel: fmtDatePt(o.date) + " · receita extra",
@@ -3285,7 +3301,7 @@ function App() {
       const info = r.paidMonths && r.paidMonths[mk];
       const desc = aj.description || r.description;
       items.push({ key: "rec-" + r.id + "-" + mk, description: desc, category: aj.category || r.category || guessExpCat(desc), amount: Number(aj.amount !== undefined ? aj.amount : r.amount || 0), dateLabel: fmtDatePt(dateStr(y, m, day)), dateIso: dateStr(y, m, day),
-        tipo: "recorrente", dedutivel: aj.dedutivel !== undefined ? aj.dedutivel : r.dedutivel, anexos: (r.anexosMes && r.anexosMes[mk]) || [], paid: !!(info && info.paid), toggle: () => toggleRecurringExpensePaid(r.id, mk), remove: () => removeRecurringExpense(r.id), ref: { t: "rec", id: r.id, mk } });
+        tipo: "recorrente", dedutivel: aj.dedutivel !== undefined ? aj.dedutivel : r.dedutivel, anexos: (r.anexosMes && r.anexosMes[mk]) || [], paid: !!(info && info.paid), toggle: () => toggleRecurringExpensePaid(r.id, mk), remove: () => removeRecurringExpense(r.id, mk), ref: { t: "rec", id: r.id, mk } });
     });
     items.forEach((it) => { it.toggle = comAviso(it.toggle, it.paid, "pag", it.description); });
     return items;
@@ -3438,10 +3454,20 @@ function App() {
     setVinculos((prev) => [...prev, v]);
     return v.id;
   };
-  const removeVinculo = (id) => {
+  // cargo fixo: a partir de um mês, encerra (os meses de antes ficam); hospital de plantão: apaga tudo, com Desfazer
+  const removeVinculo = (id, mk) => {
+    const v0 = vinculos.find((v) => v.id === id); if (!v0) return;
+    if (v0.tipo === "mensal" && mk && v0.startMonth && mk > v0.startMonth) {
+      const antes = v0.endMonth;
+      setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, endMonth: shiftMonthKey(mk, -1) } : v));
+      avisar(`Encerrado a partir de ${mesRotulo(mk)}`, () => setVinculos((prev) => prev.map((v) => { if (v.id !== id) return v; const n = { ...v }; if (antes) n.endMonth = antes; else delete n.endMonth; return n; })));
+      return;
+    }
+    const sv = shifts.filter((s) => s.vinculoId === id), pv = presencas.filter((p) => p.vinculoId === id);
     setVinculos((prev) => prev.filter((v) => v.id !== id));
     setShifts((prev) => prev.filter((s) => s.vinculoId !== id));
     setPresencas((prev) => prev.filter((p) => p.vinculoId !== id));
+    avisar(`${v0.nome} excluído`, () => { setVinculos((prev) => prev.some((v) => v.id === id) ? prev : [...prev, v0]); setShifts((prev) => [...prev, ...sv.filter((s) => !prev.some((x) => x.id === s.id))]); setPresencas((prev) => [...prev, ...pv.filter((p) => !prev.some((x) => x.id === p.id))]); });
   };
   const updateVinculoPrazo = (id, val) => {
     const v0 = vinculos.find((v) => v.id === id);
@@ -3585,7 +3611,13 @@ function App() {
     setExtraRecurringIncomes((prev) => [...prev, { id: uid(), forma: data.forma || "pj", tipoReceita: data.tipoReceita || "outro", description: data.description, amount: Number(data.amount) || 0,
       diaRecebimento: Number(data.diaRecebimento) || 5, prazoMeses: Number(data.prazoMeses) || 0, startMonth: data.startMonth || monthKey, taxOverride: data.taxOverride === "" ? null : Number(data.taxOverride), recebidoMonths: {} }]);
   };
-  const removeExtraRecurringIncome = (id) => setExtraRecurringIncomes((prev) => prev.filter((e) => e.id !== id));
+  // receita de todo mês: a partir de um mês, encerra (os meses de antes ficam); no 1º mês dela, apaga. Sempre com Desfazer
+  const removeExtraRecurringIncome = (id, mk) => {
+    const e0 = extraRecurringIncomes.find((e) => e.id === id); if (!e0) return;
+    if (mk && e0.startMonth && mk > e0.startMonth) setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, endMonth: shiftMonthKey(mk, -1) } : e));
+    else setExtraRecurringIncomes((prev) => prev.filter((e) => e.id !== id));
+    avisar(mk && e0.startMonth && mk > e0.startMonth ? `Encerrada a partir de ${mesRotulo(mk)}` : `${e0.description} excluída`, () => setExtraRecurringIncomes((prev) => [...prev.filter((e) => e.id !== id), e0]));
+  };
   const toggleExtraIncomeRecebido = (id, mk) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, recebidoMonths: { ...e.recebidoMonths, [mk]: !(e.recebidoMonths && e.recebidoMonths[mk]) } } : e));
 
   const addExpense = (description, amount, dueDate, category, extra) => setExpenses((prev) => [...prev, { id: uid(), description, category: category || guessExpCat(description), amount: Number(amount) || 0, dueDate, paid: false, paidDate: null, ...(extra || {}) }]);
@@ -3636,7 +3668,15 @@ function App() {
 
   const addRecurringExpense = (data) => setRecurringExpenses((prev) => [...prev, { id: uid(), description: data.description, category: data.category || guessExpCat(data.description), amount: Number(data.amount) || 0,
     diaVencimento: Number(data.diaVencimento) || 5, startMonth: data.startMonth || monthKey, paidMonths: {}, ...(data.dedutivel !== undefined ? { dedutivel: !!data.dedutivel } : {}), ...(data.anexos && data.anexos.length ? { anexosMes: { [data.startMonth || monthKey]: data.anexos } } : {}) }]);
-  const removeRecurringExpense = (id) => { if (window.confirm("Excluir esta despesa recorrente? Ela deixará de aparecer em todos os meses futuros.")) setRecurringExpenses((prev) => prev.filter((r) => r.id !== id)); };
+  // conta fixa: a partir do mês aberto, encerra (os meses de antes, pagos ou não, continuam); no 1º mês dela, apaga. Com Desfazer
+  const removeRecurringExpense = (id, mk) => {
+    const r0 = recurringExpenses.find((r) => r.id === id); if (!r0) return;
+    const encerra = mk && r0.startMonth && mk > r0.startMonth;
+    if (!window.confirm(encerra ? `Parar "${r0.description}" a partir de ${mesRotulo(mk)}? Os meses anteriores continuam como estão.` : `Excluir a conta "${r0.description}"?`)) return;
+    if (encerra) setRecurringExpenses((prev) => prev.map((r) => r.id === id ? { ...r, endMonth: shiftMonthKey(mk, -1) } : r));
+    else setRecurringExpenses((prev) => prev.filter((r) => r.id !== id));
+    avisar(encerra ? `Parada a partir de ${mesRotulo(mk)}` : `${r0.description} excluída`, () => setRecurringExpenses((prev) => [...prev.filter((r) => r.id !== id), r0]));
+  };
   const toggleRecurringExpensePaid = (id, mk) => setRecurringExpenses((prev) => prev.map((r) => {
     if (r.id !== id) return r;
     const current = r.paidMonths && r.paidMonths[mk];
@@ -3854,7 +3894,7 @@ function App() {
       });
       const o = by[v.id];
       if (o && o.hours > 0) o.net += liquidoVinc(v, valorNoMes(v, "valorMensal", mk));
-      else if (v.startMonth <= mk) mensalSemHoras.push(v.nome);
+      else if (v.startMonth <= mk && ativoAte(v, mk)) mensalSemHoras.push(v.nome);
     });
     const byVinculo = Object.values(by).filter((o) => o.hours > 0).map((o) => ({ ...o, hourly: o.net / o.hours })).sort((a, b) => b.hourly - a.hourly);
     const hours = byVinculo.reduce((a, o) => a + o.hours, 0), net = byVinculo.reduce((a, o) => a + o.net, 0);
@@ -3864,7 +3904,7 @@ function App() {
   const grossWorked = (y, m) => {
     const mk = monthKeyOf(y, m);
     return shifts.reduce((a, s) => a + (inMonth(s.date, y, m) ? Number(s.gross || 0) : 0), 0) +
-      vinculos.reduce((a, v) => a + (v.tipo === "mensal" && v.startMonth <= mk ? valorNoMes(v, "valorMensal", mk) : 0), 0);
+      vinculos.reduce((a, v) => a + (v.tipo === "mensal" && v.startMonth <= mk && ativoAte(v, mk) ? valorNoMes(v, "valorMensal", mk) : 0), 0);
   };
 
   // resumo do mês que passou: aparece na Hoje nos primeiros 7 dias do mês, até a pessoa fechar
@@ -4219,7 +4259,7 @@ function App() {
           const v = vinculoMap[x.vinculoId]; if (!v) return;
           const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liquidoVinc(v, x.gross); o.h += Number(x.hours);
         });
-        vinculos.filter((v) => v.tipo === "mensal" && v.startMonth <= monthKeyOf(y, m)).forEach((v) => {
+        vinculos.filter((v) => v.tipo === "mensal" && v.startMonth <= monthKeyOf(y, m) && ativoAte(v, monthKeyOf(y, m))).forEach((v) => {
           const h = (workStats(y, m).byVinculo.find((o) => o.id === v.id) || { hours: 0 }).hours;
           if (h <= 0) return;
           const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liquidoVinc(v, valorNoMes(v, "valorMensal", monthKeyOf(y, m))); o.h += h;
@@ -8526,8 +8566,9 @@ function FaturamentoTab({
   const [editKey, setEditKey] = useState(null);
   const [addOpen, setAddOpen] = useState(vinculos.length === 0 ? "vinculo" : null);
   const fechar = () => setEditKey(null);
-  const confirmaVinculo = (v) => { if (window.confirm(`Excluir o vínculo "${v.nome}"? Os plantões e presenças dele também serão apagados.`)) { removeVinculo(v.id); fechar(); } };
-  const confirmaExtra = (e) => { if (window.confirm(`Excluir a receita "${e.description}"? Ela some de todos os meses.`)) { removeExtraRecurringIncome(e.id); fechar(); } };
+  const encerraV = (x) => x.startMonth && monthKey > x.startMonth;
+  const confirmaVinculo = (v) => { if (window.confirm(v.tipo === "mensal" && encerraV(v) ? `Encerrar "${v.nome}" a partir de ${mesRotulo(monthKey)}? Os meses anteriores continuam como estão.` : `Excluir "${v.nome}"? Os plantões dele também serão apagados, inclusive os já recebidos.`)) { removeVinculo(v.id, monthKey); fechar(); } };
+  const confirmaExtra = (e) => { if (window.confirm(encerraV(e) ? `Parar "${e.description}" a partir de ${mesRotulo(monthKey)}? Os meses anteriores continuam como estão.` : `Excluir a receita "${e.description}"?`)) { removeExtraRecurringIncome(e.id, monthKey); fechar(); } };
   const editorVinculo = (v) => <VinculoForm key={"v" + v.id} inicial={v} mesRef={monthKey} taxaPadrao={taxaPadrao} onSubmit={(d) => { updateVinculo(v.id, d); fechar(); }} onCancel={fechar} onDelete={() => confirmaVinculo(v)} />;
   const editorExtra = (e) => <ExtraIncomeForm key={"e" + e.id} inicial={e} mesRef={monthKey} onSubmit={(d) => { updateExtra(e.id, d); fechar(); }} onCancel={fechar} onDelete={() => confirmaExtra(e)} />;
   const editor = (it) => {
@@ -10049,9 +10090,11 @@ function escalaSemanas(s, n) {
   }
   return out;
 }
+// cargo fixo, receita de todo mês e conta fixa encerrados valem só até endMonth ("AAAA-MM"); os meses de antes continuam iguais
+const ativoAte = (x, mk) => !x.endMonth || mk <= x.endMonth;
 function escalaDoMes(v, y, m) {
   if (!v || v.tipo !== "mensal" || !Array.isArray(v.escala) || v.escala.length === 0) return [];
-  if (v.startMonth && v.startMonth > monthKeyOf(y, m)) return [];
+  if ((v.startMonth && v.startMonth > monthKeyOf(y, m)) || !ativoAte(v, monthKeyOf(y, m))) return [];
   const out = [], n = new Date(y, m + 1, 0).getDate(), off = v.escalaOff || {}, feito = v.escalaFeito || {}, aj = v.escalaAjuste || {};
   for (let d = 1; d <= n; d++) {
     const wd = new Date(y, m, d).getDay(), date = dateStr(y, m, d);

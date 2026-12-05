@@ -26,7 +26,7 @@ async function rota(r) {
   else if (q.table === 'records') {
     if (q.op === 'upsert') q.rows.forEach((x) => DB.set(x.collection + '|' + x.id, { ...x, updated_at: agora() }));
     else if (q.op === 'delete') DB.clear();
-    else { let l = [...DB.values()]; q.filtros.forEach(([f, c, v]) => { if (f === 'gt') l = l.filter((x) => x[c] > v); }); l.sort((a, b) => (a.collection + a.id).localeCompare(b.collection + b.id)); resp.data = l.slice(q.range[0], q.range[1] + 1); }
+    else { let l = [...DB.values()]; q.filtros.forEach(([f, c, v]) => { if (f === 'gt') l = l.filter((x) => x[c] > v); if (f === 'eq') l = l.filter((x) => String(x[c]) === String(v)); }); l.sort((a, b) => (a.collection + a.id).localeCompare(b.collection + b.id)); resp.data = q.range ? l.slice(q.range[0], q.range[1] + 1) : l; }
   } else resp.data = [];
   r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(resp) });
 }
@@ -79,6 +79,16 @@ async function rota(r) {
   const dA = await ler(A.p);
   ok(dA.expenses.find((x) => String(x.id) === String(e1.id)).amount === 999 && dA.expenses.some((x) => x.id === 'nova-1') && !dA.shifts.some((x) => String(x.id) === String(s0.id)), 'A recebeu as mudanças ao voltar para o app');
   ok(consultas.slice(antesA).filter((q) => q.table === 'records' && q.op === 'select').every((q) => q.filtros.some((f) => f[0] === 'gt')), 'A também pediu só o que mudou');
+  // 4b) configurações nos dois aparelhos abertos: B salva férias, A (aberto, sem baixar) salva um evento; nada se perde
+  await B.p.evaluate(() => window.__setContab((c) => ({ ...c, ferias: [{ id: 'f1', ini: '2026-12-20', fim: '2026-12-30' }] })));
+  await B.p.waitForTimeout(2500);
+  ok(((DB.get('settings|main').data.contab || {}).ferias || []).length === 1, 'B enviou as férias');
+  await A.p.evaluate(() => window.__setContab((c) => ({ ...c, eventos: [{ id: 'e1', data: '2026-12-10', titulo: 'Congresso', hora: '', nota: '' }] })));
+  await A.p.waitForTimeout(2500);
+  const cfg = DB.get('settings|main').data.contab || {};
+  ok((cfg.ferias || []).length === 1 && (cfg.eventos || []).length === 1, 'nuvem ficou com as férias de B e o evento de A: ' + JSON.stringify({ f: cfg.ferias, e: cfg.eventos }).slice(0, 160));
+  const cA = await A.p.evaluate(() => (JSON.parse(localStorage.getItem('mediplan-data-v2')).contab || {}));
+  ok((cA.ferias || []).length === 1, 'A também ficou com as férias de B');
   // 5) excluir conta
   B.p.on('dialog', (d) => d.type() === 'prompt' ? d.accept('EXCLUIR') : d.accept());
   await B.p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /engrenagem|Configura/i.test(x.getAttribute('aria-label') || '')); b && b.click(); });
