@@ -374,6 +374,7 @@ grant execute on function public.registrar_uso(text, jsonb) to anon, authenticat
 -- resumo de uso: só totais, e só para quem manda a senha do relatório (cabeçalho x-relatorio-key)
 -- Linhas cuja tela começa com "_" não são telas: "_modo:simples" / "_modo:completo" (modo usado no dia)
 -- e "_m:guia", "_m:plantao", "_m:conta", "_m:recebi" (primeiros passos de cada aparelho, uma vez só).
+-- "_equipe": aparelho do dono ou de teste (sallos.com.br/?equipe=1); fica fora do resumo.
 create or replace function public.resumo_uso(dias int default 3)
 returns jsonb language plpgsql stable security definer set search_path = public, vault as $$
 declare
@@ -385,9 +386,12 @@ declare
 begin
   if senha is not null and senha <> '' and veio <> senha then raise exception 'sem permissão'; end if;
   return (
-  with t as (select * from uso_telas where left(tela, 1) <> '_'),
+  -- aparelhos marcados como da equipe (abriram sallos.com.br/?equipe=1) ficam fora de todas as contas
+  with equipe as (select distinct aparelho from uso_telas where tela = '_equipe'),
+       u as (select * from uso_telas where aparelho not in (select aparelho from equipe)),
+       t as (select * from u where left(tela, 1) <> '_'),
        primeiro as (select aparelho, min(dia) d0 from t group by aparelho),
-       marcos as (select aparelho, tela from uso_telas where left(tela, 3) = '_m:' group by aparelho, tela),
+       marcos as (select aparelho, tela from u where left(tela, 3) = '_m:' group by aparelho, tela),
        novos30 as (select aparelho from primeiro where d0 > ate - 30)
   select jsonb_build_object(
     'de', de, 'ate', ate, 'dias', n,
@@ -421,8 +425,9 @@ begin
       'recebi',   (select count(*) from novos30 x where exists (select 1 from marcos m where m.aparelho = x.aparelho and m.tela = '_m:recebi'))),
     -- modo usado no período
     'modos', jsonb_build_object(
-      'simples',  (select count(distinct aparelho) from uso_telas where tela = '_modo:simples' and dia between de and ate),
-      'completo', (select count(distinct aparelho) from uso_telas where tela = '_modo:completo' and dia between de and ate))
+      'simples',  (select count(distinct aparelho) from u where tela = '_modo:simples' and dia between de and ate),
+      'completo', (select count(distinct aparelho) from u where tela = '_modo:completo' and dia between de and ate)),
+    'equipe', (select count(*) from equipe)
   ));
 end $$;
 revoke all on function public.resumo_uso(int) from public;

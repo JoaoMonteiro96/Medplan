@@ -3608,6 +3608,18 @@ function App() {
   const modoApp = contab.modoApp || (totalDadosApp > 0 ? "completo" : "simples");
   // contagem anônima: modo usado no dia e primeiros passos (só o fato, nunca valores)
   useEffect(() => { if (loaded) registrarUso("_modo:" + modoApp); }, [loaded, modoApp]);
+  // aparelho da equipe (o dono e os testes): abrir sallos.com.br/?equipe=1 uma vez marca o aparelho e ele sai do relatório de uso (?equipe=0 desfaz)
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(location.search), e = q.get("equipe");
+      if (e === "1" || e === "0") {
+        lsSet("mediplan-uso-equipe", e === "1" ? "1" : null);
+        setTimeout(() => avisar(e === "1" ? "Este aparelho não entra mais no relatório de uso" : "Este aparelho voltou a entrar no relatório de uso"), 1200);
+        q.delete("equipe"); try { history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash); } catch (err) {}
+      }
+    } catch (err) {}
+    if (lsGet("mediplan-uso-equipe") === "1") registrarUso("_equipe");
+  }, []);
   useEffect(() => { if (loaded && shifts.length > 0) registrarMarco("plantao"); }, [loaded, shifts.length]);
   useEffect(() => { if (loaded && expenses.length + recurringExpenses.length > 0) registrarMarco("conta"); }, [loaded, expenses.length, recurringExpenses.length]);
   const algumRecebido = shifts.some((x) => x.recebido) || vinculos.some((v) => v.recebidoMonths && Object.values(v.recebidoMonths).some(Boolean));
@@ -12559,26 +12571,52 @@ function resultadoVendas(investments) {
 // ETF em swing: 15% sem isenção. Day trade: 20%. FII (swing ou day): 20%. Prejuízo de um mês abate o lucro
 // dos meses seguintes no mesmo grupo. DARF código 6015, até o último dia útil do mês seguinte; abaixo de R$ 10, soma no próximo.
 const LIMITE_ISENCAO_ACOES = 20000;
-function ultimoDiaUtil(ano, mes0) { const d = new Date(ano, mes0 + 1, 0, 12); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); }
+// feriados nacionais e dias sem expediente bancário (Carnaval, Sexta-feira Santa, Corpus Christi, 31/12)
+function pascoa(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mes - 1, dia, 12); }
+function feriadosBR(y) {
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const p = pascoa(y), mais = (n) => { const d = new Date(p); d.setDate(d.getDate() + n); return iso(d); };
+  return new Set(["01-01", "04-21", "05-01", "09-07", "10-12", "11-02", "11-15", "11-20", "12-25", "12-31"].map((x) => `${y}-${x}`).concat([mais(-48), mais(-47), mais(-2), mais(60)]));
+}
+function ultimoDiaUtil(ano, mes0) {
+  const d = new Date(ano, mes0 + 1, 0, 12); const fer = feriadosBR(ano);
+  const iso = () => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  while (d.getDay() === 0 || d.getDay() === 6 || fer.has(iso())) d.setDate(d.getDate() - 1);
+  return iso();
+}
 function impostoVendas(vendas, ano, mes0) {
   const alvo = `${ano}-${String(mes0 + 1).padStart(2, "0")}`;
   const br = vendas.filter((x) => !x.usd && ["Ações", "ETF", "FII"].includes(x.cat || "Ações"));
   const grupo = (x) => (x.cat === "FII" ? "fii" : x.tipo === "day" ? "day" : x.cat === "ETF" ? "etf" : "acoes");
   const meses = [...new Set(br.map((x) => String(x.data).slice(0, 7)))].filter((m) => m <= alvo).sort();
-  const prejuizo = { acoes: 0, etf: 0, day: 0, fii: 0 }; let sobra = 0; let res = null;
+  const prejuizo = { comum: 0, day: 0, fii: 0 }; let sobra = 0; let res = null; // ações e ETF (swing) dividem o mesmo prejuízo, como manda a Receita
   const ALIQ = { acoes: 0.15, etf: 0.15, day: 0.2, fii: 0.2 };
   for (const m of meses.includes(alvo) ? meses : [...meses, alvo]) {
     const doMes = br.filter((x) => String(x.data).slice(0, 7) === m);
     const vendasAcoes = doMes.filter((x) => grupo(x) === "acoes").reduce((a, x) => a + x.valor, 0);
     const isento = vendasAcoes <= LIMITE_ISENCAO_ACOES;
     const linhas = {}; let total = 0;
-    ["acoes", "etf", "day", "fii"].forEach((g) => {
+    { // ações e ETF em swing trade: lucros e prejuízos se compensam no mês e o prejuízo que sobra vale para os dois
+      const la = doMes.filter((x) => grupo(x) === "acoes"), le = doMes.filter((x) => grupo(x) === "etf");
+      const lucA = la.reduce((a, x) => a + x.lucro, 0), lucE = le.reduce((a, x) => a + x.lucro, 0);
+      const tribA = isento ? Math.min(lucA, 0) : lucA; // lucro isento não entra; prejuízo de mês isento continua valendo
+      const antes = prejuizo.comum, liq = tribA + lucE; let abat = 0, base = 0, imp = 0;
+      if (liq >= 0) { abat = Math.min(prejuizo.comum, liq); prejuizo.comum -= abat; base = liq - abat; imp = base * 0.15; }
+      else prejuizo.comum += -liq;
+      const pos = { acoes: Math.max(tribA, 0), etf: Math.max(lucE, 0) }, sp = pos.acoes + pos.etf;
+      [["acoes", la, lucA], ["etf", le, lucE]].forEach(([g, l, lucro]) => {
+        const q = sp > 0 ? pos[g] / sp : 0;
+        const compensa = Math.max(0, pos[g] - base * q - abat * q);
+        linhas[g] = { n: l.length, vendas: l.reduce((a, x) => a + x.valor, 0), lucro, abatido: abat * q, compensa, base: base * q, imposto: imp * q, prejAntes: antes, prejDepois: prejuizo.comum, aliq: 0.15, comum: true };
+        total += imp * q;
+      });
+    }
+    ["day", "fii"].forEach((g) => {
       const l = doMes.filter((x) => grupo(x) === g);
       const lucro = l.reduce((a, x) => a + x.lucro, 0);
       const antes = prejuizo[g];
       let base = 0, imposto = 0, abatido = 0;
-      if (g === "acoes" && isento) { if (lucro < 0) prejuizo[g] += -lucro; } // lucro isento não abate prejuízo; prejuízo continua valendo
-      else if (lucro >= 0) { abatido = Math.min(prejuizo[g], lucro); prejuizo[g] -= abatido; base = lucro - abatido; imposto = base * ALIQ[g]; }
+      if (lucro >= 0) { abatido = Math.min(prejuizo[g], lucro); prejuizo[g] -= abatido; base = lucro - abatido; imposto = base * ALIQ[g]; }
       else prejuizo[g] += -lucro;
       total += imposto;
       linhas[g] = { n: l.length, vendas: l.reduce((a, x) => a + x.valor, 0), lucro, abatido, base, imposto, prejAntes: antes, prejDepois: prejuizo[g], aliq: ALIQ[g] };
@@ -12596,7 +12634,8 @@ function ImpostoVendasCard({ vendas, viewYear, viewMonth }) {
   const nomeMes = MONTHS_PT[viewMonth].toLowerCase();
   const usado = Math.min(1, r.vendasAcoes / LIMITE_ISENCAO_ACOES);
   const NOMES = { acoes: "Ações · swing trade", etf: "ETF · swing trade", day: "Day trade", fii: "Fundos imobiliários" };
-  const lin = Object.entries(r.linhas).filter(([, x]) => x.n > 0);
+  const lin = ["acoes", "etf", "day", "fii"].map((g) => [g, r.linhas[g]]).filter(([, x]) => x && x.n > 0);
+  const ultComum = (lin.filter(([, x]) => x.comum).pop() || [])[0];
   return (
     <div className="card vd-ir" id="vendas-imposto">
       <div className="card-head"><h3 className="card-title">Imposto das vendas de {nomeMes}</h3></div>
@@ -12609,7 +12648,7 @@ function ImpostoVendasCard({ vendas, viewYear, viewMonth }) {
       )}
       {lin.map(([g, x]) => (
         <div key={g} className="vd-ir-l" data-ir-grupo={g}>
-          <span><b>{NOMES[g]}</b><small>{x.lucro >= 0 ? "lucro" : "prejuízo"} {fmtBRL(Math.abs(x.lucro))}{x.abatido > 0 ? ` · abate ${fmtBRL(x.abatido)} de prejuízo anterior` : ""}{g === "acoes" && r.isento && x.lucro > 0 ? " · isento" : ""}{x.prejDepois > 0.004 ? ` · prejuízo para abater depois: ${fmtBRL(x.prejDepois)}` : ""}</small></span>
+          <span><b>{NOMES[g]}</b><small>{x.lucro >= 0 ? "lucro" : "prejuízo"} {fmtBRL(Math.abs(x.lucro))}{x.abatido > 0 ? ` · abate ${fmtBRL(x.abatido)} de prejuízo anterior` : ""}{g === "acoes" && r.isento && x.lucro > 0 ? " · isento" : ""}{x.compensa > 0.004 ? ` · compensado com prejuízo de ${g === "acoes" ? "ETF" : "ações"} no mês: ${fmtBRL(x.compensa)}` : ""}{x.prejDepois > 0.004 && (!x.comum || g === ultComum) ? ` · prejuízo para abater depois${x.comum ? " (ações e ETF)" : ""}: ${fmtBRL(x.prejDepois)}` : ""}</small></span>
           <b className="mono">{x.imposto > 0.004 ? fmtBRL(x.imposto) : "R$ 0"}<small>{x.imposto > 0.004 ? `${Math.round(x.aliq * 100)}% de ${fmtBRL(x.base)}` : ""}</small></b>
         </div>
       ))}

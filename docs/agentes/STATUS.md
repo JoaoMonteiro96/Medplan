@@ -21,6 +21,7 @@ Atualizado em 26/11/2026. Quem mantém: orquestrador (ou a conversa principal), 
 
 - 17 agentes e 18 comandos criados em 26/11/2026.
 - Primeira rodada geral de diagnóstico feita em 26/11/2026 (16 relatórios). Lista consolidada e os 10 primeiros itens em `docs/agentes/RODADA-2026-11-26.md`. O relatório de negócio está em `privado/` (fora do Git).
+- Segunda rodada (05/12/2026): performance, auditor e dados/crescimento (estes dois em `privado/`), mais a varredura do `app.jsx` pelo orquestrador. 10 achados em `docs/agentes/RODADA-2026-12-05.md`: os mais sérios são configurações perdidas entre dois aparelhos e apagar conta fixa, receita fixa ou hospital apagando os meses passados. Nada mudado no app; nenhum teste rodado pelo orquestrador.
 
 ## Ainda não existe
 

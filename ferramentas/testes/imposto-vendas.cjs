@@ -18,7 +18,16 @@ const { servidor } = require('../comum.cjs');
       v('2026-06-10', 'ETF', 'swing', 1000, 40),        // jun: 6 + 6 = 12 → paga
     ];
     const f = (m) => { const x = window.__impostoVendas(L, 2026, m); return { pagar: Math.round(x.pagar * 100) / 100, isento: x.isento, guardado: Math.round(x.guardado * 100) / 100, vence: x.vence }; };
-    return { jan: f(0), fev: f(1), mar: f(2), abr: f(3), mai: f(4), jun: f(5) };
+    // ações e ETF (swing) se compensam: prejuízo de ETF abate lucro de ações no mesmo mês e nos seguintes
+    const C = [
+      v('2026-08-10', 'Ações', 'swing', 30000, 4000),   // ago: ações 4000 tributável
+      v('2026-08-11', 'ETF', 'swing', 5000, -1000),     // ago: ETF −1000 → base 3000 → 450
+      v('2026-09-10', 'ETF', 'swing', 5000, -2000),     // set: prejuízo 2000 (ações e ETF)
+      v('2026-10-10', 'Ações', 'swing', 25000, 3000),   // out: 3000 − 2000 = 1000 → 150
+      v('2026-11-10', 'Ações', 'swing', 25000, 1000),   // nov: 150 → vence 30/12 (31/12 sem banco)
+    ];
+    const g = (m) => { const x = window.__impostoVendas(C, 2026, m); return { pagar: Math.round(x.pagar * 100) / 100, vence: x.vence }; };
+    return { jan: f(0), fev: f(1), mar: f(2), abr: f(3), mai: f(4), jun: f(5), ago: g(7), set: g(8), out: g(9), nov: g(10) };
   });
   const ok = (c, m) => { if (!c) falhas.push(m); };
   ok(r.jan.isento && r.jan.pagar === 0, 'janeiro deveria ser isento ' + JSON.stringify(r.jan));
@@ -28,6 +37,10 @@ const { servidor } = require('../comum.cjs');
   ok(r.abr.pagar === 290, 'abril 150 + 100 + 40 = 290 ' + JSON.stringify(r.abr));
   ok(r.mai.pagar === 0 && r.mai.guardado === 6, 'maio fica para depois ' + JSON.stringify(r.mai));
   ok(r.jun.pagar === 12, 'junho 6 + 6 = 12 ' + JSON.stringify(r.jun));
+  ok(r.ago.pagar === 450, 'agosto: ETF compensa ações no mês, 450 ' + JSON.stringify(r.ago));
+  ok(r.set.pagar === 0, 'setembro sem imposto ' + JSON.stringify(r.set));
+  ok(r.out.pagar === 150, 'outubro: prejuízo de ETF abate ações, 150 ' + JSON.stringify(r.out));
+  ok(r.nov.vence === '2026-12-30', 'DARF de novembro vence 30/12 ' + r.nov.vence);
   console.log(falhas.length ? 'FALHOU: ' + falhas.join(' ; ') : 'Tudo certo');
   await nav.close(); s.fechar(); process.exit(falhas.length ? 1 : 0);
 })();

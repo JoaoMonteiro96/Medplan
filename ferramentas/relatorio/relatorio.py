@@ -82,7 +82,7 @@ def exemplo(dias):
     return {"de": (hoje - dt.timedelta(days=dias - 1)).isoformat(), "ate": hoje.isoformat(), "dias": dias,
             "aparelhos": 23, "aparelhos_antes": 19, "aberturas": 420, "aberturas_antes": 446, "novos": 4,
             "aparelhos_30": 41, "aparelhos_total": 58, "por_dia": por_dia, "por_tela": tela, "por_tela_30": tela30,
-            "volta": {"d1_base": 31, "d1": 17, "d7_base": 24, "d7": 11, "d30_base": 12, "d30": 5},
+            "equipe": 3, "volta": {"d1_base": 31, "d1": 17, "d7_base": 24, "d7": 11, "d30_base": 12, "d30": 5},
             "passos": {"novos": 14, "guia": 11, "plantao": 9, "conta": 6, "recebi": 4},
             "modos": {"simples": 15, "completo": 8}}
 
@@ -254,6 +254,9 @@ def pagina_volta(c, r, W, H, M):
     y -= 18
     c.setFillColor(CINZA); c.setFont("Texto", 10)
     c.drawString(M, y, "Números mínimos: quem desligou a contagem em Ajustes não aparece. Celular e computador contam como 2.")
+    if r.get("equipe"):
+        y -= 14
+        c.drawString(M, y, f"Fora da conta: {num(r['equipe'])} aparelho(s) da equipe (marcados com sallos.com.br/?equipe=1).")
     y -= 30
 
     # ---- três cartões de volta ----
