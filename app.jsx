@@ -1267,30 +1267,6 @@ function Ring({ pct, size = 64, stroke = 7, color = TEAL, children }) {
   );
 }
 
-function StackBar({ segments, height = 14, showLegend = true }) {
-  const segs = segments.filter((x) => x.value > 0);
-  const total = segs.reduce((a, x) => a + x.value, 0);
-  return (
-    <div>
-      <div className="stackbar" style={{ height }}>
-        {total === 0 ? <div style={{ flex: 1, background: "var(--surface-3)" }} /> : segs.map((x) => <div key={x.label} title={x.label} style={{ width: `${(x.value / total) * 100}%`, background: x.color }} />)}
-      </div>
-      {showLegend && (
-        <div className="legend">
-          {segments.map((x) => (
-            <div key={x.label} className="legend-row">
-              <span className="legend-dot" style={{ background: x.color }} />
-              <span className="legend-name">{x.label}</span>
-              <span className="legend-val mono">{fmtBRL(x.value)}</span>
-              <span className="legend-pct mono">{total > 0 ? Math.round((Math.max(0, x.value) / total) * 100) : 0}%</span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Delta({ now, prev, invert = false }) {
   if (!prev) return null;
   const pct = ((now - prev) / Math.abs(prev)) * 100;
@@ -1972,7 +1948,7 @@ function BoasVindas({ onFim, rever = false }) {
 // ---- Ajuda (29/11/2026): perguntas e respostas com o passo a passo de cada parte do app ----
 const AJUDA_CATS = [["comecar", "Começar"], ["plantoes", "Plantões"], ["receber", "Recebimentos"], ["contas", "Contas"], ["impostos", "Impostos"], ["invest", "Investimentos"], ["conta", "Nuvem e conta"]];
 const AJUDA = [
-  { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair, toque em Caiu na conta. Quando pagar uma conta, toque em Paguei.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
+  { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair ou você pagar uma conta, a Hoje pergunta em Para confirmar: toque em Sim.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, contabilidade (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
   { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em Saldo em caixa (no computador, em De onde vem o saldo?) para ver a conta: o que sobrou dos meses anteriores e o que entrou e saiu neste mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
@@ -1980,16 +1956,18 @@ const AJUDA = [
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Pelo calendário: toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
   { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Abra o calendário e toque no dia.", "Para apagar, toque na lixeira ao lado do plantão.", "Para mudar o valor, o turno, as horas ou a cor, toque no nome do hospital.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de...", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
   { c: "plantoes", q: "Como escolho o que aparece no calendário?", p: ["Toque na engrenagem e abra Calendário.", "Em O que aparece no calendário, escolha Plantões, pagamentos e contas ou Só os plantões.", "Ali também dá para a semana começar no domingo ou na segunda."], ir: "backup" },
+  { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["No calendário, toque no dia.", "Toque em Adicionar neste dia e escolha Evento.", "Digite o nome e, se quiser, a hora.", "O evento aparece em roxo. Toque nele para mudar ou apagar."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
-  { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, toque em Caiu na conta.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
+  { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, o app pergunta Caiu na conta?: toque em Sim.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro. O app guarda.", "A conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número: engrenagem, WhatsApp de cobrança."], ir: "faturamento" },
   { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Recebimentos, abra Recebimentos de todo mês e toque no cargo ou na receita.", "Digite o valor novo.", "Escolha Só este mês (vale só para o mês que você está vendo), Daqui em diante ou Todos os meses. Os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
   { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Ao lançar o plantão, abra Mais opções.", "Em Quando você recebe, toque em Dia fixo do mês e escolha o dia (ex.: 15).", "Todos os plantões do mês caem juntos nesse dia do mês seguinte, numa linha só no calendário.", "Para mudar depois, use o prazo do hospital em Recebimentos: os plantões que ainda não caíram mudam junto."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa?", p: ["Toque no + e escolha Despesa.", "Digite o nome, o valor e o dia do vencimento.", "Marque Todo mês. Ela volta sozinha nos próximos meses."], ir: "despesas" },
   { c: "contas", q: "Como marco uma conta como paga?", p: ["Em Contas, toque no dia em Esta semana ou procure em Todas as contas.", "Toque em Paguei. Dá para pagar antes do vencimento.", "Para desfazer, toque em Paga."], ir: "despesas" },
-  { c: "contas", q: "O que é o Livre?", p: ["É o que caiu no mês, menos as contas pagas, menos o que você investiu, menos as contas que ainda faltam.", "O dinheiro investido sai da sobra e não conta mais como livre."], ir: "despesas" },
+  { c: "contas", q: "O que é o Tenho agora?", p: ["Em Contas, Tenho agora é o que já caiu no mês, menos as contas já pagas, menos o que você investiu.", "Embaixo, Depois das contas mostra quanto fica quando você pagar as que ainda faltam.", "Toque na caixinha para ver a conta passo a passo."], ir: "despesas" },
+  { c: "contas", q: "Como paro uma conta fixa, um salário ou uma receita de todo mês?", p: ["Vá até o mês em que ela deixa de existir.", "Abra a conta (em Contas) ou o cargo ou a receita (em Recebimentos, Recebimentos de todo mês) e toque em Excluir.", "Ela para a partir desse mês. Os meses anteriores, pagos ou recebidos, continuam como estão.", "Errou? Toque em Desfazer no aviso."], ir: "despesas" },
   { c: "contas", q: "Por que o saldo em caixa é diferente da sobra do mês?", p: ["A sobra conta só o mês que você está vendo.", "O saldo em caixa soma todos os meses desde que você começou a usar o app."] },
   { c: "contas", q: "Como importo a fatura do cartão?", m: "completo", p: ["Abra Importar e escolha Fatura do cartão.", "Envie o arquivo do banco (CSV ou PDF).", "Confira as compras e as categorias. Mudou a categoria de uma loja? O app aprende para as próximas.", "Toque em Importar."], ir: "importar" },
   { c: "impostos", q: "Quanto devo separar para o imposto?", p: ["No modo Completo, abra Impostos, aba Este mês, e veja Separe do que recebeu.", "Cada recebimento mostra quanto guardar. Marque quando separar.", "No modo Simples, o valor aparece no resumo do mês."], ir: "contabilidade" },
@@ -2002,10 +1980,12 @@ const AJUDA = [
   { c: "invest", q: "Como vejo se o FII pagou mais ou menos que no mês anterior?", m: "completo", p: ["Em Investimentos › Dividendos, abra o quadro FIIs: último x anterior.", "Cada fundo mostra o valor por cota do último pagamento, o anterior e a diferença em %: verde se subiu, vermelho se caiu.", "O mesmo selo aparece nos pagamentos do mês e nos próximos pagamentos."], ir: "investimentos" },
   { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", m: "completo", p: ["Lance a venda em Investimentos › Novo lançamento › Venda, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], ir: "investimentos" },
   { c: "invest", q: "Preciso pagar imposto sobre as vendas de ações?", m: "completo", p: ["Em Investimentos › Vendas, veja o quadro Imposto das vendas do mês.", "Ações em swing trade: se as vendas de ações do mês somam até R$ 20 mil, o lucro é isento; passou, paga 15% do lucro.", "Day trade paga 20%; FII paga 20%; ETF paga 15%, sem isenção. Prejuízo de um mês abate o lucro dos meses seguintes.", "O app mostra o valor do DARF (código 6015) e a data limite: último dia útil do mês seguinte. Confira com seu contador."], ir: "investimentos" },
+  { c: "invest", q: "Como lanço cripto ou ações dos Estados Unidos?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Cripto (Bitcoin ou Ethereum): digite a quantidade e quanto pagou em reais. A cotação atualiza sozinha.", "Exterior: digite a quantidade e o preço médio em dólar. O app guarda o dólar do dia de cada compra e mostra quanto o dólar fez você ganhar ou perder."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
   { c: "invest", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
   { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem e abra Nuvem e conta.", "Entre com o seu e-mail.", "No outro aparelho, abra sallos.com.br e entre com o mesmo e-mail. Os dados aparecem lá."], ir: "backup" },
+  { c: "conta", q: "Como escondo os valores da tela?", p: ["Toque em Ocultar valores, no topo da tela (no computador, no olho da barra de cima).", "Os valores viram pontinhos em todas as telas.", "Toque de novo para mostrar."] },
   { c: "conta", q: "Meus dados estão seguros?", p: ["Os dados ficam no seu aparelho e, se você entrar na conta, na sua nuvem.", "Só você lê os seus dados. O app não faz recomendação de investimento."] },
   { c: "conta", q: "Como apago minha conta e meus dados?", p: ["Toque na engrenagem e abra Nuvem e conta.", "Toque em Excluir minha conta e meus dados e confirme.", "Tudo é apagado da nuvem e deste aparelho."], ir: "backup" },
 ];
@@ -2218,26 +2198,6 @@ function ApagarPlantoesSheet({ vinculo, shifts = [], onApagar, onClose }) {
         {(vinculo.fixos || []).some((f) => !f.fim) && <div className="field-hint">O plantão fixo para de se repetir.</div>}
         <button type="button" className="btn apl-btn" id="apl-ok" disabled={n === 0} onClick={() => { onApagar(modo); onClose(); }}><IconTrash size={15} />{n ? `Apagar ${pl(n)}` : "Nada para apagar"}</button>
       </div>
-    </div>
-  );
-}
-
-// caixinha do imposto na Hoje: a parte de imposto do que já caiu na conta, com "Já separei" (mesma marcação da tela Impostos)
-function CaixinhaHoje({ itens = [], separado = {}, onSeparar }) {
-  const recebidos = itens.filter((i) => (i.forma === "pj" || i.forma === "aluguel") && i.recebido && (Number(i.gross) || 0) - (Number(i.net) || 0) > 0.004);
-  const alvo = recebidos.reduce((a, i) => a + (i.gross - i.net), 0);
-  if (alvo <= 0.004) return null;
-  const falta = recebidos.filter((i) => !separado[i.key]);
-  const valorFalta = falta.reduce((a, i) => a + (i.gross - i.net), 0);
-  const pct = Math.round(((alvo - valorFalta) / alvo) * 100);
-  return (
-    <div className={`card cx-hoje ${falta.length ? "" : "ok"}`} id="caixinha-hoje">
-      <div className="cx-h-t">
-        <span className="cx-h-ic" aria-hidden="true"><IconCalc size={16} /></span>
-        <span>{falta.length ? <>Separe <b className="mono">{fmtBRL(valorFalta)}</b> para o imposto</> : <>Imposto do que caiu separado</>}<small>{pct}% de <span className="mono">{fmtBRL(alvo)}</span> guardado</small></span>
-        {falta.length > 0 && <button type="button" className="btn btn-primary sm" onClick={() => onSeparar(falta.map((i) => i.key))}>Já separei</button>}
-      </div>
-      <span className="hj-bar" aria-hidden="true"><i style={{ width: pct + "%", background: "#0E5640" }} /></span>
     </div>
   );
 }
@@ -7792,7 +7752,7 @@ button.hj-lin{cursor:pointer}
             monthExpenseItems={monthExpenseItems} addExpense={addExpense} addRecurringExpense={addRecurringExpense}
             viewYear={viewYear} viewMonth={viewMonth} totalPending={totalPendingExpenses} openSignal={signals.despesas} dedSignal={signals.dedutivel} limits={limits} setLimit={setLimit} updateExpense={updateExpense} updateRecurringExpense={updateRecurringExpense}
             desk={desk} simples={simples} history12={history12} chartMonths={chartMonths} setChartMonths={setChartMonths} goMonth={goMonth} goTab={goTab}
-            topo={<OrganizacaoTab parte="topo" saldoCaixa={saldoRealizado} viewYear={viewYear} viewMonth={viewMonth} incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} invItems={monthInvestments.filter((i) => i.tipo !== "ajuste").map((i) => ({ ...i, amount: valorInvBRL(i, cotacoes) }))} goTab={goTab} />}
+            topo={<OrganizacaoTab parte="topo" semanaSeg={!!contab.semanaSegunda} saldoCaixa={saldoRealizado} viewYear={viewYear} viewMonth={viewMonth} incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} invItems={monthInvestments.filter((i) => i.tipo !== "ajuste").map((i) => ({ ...i, amount: valorInvBRL(i, cotacoes) }))} goTab={goTab} />}
             rodape={<OrganizacaoTab parte="rodape" viewYear={viewYear} viewMonth={viewMonth} incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} invItems={[]} goTab={goTab} history12={history12} chartMonths={chartMonths} setChartMonths={setChartMonths} goMonth={goMonth} />}
             catAprendida={contab.catAprendida || {}} aprenderCat={(desc, cat) => { const k = chaveLoja(desc); if (k) setContab((p) => ({ ...p, catAprendida: { ...(p.catAprendida || {}), [k]: cat } })); }}
           />
@@ -8088,21 +8048,6 @@ function QuickCargoFixo({ onClose, onSave, monthKey }) {
   );
 }
 
-function SectionShell({ icon, iconBg, title, subtitle, expanded, onToggle, children }) {
-  return (
-    <div className="section-card">
-      <div className="section-header" onClick={onToggle}>
-        <div className="section-header-left">
-          <div className="section-icon" style={{ background: iconBg }}>{icon}</div>
-          <div><div className="section-title">{title}</div><div className="section-sub">{subtitle}</div></div>
-        </div>
-        {expanded ? <IconChevronUp size={18} color="#8FA3A0" /> : <IconChevronDown size={18} color="#8FA3A0" />}
-      </div>
-      {expanded && <div className="section-body">{children}</div>}
-    </div>
-  );
-}
-
 // valor em reais com ponto de milhar enquanto digita: os números entram pela direita (12480 vira 124,80; 1248000 vira 12.480,00)
 function MoneyInput({ value, onChange, id, placeholder = "0,00", ...rest }) {
   const txt = value === "" || value === null || value === undefined ? "" : (Number(value) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -8142,7 +8087,9 @@ const comValorDesde = (obj, campo, novo, desde, orig) => {
     if (Object.keys(vm).length) o.valorMes = vm; else delete o.valorMes;
     return o;
   }
-  if (!desde) { const o = { ...obj, [campo]: n }; delete o.valores; return o; }
+  // "Todos os meses" apaga também os meses mudados um a um; "Daqui em diante" apaga os desse mês para a frente
+  if (!desde) { const o = { ...obj, [campo]: n }; delete o.valores; delete o.valorMes; return o; }
+  if (obj.valorMes) { const vm = Object.fromEntries(Object.entries(obj.valorMes).filter(([k]) => k < desde)); obj = { ...obj }; if (Object.keys(vm).length) obj.valorMes = vm; else delete obj.valorMes; }
   const base = Array.isArray(obj.valores) && obj.valores.length ? obj.valores : [{ desde: obj.startMonth || "2000-01", valor: Number(obj[campo]) || 0 }];
   if (valorNoMes({ ...obj, valores: base }, campo, desde) === n && !base.some((x) => x.desde === desde)) return { ...obj, valores: base, [campo]: base[base.length - 1].valor };
   const h = base.filter((x) => x.desde !== desde).concat([{ desde, valor: n }]).sort((a, b) => a.desde.localeCompare(b.desde));
@@ -8465,93 +8412,6 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
       {inicial
         ? <FormBtns label="Salvar alterações" onSubmit={submit} onCancel={onCancel} onDelete={onDelete} />
         : <button className="btn btn-primary" onClick={submit}><IconPlus size={15} /> {fixo ? "Salvar cargo fixo" : "Salvar vínculo"}</button>}
-    </div>
-  );
-}
-
-function VinculoManager({ vinculos, addVinculo, removeVinculo, updateVinculoTax, updateVinculoPrazo, updateVinculoEscala, monthKey }) {
-  const [showForm, setShowForm] = useState(vinculos.length === 0);
-  const [editEscala, setEditEscala] = useState(null);
-  return (
-    <div>
-      {vinculos.length === 0 ? (
-        <div className="empty-state">Nenhum vínculo cadastrado ainda. Crie o primeiro para começar a lançar plantões ou renda mensal fixa.</div>
-      ) : (
-        vinculos.map((v) => (
-          <React.Fragment key={v.id}>
-          <div className="vinculo-row" style={v.tipo === "mensal" ? { borderBottom: "none" } : null}>
-            <div className="vinculo-left">
-              <span className="color-dot" style={{ background: v.cor }} />
-              <span className="hospital-name">{v.nome}</span>
-              <span className={`badge-tipo ${v.tipo}`}>{v.tipo === "mensal" ? "Mensal fixo" : "Plantão"}</span>
-            </div>
-            <div className="vinculo-right">
-              {v.tipo === "mensal" && <span className="list-row-sub mono">{fmtBRL(v.valorMensal)} · dia {v.diaRecebimento}</span>}
-              <span className="tax-box-label">Paga:</span>
-              <select className="tax-mini wide" value={v.tipo === "mensal" ? (v.prazoMeses || 0) : (v.prazoPadrao || 0)} onChange={(e) => updateVinculoPrazo(v.id, e.target.value)}>
-                {prazoOptions(v.tipo === "mensal" ? "meses" : "dias", v.tipo === "mensal" ? (v.prazoMeses || 0) : (v.prazoPadrao || 0)).map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
-              </select>
-              <span className="tax-box-label">Tributação:</span>
-              <input className="tax-mini" type="number" inputMode="decimal" value={v.taxOverride ?? ""} placeholder="geral" onChange={(e) => updateVinculoTax(v.id, e.target.value)} />
-              <button className="btn-icon" onClick={() => { if (window.confirm(`Remover o vínculo "${v.nome}"? Os lançamentos associados também serão removidos.`)) removeVinculo(v.id); }}><IconTrash size={15} /></button>
-            </div>
-          </div>
-          {v.tipo === "mensal" && (
-            <div className="escala-line" data-escala={v.nome}>
-              <span>{(v.escala || []).length ? "Escala fixa: " + escalaResumo(v) : "Sem escala fixa. As horas deste vínculo não entram na rentabilidade."}</span>{" "}
-              <button className="subtle-link" onClick={() => setEditEscala(editEscala === v.id ? null : v.id)}>{editEscala === v.id ? "Fechar" : (v.escala || []).length ? "Editar escala" : "Definir escala"}</button>
-              {editEscala === v.id && <EscalaEditor value={v.escala || []} onChange={(e) => updateVinculoEscala(v.id, e)} />}
-            </div>
-          )}
-          </React.Fragment>
-        ))
-      )}
-      {showForm ? <VinculoForm onSubmit={(d) => { addVinculo(d); setShowForm(false); }} defaultStartMonth={monthKey} />
-        : <button className="subtle-link" onClick={() => setShowForm(true)}><IconPlus size={13} /> Novo vínculo</button>}
-    </div>
-  );
-}
-
-function ExtraIncomeManager({ extraRecurringIncomes, addExtraRecurringIncome, removeExtraRecurringIncome, updateExtraPrazo, monthKey }) {
-  const [showForm, setShowForm] = useState(false);
-  const [description, setDescription] = useState("");
-  const [amount, setAmount] = useState("");
-  const [diaRecebimento, setDiaRecebimento] = useState(5);
-  const [taxOverride, setTaxOverride] = useState("");
-  const [prazoMeses, setPrazoMeses] = useState(0);
-
-  const submit = () => {
-    if (!description || !amount) return;
-    addExtraRecurringIncome({ description, amount, diaRecebimento, prazoMeses, startMonth: monthKey, taxOverride });
-    setDescription(""); setAmount(""); setPrazoMeses(0); setShowForm(false);
-  };
-
-  return (
-    <div>
-      {extraRecurringIncomes.length > 0 && extraRecurringIncomes.map((e) => (
-        <div className="vinculo-row" key={e.id}>
-          <div className="vinculo-left"><span className="color-dot" style={{ background: SLATE }} /><span className="hospital-name">{e.description}</span><span className="badge-tipo recorrente">Recorrente</span></div>
-          <div className="vinculo-right">
-            <span className="list-row-sub mono">{fmtBRL(e.amount)} · dia {e.diaRecebimento}</span>
-            <select className="tax-mini wide" value={e.prazoMeses || 0} onChange={(ev) => updateExtraPrazo(e.id, ev.target.value)}>
-              {prazoOptions("meses", e.prazoMeses || 0).map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
-            </select>
-            <button className="btn-icon" aria-label={"Apagar " + e.description} onClick={() => removeExtraRecurringIncome(e.id)}><IconTrash size={15} /></button>
-          </div>
-        </div>
-      ))}
-      {showForm ? (
-        <div className="mini-form">
-          <div className="form-grid">
-            <div className="field"><label>Descrição</label><input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Ex: Aluguel de consultório" /></div>
-            <div className="field"><label>Valor (R$)</label><MoneyInput value={amount} onChange={setAmount} /></div>
-            <div className="field"><label>Dia de recebimento</label><input type="number" inputMode="numeric" min="1" max="31" value={diaRecebimento} onChange={(e) => setDiaRecebimento(e.target.value)} /></div>
-            <div className="field"><label>Tributação (%) — opcional</label><input type="number" inputMode="decimal" value={taxOverride} onChange={(e) => setTaxOverride(e.target.value)} placeholder="usa a geral" /></div>
-            <div className="field" style={{ gridColumn: "1 / -1" }}><label>Quando esse valor é pago?</label><PrazoPicker unit="meses" value={prazoMeses} onChange={setPrazoMeses} /></div>
-          </div>
-          <button className="btn btn-primary" onClick={submit}><IconPlus size={15} /> Salvar receita recorrente</button>
-        </div>
-      ) : <button className="subtle-link" onClick={() => setShowForm(true)}><IconPlus size={13} /> Nova receita recorrente (fora de vínculo)</button>}
     </div>
   );
 }
@@ -9050,7 +8910,7 @@ function PinGate({ hash, bioId, onOk, onForget }) {
 }
 
 // ---- Organização financeira (modelo "caminho do dinheiro"): entra − contas − investido = livre para gastos extras ----
-function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invItems, goTab, history12 = [], chartMonths, setChartMonths, goMonth, parte = "", saldoCaixa = null }) {
+function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invItems, goTab, history12 = [], chartMonths, setChartMonths, goMonth, parte = "", saldoCaixa = null, semanaSeg = false }) {
   const gv = useGv();
   const [prev, setPrevState] = useState(() => lsGet("mediplan-org-previstos") !== "0");
   const setPrev = (v) => { lsSet("mediplan-org-previstos", v ? "1" : "0"); setPrevState(v); };
@@ -9233,7 +9093,7 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
           {linha(rel === 0 ? "= Tenho agora" : tenho < 0 ? "= Faltou" : "= Sobrou", (tenho < 0 ? "− " : "") + fmtBRL(Math.abs(tenho)), "tot " + (tenho < 0 ? "neg" : ""))}
           {rel === 0 && aPagar > 0.005 && <>
             {linha("− Contas que ainda faltam", fmtBRL(aPagar))}
-            {linha(depois < 0 ? "= Falta para pagar tudo" : "= Livre depois das contas", (depois < 0 ? "− " : "") + fmtBRL(Math.abs(depois)), "tot " + (depois < 0 ? "neg" : ""))}
+            {linha(depois < 0 ? "= Falta para pagar tudo" : "= Depois das contas", (depois < 0 ? "− " : "") + fmtBRL(Math.abs(depois)), "tot " + (depois < 0 ? "neg" : ""))}
           </>}
           {rel === 0 && saldoCaixa !== null && Math.abs(saldoCaixa - tenho) >= 1 && <div className="cx-dnota">Somando o que sobrou dos meses anteriores, você tem <b className="mono">{fmtBRL(saldoCaixa)}</b> em caixa.</div>}
         </>}
@@ -9241,12 +9101,13 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
     );
     let semana = null;
     if (rel === 0) {
-      const hj = new Date(hojeIso + "T12:00:00"), dow = (hj.getDay() + 6) % 7;
+      // a semana começa no mesmo dia do calendário (Configurações › Calendário): segunda ou domingo
+      const hj = new Date(hojeIso + "T12:00:00"), dow = semanaSeg ? (hj.getDay() + 6) % 7 : hj.getDay();
       const dias = Array.from({ length: 7 }, (_, k) => { const d = new Date(hj); d.setDate(hj.getDate() - dow + k); return d.toISOString().slice(0, 10); });
       const fim = dias[6];
       const prox = vaiSair.find((e) => e.dateIso > fim);
       const pontoDe = (iso) => { const l = expenseItems.filter((e) => e.dateIso === iso); if (!l.length) return ""; if (l.some((e) => !e.paid && iso < hojeIso)) return "r"; if (l.some((e) => !e.paid)) return "a"; return "g"; };
-      const NOMES = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+      const NOMES = semanaSeg ? ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"] : ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
       if (diaSel && !dias.includes(diaSel)) { setTimeout(() => setDiaSel(null), 0); }
       const lista2 = diaSel ? expenseItems.filter((e) => e.dateIso === diaSel).sort((a, b) => Number(a.paid) - Number(b.paid)) : vaiSair.filter((e) => e.dateIso <= fim);
       const nomeDia = diaSel ? (diaSel === hojeIso ? "hoje" : NOMES[dias.indexOf(diaSel)] + ", " + dm(diaSel)) : "";
@@ -9254,7 +9115,7 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
         <div className="card cx-sem" id="cx-semana">
           <div className="cx-sem-h"><h3 className="oa-h">{diaSel ? "Contas de " + nomeDia : "Esta semana"}</h3>{diaSel && <button type="button" className="cx-sem-x" onClick={() => setDiaSel(null)}>Ver a semana</button>}</div>
           <div className="cx-dias" role="group" aria-label="Dias da semana">{dias.map((iso, k) => <button type="button" key={iso} data-dia={iso} aria-pressed={diaSel === iso} className={`${iso === hojeIso ? "hj" : ""} ${diaSel === iso ? "sel" : ""}`} onClick={() => setDiaSel(diaSel === iso ? null : iso)}><span>{NOMES[k]}</span><b>{Number(iso.slice(8, 10))}</b><em className={pontoDe(iso)} /></button>)}</div>
-          {lista2.length === 0 && <div className="cx-vazio">{diaSel ? "Nenhuma conta neste dia." : prox ? <>Nenhuma conta até domingo. Próxima: <b>{prox.description}</b>, dia {dm(prox.dateIso)} · <b className="mono">{fmtBRL(prox.amount)}</b></> : "Nenhuma conta para pagar neste mês."}</div>}
+          {lista2.length === 0 && <div className="cx-vazio">{diaSel ? "Nenhuma conta neste dia." : prox ? <>Nenhuma conta até {semanaSeg ? "domingo" : "sábado"}. Próxima: <b>{prox.description}</b>, dia {dm(prox.dateIso)} · <b className="mono">{fmtBRL(prox.amount)}</b></> : "Nenhuma conta para pagar neste mês."}</div>}
           {lista2.map((it) => { const st = subPag(it.dateIso); return (
             <div key={it.key} className={`cx-li ${it.paid ? "paga" : ""}`} data-semana={it.description}>
               <span className="cx-li-n"><b>{it.description}</b><small className={!it.paid && st.late ? "late" : ""}>{it.paid ? "paga" : st.late && st.t !== "vence hoje" ? "venceu dia " + Number(it.dateIso.slice(8, 10)) : st.t}</small></span>
@@ -10556,7 +10417,7 @@ function ParaConfirmar({ itens = [], pagar, onCobrar }) {
       <span className="hj-av" style={{ background: rec ? (x.cor || "#16A34A") : "#475569" }}>{rec ? iniciais(x.titulo) : <IconArrowOut size={18} color="#fff" />}</span>
       <span className="hj-lin-t"><b>{rec ? (x.late ? "Já caiu na conta?" : "Caiu na conta?") : "Pagou esta conta?"}</b><small className={x.late ? "late" : ""}>{fmtCurto(x.valor)} · {x.titulo}</small></span>
       {rec && x.late && x.vinculoId && onCobrar && <button type="button" className="hj-bt c sm" onClick={() => onCobrar(x.vinculoId)}>Cobrar</button>}
-      <button type="button" className="hj-bt v sm" onClick={x.fazer}>Sim</button>
+      <button type="button" className="hj-bt v sm" aria-label={rec ? `Sim, ${x.titulo} caiu na conta` : `Sim, paguei ${x.titulo}`} onClick={x.fazer}>Sim</button>
     </div>); };
   if (!todos) return (
     <section className="hj-conf" id="hoje-card">
@@ -11212,88 +11073,6 @@ function parsePrintCarteira(texto) {
     }
     return { ticker: h.t, qty: qty || "", pm: pm || "" };
   });
-}
-
-function PrintImport({ commitPrint, investments = [], goTab }) {
-  const [img, setImg] = useState(null);
-  const [busy, setBusy] = useState("");
-  const [erro, setErro] = useState("");
-  const [rows, setRows] = useState([]);
-  const [modo, setModo] = useState("inicial");
-  const [data, setData] = useState(todayStr());
-  const [feito, setFeito] = useState(null);
-  const ref = useRef(null);
-  const jaTem = new Set(investments.map((i) => String(i.description || "").toUpperCase()));
-  const abrir = async (file) => {
-    if (!file) return;
-    setErro(""); setRows([]); setFeito(null);
-    setImg(URL.createObjectURL(file));
-    setBusy("Lendo o print… na primeira vez o leitor é baixado, pode levar alguns segundos.");
-    try {
-      const txt = await lerPrint(file, (p) => setBusy(`Lendo o print… ${Math.round(p * 100)}%`));
-      const achados = parsePrintCarteira(txt);
-      if (!achados.length) setErro("Não encontrei códigos de ativos nesse print. Tente um print mais nítido, só da lista de ativos.");
-      setRows(achados.map((r) => ({ ...r, on: !jaTem.has(r.ticker) })));
-    } catch (e) { setErro(e.message || "Não consegui ler esse print."); }
-    setBusy("");
-  };
-  const setRow = (i, p) => setRows((prev) => prev.map((r, n) => (n === i ? { ...r, ...p } : r)));
-  const marcados = rows.filter((r) => r.on);
-  const faltando = marcados.filter((r) => !(Number(r.qty) > 0) || !(Number(r.pm) > 0));
-  const adicionar = () => {
-    if (!marcados.length || faltando.length) return;
-    const e = commitPrint(marcados.map((r) => ({ ticker: r.ticker, qty: Number(r.qty), pm: Number(r.pm) })), modo, modo === "aporte" ? data : todayStr());
-    setFeito(e); setRows([]); setImg(null);
-  };
-  return (
-    <div className="pr">
-      {feito && <div className="note-info" role="status">{feito.investimentos} {feito.investimentos === 1 ? "ativo adicionado" : "ativos adicionados"} {modo === "inicial" ? "como carteira inicial" : "como aporte"}. Dá para desfazer no histórico de importações, abaixo.{goTab && <> <button className="link-btn" onClick={() => goTab("investimentos")}>Ver investimentos</button></>}</div>}
-      <button className="drop" onClick={() => ref.current && ref.current.click()}>
-        <IconUpload size={26} color={TEAL} />
-        <b>{img ? "Trocar imagem" : "Escolher print"}</b>
-        <span>Print da tela de carteira ou de uma compra, na sua corretora.</span>
-      </button>
-      <input ref={ref} id="print-file" type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => { abrir(e.target.files[0]); e.target.value = ""; }} />
-      {busy && <div className="field-hint" style={{ marginTop: 10 }} role="status">{busy}</div>}
-      {erro && <div className="note-bad">{erro}</div>}
-      {rows.length > 0 && (
-        <div className="pr-res">
-          <div className="pr-top">
-            {img && <img src={img} alt="Print escolhido" className="pr-thumb" />}
-            <div><b>Encontrei {rows.length} {rows.length === 1 ? "ativo" : "ativos"}.</b><span>Confira a quantidade e o preço médio antes de adicionar. O que eu não consegui ler fica em vermelho.</span></div>
-          </div>
-          {rows.map((r, i) => {
-            const falta = r.on && (!(Number(r.qty) > 0) || !(Number(r.pm) > 0));
-            return (
-              <div key={r.ticker + i} className={`pr-row ${r.on ? "" : "off"} ${falta ? "falta" : ""}`}>
-                <input type="checkbox" checked={r.on} onChange={(e) => setRow(i, { on: e.target.checked })} aria-label={"Incluir " + r.ticker} />
-                <div className="pr-tk"><b>{r.ticker}</b><small>{jaTem.has(r.ticker) ? "já está na carteira" : b3Category(r.ticker)}</small></div>
-                <div className="field pr-q"><label>Qtd.</label><input inputMode="numeric" value={r.qty === "" ? "" : Number(r.qty).toLocaleString("pt-BR")} onChange={(e) => { const d = e.target.value.replace(/\D/g, ""); setRow(i, { qty: d === "" ? "" : Number(d) }); }} aria-label={"Quantidade de " + r.ticker} /></div>
-                <div className="field pr-p"><label>Preço médio</label><MoneyInput value={r.pm} onChange={(v) => setRow(i, { pm: v })} aria-label={"Preço médio de " + r.ticker} /></div>
-              </div>
-            );
-          })}
-          {faltando.length > 0 && <div className="note-bad">Complete a quantidade e o preço médio de {faltando.map((r) => r.ticker).join(", ")}.</div>}
-          <div className="field" style={{ marginTop: 12 }}><label>Adicionar como</label>
-            <div className="chip-row" role="group" aria-label="Adicionar como">
-              <button type="button" className={`chip sm ${modo === "inicial" ? "active" : ""}`} aria-pressed={modo === "inicial"} onClick={() => setModo("inicial")}>Carteira inicial</button>
-              <button type="button" className={`chip sm ${modo === "aporte" ? "active" : ""}`} aria-pressed={modo === "aporte"} onClick={() => setModo("aporte")}>Aporte novo</button>
-            </div>
-            <div className="field-hint">{modo === "inicial" ? "Para o que você já tinha antes de usar o app. Não conta como aporte do mês." : "Para uma compra nova. Entra como investimento na data abaixo."}</div>
-          </div>
-          {modo === "aporte" && <div className="field" style={{ maxWidth: 220 }}><label>Data da compra</label><input type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>}
-          <button className="btn btn-primary" style={{ marginTop: 12 }} disabled={!marcados.length || faltando.length > 0} onClick={adicionar}>Adicionar {marcados.length} {marcados.length === 1 ? "ativo" : "ativos"}</button>
-        </div>
-      )}
-      <div className="tips">
-        <b>Como funciona</b>
-        <span>1. Na corretora, abra a tela da sua carteira (ou o comprovante de uma compra) e tire um print.</span>
-        <span>2. Escolha o print aqui. O app procura os códigos dos ativos, a quantidade e o preço médio.</span>
-        <span>3. Confira, corrija o que precisar e escolha se é carteira inicial ou aporte novo.</span>
-        <span>A imagem é lida no seu celular e não é enviada para lugar nenhum. Na primeira vez, o leitor de imagem é baixado da internet.</span>
-      </div>
-    </div>
-  );
 }
 
 // ---- projeção da meta: com o aporte mensal (e um rendimento opcional), em que mês a meta é alcançada ----
@@ -12425,56 +12204,6 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
     </div>
   );
 }
-function RentabilidadeCard({ hist = [], investments = [], totalValue, totalBought, totalSold }) {
-  const [info, setInfo] = useState(false);
-  const hoje = todayStr();
-  const tms = (d) => new Date(d + "T12:00:00").getTime();
-  const real = [...hist.filter((h) => h.d < hoje), { d: hoje, v: totalValue, b: totalBought, s: totalSold }].filter((h) => h.b > 0);
-  const tot = (h) => (h.b > 0 ? ((h.v + h.s - h.b) / h.b) * 100 : 0);
-  const primeira = investments.filter((i) => i.tipo !== "ajuste" && i.date).map((i) => i.date).sort()[0];
-  const serieTotal = [...(primeira && real.length && primeira < real[0].d ? [{ t: tms(primeira), y: 0 }] : []), ...real.map((h) => ({ t: tms(h.d), y: tot(h) }))];
-  const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
-  let rotulo = "Últimos 12 meses", serie12;
-  if (real.length && real[0].d <= umAno) {
-    const ini = [...real].reverse().find((h) => h.d <= umAno) || real[0];
-    const dietz = (x) => { const g = (x.v + x.s - x.b) - (ini.v + ini.s - ini.b); const base = ini.v + ((x.b - ini.b) - (x.s - ini.s)) / 2; return base > 0 ? (g / base) * 100 : 0; };
-    serie12 = real.filter((h) => h.d >= ini.d).map((h) => ({ t: tms(h.d), y: dietz(h) }));
-  } else if (!primeira || primeira >= umAno) serie12 = serieTotal;
-  else {
-    const ini = real[0];
-    rotulo = "Desde " + MONTHS_ABBR_PT[Number(ini.d.slice(5, 7)) - 1].toLowerCase() + "/" + ini.d.slice(2, 4);
-    const dietz = (x) => { const g = (x.v + x.s - x.b) - (ini.v + ini.s - ini.b); const base = ini.v + ((x.b - ini.b) - (x.s - ini.s)) / 2; return base > 0 ? (g / base) * 100 : 0; };
-    serie12 = real.map((h) => ({ t: tms(h.d), y: dietz(h) }));
-  }
-  const v12 = serie12.length ? serie12[serie12.length - 1].y : 0, vT = serieTotal.length ? serieTotal[serieTotal.length - 1].y : 0;
-  const bloco = (nome, serie, v, id) => {
-    const pos = v >= 0, cor = pos ? "#16A34A" : "#DC2626";
-    return (
-      <div className="rt-b" data-rt={id}>
-        <span className="rt-n">{nome}</span>
-        <MiniLinha serie={serie} cor={cor} id={id} />
-        <span className={`rt-pill ${pos ? "up" : "down"}`}><b className="mono">{(pos ? "" : "−") + Math.abs(v).toFixed(2).replace(".", ",")}%</b>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{pos ? <><line x1="7" y1="17" x2="17" y2="7" /><polyline points="8 7 17 7 17 16" /></> : <><line x1="7" y1="7" x2="17" y2="17" /><polyline points="17 8 17 17 8 17" /></>}</svg>
-        </span>
-      </div>
-    );
-  };
-  return (
-    <div className="card rt-card" data-rent>
-      <div className="rt-head">
-        <span className="rt-ic" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="14" width="3" height="6" rx="1" /><rect x="10.5" y="11" width="3" height="9" rx="1" /><rect x="17" y="8" width="3" height="12" rx="1" /><polyline points="4 10 10 6 14 8 20 3" /><polyline points="16 3 20 3 20 7" /></svg></span>
-        <h3>Rentabilidade</h3>
-        <button type="button" className="rt-info" aria-expanded={info} aria-label="O que é a rentabilidade" onClick={() => setInfo(!info)}>i</button>
-      </div>
-      {info && <p className="rt-txt"><b>Total:</b> quanto a carteira rendeu desde o primeiro investimento, contando o que você já vendeu. <b>{rotulo}:</b> o rendimento no período, sem contar o dinheiro novo que você aplicou. O gráfico mostra a evolução registrada pelo app nos dias em que você o abre{real.length < 3 ? ", e vai ficando mais detalhado com o tempo" : ""}.</p>}
-      <div className="rt-grid">
-        {bloco(rotulo, serie12, v12, "12m")}
-        {bloco("Total", serieTotal, vT, "tot")}
-      </div>
-    </div>
-  );
-}
-
 // Renda fixa no cartão do ativo: mostra de onde vem o valor de hoje, ou liga uma posição antiga ao Tesouro/CDI
 // logos das ações, FIIs e ETFs guardadas no próprio app (pasta logos/): sem avisar a outro site quais papéis a pessoa tem
 const LOGOS = new Set("AAPL34 ABCB4 ABEV3 ACWI11 AGRO3 ALOS3 ALPA3 ALPA4 ALUP11 ALUP3 ALUP4 AMER3 AMZO34 ANIM3 ASAI3 AURE3 AZUL3 AZUL4 AZZA3 B3SA3 B5P211 BBAS3 BBDC3 BBDC4 BBSD11 BBSE3 BEEF3 BERK34 BHIA3 BITH11 BLAU3 BMGB4 BOVA11 BOVV11 BPAC11 BPAC3 BPAC5 BPAN4 BRAP3 BRAP4 BRAV3 BRAX11 BRCR11 BRFS3 BRKM3 BRKM5 BRKM6 BRSR3 BRSR5 BRSR6 BTAL11 BTCI11 BTHF11 BTLG11 CAML3 CASH3 CCRO3 CEAB3 CMIG3 CMIG4 CMIN3 COCA34 COGN3 CPFE3 CPLE3 CPLE5 CPLE6 CPTS11 CRFB3 CSAN3 CSMG3 CSNA3 CURY3 CVCB3 CXSE3 CYRE3 CYRE4 DASA3 DIRR3 DISB34 DIVO11 DXCO3 ECOO11 ECOR3 EGIE3 ELET3 ELET6 EMBR3 ENEV3 ENGI11 ENGI3 ENGI4 EQTL3 ETHE11 EUCA4 EVEN3 EZTC3 FESA4 FIND11 FIXA11 FLRY3 FRAS3 GFSA3 GGBR3 GGBR4 GGRC11 GMAT3 GOAU3 GOAU4 GOGL34 GOLD11 GOLL4 GOVE11 GRND3 GUAR3 HABT11 HAPV3 HASH11 HBOR3 HBSA3 HFOF11 HGBS11 HGCR11 HGLG11 HGRE11 HYPE3 IGTI11 IGTI3 IGTI4 IMAB11 INTB3 IRBR3 IRFM11 ISAE3 ISAE4 ITSA3 ITSA4 ITUB3 ITUB4 IVVB11 JALL3 JBSS3 JHSF3 JPMC34 JSLG3 JSRE11 JURO11 KEPL3 KFOF11 KLBN11 KLBN3 KLBN4 KNCA11 KNCR11 KNHY11 KNIP11 KNRI11 KNSC11 LAVV3 LEVE3 LFTB11 LFTS11 LJQQ3 LOGG3 LOGN3 LREN3 LVBI11 LWSA3 MATB11 MATD3 MDIA3 MEAL3 MELI34 MGLU3 MLAS3 MOVI3 MRFG3 MRVE3 MSCD34 MSFT34 MTRE3 MULT3 MXRF11 MYPK3 NASD11 NEOE3 NFLX34 NTCO3 NTNS11 NVDC34 ODPV3 ONCO11 ONCO3 ORVR3 PCAR3 PETR3 PETR4 PETZ3 PGMN3 PIBB11 PINE4 PLPL3 POMO3 POMO4 PORT3 POSI3 PRIO3 PSSA3 PTBL3 PVBI11 QBTC11 QUAL3 RADL3 RAIL3 RAIZ4 RANI3 RAPT3 RAPT4 RBRP11 RBRR11 RBVA11 RCRB11 RDOR3 RECR11 RECV3 RENT3 RENT4 ROMI3 RURA11 RZAG11 RZTR11 SANB11 SANB3 SANB4 SAPR11 SAPR3 SAPR4 SARE11 SBFG3 SBSP3 SEER3 SHUL4 SIMH3 SLCE3 SMAC11 SMAL11 SMFT3 SMTO3 SNAG11 SOJA3 SPXI11 STBP3 SUZB3 TAEE11 TAEE3 TAEE4 TECK11 TEND3 TGAR11 TGMA3 TIMS3 TOTS3 TRIS3 TRPL11 TRXF11 TSLA34 TTEN3 TUPY3 UGPA3 UNIP3 UNIP5 UNIP6 USIM3 USIM5 USIM6 USTK11 VALE3 VAMO3 VBBR3 VCRA11 VCRI11 VGHF11 VGIA11 VGIR11 VILG11 VINO11 VISA34 VISC11 VIVA3 VIVT3 VRTA11 VULC3 WEGE3 WIZC3 WPLZ11 WRLD11 XFIX11 XINA11 XPCA11 XPCI11 XPLG11 XPML11 YDUQ3 ZAMP3".split(" "));
