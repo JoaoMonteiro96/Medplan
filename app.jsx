@@ -1984,7 +1984,7 @@ const AJUDA = [
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, toque em Caiu na conta.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro. O app guarda.", "A conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número: engrenagem, WhatsApp de cobrança."], ir: "faturamento" },
-  { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Recebimentos, abra Recebimentos de todo mês e toque no cargo ou na receita.", "Digite o valor novo.", "Escolha vale a partir de e o mês. Os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
+  { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Recebimentos, abra Recebimentos de todo mês e toque no cargo ou na receita.", "Digite o valor novo.", "Escolha Só este mês (vale só para o mês que você está vendo), Daqui em diante ou Todos os meses. Os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
   { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Ao lançar o plantão, abra Mais opções.", "Em Quando você recebe, toque em Dia fixo do mês e escolha o dia (ex.: 15).", "Todos os plantões do mês caem juntos nesse dia do mês seguinte, numa linha só no calendário.", "Para mudar depois, use o prazo do hospital em Recebimentos: os plantões que ainda não caíram mudam junto."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa?", p: ["Toque no + e escolha Despesa.", "Digite o nome, o valor e o dia do vencimento.", "Marque Todo mês. Ela volta sozinha nos próximos meses."], ir: "despesas" },
@@ -2001,6 +2001,7 @@ const AJUDA = [
   { c: "invest", q: "Como mostro o rendimento da renda fixa (Tesouro, CDB)?", m: "completo", p: ["Em Investimentos › Ativos, toque no título.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app: o app lê saldo, rendimento e vencimento de todos os títulos de uma vez.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
   { c: "invest", q: "Como vejo se o FII pagou mais ou menos que no mês anterior?", m: "completo", p: ["Em Investimentos › Dividendos, abra o quadro FIIs: último x anterior.", "Cada fundo mostra o valor por cota do último pagamento, o anterior e a diferença em %: verde se subiu, vermelho se caiu.", "O mesmo selo aparece nos pagamentos do mês e nos próximos pagamentos."], ir: "investimentos" },
   { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", m: "completo", p: ["Lance a venda em Investimentos › Novo lançamento › Venda, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], ir: "investimentos" },
+  { c: "invest", q: "Preciso pagar imposto sobre as vendas de ações?", m: "completo", p: ["Em Investimentos › Vendas, veja o quadro Imposto das vendas do mês.", "Ações em swing trade: se as vendas de ações do mês somam até R$ 20 mil, o lucro é isento; passou, paga 15% do lucro.", "Day trade paga 20%; FII paga 20%; ETF paga 15%, sem isenção. Prejuízo de um mês abate o lucro dos meses seguintes.", "O app mostra o valor do DARF (código 6015) e a data limite: último dia útil do mês seguinte. Confira com seu contador."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
   { c: "invest", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
@@ -3454,11 +3455,11 @@ function App() {
     if (v.id !== id) return v;
     const n = { ...v, nome: data.nome, cor: data.cor, forma: data.forma || v.forma || "pj", clt13: !!data.clt13, feriasMes: data.feriasMes === undefined ? v.feriasMes : data.feriasMes, taxOverride: data.taxOverride === "" || data.taxOverride === null || data.taxOverride === undefined ? null : Number(data.taxOverride), taxSocio: data.taxSocio === undefined ? v.taxSocio || 0 : Number(data.taxSocio) || 0 };
     if (v.tipo === "plantao") n.prazoPadrao = Number(data.prazoPadrao) || 0;
-    else { n.prazoMeses = Number(data.prazoMeses) || 0; if (data.valorDesde !== undefined) { const c = comValorDesde(n, "valorMensal", data.valorMensal, data.valorDesde); delete n.valores; Object.assign(n, c); } n.diaRecebimento = Number(data.diaRecebimento) || 5; if (Array.isArray(data.escala) && data.escala.length) n.escala = data.escala; else delete n.escala; }
+    else { n.prazoMeses = Number(data.prazoMeses) || 0; if (data.valorDesde !== undefined) { const c = comValorDesde(n, "valorMensal", data.valorMensal, data.valorDesde, v); delete n.valores; delete n.valorMes; Object.assign(n, c); } n.diaRecebimento = Number(data.diaRecebimento) || 5; if (Array.isArray(data.escala) && data.escala.length) n.escala = data.escala; else delete n.escala; }
     return n;
   }));
   // valor de receita de todo mês: valorDesde "AAAA-MM" (a partir do mês), "" (todos os meses) ou ausente (valor não mudou)
-  const comValorExtra = (e, data, n) => { if (data.valorDesde === undefined) return n; const c = comValorDesde(n, "amount", data.amount, data.valorDesde); const o = { ...n }; delete o.valores; return { ...o, ...c }; };
+  const comValorExtra = (e, data, n) => { if (data.valorDesde === undefined) return n; const c = comValorDesde(n, "amount", data.amount, data.valorDesde, e); const o = { ...n }; delete o.valores; delete o.valorMes; return { ...o, ...c }; };
   const updateExtra = (id, data) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? comValorExtra(e, data, { ...e, forma: data.forma || e.forma || "pj", tipoReceita: data.tipoReceita || e.tipoReceita, description: data.description, diaRecebimento: Number(data.diaRecebimento) || 5, prazoMeses: Number(data.prazoMeses) || 0, taxOverride: data.taxOverride === "" || data.taxOverride === null || data.taxOverride === undefined ? null : Number(data.taxOverride) }) : e));
   const updateShift = (id, data) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, gross: Number(data.gross) || 0, hours: Number(data.hours) || 0, date: data.date, prazoDias: Number(data.prazoDias) || 0, payDate: pagEm(data.date, Number(data.prazoDias) || 0) } : s));
   const updateOneOff = (id, data) => setOneOffIncomes((prev) => prev.map((o) => o.id === id ? { ...o, description: data.description, amount: Number(data.amount) || 0, date: data.date, taxOverride: Number(data.taxOverride) || 0, recebido: !!data.recebido, forma: data.forma || o.forma || "pf", tipoReceita: data.tipoReceita || o.tipoReceita } : o));
@@ -5086,7 +5087,9 @@ function App() {
         .tips { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--text-dim); background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
         .tips > b { color: var(--text); }
         .check-line { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-dim); margin-bottom: 10px; }
-        .imp-list { border-top: 1px solid var(--border); }
+        .imp-list { border-top: 1px solid var(--border); max-height: min(62vh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--teal) var(--surface-2); }
+.imp-list::-webkit-scrollbar { width: 8px; } .imp-list::-webkit-scrollbar-track { background: var(--surface-2); border-radius: 8px; } .imp-list::-webkit-scrollbar-thumb { background: var(--teal); border-radius: 8px; }
+.imp-conta { font-size: 12.5px; color: var(--text-dim); padding: 8px 18px 0; }
         .imp-row { padding: 12px 18px; border-bottom: 1px solid var(--border); } .imp-row.off { opacity: .55; }
         .imp-top { display: flex; gap: 12px; align-items: flex-start; } .imp-main { flex: 1; min-width: 0; }
         .imp-desc { font-weight: 600; font-size: 14px; word-break: break-word; } .imp-amt { font-size: 14.5px; white-space: nowrap; }
@@ -7630,6 +7633,24 @@ button.hj-lin{cursor:pointer}
 .vd-pill.up{background:rgba(22,163,74,.12)}.vd-pill.down{background:rgba(220,38,38,.1)}
 .vd-lanc{display:block;font-weight:700}
 .vd-lanc.up{color:#15803D}.vd-lanc.down{color:#B91C1C}
+
+.vd-ir{display:flex;flex-direction:column;gap:0}
+.vd-ir-lim{padding:12px 14px;border-radius:14px;background:var(--surface-2);margin-bottom:6px}
+.vd-ir-lim-t{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--text-dim)}
+.vd-ir-lim-t b{color:var(--text);font-weight:800}.vd-ir-lim-t b small{color:var(--text-dim);font-weight:600}
+.vd-ir-bar{height:8px;border-radius:99px;background:var(--border);margin:8px 0 6px;overflow:hidden}
+.vd-ir-bar i{display:block;height:100%;border-radius:99px}.vd-ir-bar i.ok{background:#16A34A}.vd-ir-bar i.over{background:#DC2626}
+.vd-ir-lim > small{font-size:12.5px;display:block}.vd-ir-lim > small.ok{color:#15803D}.vd-ir-lim > small.over{color:#B91C1C}
+.vd-ir-l{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--border)}
+.vd-ir-l > span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vd-ir-l > span b{font-size:14px}.vd-ir-l small{font-size:12px;color:var(--text-dim)}
+.vd-ir-l > b{display:flex;flex-direction:column;align-items:flex-end;font-weight:800;white-space:nowrap}
+.vd-ir-tot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:8px;padding:12px 14px;border-radius:14px;background:var(--surface-2)}
+.vd-ir-tot.pagar{background:rgba(220,38,38,.08)}
+.vd-ir-tot > span{display:flex;flex-direction:column;gap:2px;font-weight:700}.vd-ir-tot small{font-size:12px;color:var(--text-dim);font-weight:500}
+.vd-ir-tot > b{font:800 20px Manrope,system-ui,sans-serif}.vd-ir-tot.pagar > b{color:#B91C1C}
+.vd-ir-obs{display:block;margin-top:10px;font-size:11.5px;color:var(--text-dim)}
+@media (min-width:1000px){.vd-res{grid-column:1;grid-row:1}.vd-ir{grid-column:1;grid-row:2}.vd-lista{grid-column:2;grid-row:1 / span 3}}
 `}</style>
 
       <div className="main">
@@ -8051,14 +8072,24 @@ function FormBtns({ label, onSubmit, onCancel, onDelete }) {
 // obj.valores = [{ desde: "AAAA-MM", valor }]: cada mês usa o valor mais recente com "desde" até ele; antes do 1º, o 1º.
 // obj[campo] fica sempre com o valor mais novo (para telas que não olham o mês).
 const valorNoMes = (obj, campo, ck) => {
+  if (ck && obj && obj.valorMes && obj.valorMes[ck] !== undefined) return Number(obj.valorMes[ck]) || 0; // valor só daquele mês (05/12/2026)
   const h = obj && Array.isArray(obj.valores) && obj.valores.length ? obj.valores : null;
   if (!h) return Number(obj && obj[campo]) || 0;
   let v = h[0].valor; for (const x of h) if (!ck || x.desde <= ck) v = x.valor;
   return Number(v) || 0;
 };
 // grava "novo" valendo a partir do mês "desde" (sem "desde": vale para todos os meses e apaga o histórico)
-const comValorDesde = (obj, campo, novo, desde) => {
+const comValorDesde = (obj, campo, novo, desde, orig) => {
   const n = Number(novo) || 0;
+  // "so:AAAA-MM": muda só aquele mês (ex.: recebeu 32 mil em vez de 30 mil); os outros meses continuam como estavam
+  if (String(desde || "").startsWith("so:")) {
+    const mk = desde.slice(3), o0 = orig || obj, base = { ...o0, valorMes: { ...(o0.valorMes || {}) } }; delete base.valorMes[mk];
+    const vm = { ...(o0.valorMes || {}) };
+    if (Math.abs(valorNoMes(base, campo, mk) - n) < 0.005) delete vm[mk]; else vm[mk] = n;
+    const o = { ...obj, [campo]: Number(o0[campo]) || 0, ...(o0.valores ? { valores: o0.valores } : {}) };
+    if (Object.keys(vm).length) o.valorMes = vm; else delete o.valorMes;
+    return o;
+  }
   if (!desde) { const o = { ...obj, [campo]: n }; delete o.valores; return o; }
   const base = Array.isArray(obj.valores) && obj.valores.length ? obj.valores : [{ desde: obj.startMonth || "2000-01", valor: Number(obj[campo]) || 0 }];
   if (valorNoMes({ ...obj, valores: base }, campo, desde) === n && !base.some((x) => x.desde === desde)) return { ...obj, valores: base, [campo]: base[base.length - 1].valor };
@@ -8154,12 +8185,16 @@ function ValorDesde({ ini, campo, valor, mesRef, desde, setDesde }) {
       )}
       {mudou && (
         <div className="field" style={{ gridColumn: "1 / -1" }}>
-          <label htmlFor="vd-desde">O valor novo vale a partir de</label>
-          <select id="vd-desde" value={desde} onChange={(e) => setDesde(e.target.value)}>
-            {meses.map((m) => <option key={m} value={m}>{mesRotulo(m)}{m === ref ? " · este mês" : ""}</option>)}
-            <option value="">Todos os meses</option>
-          </select>
-          <div className="field-hint">{desde ? <>Os meses antes continuam com {fmtBRL(antes)}.</> : "Corrige o valor em todos os meses, inclusive os que já passaram."}</div>
+          <label htmlFor="vd-desde">Vale para quais meses?</label>
+          <div className="chip-row vd-quando" role="group" aria-label="Vale para quais meses">
+            <button type="button" className={`chip sm ${desde === "so:" + ref ? "active" : ""}`} data-so-mes onClick={() => setDesde("so:" + ref)}>Só {mesRotulo(ref).toLowerCase()}</button>
+            <button type="button" className={`chip sm ${desde && !String(desde).startsWith("so:") ? "active" : ""}`} onClick={() => setDesde(ref)}>Daqui em diante</button>
+            <button type="button" className={`chip sm ${desde === "" ? "active" : ""}`} onClick={() => setDesde("")}>Todos os meses</button>
+          </div>
+          {desde && !String(desde).startsWith("so:") && <select id="vd-desde" value={desde} onChange={(e) => setDesde(e.target.value)} style={{ marginTop: 8 }}>
+            {meses.map((m) => <option key={m} value={m}>A partir de {mesRotulo(m).toLowerCase()}{m === ref ? " (este mês)" : ""}</option>)}
+          </select>}
+          <div className="field-hint">{String(desde).startsWith("so:") ? <>Só este mês muda. Os outros continuam com {fmtBRL(antes)}.</> : desde ? <>Os meses antes continuam com {fmtBRL(antes)}.</> : "Corrige o valor em todos os meses, inclusive os que já passaram."}</div>
         </div>
       )}
     </>
@@ -12519,6 +12554,79 @@ function resultadoVendas(investments) {
   });
   return out.sort((a, b) => (b.data || "").localeCompare(a.data || ""));
 }
+// imposto das vendas na bolsa (05/12/2026), mês a mês, como o IR (só Brasil; exterior fica de fora):
+// ações em swing trade: isento se as vendas de ações no mês somam até R$ 20 mil; senão 15% do lucro.
+// ETF em swing: 15% sem isenção. Day trade: 20%. FII (swing ou day): 20%. Prejuízo de um mês abate o lucro
+// dos meses seguintes no mesmo grupo. DARF código 6015, até o último dia útil do mês seguinte; abaixo de R$ 10, soma no próximo.
+const LIMITE_ISENCAO_ACOES = 20000;
+function ultimoDiaUtil(ano, mes0) { const d = new Date(ano, mes0 + 1, 0, 12); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); }
+function impostoVendas(vendas, ano, mes0) {
+  const alvo = `${ano}-${String(mes0 + 1).padStart(2, "0")}`;
+  const br = vendas.filter((x) => !x.usd && ["Ações", "ETF", "FII"].includes(x.cat || "Ações"));
+  const grupo = (x) => (x.cat === "FII" ? "fii" : x.tipo === "day" ? "day" : x.cat === "ETF" ? "etf" : "acoes");
+  const meses = [...new Set(br.map((x) => String(x.data).slice(0, 7)))].filter((m) => m <= alvo).sort();
+  const prejuizo = { acoes: 0, etf: 0, day: 0, fii: 0 }; let sobra = 0; let res = null;
+  const ALIQ = { acoes: 0.15, etf: 0.15, day: 0.2, fii: 0.2 };
+  for (const m of meses.includes(alvo) ? meses : [...meses, alvo]) {
+    const doMes = br.filter((x) => String(x.data).slice(0, 7) === m);
+    const vendasAcoes = doMes.filter((x) => grupo(x) === "acoes").reduce((a, x) => a + x.valor, 0);
+    const isento = vendasAcoes <= LIMITE_ISENCAO_ACOES;
+    const linhas = {}; let total = 0;
+    ["acoes", "etf", "day", "fii"].forEach((g) => {
+      const l = doMes.filter((x) => grupo(x) === g);
+      const lucro = l.reduce((a, x) => a + x.lucro, 0);
+      const antes = prejuizo[g];
+      let base = 0, imposto = 0, abatido = 0;
+      if (g === "acoes" && isento) { if (lucro < 0) prejuizo[g] += -lucro; } // lucro isento não abate prejuízo; prejuízo continua valendo
+      else if (lucro >= 0) { abatido = Math.min(prejuizo[g], lucro); prejuizo[g] -= abatido; base = lucro - abatido; imposto = base * ALIQ[g]; }
+      else prejuizo[g] += -lucro;
+      total += imposto;
+      linhas[g] = { n: l.length, vendas: l.reduce((a, x) => a + x.valor, 0), lucro, abatido, base, imposto, prejAntes: antes, prejDepois: prejuizo[g], aliq: ALIQ[g] };
+    });
+    const devido = total + sobra;
+    const pagar = devido >= 10 ? devido : 0;
+    sobra = devido >= 10 ? 0 : devido;
+    if (m === alvo) { const [y, mm] = m.split("-").map(Number); res = { mes: m, vendasAcoes, isento, linhas, total, deAntes: devido - total, pagar, guardado: sobra, vence: ultimoDiaUtil(mm === 12 ? y + 1 : y, mm === 12 ? 0 : mm), temVenda: doMes.length > 0 }; }
+  }
+  return res;
+}
+function ImpostoVendasCard({ vendas, viewYear, viewMonth }) {
+  const r = impostoVendas(vendas, viewYear, viewMonth);
+  if (!r || !r.temVenda) return null;
+  const nomeMes = MONTHS_PT[viewMonth].toLowerCase();
+  const usado = Math.min(1, r.vendasAcoes / LIMITE_ISENCAO_ACOES);
+  const NOMES = { acoes: "Ações · swing trade", etf: "ETF · swing trade", day: "Day trade", fii: "Fundos imobiliários" };
+  const lin = Object.entries(r.linhas).filter(([, x]) => x.n > 0);
+  return (
+    <div className="card vd-ir" id="vendas-imposto">
+      <div className="card-head"><h3 className="card-title">Imposto das vendas de {nomeMes}</h3></div>
+      {r.linhas.acoes.n > 0 && (
+        <div className="vd-ir-lim" data-limite>
+          <div className="vd-ir-lim-t"><span>Vendas de ações no mês</span><b className="mono">{fmtBRL(r.vendasAcoes)} <small>de {fmtBRL(LIMITE_ISENCAO_ACOES)}</small></b></div>
+          <div className="vd-ir-bar"><i className={r.isento ? "ok" : "over"} style={{ width: usado * 100 + "%" }} /></div>
+          <small className={r.isento ? "ok" : "over"}>{r.isento ? <>Dentro do limite: o lucro de swing trade em ações é isento. Ainda pode vender {fmtBRL(LIMITE_ISENCAO_ACOES - r.vendasAcoes)} este mês sem imposto.</> : <>Passou do limite: o lucro de swing trade em ações paga 15%.</>}</small>
+        </div>
+      )}
+      {lin.map(([g, x]) => (
+        <div key={g} className="vd-ir-l" data-ir-grupo={g}>
+          <span><b>{NOMES[g]}</b><small>{x.lucro >= 0 ? "lucro" : "prejuízo"} {fmtBRL(Math.abs(x.lucro))}{x.abatido > 0 ? ` · abate ${fmtBRL(x.abatido)} de prejuízo anterior` : ""}{g === "acoes" && r.isento && x.lucro > 0 ? " · isento" : ""}{x.prejDepois > 0.004 ? ` · prejuízo para abater depois: ${fmtBRL(x.prejDepois)}` : ""}</small></span>
+          <b className="mono">{x.imposto > 0.004 ? fmtBRL(x.imposto) : "R$ 0"}<small>{x.imposto > 0.004 ? `${Math.round(x.aliq * 100)}% de ${fmtBRL(x.base)}` : ""}</small></b>
+        </div>
+      ))}
+      {r.deAntes > 0.004 && <div className="vd-ir-l"><span><b>De meses anteriores</b><small>imposto abaixo de R$ 10 que ficou para depois</small></span><b className="mono">{fmtBRL(r.deAntes)}</b></div>}
+      <div className={`vd-ir-tot ${r.pagar > 0 ? "pagar" : ""}`} data-darf>
+        {r.pagar > 0 ? (<>
+          <span>DARF a pagar<small>código 6015 · até {fmtDatePt(r.vence)}</small></span><b className="mono">{fmtBRL(r.pagar)}</b>
+        </>) : r.guardado > 0.004 ? (<>
+          <span>Sem DARF este mês<small>{fmtBRL(r.guardado)} é menos de R$ 10: soma no próximo mês</small></span><b className="mono">R$ 0</b>
+        </>) : (<>
+          <span>Sem imposto este mês<small>{r.linhas.acoes.n && r.isento ? "vendas de ações dentro do limite de R$ 20 mil" : "não houve lucro tributável"}</small></span><b className="mono">R$ 0</b>
+        </>)}
+      </div>
+      <small className="vd-ir-obs">Conta aproximada, antes do imposto retido na fonte pela corretora e sem custos da nota. Confira com seu contador.</small>
+    </div>
+  );
+}
 // aba Vendas: cada venda com lucro/prejuízo, valor e %; totais do mês e do ano, separados em day trade e swing trade
 function VendasTab({ vendas = [], viewYear, viewMonth }) {
   const [filtro, setFiltro] = useState("todos");
@@ -12545,6 +12653,7 @@ function VendasTab({ vendas = [], viewYear, viewMonth }) {
           <button type="button" className={`vd-tp ${filtro === "swing" ? "on" : ""}`} onClick={() => setFiltro(filtro === "swing" ? "todos" : "swing")} aria-pressed={filtro === "swing"}><small>Swing trade</small><b className={`mono ${sw.lu >= 0 ? "up" : "down"}`}>{sw.n ? sinal(sw.lu) + fmtBRL(Math.abs(sw.lu)) : "—"}</b><em>{sw.n ? `${sw.n} ${sw.n === 1 ? "venda" : "vendas"} · ${pc(sw.pct)}` : "nenhuma"}</em></button>
         </div>
       </div>
+      <ImpostoVendasCard vendas={vendas} viewYear={viewYear} viewMonth={viewMonth} />
       <div className="card vd-lista">
         <div className="card-head"><h3 className="card-title">{filtro === "day" ? "Vendas em day trade" : filtro === "swing" ? "Vendas em swing trade" : "Todas as vendas"}</h3>{filtro !== "todos" && <button type="button" className="link-btn" onClick={() => setFiltro("todos")}>ver todas</button>}</div>
         {lista.length === 0 && <div className="empty-state">Nenhuma venda neste período.</div>}
@@ -13974,17 +14083,18 @@ function lerNotaGenerica(lines) {
     const ml = l.match(/(?:^|\s)(C|V|COMPRA|VENDA|COMPRAS|VENDAS)(?=\s)/i);
     const lado = !ml ? "" : /^C/i.test(ml[1]) ? "compra" : "venda";
     if (!lado) return;
-    const ns = numsOf(l.replace(/\b[A-Z]{4}\d{1,2}F?\b/g, " ").replace(/\d{2}\/\d{2}\/\d{4}/g, " "), loc).filter((n) => n > 0);
+    const ns = numsOf(l.replace(/\b[A-Z]{4}\d{1,2}F?\b/g, " ").replace(/\d{2}\/\d{2}\/\d{4}/g, " ").replace(/\b\d-BOVESPA\b|\bD\+?\d[A-Z]?\b|\bN[12M]\b|\bNM\b/gi, " "), loc).filter((n) => n > 0);
+    // quantidade × preço = valor; fica a conta de maior valor (números soltos como "1-BOVESPA", "D2S" ou "N2" davam 1 × 2 = 2)
     let q = 0, p = 0, a = 0;
-    for (let i = 0; i < ns.length && !a; i++) for (let j = 0; j < ns.length && !a; j++) for (let k = 0; k < ns.length && !a; k++)
-      if (i !== j && j !== k && i !== k && Number.isInteger(ns[i]) && Math.abs(ns[i] * ns[j] - ns[k]) <= Math.max(0.02, ns[k] * 0.005)) { q = ns[i]; p = ns[j]; a = ns[k]; }
+    for (let i = 0; i < ns.length; i++) for (let j = 0; j < ns.length; j++) for (let k = 0; k < ns.length; k++)
+      if (i !== j && j !== k && i !== k && Number.isInteger(ns[i]) && ns[k] > a && Math.abs(ns[i] * ns[j] - ns[k]) <= Math.max(0.02, ns[k] * 0.005)) { q = ns[i]; p = ns[j]; a = ns[k]; }
     if (!a) return;
     out.push({ date: data, spec: tk, tk, side: lado, qty: q, price: p, amount: a });
   });
   const rows = out.map((t) => ({ kind: "trade", src: "neg", nota: true, date: t.date || todayStr(), semData: !t.date, ticker: t.tk, spec: t.spec, name: ASSET_NAME[t.tk] || "", incerto: true, category: b3Category(t.tk, "", ""), side: t.side, qty: t.qty, price: t.price, amount: t.amount }));
   return { rows, outros: 0, ehNota: rows.length > 0, datas: [...new Set(rows.map((r) => r.date))].sort() };
 }
-if (typeof window !== "undefined") { window.__carteira = computePortfolio; window.__juntarConfig = juntarConfig; window.__provLiquido = provLiquido; window.__calcProventos = calcProventos; }
+if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; window.__resultadoVendas = resultadoVendas; window.__carteira = computePortfolio; window.__juntarConfig = juntarConfig; window.__provLiquido = provLiquido; window.__calcProventos = calcProventos; }
 if (typeof window !== "undefined") window.__mp = { pdfToLines, parseNotaCorretagem, lerCarteiraTexto, lerCarteiraTabelas, juntarCarteira, lerTradesExterior, lerNotaGenerica, detectLoc, numLoc, catCompra, chaveLoja };
 
 function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab }) {
@@ -14469,6 +14579,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
               <h3 className="card-title">Revise antes de importar</h3>
               <span className="card-note">{b3info ? b3info.tipos.join(" + ") : ""}</span>
             </div>
+            {b3rows.length > 3 && <div className="imp-conta" data-imp-conta>{b3rows.length} itens · role a lista para ver todos</div>}
             <div className="imp-list">
               {b3rows.map((r) => (
                 <div key={r.id} className={`imp-row ${r.action === "ignorar" ? "off" : ""}`}>
