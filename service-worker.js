@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612061726";
+const CACHE_NAME = "mediplan-202612061920";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -8,6 +8,9 @@ const LIBS_JA = ["./libs/supabase-2.45.4.js", "./libs/pdf-3.11.174.min.js", "./l
 const FONTES = ["inter-latin-400", "inter-latin-500", "inter-latin-600", "inter-latin-700", "inter-latin-800", "manrope-latin-500", "manrope-latin-600", "manrope-latin-700", "manrope-latin-800"].map((f) => "./fontes/" + f + "-normal.woff2");
 const ASSETS = ["./index.html", "./manifest.json", "./sallos-192.png", "./sallos-512.png", "./sallos-180.png", "./sallos-32.png", "./sallos-badge.png", ...FONTES];
 const versaoDe = (html) => { const m = /app\.js\?v=(\d+)/.exec(html || ""); return m ? m[1] : ""; };
+// pedaços do app (js/): a página lista todos; o nome de cada um muda quando o conteúdo muda
+const pedacosDe = (html) => { const m = /name="sallos-pedacos" content="([^"]*)"/.exec(html || ""); return m ? m[1].split(" ").filter(Boolean).map((p) => "./" + p) : []; };
+const guardarApp = (c, html) => Promise.all([new Request("./app.js?v=" + versaoDe(html), { cache: "no-cache" }), ...pedacosDe(html).map((p) => new Request(p))].map((r) => c.add(r)));
 // guarda a página e o app desta versão (o app.js com o número da versão, para nunca misturar versões)
 self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
@@ -16,8 +19,7 @@ self.addEventListener("install", (e) => {
     if (!pag.ok) throw new Error("página " + pag.status);
     const html = await pag.clone().text();
     await c.put("./index.html", pag);
-    const v = versaoDe(html);
-    if (v) await c.add(new Request("./app.js?v=" + v, { cache: "no-cache" }));
+    if (versaoDe(html)) await guardarApp(c, html);
     await Promise.all(ASSETS.filter((a) => a !== "./index.html").map((a) => c.add(new Request(a, { cache: "no-cache" })).catch(() => {})));
     // leitores de PDF e planilha e o resto do programa: só baixa o que ainda não está guardado (a leitura de foto, mais pesada, guarda no primeiro uso)
     const lc = await caches.open(LIB_CACHE);
@@ -41,7 +43,7 @@ self.addEventListener("fetch", (e) => {
       if (!res.ok) return res;
       const html = await res.clone().text();
       const vNova = versaoDe(html);
-      if (vNova && vNova !== vVelha) await c.add(new Request("./app.js?v=" + vNova, { cache: "no-cache" })); // só troca a página se o app novo veio junto
+      if (vNova && vNova !== vVelha) await guardarApp(c, html); // só troca a página se o app novo (e todos os pedaços) veio junto
       await c.put("./index.html", res.clone());
       if (vVelha && vNova && vNova !== vVelha) (await self.clients.matchAll({ type: "window" })).forEach((cl) => cl.postMessage({ type: "sallos-nova-versao", v: vNova }));
       return res;
@@ -51,7 +53,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   // o app (app.js?v=...): cada versão nunca muda, então a cópia guardada vale sempre
-  if (mesma && /\/app\.js$/.test(url.pathname)) {
+  if (mesma && (/\/app\.js$/.test(url.pathname) || url.pathname.startsWith(raiz + "js/"))) {
     e.respondWith(caches.match(req).then((g) => g || fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(CACHE_NAME).then((c) => c.put(req, copy)); } return res; }).catch(() => caches.match(req, { ignoreSearch: true }))));
     return;
   }

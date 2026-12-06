@@ -3,6 +3,7 @@
 # As pastas que começam com ponto (como .claude) já ficam fora sozinhas.
 exclude:
   - ferramentas
+  - telas
   - docs
   - scripts
   - supabase

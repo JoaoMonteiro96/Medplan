@@ -67,12 +67,17 @@ html:has(#splash){background:#0B3D2E}
 <body>
 <div id="splash" aria-hidden="true"><div class="sp-c"><div class="sp-luz"></div><svg class="sp-ic" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#34D399"/><g transform="translate(0 4)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#0B3D2E"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#0B3D2E"/><circle cx="61.5" cy="17" r="7" fill="#FFFFFF"/></g></svg><div class="sp-nm">Sa<span>ll</span>os</div><div class="sp-bar"><i></i></div></div></div>
 <div id="root"><div id="boot" aria-label="Carregando Sallos"><div class="sk" style="height:22px;width:46%;border-radius:8px"></div><div class="sk" style="height:200px;background-color:#0B3D2E"></div><div class="sk" style="height:120px"></div><div class="sk" style="height:180px"></div></div></div>
-<div id="error-banner" style="display:none;position:fixed;top:0;left:0;right:0;background:#DC2626;color:#fff;padding:14px 16px;font-family:monospace;font-size:13px;z-index:9999;white-space:pre-wrap;max-height:60vh;overflow:auto;"></div>
+<div id="error-banner" role="alert" style="display:none;position:fixed;left:16px;right:16px;bottom:24px;z-index:9999;max-width:480px;margin:0 auto;background:#fff;color:#17252A;border:1px solid #F3C4C4;border-top:3px solid #DC2626;border-radius:16px;padding:16px 18px;box-shadow:0 12px 32px rgba(15,30,24,.18);font:15px/1.4 Inter,system-ui,sans-serif"><b style="display:block;font-size:16px;margin-bottom:4px">Não deu para abrir o Sallos</b><span>Seus dados continuam guardados. Confira a internet e toque em Recarregar.</span><br><button type="button" onclick="location.reload()" style="margin-top:12px;border:0;border-radius:12px;background:#16A34A;color:#fff;font:600 15px Inter,system-ui,sans-serif;padding:10px 18px">Recarregar</button><details style="margin-top:10px;color:#6F8480;font-size:12px"><summary>Detalhes para o suporte</summary><pre id="error-detalhe" style="white-space:pre-wrap;margin:6px 0 0;font-size:11px"></pre></details></div>
 <script>
-  function showError(msg){var el=document.getElementById("error-banner");if(el){el.style.display="block";el.textContent="Erro ao carregar o Sallos:\n\n"+msg;}}
-  window.addEventListener("error",function(e){if(e&&e.message)showError(e.message+"\n(linha "+e.lineno+")");});
+  // aviso só enquanto o app não abriu (depois, um erro de uma extensão ou de uma imagem não cobre a tela)
+  function showError(msg){if(window.__sallosAbriu)return;var el=document.getElementById("error-banner"),d=document.getElementById("error-detalhe");if(el){el.style.display="block";if(d)d.textContent=msg||"";}}
+  window.addEventListener("error",function(e){if(e&&e.message)showError(e.message+" (linha "+e.lineno+")");});
+  // o app não chegou (arquivo não baixou): avisa depois de 20 s
+  setTimeout(function(){if(!window.__sallosAbriu)showError("o app não terminou de carregar");},20000);
 </script>
-<script src="app.js?v=202612061726"></script>
+<meta name="sallos-pedacos" content="js/importar-DON7ES47.js js/impostos-H6FLKMNZ.js js/analise-JHBYBQ4R.js js/retrospectiva-JH2GM5R2.js js/abertura-E25Y5T7F.js js/investimentos-FOWGS6CY.js js/metas-O6JRQ57V.js js/chunk-UKOIK5E3.js" />
+<link rel="modulepreload" href="js/chunk-UKOIK5E3.js" />
+<script type="module" src="app.js?v=202612061920"></script>
 <script>
   if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("service-worker.js").catch(function () {}); }); }
 </script>

@@ -16,12 +16,19 @@ const codigo = [
   trecho("const IRPF_ANUAL_2026", "// guias do mês mk"),
   trecho("const valorNoMes = ", "const FORMAS = ["),
   trecho("const FORMAS = [", "const FORMA_CURTA"),
+  trecho("function irMensal(", "// tipos de receita"),
 ].join("\n");
-const api = new Function(codigo + "\nreturn { numOf, fatorCdi, simplesFaixa, irrfMensal2026, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, irAnual, liquidoDeVinc, r2, valorNoMes, comValorDesde };")();
+const api = new Function(codigo + "\nreturn { irMensal, numOf, fatorCdi, simplesFaixa, irrfMensal2026, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, irAnual, liquidoDeVinc, r2, valorNoMes, comValorDesde };")();
 
 let falhas = 0, total = 0;
 const perto = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
 function ok(nome, cond, detalhe) { total++; if (cond) console.log("OK   " + nome); else { falhas++; console.log("FALHA " + nome + (detalhe ? "  -> " + detalhe : "")); } }
+
+// aluguel (carnê-leão): desconto simplificado de R$ 607,20 e redução da Lei 15.270 pelo valor recebido
+ok("Aluguel de R$ 4.000: sem imposto", api.irMensal(4000) === 0, String(api.irMensal(4000)));
+ok("Aluguel de R$ 5.000: sem imposto", api.irMensal(5000) === 0, String(api.irMensal(5000)));
+ok("Aluguel de R$ 6.000: R$ 394,54 (base 5.392,80; 27,5% − 908,73 = 574,29; redução 179,75)", perto(api.irMensal(6000), 394.54), String(api.irMensal(6000)));
+ok("Aluguel de R$ 8.000: R$ 1.124,29 (base 7.392,80; sem redução acima de 7.350)", perto(api.irMensal(8000), 1124.29), String(api.irMensal(8000)));
 
 // pró-labore e retenções
 ok("INSS do sócio: 11% até o teto", api.socioRetencoes(3000).inss === 330);
