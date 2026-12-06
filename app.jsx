@@ -5429,6 +5429,7 @@ function App() {
         .avisos-sub { flex: 1; min-width: 0; font-weight: 500; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .avisos-h svg { flex-shrink: 0; transition: transform .2s; } .avisos-h[aria-expanded="true"] svg { transform: rotate(180deg); }
         .alert-item { display: flex; align-items: center; gap: 10px; border-radius: 12px; padding: 11px 14px; font-size: 13.5px; font-weight: 500; margin: 0; }
+        .av-arr { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; } .avisos-lista { overflow-x: clip; }
         .alert-item .al-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
         .alert-danger { background: #FEF2F2; color: #B91C1C; } .alert-warning { background: #FFFBEB; color: #B45309; } .alert-info { background: #F0FDF4; color: #15803D; }
 
@@ -10634,9 +10635,41 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
   );
 }
 
-// avisos do mês recolhidos numa linha só; abre ao tocar
-function Avisos({ alerts = [] }) {
+// avisos do mês recolhidos numa linha só; abre ao tocar. Arrastar um aviso para o lado tira ele (com Desfazer);
+// fica fora enquanto não mudar de nível (ex.: "vence em 3d" que vira "venceu" volta). Guardado em mediplan-avisos-fora.
+const AVISOS_FORA = "mediplan-avisos-fora";
+const lerAvisosFora = () => { try { return JSON.parse(lsGet(AVISOS_FORA) || "{}") || {}; } catch (e) { return {}; } };
+function AvisoArrasta({ a, onTirar }) {
+  const [dx, setDx] = useState(0); const [saindo, setSaindo] = useState(0); const ini = useRef(null);
+  const down = (e) => { ini.current = { x: e.clientX, y: e.clientY, h: null }; };
+  const move = (e) => {
+    const c = ini.current; if (!c) return; const mx = e.clientX - c.x, my = e.clientY - c.y;
+    if (c.h === null) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; c.h = Math.abs(mx) > Math.abs(my); if (c.h) { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} } }
+    if (c.h) setDx(mx);
+  };
+  const up = (e) => {
+    const c = ini.current; ini.current = null; if (!c || !c.h) { setDx(0); return; }
+    const w = e.currentTarget.offsetWidth || 300;
+    if (Math.abs(dx) > Math.min(110, w * 0.3)) { const lado = dx > 0 ? 1 : -1; setSaindo(lado); setDx(lado * w * 1.1); setTimeout(() => onTirar(a), 200); } else setDx(0);
+  };
+  return (
+    <div className={`alert-item alert-${a.level} av-arr`} data-aviso={a.id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { ini.current = null; setDx(0); }}
+      style={{ transform: dx ? `translateX(${dx}px)` : undefined, opacity: dx ? Math.max(0.2, 1 - Math.abs(dx) / 320) : undefined, transition: ini.current && !saindo ? "none" : "transform .2s, opacity .2s" }}>
+      <span className="al-dot" />{a.text}
+    </div>
+  );
+}
+function Avisos({ alerts: todos = [] }) {
   const [aberto, setAberto] = useState(false);
+  const [fora, setFora] = useState(lerAvisosFora);
+  const ch = (a) => a.id + "|" + a.level;
+  const alerts = todos.filter((a) => !fora[ch(a)]);
+  const gravar = (f) => { setFora(f); lsSet(AVISOS_FORA, JSON.stringify(f)); };
+  const tirar = (a) => {
+    const hj = isoDe(new Date()), lim = addDaysIso(hj, -60), f = {}; Object.entries(lerAvisosFora()).forEach(([k, d]) => { if (d >= lim) f[k] = d; });
+    f[ch(a)] = hj; gravar(f);
+    avisar("Aviso tirado", () => { const g = lerAvisosFora(); delete g[ch(a)]; gravar(g); });
+  };
   if (!alerts.length) return null;
   const n = (l) => alerts.filter((a) => a.level === l).length;
   const pior = n("danger") ? "danger" : n("warning") ? "warning" : "info";
@@ -10647,7 +10680,7 @@ function Avisos({ alerts = [] }) {
         <span className="al-dot" /><b>{alerts.length} {alerts.length === 1 ? "aviso" : "avisos"}</b><span className="avisos-sub">{partes.join(" · ")}</span>
         <IconChevronDown size={16} />
       </button>
-      {aberto && <div className="alert-strip avisos-lista">{[...alerts].sort((x, y) => ["danger", "warning", "info"].indexOf(x.level) - ["danger", "warning", "info"].indexOf(y.level)).slice(0, 8).map((a) => <div key={a.id} className={`alert-item alert-${a.level}`}><span className="al-dot" />{a.text}</div>)}</div>}
+      {aberto && <div className="alert-strip avisos-lista">{[...alerts].sort((x, y) => ["danger", "warning", "info"].indexOf(x.level) - ["danger", "warning", "info"].indexOf(y.level)).slice(0, 8).map((a) => <AvisoArrasta key={a.id} a={a} onTirar={tirar} />)}</div>}
     </div>
   );
 }

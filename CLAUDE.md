@@ -79,6 +79,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - `mediplan-vibrar-off`: vibração desligada (Configurações › Aparência).
 - `mediplan-lembrete-carteira`: mês (`AAAA-MM`) em que a pessoa tocou "Já coloquei" no lembrete "Hora de atualizar a carteira" (Hoje, modo Completo). O lembrete some também quando entra investimento no mês; nos lembretes do celular, chega no dia 1.
 - `mediplan-convite-lembrete`, `mediplan-convite-colega`: convites da Hoje já dispensados.
+- `mediplan-avisos-fora`: avisos da Hoje tirados arrastando para o lado (`AvisoArrasta`, `{ "id|nível": AAAA-MM-DD }`, 60 dias); se o aviso muda de nível, volta. Teste: `avisos-arrastar.cjs`.
 - `mediplan-push-em`: quando o celular avisou o servidor do aviso do iPhone (refaz a cada 7 dias).
 - `mediplan-retro-visto`: ano (`AAAA`) cuja retrospectiva a pessoa já fechou.
 
