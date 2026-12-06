@@ -4293,16 +4293,19 @@ function App() {
     [...vinculos, ...extraRecurringIncomes].forEach((x) => { mes(x.startMonth); Object.keys(x.recebidoMonths || {}).forEach(mes); });
     recurringExpenses.forEach((x) => { mes(x.startMonth); Object.keys(x.paidMonths || {}).forEach(mes); });
     if (provNosRecebimentos) proventosLista.forEach((x) => mes(x.pag));
-    if (!ks.length) return { rec: 0, pag: 0 };
+    if (!ks.length) return { rec: 0, pag: 0, por: { antes: {}, mes: {} } };
     const hoje = todayStr().slice(0, 7), num = (k) => Number(k.slice(0, 4)) * 12 + Number(k.slice(5, 7)) - 1;
     const ini = Math.max(num(hoje) - 120, Math.min(...ks.map(num))), fim = Math.min(num(hoje) + 36, Math.max(num(hoje), ...ks.map(num)));
     let rec = 0, pag = 0;
+    // de onde veio o dinheiro (03/12 e 06/12/2026): o mesmo total, separado por tipo, antes do mês atual e no mês atual
+    const cur = num(hoje), por = { antes: {}, mes: {} }, soma = (q, g, v) => { const o = (por[q][g] = por[q][g] || { v: 0, n: 0 }); o.v += v; o.n++; };
+    const grupoRec = (t) => (t === "plantao" ? "plantoes" : t === "mensal" ? "fixo" : t === "provento" ? "dividendos" : "receitas");
     for (let k = ini; k <= fim; k++) {
-      const y = Math.floor(k / 12), m = k % 12;
-      buildIncomeItems(y, m).forEach((it) => { if (it.recebido) rec += Number(it.net) || 0; });
-      buildExpenseItems(y, m).forEach((it) => { if (it.paid) pag += Number(it.amount) || 0; });
+      const y = Math.floor(k / 12), m = k % 12, q = k < cur ? "antes" : "mes";
+      buildIncomeItems(y, m).forEach((it) => { if (it.recebido) { const v = Number(it.net) || 0; rec += v; soma(q, grupoRec(it.tipo), v); } });
+      buildExpenseItems(y, m).forEach((it) => { if (it.paid) { const v = Number(it.amount) || 0; pag += v; soma(q, "contas", v); } });
     }
-    return { rec, pag };
+    return { rec, pag, por };
   })();
   const totalRecebidoAllTime = caixaTodos.rec;
   const totalPagoAllTime = caixaTodos.pag;
@@ -4402,6 +4405,20 @@ function App() {
   // investimento com data antes do primeiro mês de uso já era carteira: não saiu do caixa do app
   const invAntesDoUso = inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0;
   const saldoRealizado = totalRecebidoAllTime - totalPagoAllTime - (totalInvestedAllTime - invAntesDoUso);
+  // investimentos que mexeram no caixa (depois do início do uso), separados em compras, vendas e ajustes, antes e no mês atual
+  const origemCaixa = useMemo(() => {
+    const por = { antes: { ...caixaTodos.por.antes }, mes: { ...caixaTodos.por.mes } }, mk = todayStr().slice(0, 7);
+    Object.keys(por).forEach((q) => Object.keys(por[q]).forEach((g) => { por[q][g] = { ...por[q][g] }; }));
+    const lucroPorId = {}; resultadoVendas(investments).forEach((r) => { if (!r.usd) lucroPorId[r.id] = (lucroPorId[r.id] || 0) + r.lucro; });
+    investments.forEach((i) => {
+      if (i.posicaoInicial || !i.date) return; const d = String(i.date).slice(0, 7); if (inicioUsoInv && d < inicioUsoInv) return;
+      const v = valorInvBRL(i, cotacoes); if (!v) return;
+      const q = d < mk ? "antes" : "mes", g = i.tipo === "ajuste" ? "ajustes" : v < 0 ? "vendas" : "compras";
+      const o = (por[q][g] = por[q][g] || { v: 0, n: 0, lucro: 0 }); o.v += g === "ajustes" ? -v : Math.abs(v); o.n++;
+      if (g === "vendas") o.lucro = (o.lucro || 0) + (lucroPorId[i.id] || 0);
+    });
+    return por;
+  }, [caixaTodos, investments, cotacoes, inicioUsoInv]);
 
   const scopedExpenseAmounts = chartScope === "all" ? expenses.concat(recurringExpenses.map(r => ({ description: r.description, amount: r.amount }))) : monthExpenseItems;
   const scopedInvestments = chartScope === "all" ? investments : monthInvestments;
@@ -7917,8 +7934,26 @@ button.hj-lin{cursor:pointer}
 .hj-saldo-bt{border:0;background:transparent;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column}
 .hj-saldo-bt:disabled{cursor:default}
 .hj-saldo-bt small{display:inline-flex;align-items:center;gap:4px}
-.hj-conta{margin:-2px 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:7px}
+.hj-conta{margin:-2px 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:12px}
 .hj-conta-l{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.hj-cbloco{display:flex;flex-direction:column;gap:2px}
+.hj-ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:2px 0 6px;border-bottom:1px solid var(--border);margin-bottom:4px}
+.hj-ch span{font-size:12.5px;font-weight:700;color:var(--text-dim);text-transform:none}
+.hj-ch b{font-size:14px;font-weight:800;white-space:nowrap}
+.hj-cl{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 0}
+.hj-cdot{width:8px;height:8px;border-radius:50%;background:#16A34A}
+.hj-cl.out .hj-cdot{background:#DC2626}.hj-cdot.o-vendas{background:#2563EB}.hj-cdot.o-dividendos{background:#7C3AED}.hj-cdot.o-compras{background:#0EA5E9}.hj-cdot.o-ajustes{background:#94A3B8}
+.hj-cr{display:flex;flex-direction:column;min-width:0}
+.hj-cr>span{font-size:14px;color:var(--text);line-height:1.25}
+.hj-cr small{font-size:12px;color:var(--text-dim);line-height:1.3}
+.hj-cv{font-size:14px;font-weight:800;white-space:nowrap;text-align:right}
+.hj-cl.in .hj-cv{color:#15803D}.hj-cl.out .hj-cv{color:#B91C1C}
+.hj-ctot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:2px solid var(--border);padding-top:9px}
+.hj-ctot span{font-weight:700;font-size:14.5px}.hj-ctot b{font-size:16px;font-weight:800;white-space:nowrap}
+.hj-ctop{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border)}
+.hj-ctop span{font-size:12.5px;color:var(--text-dim);width:100%}.hj-ctop b{font-size:15px;font-weight:800}.hj-ctop em{font-style:normal;font-size:12.5px;color:var(--text-dim)}
+[data-theme="dark"] .hj-cl.in .hj-cv{color:#4ADE80}[data-theme="dark"] .hj-cl.out .hj-cv{color:#F87171}
+
 .hj-conta-l span{color:var(--text-dim)}
 .hj-conta-l b{font-weight:800}
 .hj-conta-l.in b{color:#15803D}.hj-conta-l.out b{color:#B91C1C}
@@ -8019,7 +8054,7 @@ button.hj-lin{cursor:pointer}
         {activeTab === "inicio" && (
           <DashboardTab
             viewMonth={viewMonth} viewYear={viewYear}
-            patrimonioTotal={patrimonioTotal} saldoRealizado={saldoRealizado} inicioUso={inicioUsoInv} totalInvestedAllTime={totalInvestedAllTime}
+            patrimonioTotal={patrimonioTotal} saldoRealizado={saldoRealizado} origemCaixa={origemCaixa} inicioUso={inicioUsoInv} totalInvestedAllTime={totalInvestedAllTime}
             totalNet={totalNet} totalPendingExpenses={totalPendingExpenses} alerts={alerts}
             history12={history12} goals={goals} generateMonthlyReport={generateMonthlyReport}
             setActiveTab={goTab} curStats={curStats} prevStats={prevStats} portfolio={portfolio}
@@ -10709,16 +10744,54 @@ const iniciais = (nome) => String(nome || "?").replace(/\b(de|da|do|das|dos|e)\b
 const diaRotulo = (iso) => { const h = todayStr(); if (iso === h) return "Hoje"; if (iso === addDaysIso(h, 1)) return "Amanhã";
   const d = new Date(iso + "T12:00:00"); return d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "").replace(/^./, (c) => c.toUpperCase()) + ", " + fmtDatePt(iso).slice(0, 5); };
 
-// de onde vem o saldo em caixa: o que sobrou antes deste mês + o que caiu − contas pagas − investido no mês
+// de onde vem o saldo em caixa (06/12/2026): cada parte diz de onde veio (plantões, cargo fixo, receitas, dividendos,
+// vendas de investimentos com o lucro) e para onde foi (contas, compras de investimento), antes deste mês e no mês.
+const ORIGEM_ROT = {
+  plantoes: ["Plantões recebidos", "in"], fixo: ["Cargo fixo e salário", "in"], receitas: ["Outras receitas", "in"], dividendos: ["Dividendos", "in"],
+  vendas: ["Vendas de investimentos", "in"], contas: ["Contas pagas", "out"], compras: ["Compras de investimentos", "out"], ajustes: ["Ajustes da carteira", "aj"],
+};
+const ORIGEM_ORDEM = ["plantoes", "fixo", "receitas", "dividendos", "vendas", "contas", "compras", "ajustes"];
+function origemLinhas(por, simples) {
+  return ORIGEM_ORDEM.filter((g) => por && por[g] && Math.abs(por[g].v) > 0.005 && !(simples && (g === "ajustes"))).map((g) => {
+    const o = por[g], [rot, tipo] = ORIGEM_ROT[g], sai = tipo === "out" || (tipo === "aj" && o.v < 0);
+    let sub = "";
+    if (g === "vendas") sub = `${o.n} ${o.n === 1 ? "venda" : "vendas"}` + (Math.abs(o.lucro || 0) > 0.5 ? ` · ${o.lucro >= 0 ? "lucro" : "prejuízo"} de ${fmtBRL(Math.abs(o.lucro))}` : "");
+    else if (g === "plantoes") sub = `${o.n} ${o.n === 1 ? "plantão" : "plantões"}`;
+    else if (g === "contas") sub = `${o.n} ${o.n === 1 ? "conta" : "contas"}`;
+    else if (g === "compras") sub = `${o.n} ${o.n === 1 ? "compra" : "compras"}`;
+    return { g, rot, sub, v: Math.abs(o.v), sai };
+  });
+}
 function SaldoConta({ conta, saldo, simples }) {
-  const l = (rot, v, sinal, cls = "") => <div className={`hj-conta-l ${cls}`}><span>{rot}</span><b className="mono">{sinal}{fmtBRL(Math.abs(v))}</b></div>;
+  const por = conta.por || { antes: {}, mes: {} };
+  const antes = origemLinhas(por.antes, simples), mes = origemLinhas(por.mes, simples);
+  const totMes = mes.reduce((a, x) => a + (x.sai ? -x.v : x.v), 0);
+  // de onde veio a maior parte do que entrou
+  const entradas = [...antes, ...mes].filter((x) => !x.sai).reduce((m, x) => { m[x.g] = (m[x.g] || 0) + x.v; return m; }, {});
+  const totEnt = Object.values(entradas).reduce((a, b) => a + b, 0);
+  const top = Object.entries(entradas).sort((a, b) => b[1] - a[1])[0];
+  const val = (v, sai) => <b className="mono hj-cv">{sai ? "− " : "+ "}{fmtBRL(v)}</b>;
+  const linha = (x) => (
+    <div key={x.g} className={`hj-cl ${x.sai ? "out" : "in"}`} data-orig={x.g}>
+      <i className={`hj-cdot o-${x.g}`} />
+      <span className="hj-cr"><span>{x.rot}</span>{x.sub && <small>{x.sub}</small>}</span>
+      {val(x.v, x.sai)}
+    </div>
+  );
+  const bloco = (tit, linhas, total, id) => linhas.length > 0 && (
+    <div className="hj-cbloco" id={id}>
+      <div className="hj-ch"><span>{tit}</span><b className="mono">{total < 0 ? "− " : ""}{fmtBRL(Math.abs(total))}</b></div>
+      {linhas.map(linha)}
+    </div>
+  );
   return (
     <div className="hj-conta" id="saldo-conta">
-      {conta.desde ? l(conta.antes >= 0 ? `Sobrou até ${conta.mesAnt}` : `Faltou até ${conta.mesAnt}`, conta.antes, conta.antes >= 0 ? "" : "− ") : null}
-      {l(`Caiu em ${conta.mes}`, conta.rec, "+ ", "in")}
-      {l(`Contas pagas em ${conta.mes}`, conta.pag, "− ", "out")}
-      {(!simples || conta.inv > 0.005) && l(`Investido em ${conta.mes}`, conta.inv, "− ", "out")}
-      {l("Saldo em caixa", saldo, saldo < 0 ? "− " : "= ", "tot")}
+      {top && totEnt > 0 && (
+        <div className="hj-ctop"><span>Maior parte veio de</span><b>{ORIGEM_ROT[top[0]][0]}</b><em className="mono">{Math.round((top[1] / totEnt) * 100)}% do que entrou</em></div>
+      )}
+      {conta.desde ? bloco(conta.antes >= 0 ? `Sobrou até ${conta.mesAnt}` : `Faltou até ${conta.mesAnt}`, antes, conta.antes, "saldo-antes") : null}
+      {bloco(`Em ${conta.mes}`, mes, totMes, "saldo-mes")}
+      <div className="hj-ctot"><span>Saldo em caixa</span><b className="mono">{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(saldo))}</b></div>
       {conta.desde && <small className="hj-conta-n">Conta desde {conta.desde}, quando você começou a usar o app.</small>}
     </div>
   );
@@ -10988,7 +11061,7 @@ function ValePlantao({ vinculos = [], netOf, info, onClose }) {
   );
 }
 
-function DashboardTab({ retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
+function DashboardTab({ origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
   const gv = useGv();
   const todayIso = todayStr();
   const h = new Date().getHours();
@@ -11055,7 +11128,7 @@ function DashboardTab({ retro = null, onRetro, fecharRetro, viewMonth, viewYear,
     const rec = aneisMes.recebido || 0, pag = aneisMes.pagas || 0, inv = aneisMes.investido || 0; // no Simples também: o saldo em caixa desconta o investido, então a conta mostra a linha quando houver
     const ini = inicioUso || "", mk = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
     const ant = new Date(viewYear, viewMonth - 1, 1);
-    return { rec, pag, inv, antes: saldoRealizado - (rec - pag - inv), mes: MONTHS_PT[viewMonth].toLowerCase(), mesAnt: MONTHS_PT[ant.getMonth()].toLowerCase(),
+    return { rec, pag, inv, antes: saldoRealizado - (rec - pag - inv), por: origemCaixa, mes: MONTHS_PT[viewMonth].toLowerCase(), mesAnt: MONTHS_PT[ant.getMonth()].toLowerCase(),
       desde: ini && ini < mk ? MONTHS_PT[Number(ini.slice(5, 7)) - 1].toLowerCase() + " de " + ini.slice(0, 4) : "" };
   })();
   const hojeNovo = (
