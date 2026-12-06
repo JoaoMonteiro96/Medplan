@@ -34,12 +34,12 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
   ok(!!sw, 'service worker ligado');
   // monta o resumo com a lista que o app gravou
   const r = await sw.evaluate(async (hj) => { const data = await remRead('./__lembretes.json', null); return { n: data && data.items.length, r: montarResumo(data.items, hj) }; }, hj);
-  console.log('     lista com', r.n, 'itens\n     ' + (r.r ? r.r.corpo.replace(/\n/g, '\n     ') : '(vazio)'));
-  ok(r.r && /Plantão SN no .* às 19h/.test(r.r.corpo), 'resumo traz o plantão de hoje com o horário');
-  ok(r.r && /Vence hoje: Conta de luz/.test(r.r.corpo), 'resumo traz a conta que vence hoje');
+  console.log('     lista com', r.n, 'itens\n     ' + (r.r ? '[' + r.r.titulo + ']\n     ' + r.r.corpo.replace(/\n/g, '\n     ') : '(vazio)'));
+  ok(r.r && /Plantão|plantões hoje/.test(r.r.titulo) && /SN às 19h|19h/.test(r.r.titulo + r.r.corpo), 'resumo traz o plantão de hoje com o horário');
+  ok(r.r && /Pagar hoje: Conta de luz/.test(r.r.corpo), 'resumo traz a conta que vence hoje');
   ok(r.r && /Atrasada: Internet/.test(r.r.corpo), 'resumo traz a conta atrasada');
-  ok(r.r && /Vence amanhã: .*IPTU/.test(r.r.corpo), 'resumo traz a conta de amanhã');
-  ok(r.r && !/R\$/.test(r.r.corpo), 'sem valores no aviso (tela bloqueada)');
+  ok(r.r && /Amanhã: .*IPTU/.test(r.r.corpo), 'resumo traz a conta de amanhã');
+  ok(r.r && !/R\$/.test(r.r.corpo + r.r.titulo), 'sem valores no aviso (tela bloqueada)');
   fs.writeFileSync(path.join(RAIZ, 'ferramentas', 'saida', 'resumo-texto.json'), JSON.stringify(r.r));
   // manda de verdade às 8h (com o app "fechado"), uma vez só por dia; com o app aberto, não manda
   const env = await sw.evaluate(async (hj) => {
@@ -58,7 +58,7 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
   ok(env.b === 1 && env.c === 0, 'às 8h manda um resumo, e só um por dia');
   ok(env.dd === 0 && env.e === 0, 'app aberto depois das 6h: o resumo do dia não chega');
   const acao = env.vistos[0] && env.vistos[0].o.acao;
-  ok(acao && env.vistos[0].o.actions[0].title === 'Já paguei', 'aviso tem o botão "Já paguei" (' + (acao && acao.nome) + ')');
+  ok(acao && /^Paguei: Conta de luz/.test(env.vistos[0].o.actions[0].title), 'aviso tem o botão "Já paguei" (' + (acao && acao.nome) + ')');
   // toca "Já paguei": o pedido fica guardado e o app marca ao voltar
   await sw.evaluate(async (acao) => { await remWrite('./__acoes.json', [{ ...acao, em: Date.now() }]); }, acao);
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });

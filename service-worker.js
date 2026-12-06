@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612060742";
+const CACHE_NAME = "mediplan-202612060813";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -76,29 +76,40 @@ const remIso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(
 // em ./__acoes.json e o app marca quando abre.
 const remAdd = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return remIso(d); };
 const remDm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+// Resumo do dia (06/12/2026): o título já diz o principal (aparece com o aviso fechado); o corpo traz até 5 linhas curtas,
+// cada uma começando pelo que fazer (Pagar, Receber, Amanhã). Sem valores, porque aparece na tela bloqueada.
 function montarResumo(items, hoje) {
   const amanha = remAdd(hoje, 1), ini = remAdd(hoje, -10), linhas = [];
-  let acao = null;
   const de = (tipo, f) => items.filter((i) => i.tipo === tipo && f(i.date));
-  de("plantao", (d) => d === hoje).forEach((i) => linhas.push("Plantão " + (i.periodo ? i.periodo + " " : "") + "no " + i.nome + (i.hora ? " às " + i.hora : "")));
-  de("escala", (d) => d === hoje).forEach((i) => linhas.push("Escala no " + i.nome + (i.turno ? " · " + i.turno : "")));
+  const lista = (l, max = 2) => { const m = new Map(); l.forEach((i) => m.set(i.nome, (m.get(i.nome) || 0) + 1)); const n = [...m].map(([k, q]) => k + (q > 1 ? " (" + q + ")" : "")); return n.length <= max ? n.join(" e ").replace(/ e (?=.* e )/g, ", ") : n.slice(0, max).join(", ") + " e mais " + (n.length - max); };
+  const plHoje = de("plantao", (d) => d === hoje).concat(de("escala", (d) => d === hoje)).sort((a, b) => String(a.hora || "99").localeCompare(String(b.hora || "99")));
+  const plAmanha = de("plantao", (d) => d === amanha).concat(de("escala", (d) => d === amanha));
   const caiHoje = de("receita", (d) => d === hoje), naoCaiu = de("receita", (d) => d < hoje && d >= ini);
   const venceHoje = de("despesa", (d) => d === hoje), atrasada = de("despesa", (d) => d < hoje && d >= ini), venceAmanha = de("despesa", (d) => d === amanha);
-  // vários plantões do mesmo hospital viram uma linha só
-  const porNome = (l) => { const m = new Map(); l.forEach((i) => m.set(i.nome, (m.get(i.nome) || 0) + 1)); return [...m].map(([n, q]) => n + (q > 1 ? " (" + q + ")" : "")); };
-  const junta = (l) => { const n = [...new Set(l.map((i) => i.nome))]; return n.slice(0, 3).join(", ") + (n.length > 3 ? " e mais " + (n.length - 3) : ""); };
-  if (venceHoje.length) linhas.push("Vence hoje: " + junta(venceHoje));
-  atrasada.slice(0, 2).forEach((i) => linhas.push("Atrasada: " + i.nome + " (venceu " + remDm(i.date) + ")"));
-  if (naoCaiu.length) { const n = porNome(naoCaiu); linhas.push("Não caiu: " + n.slice(0, 2).join(", ") + (n.length > 2 ? " e mais " + (n.length - 2) : "")); }
-  if (caiHoje.length) { const n = porNome(caiHoje); linhas.push("Deve cair hoje: " + n.slice(0, 2).join(", ") + (n.length > 2 ? " e mais " + (n.length - 2) : "")); }
-  if (venceAmanha.length) linhas.push("Vence amanhã: " + junta(venceAmanha));
+  const turno = (i) => [i.periodo || i.turno || "", i.hora ? "às " + i.hora : ""].filter(Boolean).join(" ");
+  let titulo;
+  if (plHoje.length === 1) titulo = ["Plantão hoje", turno(plHoje[0])].filter(Boolean).join(" ") + " · " + plHoje[0].nome;
+  else if (plHoje.length > 1) { titulo = plHoje.length + " plantões hoje"; linhas.push("Plantões: " + plHoje.map((i) => i.nome + (i.hora ? " " + i.hora : "")).join(", ")); }
+  else if (venceHoje.length + atrasada.length) { const n = venceHoje.length + atrasada.length; titulo = n === 1 ? "1 conta para pagar hoje" : n + " contas para pagar hoje"; }
+  else if (caiHoje.length) titulo = "Dia de receber · " + lista(caiHoje, 1);
+  else titulo = "Seu dia no Sallos";
+  if (venceHoje.length) linhas.push("Pagar hoje: " + lista(venceHoje));
+  if (atrasada.length) linhas.push("Atrasada: " + lista(atrasada) + (atrasada.length === 1 ? ", desde " + remDm(atrasada[0].date) : ""));
+  if (caiHoje.length && !/^Dia de receber/.test(titulo)) linhas.push("Receber hoje: " + lista(caiHoje));
+  if (naoCaiu.length) linhas.push("Ainda não caiu: " + lista(naoCaiu));
+  const am = [];
+  if (plAmanha.length) am.push(plAmanha.length === 1 ? ["plantão", turno(plAmanha[0]), "(" + plAmanha[0].nome + ")"].filter(Boolean).join(" ") : plAmanha.length + " plantões");
+  if (venceAmanha.length) am.push("pagar " + lista(venceAmanha));
+  if (am.length) linhas.push("Amanhã: " + am.join(" e "));
   if (de("carteira", (d) => d === hoje).length) linhas.push("Dia de atualizar a carteira");
-  if (!linhas.length) return null;
+  if (!plHoje.length && !linhas.length) return null;
   const primeiro = venceHoje[0] || atrasada[0] || caiHoje[0] || naoCaiu[0];
-  if (primeiro) acao = { key: primeiro.key, tipo: primeiro.tipo, date: primeiro.date, nome: primeiro.nome };
+  const acao = primeiro ? { key: primeiro.key, tipo: primeiro.tipo, date: primeiro.date, nome: primeiro.nome } : null;
   const n = linhas.length;
-  const corpo = linhas.slice(0, 8).join("\n") + (n > 8 ? "\ne mais " + (n - 8) : "");
-  return { titulo: "Bom dia! Seu dia no Sallos", corpo, acao };
+  const corpo = n ? linhas.slice(0, 5).join("\n") + (n > 5 ? "\n+ " + (n - 5) + " no app" : "") : "Bom plantão!";
+  const curto = (t) => (t.length > 22 ? t.slice(0, 21) + "…" : t);
+  const botao = acao ? (acao.tipo === "receita" ? "Recebi: " : "Paguei: ") + curto(acao.nome) : "";
+  return { titulo, corpo, acao, botao };
 }
 async function checkReminders(agora, aberto) {
   const now = agora || new Date(), hoje = remIso(now);
@@ -115,8 +126,8 @@ async function checkReminders(agora, aberto) {
   sent[chave] = hoje;
   await remWrite("./__lembretes-enviados.json", sent);
   if (!r) return 0;
-  const acoes = r.acao ? [{ action: "feito", title: r.acao.tipo === "receita" ? "Já caiu" : "Já paguei" }, { action: "abrir", title: "Abrir" }] : [];
-  await self.registration.showNotification(r.titulo, { body: r.corpo, icon: "sallos-192.png", badge: "sallos-badge.png", tag: "sallos-resumo", actions: acoes, data: { url: self.registration.scope, acao: r.acao } });
+  const acoes = r.acao ? [{ action: "feito", title: r.botao }, { action: "abrir", title: "Abrir o app" }] : [];
+  await self.registration.showNotification(r.titulo, { body: r.corpo, icon: "sallos-192.png", badge: "sallos-badge.png", tag: "sallos-resumo", actions: acoes, timestamp: Date.now(), data: { url: self.registration.scope, acao: r.acao } });
   return 1;
 }
 self.addEventListener("message", (e) => { if (e.data && e.data.type === "mediplan-lembretes") e.waitUntil(checkReminders(null, !!e.data.aberto)); });

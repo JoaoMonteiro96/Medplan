@@ -1978,7 +1978,6 @@ const AJUDA = [
   { c: "plantoes", q: "Como lanço um plantão?", p: ["No calendário, toque no dia. Em Lançar plantão neste dia, toque no hospital: pronto, já entra com o valor e o turno do último.", "Para outro valor ou turno, toque em Outro plantão: escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Se o plantão se repete, abra Mais opções ou escolha Fixo, se repete."], ir: "calendario" },
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Pelo calendário: toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
   { c: "plantoes", q: "O que é o \"Seu ano no Sallos\"?", p: ["Em dezembro e janeiro aparece na Hoje a faixa Seu ano no Sallos.", "Toque nela: o app mostra o ano em telas (plantões, horas, quanto entrou, quem mais pagou, contas e investimentos).", "Na última tela, Compartilhar imagem gera uma imagem do seu ano. Os valores em reais só entram se você marcar Mostrar quanto recebi.", "O X fecha a faixa até o ano seguinte."], ir: "inicio" },
-  { c: "plantoes", q: "Como lanço a escala do mês inteiro de uma vez?", p: ["No calendário, toque em Escala do mês.", "Escolha o hospital e escreva seu nome como aparece na escala.", "Toque em Foto ou print da escala: o app lê a imagem no próprio celular e marca os seus dias com SD, SN ou 24h.", "Confira: toque num dia para tirar ou pôr (o turno marcado em cima vale para o toque).", "Confira o valor e toque em Lançar. Errou? Toque em Desfazer."], ir: "calendario" },
   { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Abra o calendário e toque no dia.", "Para apagar, toque na lixeira ao lado do plantão.", "Para mudar o valor, o turno, as horas ou a cor, toque no nome do hospital.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de...", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
   { c: "plantoes", q: "Como escolho o que aparece no calendário?", p: ["Toque na engrenagem e abra Calendário.", "Em O que aparece no calendário, escolha Plantões, pagamentos e contas ou Só os plantões.", "Ali também dá para a semana começar no domingo ou na segunda."], ir: "backup" },
   { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["No calendário, toque no dia.", "Toque em Adicionar neste dia e escolha Evento.", "Digite o nome e, se quiser, a hora.", "O evento aparece em roxo. Toque nele para mudar ou apagar."], ir: "calendario" },
@@ -2285,69 +2284,154 @@ function RetroBanner({ r, onAbrir, onFechar }) {
   );
 }
 const fmtInt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
-function retroImagem(r, comValores, simples) {
+const MES_LETRA = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+const fmtRedondo = (v) => fmtBRL(Math.round(v || 0)).replace(/,00$/, "");
+// imagem para compartilhar (1080×1350): o mesmo cartão da última tela
+function retroImagem(r, comValores) {
   const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const g = c.getContext("2d");
-  const gr = g.createLinearGradient(0, 0, 1080, 1350); gr.addColorStop(0, "#0B3D2E"); gr.addColorStop(1, "#0E5640"); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350);
-  g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= 1080; x += 60) { g.moveTo(x, 0); g.lineTo(x, 1350); } for (let y = 0; y <= 1350; y += 60) { g.moveTo(0, y); g.lineTo(1080, y); } g.stroke();
-  const F = (w, px) => `${w} ${px}px Manrope, Inter, sans-serif`;
-  g.fillStyle = "#A7F3D0"; g.font = F(700, 40); g.fillText("Meu " + r.ano + " em plantões", 90, 170);
-  g.fillStyle = "#fff"; g.font = F(800, 220); g.fillText(fmtInt(r.plantoes), 80, 400); g.font = F(700, 52); g.fillText("plantões", 90, 480);
-  const linhas = [[fmtInt(r.horas) + " h", "de trabalho"], [fmtInt(r.dias), "dias de plantão"], [String(r.nLocais), r.nLocais === 1 ? "hospital" : "hospitais"]];
-  linhas.forEach(([v, t], i) => { const y = 640 + i * 130; g.fillStyle = "#fff"; g.font = F(800, 76); g.fillText(v, 90, y); g.fillStyle = "#A7F3D0"; g.font = F(600, 38); g.fillText(t, 90, y + 48); });
-  if (comValores) {
-    g.fillStyle = "rgba(255,255,255,0.1)"; g.fillRect(90, 1010, 900, 150);
-    g.fillStyle = "#A7F3D0"; g.font = F(600, 34); g.fillText("Recebi, já sem imposto", 120, 1065); g.fillStyle = "#fff"; g.font = F(800, 64); g.fillText(fmtBRL(r.entrou).replace(/ /g, " "), 120, 1135);
-  }
-  g.fillStyle = "#fff"; g.font = F(800, 44); g.fillText("Sallos", 90, 1265); g.fillStyle = "#A7F3D0"; g.font = F(600, 32); g.fillText("sallos.com.br", 760, 1265);
+  const gr = g.createLinearGradient(0, 0, 1080, 1350); gr.addColorStop(0, "#0A3326"); gr.addColorStop(1, "#11684C"); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350);
+  g.strokeStyle = "rgba(255,255,255,0.05)"; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= 1080; x += 54) { g.moveTo(x, 0); g.lineTo(x, 1350); } for (let y = 0; y <= 1350; y += 54) { g.moveTo(0, y); g.lineTo(1080, y); } g.stroke();
+  const F = (w, px) => `${w} ${px}px Manrope, Inter, sans-serif`, M = 84, W = 1080 - 2 * M;
+  const caixa = (x, y, w, h, rr, cor) => { g.fillStyle = cor; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, rr) : g.rect(x, y, w, h); g.fill(); };
+  g.fillStyle = "#A7F3D0"; g.font = F(800, 34); g.fillText("MEU " + r.ano + " EM PLANTÕES", M, 150);
+  g.fillStyle = "#fff"; g.font = F(800, 250); g.fillText(fmtInt(r.plantoes), M - 8, 390);
+  g.font = F(700, 54); g.fillText(r.plantoes === 1 ? "plantão" : "plantões", M, 470);
+  // barras dos meses (só a altura, sem números)
+  const top = 540, alt = 250, max = Math.max(1, ...r.meses.map((x) => x.plantoes)), bw = W / 12;
+  r.meses.forEach((x, i) => {
+    const hb = x.plantoes ? Math.max(10, (x.plantoes / max) * alt) : 6, destaque = r.mesPl && x.m === r.mesPl.m;
+    caixa(M + i * bw + 8, top + alt - hb, bw - 16, hb, 10, destaque ? "#6EE7B7" : x.futuro ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.28)");
+    g.fillStyle = destaque ? "#6EE7B7" : "rgba(255,255,255,0.6)"; g.font = F(700, 28); g.textAlign = "center"; g.fillText(MES_LETRA[i], M + i * bw + bw / 2, top + alt + 46); g.textAlign = "left";
+  });
+  const tiles = [[fmtInt(r.horas) + " h", "de trabalho"], [fmtInt(r.dias), r.dias === 1 ? "dia de plantão" : "dias de plantão"], [String(r.nLocais), r.nLocais === 1 ? "hospital" : "hospitais"]];
+  const ty = 900, tw = (W - 2 * 24) / 3;
+  tiles.forEach(([v, t], i) => { const x = M + i * (tw + 24); caixa(x, ty, tw, 170, 28, "rgba(255,255,255,0.1)"); g.fillStyle = "#fff"; g.font = F(800, 62); g.fillText(v, x + 30, ty + 88); g.fillStyle = "rgba(255,255,255,0.72)"; g.font = F(600, 28); g.fillText(t, x + 30, ty + 134); });
+  if (comValores) { caixa(M, 1100, W, 110, 28, "rgba(0,0,0,0.18)"); g.fillStyle = "rgba(255,255,255,0.75)"; g.font = F(600, 30); g.fillText("Ganhei, já sem imposto", M + 30, 1165); g.fillStyle = "#fff"; g.font = F(800, 46); g.textAlign = "right"; g.fillText(fmtRedondo(r.entrou).replace(/ /g, " "), M + W - 30, 1170); g.textAlign = "left"; }
+  g.fillStyle = "#fff"; g.font = F(800, 42); g.fillText("Sallos", M, 1290); g.fillStyle = "#A7F3D0"; g.font = F(600, 30); g.textAlign = "right"; g.fillText("sallos.com.br", M + W, 1288); g.textAlign = "left";
   return new Promise((ok) => c.toBlob((b) => ok(b), "image/jpeg", 0.92));
+}
+function RtBarras({ meses, chave, destaque, fmt }) {
+  const max = Math.max(1, ...meses.map((x) => x[chave] || 0));
+  return (
+    <div className="rt-bars" aria-hidden="true">
+      {meses.map((x, i) => {
+        const v = x[chave] || 0, on = destaque != null && x.m === destaque;
+        return (
+          <div key={i} className={`rt-bar ${on ? "on" : ""} ${x.futuro ? "fut" : ""}`} style={{ "--d": i * 45 }}>
+            {on && fmt && <span className="rt-bar-v mono">{fmt(v)}</span>}
+            <i style={{ height: v ? Math.max(6, (v / max) * 100) + "%" : "4px" }} />
+            <b>{MES_LETRA[i]}</b>
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 function Retrospectiva({ r, simples, onClose }) {
   useVoltar(true, onClose);
-  const [i, setI] = useState(0), [comValores, setComValores] = useState(false), [msg, setMsg] = useState("");
+  const [i, setI] = useState(0), [comValores, setComValores] = useState(false), [msg, setMsg] = useState(""), [prev, setPrev] = useState("");
+  const pctContas = r.entrou > 0 ? Math.min(100, (r.contas / r.entrou) * 100) : 0, pctInv = !simples && r.entrou > 0 ? Math.min(100 - pctContas, (r.investiu / r.entrou) * 100) : 0, pctSob = Math.max(0, 100 - pctContas - pctInv);
+  const maxH = r.hosp.length ? r.hosp[0].net : 1;
   const telas = [
-    { k: "abre", t: `Seu ${r.ano}`, sub: "no Sallos", big: null, txt: `Um resumo do que você fez${r.ate < 11 ? ` de janeiro a ${MONTHS_PT[r.ate].toLowerCase()}` : " no ano"}.` },
-    r.plantoes > 0 && { k: "plantoes", t: "Você trabalhou", big: fmtInt(r.plantoes), unid: "plantões", linhas: [[fmtInt(r.horas) + " h", "de trabalho"], [fmtInt(r.dias), "dias de plantão"], [String(r.nLocais), r.nLocais === 1 ? "hospital" : "hospitais"]] },
-    { k: "entrou", t: "Entrou na sua conta", sub: "já sem imposto", bigV: r.entrou, linhas: r.recorde ? [[r.recorde.nome, "seu melhor mês, " + fmtBRL(r.recorde.v)]] : [] },
-    r.topNet && { k: "hospital", t: "Quem mais pagou", big: r.topNet.nome, small: true, linhas: [[fmtBRL(r.topNet.net), "no ano"]].concat(r.topHora && r.topHora.nome !== r.topNet.nome ? [[fmtBRL(r.topHora.hora) + "/h", "melhor valor por hora: " + r.topHora.nome]] : []) },
-    { k: "contas", t: "Contas em dia", big: fmtInt(r.nContas), unid: "contas pagas", linhas: [[fmtBRL(r.contas), "pagos em contas"], [fmtBRL(r.sobra), r.sobra >= 0 ? "sobrou" : "faltou"]] },
-    !simples && (r.investiu > 0 || r.cresceu) && { k: "invest", t: "Você investiu", bigV: r.investiu, linhas: r.cresceu ? [[(r.cresceu >= 0 ? "+" : "") + fmtBRL(r.cresceu), "a carteira mudou no ano (aportes e rendimento)"]] : [] },
-    { k: "fim", t: "Compartilhe seu ano", fim: true },
+    { k: "abre" },
+    r.plantoes > 0 && { k: "plantoes" },
+    r.entrou > 0 && { k: "entrou" },
+    r.hosp.length > 0 && { k: "hospital" },
+    r.entrou > 0 && { k: "contas" },
+    !simples && (r.investiu > 0 || r.patFim > 0) && { k: "invest" },
+    r.plantoes > 0 && { k: "fim" },
   ].filter(Boolean);
   const T = telas[Math.min(i, telas.length - 1)], ult = i >= telas.length - 1;
   const ir = (d) => setI((x) => Math.max(0, Math.min(telas.length - 1, x + d)));
   useEffect(() => { const k = (e) => { if (e.key === "ArrowRight") ir(1); if (e.key === "ArrowLeft") ir(-1); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [telas.length]);
+  // prévia da imagem: a mesma que vai ser compartilhada
+  useEffect(() => {
+    if (!T || T.k !== "fim") return; let vivo = true, url = "";
+    retroImagem(r, comValores).then((b) => { if (!vivo || !b) return; url = URL.createObjectURL(b); setPrev(url); }).catch(() => {});
+    return () => { vivo = false; if (url) setTimeout(() => URL.revokeObjectURL(url), 1000); };
+  }, [T && T.k, comValores]);
   const compartilhar = async () => {
     setMsg("");
     try {
-      const b = await retroImagem(r, comValores, simples); const nome = `meu-${r.ano}-sallos.jpg`;
+      const b = await retroImagem(r, comValores); const nome = `meu-${r.ano}-sallos.jpg`;
       const f = typeof File !== "undefined" ? new File([b], nome, { type: "image/jpeg" }) : null;
       if (f && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: `Meu ${r.ano} em plantões, organizado no Sallos: sallos.com.br` }); registrarUso("_m:retro-share"); return; }
       const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setMsg("Imagem salva"); registrarUso("_m:retro-share");
     } catch (e) { if (e && e.name !== "AbortError") setMsg("Não deu para gerar a imagem"); }
   };
+  const Tile = ({ v, t }) => <div className="rt-tile"><b className="mono">{v}</b><span>{t}</span></div>;
   return (
     <div className="rt" id="retro" role="dialog" aria-label={`Seu ${r.ano} no Sallos`}>
-      <div className="rt-barras">{telas.map((_, j) => <span key={j} className={j <= i ? "on" : ""} />)}</div>
-      <button type="button" className="rt-x" aria-label="Fechar" onClick={onClose}><IconX size={20} /></button>
+      <div className="rt-top">
+        <div className="rt-barras">{telas.map((_, j) => <span key={j} className={j <= i ? "on" : ""} />)}</div>
+        <button type="button" className="rt-x" aria-label="Fechar" onClick={onClose}><IconX size={20} /></button>
+      </div>
       <div className="rt-corpo" key={T.k} data-tela={T.k}>
-        <div className="rt-t">{T.t}</div>
-        {T.sub && <div className="rt-sub">{T.sub}</div>}
-        {T.k === "abre" && <div className="rt-ano mono">{r.ano}</div>}
-        {T.big != null && <div className={`rt-big mono ${T.small ? "nome" : ""}`}>{T.big}</div>}
-        {T.bigV != null && <div className="rt-big mono valor">{fmtBRL(T.bigV)}</div>}
-        {T.unid && <div className="rt-unid">{T.unid}</div>}
-        {T.txt && <p className="rt-txt">{T.txt}</p>}
-        {T.linhas && T.linhas.length > 0 && <div className="rt-linhas">{T.linhas.map(([v, t], j) => <div key={j}><b className="mono">{v}</b><span>{t}</span></div>)}</div>}
-        {T.fim && <div className="rt-fim">
-          <div className="rt-prev"><span>Meu {r.ano} em plantões</span><b className="mono">{fmtInt(r.plantoes)}</b><small>plantões · {fmtInt(r.horas)} h · {r.nLocais} {r.nLocais === 1 ? "hospital" : "hospitais"}</small>{comValores && <em className="mono">{fmtBRL(r.entrou)}</em>}</div>
-          <label className="rt-tog"><input type="checkbox" checked={comValores} onChange={(e) => setComValores(e.target.checked)} /> Mostrar quanto recebi na imagem</label>
-          <button type="button" className="btn rt-share" id="retro-share" onClick={compartilhar}>Compartilhar imagem</button>
+        {T.k === "abre" && <>
+          <div className="rt-kick">Retrospectiva</div>
+          <div className="rt-ano mono">{r.ano}</div>
+          <h2 className="rt-h">Seu ano no Sallos</h2>
+          <p className="rt-p">Plantões, ganhos, contas{simples ? "" : " e investimentos"}{r.ate < 11 ? `, de janeiro a ${MONTHS_PT[r.ate].toLowerCase()}` : ""}.</p>
+          <RtBarras meses={r.meses} chave="plantoes" />
+        </>}
+        {T.k === "plantoes" && <>
+          <div className="rt-kick">Plantões</div>
+          <div className="rt-big mono">{fmtInt(r.plantoes)}</div>
+          <h2 className="rt-h">{r.plantoes === 1 ? "plantão" : "plantões"} em {r.ano}</h2>
+          <RtBarras meses={r.meses} chave="plantoes" destaque={r.mesPl && r.mesPl.m} />
+          {r.mesPl && <p className="rt-nota">Mês mais puxado: <b>{MONTHS_PT[r.mesPl.m].toLowerCase()}</b>, com {r.mesPl.plantoes} plantões</p>}
+          <div className="rt-tiles"><Tile v={fmtInt(r.horas) + " h"} t="de trabalho" /><Tile v={fmtInt(r.dias)} t={r.dias === 1 ? "dia" : "dias"} /><Tile v={r.nLocais} t={r.nLocais === 1 ? "hospital" : "hospitais"} /></div>
+        </>}
+        {T.k === "entrou" && <>
+          <div className="rt-kick">Seus ganhos</div>
+          <div className="rt-big mono valor">{fmtRedondo(r.entrou)}</div>
+          <h2 className="rt-h">já sem imposto{r.ate === new Date().getMonth() && r.ano === new Date().getFullYear() ? ", contando o que ainda cai este mês" : ""}</h2>
+          <RtBarras meses={r.meses} chave="net" destaque={r.mesNet && r.mesNet.m} />
+          <div className="rt-tiles dois">{r.mesNet && <Tile v={fmtRedondo(r.mesNet.net)} t={`${MONTHS_PT[r.mesNet.m].toLowerCase()}, seu melhor mês`} />}<Tile v={fmtRedondo(r.mediaMes)} t="média por mês" /></div>
+        </>}
+        {T.k === "hospital" && <>
+          <div className="rt-kick">Onde você trabalhou</div>
+          <h2 className="rt-h grande"><span style={{ color: "#6EE7B7" }}>{r.hosp[0].nome}</span> foi quem mais pagou</h2>
+          <div className="rt-rank">
+            {r.hosp.slice(0, 4).map((x, j) => (
+              <div key={x.id} className={`rt-rk ${j === 0 ? "top" : ""}`}>
+                <div className="rt-rk-l"><span className="rt-rk-n mono">{j + 1}</span><b>{x.nome}</b><em className="mono">{fmtRedondo(x.net)}</em></div>
+                <div className="rt-rk-bar"><i style={{ width: Math.max(4, (x.net / maxH) * 100) + "%", background: x.cor || "#6EE7B7" }} /></div>
+                <small>{fmtInt(x.turnos)} {x.turnos === 1 ? "plantão" : "plantões"} · {fmtInt(x.hours)} h · <span className="mono">{fmtBRL(x.hora)}</span>/h</small>
+              </div>
+            ))}
+          </div>
+          {r.topHora && r.topHora.id !== r.hosp[0].id && <p className="rt-nota">Melhor valor por hora: <b>{r.topHora.nome}</b>, <span className="mono">{fmtBRL(r.topHora.hora)}</span>/h</p>}
+        </>}
+        {T.k === "contas" && <>
+          <div className="rt-kick">Para onde foi o dinheiro</div>
+          <div className="rt-big mono">{fmtInt(r.nContas)}</div>
+          <h2 className="rt-h">contas pagas no ano</h2>
+          <div className="rt-split" aria-hidden="true"><i className="c" style={{ width: pctContas + "%" }} />{pctInv > 0 && <i className="v" style={{ width: pctInv + "%" }} />}<i className="s" style={{ width: pctSob + "%" }} /></div>
+          <div className="rt-leg">
+            <div><span className="c" />Contas<b className="mono">{fmtRedondo(r.contas)}</b><em>{Math.round(pctContas)}%</em></div>
+            {!simples && <div><span className="v" />Investido<b className="mono">{fmtRedondo(r.investiu)}</b><em>{Math.round(pctInv)}%</em></div>}
+            <div><span className="s" />{r.sobra >= 0 ? "Sobrou" : "Faltou"}<b className="mono">{fmtRedondo(r.sobra)}</b><em>{Math.round(pctSob)}%</em></div>
+          </div>
+        </>}
+        {T.k === "invest" && <>
+          <div className="rt-kick">Investimentos</div>
+          <div className="rt-big mono valor">{fmtRedondo(r.investiu)}</div>
+          <h2 className="rt-h">investidos em {r.ano}</h2>
+          <div className="rt-tiles dois">{r.patFim > 0 && <Tile v={fmtRedondo(r.patFim)} t="carteira hoje" />}{r.cresceu != null && <Tile v={(r.cresceu >= 0 ? "+" : "") + fmtRedondo(r.cresceu)} t="a carteira mudou no ano" />}</div>
+        </>}
+        {T.k === "fim" && <>
+          <div className="rt-kick">Compartilhe</div>
+          <h2 className="rt-h">Seu ano numa imagem</h2>
+          <div className="rt-prev">{prev ? <img src={prev} alt={`Imagem do seu ${r.ano}`} /> : <div className="rt-prev-v" />}</div>
+          <label className="rt-tog"><input type="checkbox" checked={comValores} onChange={(e) => setComValores(e.target.checked)} /><span>Mostrar quanto ganhei</span></label>
           {msg && <div className="rt-msg">{msg}</div>}
-        </div>}
+        </>}
       </div>
       <div className="rt-nav">
         <button type="button" className="rt-ant" onClick={() => ir(-1)} disabled={i === 0} aria-label="Anterior"><IconChevronLeft size={20} /></button>
-        {ult ? <button type="button" className="rt-prox" onClick={onClose}>Fechar</button> : <button type="button" className="rt-prox" id="retro-prox" onClick={() => ir(1)}>Continuar</button>}
+        {ult ? (T.k === "fim" ? <button type="button" className="rt-prox claro" id="retro-share" onClick={compartilhar}>Compartilhar imagem</button> : <button type="button" className="rt-prox" onClick={onClose}>Fechar</button>)
+          : <button type="button" className="rt-prox" id="retro-prox" onClick={() => ir(1)}>{i === 0 ? "Começar" : "Continuar"}</button>}
       </div>
     </div>
   );
@@ -4095,24 +4179,28 @@ function App() {
     const h = new Date(), mo = h.getMonth();
     if (mo !== 11 && mo !== 0) return null;
     const ano = mo === 0 ? h.getFullYear() - 1 : h.getFullYear(), ate = ano === h.getFullYear() ? mo : 11;
-    let entrou = 0, contas = 0, investiu = 0, horas = 0, dias = 0, nContas = 0, recorde = null;
-    const porV = {};
-    for (let m = 0; m <= ate; m++) {
+    let entrou = 0, contas = 0, investiu = 0, horas = 0, nContas = 0;
+    const porV = {}, meses = [], diasSet = new Set();
+    for (let m = 0; m <= 11; m++) {
+      if (m > ate) { meses.push({ m, plantoes: 0, net: 0, horas: 0, futuro: true }); continue; }
       const st = monthStats(ano, m), w = workStats(ano, m);
-      entrou += st.net || 0; contas += st.expTotal || 0; investiu += st.invested || 0; horas += w.hours || 0; dias += w.dias || 0;
-      if (!recorde || (st.net || 0) > recorde.v) recorde = { m, v: st.net || 0 };
+      const pm = shifts.filter((x) => inMonth(x.date, ano, m)).length;
+      entrou += st.net || 0; contas += st.expTotal || 0; investiu += st.invested || 0; horas += w.hours || 0;
       nContas += buildExpenseItems(ano, m).filter((e) => e.paid).length;
-      (w.byVinculo || []).forEach((o) => { const x = porV[o.id] = porV[o.id] || { nome: o.nome, cor: o.cor, net: 0, hours: 0 }; x.net += o.net; x.hours += o.hours; });
+      meses.push({ m, plantoes: pm, net: st.net || 0, horas: w.hours || 0 });
+      (w.byVinculo || []).forEach((o) => { const x = porV[o.id] = porV[o.id] || { id: o.id, nome: o.nome, cor: o.cor, net: 0, hours: 0, turnos: 0 }; x.net += o.net; x.hours += o.hours; x.turnos += o.turnos || 0; });
     }
-    const plantoes = shifts.filter((x) => String(x.date || "").startsWith(ano + "-")).length;
+    shifts.forEach((x) => { if (String(x.date || "").startsWith(ano + "-")) diasSet.add(x.date); });
+    presencas.forEach((x) => { if (String(x.date || "").startsWith(ano + "-") && Number(x.hours) > 0) diasSet.add(x.date); });
+    const plantoes = meses.reduce((a, x) => a + x.plantoes, 0);
     if (!(plantoes > 0 || entrou > 0)) return null;
-    const lista = Object.values(porV).filter((x) => x.hours > 0);
-    const topNet = lista.slice().sort((a, b) => b.net - a.net)[0] || null;
-    const topHora = lista.filter((x) => x.hours >= 24).map((x) => ({ ...x, hora: x.net / x.hours })).sort((a, b) => b.hora - a.hora)[0] || null;
+    const hosp = Object.values(porV).filter((x) => x.hours > 0 && x.net > 0).map((x) => ({ ...x, hora: x.net / x.hours })).sort((a, b) => b.net - a.net);
+    const topHora = hosp.filter((x) => x.hours >= 24).slice().sort((a, b) => b.hora - a.hora)[0] || null;
+    const mesPl = meses.reduce((b, x) => (!b || x.plantoes > b.plantoes ? x : b), null), mesNet = meses.reduce((b, x) => (!b || x.net > b.net ? x : b), null);
     const hist = (cotacoes && Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []).filter((x) => x && String(x.d || "").startsWith(ano + "-"));
     const patIni = hist.length ? Number(hist[0].v) || 0 : 0, patFim = hist.length ? Number(hist[hist.length - 1].v) || 0 : 0;
-    return { ano, ate, plantoes, horas, dias, entrou, contas, nContas, investiu, sobra: entrou - contas, recorde: recorde && recorde.v > 0 ? { nome: MONTHS_PT[recorde.m], v: recorde.v } : null,
-      topNet, topHora, nLocais: lista.length, patIni, patFim, cresceu: patIni > 0 && patFim > 0 ? patFim - patIni : null };
+    return { ano, ate, plantoes, horas, dias: diasSet.size, entrou, contas, nContas, investiu, sobra: entrou - contas - (simples ? 0 : investiu), meses, hosp, topHora,
+      nLocais: hosp.length, mesPl: mesPl && mesPl.plantoes > 0 ? mesPl : null, mesNet: mesNet && mesNet.net > 0 ? mesNet : null, mediaMes: entrou / (ate + 1), patFim, cresceu: patIni > 0 && patFim > 0 ? patFim - patIni : null };
   })();
   const fecharRetro = () => { if (retro) { lsSet("mediplan-retro-visto", String(retro.ano)); setRetroVisto(String(retro.ano)); } };
   const hojeInfo = (() => {
@@ -6634,27 +6722,51 @@ function App() {
         .rt-ban-b { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: none; background: none; text-align: left; cursor: pointer; color: var(--text); padding: 0; font: inherit; }
         .rt-ban-b > span:nth-child(2) { flex: 1; min-width: 0; } .rt-ban-b b { display: block; font-family: "Manrope", "Inter", sans-serif; font-size: 16px; font-weight: 800; } .rt-ban-b small { display: block; color: var(--text-dim); font-size: 13px; }
         .rt-ban-n { flex-shrink: 0; width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #0B3D2E, #0E5640); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; }
-        .rt { position: fixed; inset: 0; z-index: 400; background: linear-gradient(160deg, #0B3D2E, #0E5640 70%, #126B4F); color: #fff; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); overflow: hidden; }
-        .rt::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 32px 32px; pointer-events: none; }
-        .rt > * { position: relative; max-width: 520px; width: 100%; margin-left: auto; margin-right: auto; }
-        .rt-barras { display: flex; gap: 5px; } .rt-barras span { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.25); } .rt-barras span.on { background: #fff; }
-        .rt-x { position: absolute; right: 16px; top: max(28px, calc(env(safe-area-inset-top) + 14px)); width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; cursor: pointer; margin: 0; z-index: 2; }
-        .rt-corpo { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; animation: rtEntra .35s ease; }
-        @keyframes rtEntra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-        .rt-t { font-size: 20px; font-weight: 700; color: #A7F3D0; } .rt-sub { font-size: 15px; color: rgba(255,255,255,.75); margin-top: 2px; }
-        .rt-ano { font-family: "Manrope", "Inter", sans-serif; font-size: clamp(88px, 30vw, 150px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin: 18px 0 10px; }
-        .rt-big { font-family: "Manrope", "Inter", sans-serif; font-size: clamp(72px, 26vw, 130px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin-top: 14px; overflow-wrap: anywhere; }
-        .rt-big.valor { font-size: clamp(36px, 11.5vw, 64px); letter-spacing: -0.03em; } .rt-big.nome { font-size: clamp(34px, 10vw, 56px); letter-spacing: -0.02em; line-height: 1.05; }
-        .rt-unid { font-size: 22px; font-weight: 700; margin-top: 4px; } .rt-txt { font-size: 17px; line-height: 1.45; color: rgba(255,255,255,.85); margin: 6px 0 0; }
-        .rt-linhas { margin-top: 26px; display: grid; gap: 10px; } .rt-linhas > div { background: rgba(255,255,255,.1); border-radius: 14px; padding: 12px 14px; }
-        .rt-linhas b { display: block; font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rt-linhas span { font-size: 14px; color: rgba(255,255,255,.75); }
-        .rt-fim { margin-top: 16px; display: grid; gap: 14px; }
-        .rt-prev { background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.18); border-radius: 18px; padding: 18px; display: grid; gap: 2px; } .rt-prev span { color: #A7F3D0; font-weight: 700; font-size: 14px; } .rt-prev b { font-family: "Manrope", "Inter", sans-serif; font-size: 56px; font-weight: 800; line-height: 1.05; } .rt-prev small { color: rgba(255,255,255,.8); font-size: 14px; } .rt-prev em { font-style: normal; font-weight: 800; font-size: 20px; margin-top: 6px; }
-        .rt-tog { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; } .rt-tog input { width: 20px; height: 20px; accent-color: #A7F3D0; }
-        .rt-share { background: #fff; color: #0B3D2E; border: none; font-weight: 800; min-height: 50px; justify-content: center; text-align: center; width: 100%; font-size: 16px; } .rt-msg { font-size: 14px; color: #A7F3D0; }
-        .rt-nav { display: flex; gap: 10px; } .rt-ant { width: 52px; height: 52px; border-radius: 14px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; } .rt-ant:disabled { opacity: .35; }
-        .rt-prox { flex: 1; min-height: 52px; border-radius: 14px; border: none; background: rgba(255,255,255,.16); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer; }
-        @media (prefers-reduced-motion: reduce) { .rt-corpo { animation: none; } }
+        .rt { position: fixed; inset: 0; z-index: 400; background: radial-gradient(120% 80% at 100% 0%, #15805D 0%, transparent 60%), linear-gradient(170deg, #0A3326, #0E5640 75%, #11684C); color: #fff; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); overflow: hidden; font-family: "Inter", sans-serif; }
+        .rt::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 28px 28px; pointer-events: none; }
+        .rt > * { position: relative; max-width: 480px; width: 100%; margin-left: auto; margin-right: auto; }
+        .rt-top { display: flex; align-items: center; gap: 12px; }
+        .rt-barras { flex: 1; display: flex; gap: 5px; } .rt-barras span { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.22); transition: background .3s; } .rt-barras span.on { background: #fff; }
+        .rt-x { width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+        .rt-corpo { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; padding: 12px 0; animation: rtEntra .4s ease; }
+        @keyframes rtEntra { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+        .rt-kick { font-size: 12.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #6EE7B7; margin-bottom: 10px; }
+        .rt-ano { font-family: "Manrope", "Inter", sans-serif; font-size: clamp(96px, 32vw, 150px); font-weight: 800; letter-spacing: -0.05em; line-height: .9; }
+        .rt-big { font-family: "Manrope", "Inter", sans-serif; font-size: clamp(80px, 28vw, 128px); font-weight: 800; letter-spacing: -0.05em; line-height: .92; }
+        .rt-big.valor { font-size: clamp(40px, 12.5vw, 62px); letter-spacing: -0.035em; line-height: 1.05; }
+        .rt-h { font-family: "Manrope", "Inter", sans-serif; font-size: 22px; font-weight: 700; margin: 8px 0 0; line-height: 1.25; letter-spacing: -0.01em; }
+        .rt-h.grande { font-size: clamp(26px, 8vw, 34px); font-weight: 800; margin: 0 0 18px; }
+        .rt-p { font-size: 16px; line-height: 1.5; color: rgba(255,255,255,.8); margin: 8px 0 0; }
+        .rt-nota { font-size: 14.5px; color: rgba(255,255,255,.82); margin: 12px 0 0; } .rt-nota b { color: #fff; }
+        .rt-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; height: 150px; margin-top: 26px; align-items: end; }
+        .rt-bar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; min-width: 0; }
+        .rt-bar i { width: 100%; border-radius: 6px 6px 3px 3px; background: rgba(255,255,255,.3); transform-origin: bottom; animation: rtSobe .6s cubic-bezier(.2,.8,.2,1) both; }
+        .rt-bar:nth-child(n) i { animation-delay: calc(var(--d, 0) * 1ms); }
+        .rt-bar.on i { background: #6EE7B7; } .rt-bar.fut i { background: rgba(255,255,255,.1); }
+        .rt-bar b { font-size: 11px; font-weight: 700; color: rgba(255,255,255,.6); margin-top: 6px; } .rt-bar.on b { color: #6EE7B7; }
+        .rt-bar-v { position: absolute; top: -2px; transform: translateY(-100%); font-size: 12px; font-weight: 800; color: #0A3326; background: #6EE7B7; border-radius: 7px; padding: 2px 6px; white-space: nowrap; }
+        @keyframes rtSobe { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+        .rt-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 22px; } .rt-tiles.dois { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .rt-tile { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.08); border-radius: 16px; padding: 13px 12px; min-width: 0; }
+        .rt-tile b { display: block; font-family: "Manrope", "Inter", sans-serif; font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.02em; } .rt-tile span { display: block; font-size: 12.5px; color: rgba(255,255,255,.72); margin-top: 2px; }
+        .rt-rank { display: grid; gap: 10px; }
+        .rt-rk { background: rgba(255,255,255,.08); border-radius: 16px; padding: 12px 14px; } .rt-rk.top { background: rgba(255,255,255,.16); border: 1px solid rgba(110,231,183,.4); }
+        .rt-rk-l { display: flex; align-items: baseline; gap: 10px; min-width: 0; } .rt-rk-n { font-weight: 800; color: #6EE7B7; font-size: 14px; flex-shrink: 0; }
+        .rt-rk-l b { flex: 1; min-width: 0; font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rt-rk-l em { font-style: normal; font-weight: 800; font-size: 15px; white-space: nowrap; }
+        .rt-rk-bar { height: 7px; border-radius: 7px; background: rgba(255,255,255,.1); margin: 9px 0 7px; overflow: hidden; } .rt-rk-bar i { display: block; height: 100%; border-radius: 7px; }
+        .rt-rk small { font-size: 12.5px; color: rgba(255,255,255,.72); }
+        .rt-split { display: flex; height: 18px; border-radius: 9px; overflow: hidden; gap: 3px; margin-top: 26px; } .rt-split i { display: block; height: 100%; min-width: 3px; }
+        .rt-split .c, .rt-leg .c { background: #FBBF24; } .rt-split .v, .rt-leg .v { background: #60A5FA; } .rt-split .s, .rt-leg .s { background: #6EE7B7; }
+        .rt-leg { display: grid; gap: 4px; margin-top: 14px; } .rt-leg > div { display: flex; align-items: center; gap: 10px; font-size: 15px; padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+        .rt-leg > div:last-child { border-bottom: none; } .rt-leg span { width: 12px; height: 12px; border-radius: 4px; flex-shrink: 0; } .rt-leg b { margin-left: auto; font-weight: 800; white-space: nowrap; } .rt-leg em { font-style: normal; font-size: 13px; color: rgba(255,255,255,.65); width: 38px; text-align: right; }
+        .rt-prev { margin-top: 16px; border-radius: 18px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.2); aspect-ratio: 1080 / 1350; max-height: 46vh; align-self: center; background: rgba(255,255,255,.06); }
+        .rt-prev img { width: 100%; height: 100%; display: block; object-fit: cover; } .rt-prev-v { width: 100%; height: 100%; }
+        .rt-tog { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 15px; cursor: pointer; margin-top: 16px; } .rt-tog input { width: 20px; height: 20px; accent-color: #6EE7B7; }
+        .rt-msg { font-size: 14px; color: #A7F3D0; text-align: center; margin-top: 8px; }
+        .rt-nav { display: flex; gap: 10px; } .rt-ant { width: 52px; height: 52px; border-radius: 14px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; } .rt-ant:disabled { opacity: .3; }
+        .rt-prox { flex: 1; min-height: 52px; border-radius: 14px; border: none; background: #fff; color: #0A3326; font-weight: 800; font-size: 16px; cursor: pointer; font-family: inherit; }
+        @media (max-height: 700px) { .rt-bars { height: 110px; margin-top: 18px; } .rt-big { font-size: clamp(64px, 22vw, 100px); } .rt-tiles { margin-top: 14px; } }
+        @media (prefers-reduced-motion: reduce) { .rt-corpo, .rt-bar i { animation: none; } }
         /* resumo do mês que passou */
         .desk .rm { margin-bottom: 18px; }
         .rm { border: 1.5px solid color-mix(in srgb, #16A34A 26%, var(--border)); }
@@ -6745,19 +6857,6 @@ function App() {
         .cal-acoes { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
         .cal-fer-txt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #0369A1; min-width: 0; }
         .cal-fer-btn { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--border); background: var(--surface, #fff); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 700; padding: 8px 14px; border-radius: 999px; cursor: pointer; flex-shrink: 0; }
-        .cal-acoes .cal-esc-btn svg { color: var(--teal); }
-        .esc-foto { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin: 2px 0 12px; }
-        .esc-foto-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-        @media (max-width: 520px) { .esc-foto { grid-template-columns: 1fr; } .esc-foto-btn { justify-content: center; } }
-        .esc-msg { font-size: 13px; font-weight: 600; border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; }
-        .esc-msg.ok { background: #ECFDF5; color: #047857; } .esc-msg.erro { background: #FEF2F2; color: #B91C1C; }
-        .esc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 0 0 14px; }
-        .esc-w { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-dim); padding-bottom: 2px; }
-        .esc-d { min-height: 46px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface, #fff); color: var(--text); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 2px; min-width: 0; }
-        .esc-d b { font-size: 14px; font-weight: 700; } .esc-d small { font-size: 10px; font-weight: 700; line-height: 1; min-height: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; max-width: 100%; }
-        .esc-d.ja { background: var(--surface-2, #F1F5F9); } .esc-d.on { background: #0E5640; border-color: #0E5640; color: #fff; } .esc-d.on small { color: #A7F3D0; }
-        .esc-lancar { width: 100%; min-height: 48px; }
-        :root[data-theme="dark"] .esc-msg.ok { background: rgba(16,185,129,.15); color: #6EE7B7; } :root[data-theme="dark"] .esc-msg.erro { background: rgba(239,68,68,.15); color: #FCA5A5; }
         .cal-fer-btn svg { color: #0284C7; } .cal-fer-btn:hover { border-color: #7DD3FC; } .cal-fer-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
         .cal-leg .lg-fer { background: #0EA5E9; }
         :root[data-theme="dark"] .cal-fer-txt { color: #7DD3FC; } :root[data-theme="dark"] .cal-fer-btn svg, :root[data-theme="dark"] .bvi-tit-ic svg { color: #38BDF8; }
@@ -11533,119 +11632,6 @@ function GoalsTab({ onVale = null, valoresPlantao = [], goals, addGoal, removeGo
   );
 }
 
-// ---- Escala do mês (06/12/2026): vários plantões de uma vez. Toca nos dias (SD, SN ou 24h) ou lê a foto/print da escala
-// no próprio aparelho (o mesmo leitor do Importar) e marca os dias em que aparece o nome da pessoa. Ela confere antes de lançar.
-const ESC_TURNOS = [["SD", "SD", 12], ["SN", "SN", 12], ["24", "24h", 24]];
-function lerEscalaTexto(texto, nome, ano, mes) {
-  const dias = {}, nm = stripAcc(String(nome || "").toLowerCase()).split(/\s+/).filter((x) => x.length >= 3);
-  const temNome = (l) => !nm.length || nm.some((p) => l.includes(p));
-  const turnoDe = (l) => /\b(sn|noite|noturno|n)\b/.test(l) ? "SN" : /\b(24 ?h|24 horas)\b/.test(l) ? "24" : /\b(sd|dia|diurno|d)\b/.test(l) ? "SD" : "";
-  const ultimo = new Date(ano, mes + 1, 0).getDate();
-  String(texto || "").split(/\r?\n/).forEach((bruta) => {
-    const l = stripAcc(bruta.toLowerCase()).replace(/[|_]/g, " ").replace(/\s+/g, " ").trim();
-    if (!l || !temNome(l)) return;
-    // turno: o que vem mais perto antes do nome ("SD: Dr. João | SN: Dra. Ana" → SD); sem nome, o da linha
-    const pos = nm.length ? Math.min(...nm.map((p) => l.indexOf(p)).filter((x) => x >= 0)) : -1;
-    const antes = pos > 0 ? l.slice(0, pos) : "", toks = antes.match(/\b(sd|sn|d|n|24 ?h|dia|noite|diurno|noturno)\b/g);
-    const t = toks ? turnoDe(toks[toks.length - 1]) : turnoDe(l);
-    // datas dd/mm do mês da escala
-    let achou = false, m; const reData = /\b(\d{1,2})[\/.-](\d{1,2})(?:[\/.-]\d{2,4})?\b/g;
-    while ((m = reData.exec(l))) { const d = Number(m[1]), mm = Number(m[2]); if (mm === mes + 1 && d >= 1 && d <= ultimo) { dias[d] = dias[d] || t || "SD"; achou = true; } }
-    if (achou || !nm.length) return;
-    // "nome: 3, 7, 12 (SN), 20" ou a linha da pessoa numa tabela com os dias
-    const semNome = nm.reduce((a, p) => a.split(p).join(" "), l);
-    const reDia = /\b(\d{1,2})\s*(\(?\s*(?:sd|sn|d|n|24h?)\s*\)?)?/g;
-    while ((m = reDia.exec(semNome))) { const d = Number(m[1]); if (d >= 1 && d <= ultimo) { const tt = m[2] ? turnoDe(m[2].replace(/[()]/g, " ")) : ""; dias[d] = tt || t || "SD"; } }
-  });
-  return dias;
-}
-function EscalaSheet({ ano, mes, vinculos = [], shifts = [], addPlantao, removeShift, onClose, semanaSeg = false }) {
-  useVoltar(true, onClose);
-  useEffect(() => { registrarUso("escala"); }, []);
-  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
-  const locais = useMemo(() => vinculos.filter((v) => v.tipo === "plantao").map((v) => {
-    const meus = shifts.filter((x) => x.vinculoId === v.id);
-    const ult = meus.filter((x) => Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-    return { v, n: meus.length, gross: ult ? Number(ult.gross) : 0, periodo: ult && ult.periodo ? ult.periodo : "", prazo: ult ? Number(ult.prazoDias) || 0 : Number(v.prazoPadrao) || 0 };
-  }).sort((a, b) => b.n - a.n), [vinculos, shifts]);
-  const [vid, setVid] = useState(locais[0] ? locais[0].v.id : "");
-  const loc = locais.find((x) => x.v.id === vid) || null;
-  const [valor, setValor] = useState(loc && loc.gross ? String(loc.gross) : "");
-  const [turno, setTurno] = useState(loc && (loc.periodo === "SN" || loc.periodo === "SD") ? loc.periodo : "SD");
-  const [marcas, setMarcas] = useState({});
-  const [nome, setNome] = useState(() => lsGet("mediplan-escala-nome") || "");
-  const [lendo, setLendo] = useState(""), [msg, setMsg] = useState(""), [erro, setErro] = useState("");
-  const fileRef = useRef(null);
-  const escolher = (x) => { setVid(x.v.id); setValor(x.gross ? String(x.gross) : ""); if (x.periodo === "SN" || x.periodo === "SD") setTurno(x.periodo); };
-  const ultimo = new Date(ano, mes + 1, 0).getDate(), ini = (new Date(ano, mes, 1).getDay() + (semanaSeg ? 6 : 0)) % 7;
-  const iso = (d) => dateStr(ano, mes, d);
-  const jaTem = (d) => shifts.some((x) => x.vinculoId === vid && x.date === iso(d));
-  const tocar = (d) => setMarcas((m) => { const n = { ...m }; if (n[d] === turno) delete n[d]; else n[d] = turno; return n; });
-  const dias = Object.keys(marcas).map(Number).sort((a, b) => a - b);
-  const horasDe = (t) => (ESC_TURNOS.find((x) => x[0] === t) || [0, 0, 12])[2];
-  const lerFoto = async (file) => {
-    if (!file) return;
-    setErro(""); setMsg(""); setLendo("Lendo a escala…");
-    try {
-      const texto = await lerPrint(file, (pc) => setLendo(pc ? `Lendo a escala… ${pc}%` : "Lendo a escala…"));
-      try { lsSet("mediplan-escala-nome", nome.trim() || null); } catch (e) {}
-      const achados = lerEscalaTexto(texto, nome, ano, mes), n = Object.keys(achados).length;
-      if (!n) setErro(nome.trim() ? `Não achei "${nome.trim()}" com datas de ${MONTHS_PT[mes].toLowerCase()} na imagem. Confira o nome ou toque nos dias.` : `Não achei datas de ${MONTHS_PT[mes].toLowerCase()} na imagem. Escreva seu nome como está na escala ou toque nos dias.`);
-      else { setMarcas((m) => ({ ...m, ...achados })); setMsg(`Achei ${n} ${n === 1 ? "dia" : "dias"}. Confira e toque para tirar ou pôr.`); }
-    } catch (e) { setErro((e && e.message) || "Não consegui ler a imagem."); }
-    setLendo("");
-  };
-  const lancar = () => {
-    if (!loc) { setErro("Escolha o hospital."); return; }
-    if (!(Number(valor) > 0)) { setErro("Informe o valor do plantão."); return; }
-    if (!dias.length) { setErro("Toque nos dias da escala."); return; }
-    const ids = [];
-    dias.forEach((d) => { const base = uid(), t = marcas[d]; addPlantao({ local: loc.v.nome, gross: Number(valor), hours: horasDe(t), prazoDias: loc.prazo, datas: [iso(d)], periodo: t === "24" ? undefined : t, base }); ids.push(base + "-0"); });
-    vibrar(12);
-    avisar(`${ids.length} ${ids.length === 1 ? "plantão lançado" : "plantões lançados"}`, () => ids.forEach((id) => removeShift(id)));
-    onClose();
-  };
-  const total = dias.length * (Number(valor) || 0);
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet esc" role="dialog" aria-modal="true" aria-label="Escala do mês" id="escala-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-handle" />
-        <div className="sheet-title" style={{ marginTop: 0 }}>Escala de {MONTHS_PT[mes].toLowerCase()}</div>
-        {locais.length === 0 ? <div className="vale-vazio">Lance um plantão primeiro para o hospital aparecer aqui.</div> : (<>
-          <div className="field"><label>Hospital</label>
-            <div className="chip-row">{locais.map((x) => <button key={x.v.id} type="button" className={`chip sm ${vid === x.v.id ? "active" : ""}`} aria-pressed={vid === x.v.id} onClick={() => escolher(x)}>{x.v.nome}</button>)}</div>
-          </div>
-          <div className="esc-foto">
-            <div className="field" style={{ margin: 0 }}><label htmlFor="esc-nome">Seu nome na escala</label><input id="esc-nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Dr. João Silva" autoComplete="off" /></div>
-            <button type="button" className="btn btn-ghost esc-foto-btn" disabled={!!lendo} onClick={() => fileRef.current && fileRef.current.click()}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
-              {lendo || "Foto ou print da escala"}
-            </button>
-            <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; lerFoto(f); }} />
-          </div>
-          {msg && <div className="esc-msg ok">{msg}</div>}
-          <div className="field"><label>Turno ao tocar no dia</label>
-            <div className="chip-row">{ESC_TURNOS.map(([k, l]) => <button key={k} type="button" className={`chip sm ${turno === k ? "active" : ""}`} aria-pressed={turno === k} onClick={() => setTurno(k)}>{l}</button>)}</div>
-          </div>
-          <div className="esc-grid" role="group" aria-label="Dias da escala">
-            {(semanaSeg ? WEEKDAYS_PT.slice(1).concat(WEEKDAYS_PT[0]) : WEEKDAYS_PT).map((w, i) => <span key={"w" + i} className="esc-w">{w}</span>)}
-            {Array.from({ length: ini }).map((_, i) => <span key={"v" + i} />)}
-            {Array.from({ length: ultimo }).map((_, i) => { const d = i + 1, t = marcas[d], ja = jaTem(d); return (
-              <button key={d} type="button" className={`esc-d ${t ? "on" : ""} ${ja ? "ja" : ""}`} aria-pressed={!!t} data-dia={d} onClick={() => tocar(d)} title={ja ? "Já tem plantão lançado neste dia" : undefined}>
-                <b>{d}</b><small>{t ? (t === "24" ? "24h" : t) : ja ? "lançado" : ""}</small>
-              </button>); })}
-          </div>
-          <div className="field"><label htmlFor="esc-valor">Valor de cada plantão (R$)</label><MoneyInput id="esc-valor" value={valor} onChange={setValor} placeholder="Ex.: 1.600,00" /></div>
-          {erro && <div className="esc-msg erro" role="alert">{erro}</div>}
-          <button type="button" className="btn btn-primary esc-lancar" id="esc-lancar" onClick={lancar} disabled={!!lendo}>
-            {dias.length ? `Lançar ${dias.length} ${dias.length === 1 ? "plantão" : "plantões"}${total > 0 ? " · " + fmtBRL(total) : ""}` : "Lançar plantões"}
-          </button>
-        </>)}
-      </div>
-    </div>
-  );
-}
-
 function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
   addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao }) {
@@ -11723,7 +11709,6 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const cargosDia = vinculos.filter((v) => v.tipo === "mensal").map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
   const lancarCargo = (c) => { const id = uid(); addPresenca(selectedDay, c.v.id, c.horas, id); vibrar && vibrar(10); avisar(`${c.v.nome}: ${fmtHoras(c.horas)} anotadas`, () => removePresenca(id)); };
   const [cargoEdit, setCargoEdit] = useState(null);
-  const [escalaAberta, setEscalaAberta] = useState(false);
   const apagarRapido = (e) => { const copia = { ...e }; delete copia._kind; removeShift(e.id); avisar("Plantão apagado", onRestaurarPlantao ? () => onRestaurarPlantao(copia) : undefined); };
 
   const submitPlantao = () => {
@@ -11756,11 +11741,9 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
       {onFerias && (
         <div className="cal-acoes">
           <span className="cal-fer-txt">{feriasMes.length > 0 && <><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</>}</span>
-          {vinculos.some((v) => v.tipo === "plantao") && <button type="button" className="cal-fer-btn cal-esc-btn" id="cal-escala" onClick={() => setEscalaAberta(true)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2" /></svg>Escala do mês</button>}
           <button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button>
         </div>
       )}
-      {escalaAberta && <EscalaSheet ano={viewYear} mes={viewMonth} vinculos={vinculos} shifts={shifts} addPlantao={addPlantao} removeShift={removeShift} semanaSeg={!!semanaSeg} onClose={() => setEscalaAberta(false)} />}
       <div className={`calendar-grid cal-m-a ${desk ? "cal-desk" : ""} ${desliza ? "cal-" + desliza : ""}`} onTouchStart={onTS} onTouchEnd={onTE}>
         {(semanaSeg ? WEEKDAYS_PT.slice(1).concat(WEEKDAYS_PT[0]) : WEEKDAYS_PT).map((w, i) => <div key={i} className="weekday-label">{w}</div>)}
         {cells.map((day, idx) => {
