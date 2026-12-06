@@ -1783,7 +1783,7 @@ const AJUDA = [
   { c: "impostos", q: "Como marco uma guia paga ou uma nota emitida?", m: "completo", p: ["Em Impostos, aba Este mês, toque em Paguei na guia.", "Na aba Notas, toque em Emiti em cada nota do mês.", "Na mesma aba sai o relatório para o contador."], ir: "contabilidade" },
   { c: "impostos", q: "Como ajusto o jeito de calcular meus impostos?", m: "completo", p: ["Em Impostos, aba Este mês, abra Ajustar os impostos.", "Escolha como a sua empresa paga (Simples Nacional, presumido) e o pró-labore.", "Em De onde vem o imposto você vê a conta de cada forma de receber."], ir: "contabilidade" },
   { c: "invest", q: "Apaguei um lançamento sem querer. E agora?", m: "completo", p: ["Antes de apagar, o app pergunta se você tem certeza.", "Se apagou, toque em Desfazer no aviso que aparece embaixo da tela, logo em seguida."], ir: "investimentos" },
-  { c: "invest", q: "Quando posso dar menos plantões?", m: "completo", p: ["Abra Metas (no celular, pelo Mais).", "O cartão Quando posso dar menos plantões? mostra quanto sua carteira rende por mês e quanto isso paga das suas contas.", "Embaixo, em quantos anos os rendimentos pagam metade e todas as contas, investindo o mesmo por mês.", "Toque em Mudar a conta para escolher o rendimento por ano, quanto vai investir e o valor das contas."], ir: "metas" },
+  { c: "invest", q: "Quando posso dar menos plantões?", m: "completo", p: ["Abra Metas (no celular, pelo Mais).", "O cartão Quando posso dar menos plantões? mostra quanto sua carteira rendeu por mês nos últimos 12 meses: valorização (ações, FIIs, renda fixa pelo saldo informado) mais dividendos.", "Mostra quanto isso paga das suas contas e, no mesmo ritmo, em quantos anos os rendimentos pagam metade e todas as contas.", "Toque em Mudar a conta para usar outro rendimento por ano (3 a 6%), quanto vai investir e o valor das contas."], ir: "metas" },
   { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, exterior, cripto) e o código.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
   { c: "invest", q: "Como mostro o rendimento da renda fixa (Tesouro, CDB)?", m: "completo", p: ["Em Investimentos › Ativos, toque no título.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app: o app lê saldo, rendimento e vencimento de todos os títulos de uma vez.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
@@ -3578,15 +3578,26 @@ function App() {
   const modoApp = contab.modoApp || (totalDadosApp > 0 ? "completo" : "simples");
   // contagem anônima: modo usado no dia e primeiros passos (só o fato, nunca valores)
   useEffect(() => { if (loaded) registrarUso("_modo:" + modoApp); }, [loaded, modoApp]);
-  // atalhos do ícone (segurar o ícone no Android, manifest.json "shortcuts"): ?atalho=plantao abre o cadastro de plantão, ?atalho=contas abre Contas
+  // atalhos do ícone (segurar o ícone no Android, manifest.json "shortcuts"): ?atalho=plantao abre o cadastro de plantão, ?atalho=contas abre Contas.
+  // Lê ao abrir, quando o Android devolve a tela já aberta (pageshow, volta para o app) e pela fila de abertura do Chrome (launchQueue).
+  const atalhoRef = useRef(null); atalhoRef.current = (endereco) => {
+    try {
+      const u = new URL(endereco || location.href), at = u.searchParams.get("atalho"); if (!at) return;
+      const agora = Date.now(), ult = atalhoRef.ult; atalhoRef.ult = { at, t: agora };
+      if (ult && ult.at === at && agora - ult.t < 3000) return; // a mesma abertura chegou por dois caminhos
+      if (at === "plantao") setQuickOpen("plantao"); else if (at === "contas") { setQuickOpen(false); goTab("despesas"); }
+      registrarUso("_atalho:" + at);
+      if (!endereco || u.href === location.href) { const q = new URLSearchParams(location.search); q.delete("atalho"); history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash); }
+    } catch (err) {}
+  };
   useEffect(() => {
     if (!loaded) return;
-    try {
-      const q = new URLSearchParams(location.search), at = q.get("atalho"); if (!at) return;
-      if (at === "plantao") setQuickOpen("plantao"); else if (at === "contas") goTab("despesas");
-      registrarUso("_atalho:" + at);
-      q.delete("atalho"); history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash);
-    } catch (err) {}
+    const ler = () => atalhoRef.current && atalhoRef.current();
+    ler();
+    const vis = () => { if (document.visibilityState === "visible") ler(); };
+    window.addEventListener("pageshow", ler); document.addEventListener("visibilitychange", vis);
+    try { if (window.launchQueue && window.launchQueue.setConsumer) window.launchQueue.setConsumer((p) => { if (p && p.targetURL) atalhoRef.current(p.targetURL); }); } catch (err) {}
+    return () => { window.removeEventListener("pageshow", ler); document.removeEventListener("visibilitychange", vis); };
   }, [loaded]);
   // aparelho da equipe (o dono e os testes): abrir sallos.com.br/?equipe=1 uma vez marca o aparelho e ele sai do relatório de uso (?equipe=0 desfaz)
   useEffect(() => {
@@ -4171,6 +4182,24 @@ function App() {
     if (cur - primeiro <= 0) return Math.max(0, lanc.filter((i) => idx(i.date) === cur).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0));
     return Math.max(0, tot / meses);
   }, [investments]);
+  // "Quando posso dar menos plantões?" (Metas): tudo o que a carteira rendeu nos últimos 12 meses (ou desde o primeiro retrato,
+  // se faz menos tempo): valorização sem contar o dinheiro novo (inclui renda fixa pelo saldo informado e vendas com lucro) + dividendos
+  const rendaCarteira = useMemo(() => {
+    const hoje = todayStr(), hist = (Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []).filter((h) => h && h.v > 0 && h.b != null && h.d < hoje);
+    const atual = { d: hoje, v: portfolio.totalValue || 0, b: portfolio.totalBought || 0, s: portfolio.totalSold || 0 };
+    if (!hist.length || !(atual.v > 0)) return null;
+    const ini12 = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
+    const base = [...hist].reverse().find((h) => h.d <= ini12) || hist[0];
+    const dias = Math.round((new Date(hoje + "T12:00:00") - new Date(base.d + "T12:00:00")) / 864e5);
+    if (dias < 60) return { pouco: true, dias };
+    const custo = (x) => x.b - (x.s || 0);
+    const valorizacao = (atual.v - base.v) - (custo(atual) - custo(base));
+    const dividendos = proventosLista.filter((x) => x.pag > base.d && x.pag <= hoje).reduce((s, x) => s + (Number(x.liquido) || 0), 0);
+    const ganho = valorizacao + dividendos, meses = dias / 30.44;
+    const pts = [...hist.filter((h) => h.d >= base.d), atual], media = pts.reduce((s, h) => s + h.v, 0) / pts.length;
+    const taxaAno = media > 0 && ganho > -media ? (Math.pow(1 + ganho / media, 365 / dias) - 1) * 100 : 0;
+    return { desde: base.d, dias, meses, valorizacao, dividendos, ganho, porMes: ganho / meses, taxaAno };
+  }, [cotacoes.__hist, portfolio.totalValue, portfolio.totalBought, portfolio.totalSold, proventosLista]);
   // "Quando posso dar menos plantões?" (Metas): média das contas dos últimos 6 meses fechados que tiveram contas
   const gastoMedio = useMemo(() => {
     const h = new Date(); const vals = [];
@@ -4609,10 +4638,10 @@ function App() {
       <style>{`
         .tela-carregando { min-height: 70vh; }
         .mp2 { padding: 18px; margin-bottom: 14px; } .mp2-h { display: flex; gap: 12px; align-items: center; } .mp2-h i { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: #DCFCE7; color: #15803D; flex-shrink: 0; font-style: normal; } .mp2-h b { display: block; font-size: 15px; } .mp2-h small { display: block; font-size: 12.5px; color: var(--text-dim); }
-        .mp2-num { margin-top: 14px; } .mp2-num > b { display: block; font-family: Manrope, Inter, sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; } .mp2-num > span { display: block; font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+        .mp2-num { margin-top: 14px; } .mp2-num > small { display: block; font-size: 13px; color: var(--text-dim); } .mp2-num > b { display: block; font-family: Manrope, Inter, sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; } .mp2-num > b em { font-style: normal; font-size: 15px; font-weight: 600; color: var(--text-dim); letter-spacing: 0; } .mp2-num > span { display: block; font-size: 13px; color: var(--text-dim); margin-top: 4px; } .mp2-proj { margin-top: 14px; font-size: 13px; color: var(--text-dim); } .mp2-proj b { color: var(--text); }
         .mp2-barra { height: 10px; border-radius: 6px; background: var(--surface-3, #EEF3EE); margin: 12px 0 8px; overflow: hidden; } .mp2-barra i { display: block; height: 100%; border-radius: 6px; background: #16A34A; }
         .mp2-lin { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 13px; color: var(--text-dim); } .mp2-lin b { color: var(--text); }
-        .mp2-marcos { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 14px; } .mp2-marcos > div { background: var(--surface-2, #F7F9F8); border-radius: 12px; padding: 10px 12px; min-width: 0; } .mp2-marcos span { display: block; font-size: 12px; color: var(--text-dim); } .mp2-marcos b { display: block; font-size: 16px; font-weight: 700; margin-top: 2px; } .mp2-marcos small { display: block; font-size: 12px; color: var(--text-dim); }
+        .mp2-marcos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } .mp2-marcos > div { background: var(--surface-2, #F7F9F8); border-radius: 12px; padding: 10px 12px; min-width: 0; } .mp2-marcos span { display: block; font-size: 12px; color: var(--text-dim); } .mp2-marcos b { display: block; font-size: 16px; font-weight: 700; margin-top: 2px; } .mp2-marcos small { display: block; font-size: 12px; color: var(--text-dim); }
         .mp2-mais { margin-top: 10px; } .mp2-op { margin-top: 8px; display: grid; gap: 10px; }
         :root[data-theme="dark"] .mp2-h i { background: rgba(34,197,94,.15); color: #4ADE80; }
         .tela-erro { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 20px; margin: 16px 0; } .tela-erro span { color: var(--text-dim); }
@@ -7901,7 +7930,7 @@ button.hj-lin{cursor:pointer}
             proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
         )}
         {activeTab === "metas" && (
-          <GoalsTab menosPlantoes={simples ? null : { carteira: portfolio.totalValue || 0, gastoMedio, aporteMedio, hospital: valoresPlantao[0] || null }} onVale={simples ? () => setValeAberto(true) : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
+          <GoalsTab menosPlantoes={simples ? null : { carteira: portfolio.totalValue || 0, gastoMedio, aporteMedio, hospital: valoresPlantao[0] || null, renda: rendaCarteira }} onVale={simples ? () => setValeAberto(true) : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
         )}
         {activeTab === "visao" && (
           <OverviewTab chartScope={chartScope} setChartScope={setChartScope} expensesByDesc={expensesByDesc} investByCategory={investByCategory}
