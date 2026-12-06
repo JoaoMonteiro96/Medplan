@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612060828";
+const CACHE_NAME = "mediplan-202612060930";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -148,6 +148,22 @@ self.addEventListener("message", (e) => {
   if (!e.data || e.data.type !== "sallos-checar" || !e.source) return;
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.match("./index.html")).then((r) => r ? r.text() : "").then((html) => e.source.postMessage({ type: "sallos-versao", v: versaoDe(html) })).catch(() => {}));
 });
+// Aviso pelo servidor (iPhone e Android): às 7h a função push-manha manda só um "toque", sem dado nenhum.
+// O resumo é montado aqui, com a lista guardada no próprio celular. O iPhone exige que todo toque mostre um aviso.
+async function resumoPush() {
+  const now = new Date(), hoje = remIso(now);
+  const sent = await remRead("./__lembretes-enviados.json", {});
+  const data = await remRead("./__lembretes.json", null);
+  const chave = "resumo|" + hoje;
+  const ja = !!sent[chave];
+  sent[chave] = hoje; await remWrite("./__lembretes-enviados.json", sent);
+  const r = data && data.on && Array.isArray(data.items) ? montarResumo(data.items, hoje) : null;
+  const base = { icon: "sallos-192.png", badge: "sallos-badge.png", tag: "sallos-resumo", timestamp: Date.now(), data: { url: self.registration.scope, acao: r ? r.acao : null } };
+  if (r) return self.registration.showNotification(r.titulo, Object.assign(base, { body: r.corpo, renotify: false, actions: r.acao ? [{ action: "feito", title: r.botao }, { action: "abrir", title: "Abrir o app" }] : [] }));
+  if (ja) { const ab = await self.registration.getNotifications({ tag: "sallos-resumo" }); if (ab.length) return; }
+  return self.registration.showNotification("Bom dia! Dia livre no Sallos", Object.assign(base, { body: "Nenhum plantão nem conta para hoje." }));
+}
+self.addEventListener("push", (e) => { e.waitUntil(resumoPush()); });
 self.addEventListener("periodicsync", (e) => { if (e.tag === "mediplan-lembretes") e.waitUntil(checkReminders()); });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

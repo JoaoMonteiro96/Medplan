@@ -33,12 +33,13 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
   const sw = ctx.serviceWorkers()[0];
   ok(!!sw, 'service worker ligado');
   // monta o resumo com a lista que o app gravou
-  const r = await sw.evaluate(async (hj) => { const data = await remRead('./__lembretes.json', null); const r = montarResumo(data.items, hj); return { n: data && data.items.length, r: r && { ...r, bruto: r.corpo, corpo: r.corpo.normalize('NFKC') } }; }, hj);
+  const r = await sw.evaluate(async (hj) => { const data = await remRead('./__lembretes.json', null); const r = montarResumo(data.items, hj); return { semTitulo: data.items.filter((i) => typeof i.t0 !== 'string' || typeof i.t1 !== 'string' || /undefined/.test(i.t0 + i.t1)).map((i) => i.key), n: data && data.items.length, r: r && { ...r, bruto: r.corpo, corpo: r.corpo.normalize('NFKC') } }; }, hj);
   console.log('     lista com', r.n, 'itens\n     ' + (r.r ? '[' + r.r.titulo + ']\n     ' + r.r.corpo.replace(/\n/g, '\n     ') : '(vazio)'));
   ok(r.r && /Plantão|plantões hoje/.test(r.r.titulo) && /SN às 19h|19h/.test(r.r.titulo + r.r.corpo), 'resumo traz o plantão de hoje com o horário');
   ok(r.r && /Pagar hoje: Conta de luz/.test(r.r.corpo), 'resumo traz a conta que vence hoje');
   ok(r.r && /Atrasada: Internet/.test(r.r.corpo), 'resumo traz a conta atrasada');
   ok(r.r && /Amanhã: .*IPTU/.test(r.r.corpo), 'resumo traz a conta de amanhã');
+  ok(r.semTitulo && !r.semTitulo.length, 'todo item da lista tem título (versão antiga não mostra "undefined") ' + (r.semTitulo || []).join(','));
   ok(r.r && /\u{1D5E3}/u.test(r.r.bruto), 'rótulos em negrito ("Pagar hoje")');
   ok(r.r && !/R\$/.test(r.r.corpo + r.r.titulo), 'sem valores no aviso (tela bloqueada)');
   fs.writeFileSync(path.join(RAIZ, 'ferramentas', 'saida', 'resumo-texto.json'), JSON.stringify(r.r));
@@ -71,6 +72,19 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
   await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Desfazer$/.test(x.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(600);
   const despago = await p.evaluate((id) => { const x = JSON.parse(localStorage.getItem('mediplan-data-v2')).expenses.find((e) => e.id === id); return !!(x && x.paid); }, acao.key.replace(/^.*?(tx-\w+).*$/, '$1'));
   ok(!despago, 'Desfazer volta a conta para não paga');
+  // iPhone: o "toque" das 7h (push, sem dado nenhum) faz o próprio celular montar o resumo; sem nada no dia, mostra "Dia livre"
+  const ps = await sw.evaluate(async () => {
+    const vistos = []; const orig = self.registration.showNotification.bind(self.registration);
+    self.registration.showNotification = async (t, o) => { vistos.push({ t, body: o.body, tag: o.tag }); };
+    await remWrite('./__lembretes-enviados.json', {}); await resumoPush();
+    const guard = await remRead('./__lembretes.json', null);
+    await remWrite('./__lembretes.json', { on: true, items: [] }); await remWrite('./__lembretes-enviados.json', {}); await resumoPush();
+    await remWrite('./__lembretes.json', guard); await remWrite('./__lembretes-enviados.json', {});
+    self.registration.showNotification = orig; return vistos;
+  });
+  ok(ps.length === 2 && /Plantão|plantões|contas/.test(ps[0].t) && ps[0].tag === 'sallos-resumo', 'toque das 7h (iPhone) mostra o resumo do dia [' + (ps[0] && ps[0].t) + ']');
+  ok(ps[1] && /Dia livre/.test(ps[1].t), 'toque sem nada no dia mostra "Dia livre" (o iPhone exige um aviso)');
+  ok(await sw.evaluate(() => typeof self.registration.pushManager !== 'undefined'), 'service worker aceita aviso pelo servidor');
   ok(!erros.length, 'sem erros ' + erros.join(' | '));
   console.log(falhas ? falhas + ' falha(s)' : 'Tudo certo'); await nav.close(); srv.close(); process.exit(falhas ? 1 : 0);
 })();

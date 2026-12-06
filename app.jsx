@@ -1983,7 +1983,7 @@ const AJUDA = [
   { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["No calendário, toque no dia.", "Toque em Adicionar neste dia e escolha Evento.", "Digite o nome e, se quiser, a hora.", "O evento aparece em roxo. Toque nele para mudar ou apagar."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
-  { c: "comecar", q: "Como recebo o resumo do dia no celular?", p: ["Toque na engrenagem e abra Lembretes no celular.", "Toque em Ativar lembretes e permita os avisos.", "Todo dia de manhã chega um resumo: plantão do dia, contas que vencem hoje e amanhã, o que deve cair e o que atrasou.", "No próprio aviso, toque em Já caiu ou Já paguei: o app marca e mostra Desfazer.", "No iPhone, adicione o Sallos à Tela de Início e abra por lá."], ir: "backup" },
+  { c: "comecar", q: "Como recebo o resumo do dia no celular?", p: ["Toque na engrenagem e abra Lembretes no celular.", "Toque em Ativar lembretes e permita os avisos.", "Todo dia de manhã chega um resumo: plantão do dia, contas que vencem hoje e amanhã, o que deve cair e o que atrasou.", "No Android, toque em Paguei ou Recebi no próprio aviso: o app marca e mostra Desfazer.", "No iPhone (iOS 16.4 ou mais novo): no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o Sallos pelo ícone e ligue os lembretes. O resumo chega às 7h."], ir: "backup" },
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, o app pergunta Caiu na conta?: toque em Sim.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro. O app guarda.", "A conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número: engrenagem, WhatsApp de cobrança."], ir: "faturamento" },
   { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Recebimentos, abra Recebimentos de todo mês e toque no cargo ou na receita.", "Digite o valor novo.", "Escolha Só este mês (vale só para o mês que você está vendo), Daqui em diante ou Todos os meses. Os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
@@ -3503,9 +3503,9 @@ function App() {
       const d = new Date(t.getFullYear(), t.getMonth() + k, 1), y = d.getFullYear(), m = d.getMonth();
       buildExpenseItems(y, m).forEach((e) => { if (!e.paid && e.amount > 0 && e.dateIso >= ini && e.dateIso <= fim) out.push({ key: e.key, date: e.dateIso, tipo: "despesa", nome: e.description, valor: e.amount }); });
       buildIncomeItems(y, m).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso >= ini && i.dateIso <= fim) out.push({ key: i.key, date: i.dateIso, tipo: "receita", nome: i.nome, valor: i.net }); });
-      if (k >= 0) vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).forEach((e) => { if (!e.off && e.date >= hoje && e.date <= fim) out.push({ key: "esc-" + e.id, date: e.date, tipo: "escala", nome: v.nome, turno: TURNOS[e.turno] || "" }); }));
+      if (k >= 0) vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).forEach((e) => { if (!e.off && e.date >= hoje && e.date <= fim) out.push({ key: "esc-" + e.id, date: e.date, tipo: "escala", nome: v.nome, turno: TURNOS[e.turno] || "", t0: "Escala hoje · " + v.nome, t1: "Escala amanhã · " + v.nome, body: TURNOS[e.turno] || "" }); }));
     }
-    shifts.forEach((x) => { if (x.date >= hoje && x.date <= fim) { const v = vinculoMap[x.vinculoId]; out.push({ key: "pl-" + x.id, date: x.date, tipo: "plantao", nome: v ? v.nome : "Plantão", periodo: x.periodo || "", hora: x.periodo && PERIODO_HORA[x.periodo] ? PERIODO_HORA[x.periodo].ini : "" }); } });
+    shifts.forEach((x) => { if (x.date >= hoje && x.date <= fim) { const v = vinculoMap[x.vinculoId]; const nm = v ? v.nome : "Plantão", hr = x.periodo && PERIODO_HORA[x.periodo] ? PERIODO_HORA[x.periodo].ini : "", tt = [x.periodo, hr && "às " + hr].filter(Boolean).join(" "); out.push({ key: "pl-" + x.id, date: x.date, tipo: "plantao", nome: nm, periodo: x.periodo || "", hora: hr, t0: ["Plantão hoje", tt].filter(Boolean).join(" ") + " · " + nm, t1: ["Plantão amanhã", tt].filter(Boolean).join(" ") + " · " + nm, body: "" }); } });
     // dia 1 de cada mês: atualizar a carteira (só no modo Completo, onde a carteira aparece)
     if ((contab.modoApp || "completo") !== "simples") for (let k = 0; k < 2; k++) {
       const d1 = new Date(t.getFullYear(), t.getMonth() + k, 1), iso = dateStr(d1.getFullYear(), d1.getMonth(), 1);
@@ -9092,13 +9092,43 @@ async function syncLembretes(on, items) {
     await c.put("./__lembretes.json", new Response(JSON.stringify({ on: !!on, at: Date.now(), items: on ? items : [] }), { headers: { "Content-Type": "application/json" } }));
     const reg = await swReady();
     if (!reg) return;
-    if (!on) { if (reg.periodicSync) { try { await reg.periodicSync.unregister(LEMBRETES_TAG); } catch (e) {} } return; }
+    if (!on) { if (reg.periodicSync) { try { await reg.periodicSync.unregister(LEMBRETES_TAG); } catch (e) {} } pushDesligar(reg); return; }
+    pushLigar(reg);
     if (reg.active) reg.active.postMessage({ type: LEMBRETES_TAG, aberto: true }); // app aberto: o resumo de hoje não precisa chegar
     if (reg.periodicSync) { try { await reg.periodicSync.register(LEMBRETES_TAG, { minInterval: 6 * 3600 * 1000 }); } catch (e) {} }
   } catch (e) {}
 }
+// Aviso pelo servidor (06/12/2026): no iPhone (sem aviso periódico; o Android segue com o periodicSync) o celular se inscreve para receber um "toque"
+// às 7h da função push-manha. O toque não leva dado nenhum: quem monta o resumo é o próprio celular, com a lista guardada nele.
+const PUSH_FN = CLOUD_DEFAULT.url + "/functions/v1/push-manha";
+const pushRpc = (nome, corpo) => fetch(CLOUD_DEFAULT.url + "/rest/v1/rpc/" + nome, { method: "POST", headers: { apikey: CLOUD_DEFAULT.key, Authorization: "Bearer " + CLOUD_DEFAULT.key, "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
+async function pushLigar(reg) {
+  try {
+    if (!reg || !reg.pushManager || "periodicSync" in reg || typeof Notification === "undefined" || Notification.permission !== "granted") return false;
+    let sub = await reg.pushManager.getSubscription();
+    const ult = Number(lsGet("mediplan-push-em") || 0);
+    if (sub && Date.now() - ult < 7 * 864e5) return true; // já avisou o servidor nesta semana
+    if (!sub) {
+      const r = await fetch(PUSH_FN + "?chave=1"); if (!r.ok) return false;
+      const { publica } = await r.json(); if (!publica) return false;
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(publica) });
+    }
+    const j = sub.toJSON();
+    const ok = await pushRpc("registrar_push", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+    if (ok.ok) lsSet("mediplan-push-em", String(Date.now()));
+    return ok.ok;
+  } catch (e) { return false; }
+}
+async function pushDesligar(reg) {
+  try {
+    const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+    if (!sub) return;
+    const ep = sub.endpoint; await sub.unsubscribe(); lsSet("mediplan-push-em", null);
+    await pushRpc("remover_push", { p_endpoint: ep });
+  } catch (e) {}
+}
 async function notifTeste() {
-  const titulo = "Bom dia! Seu dia no Sallos", opts = { body: "Plantão SN no Hospital Central às 19h\nVence hoje: Escola\nDeve cair hoje: UPA Norte\n(exemplo: o resumo chega assim, de manhã)", icon: "sallos-192.png", badge: "sallos-badge.png", tag: "mediplan-teste" };
+  const titulo = "Plantão hoje SN às 19h · Hospital Central", opts = { body: "𝗣𝗮𝗴𝗮𝗿 𝗵𝗼𝗷𝗲: Escola\n𝗥𝗲𝗰𝗲𝗯𝗲𝗿 𝗵𝗼𝗷𝗲: UPA Norte\n(exemplo: o resumo chega assim, às 7h)", icon: "sallos-192.png", badge: "sallos-badge.png", tag: "mediplan-teste" };
   try { const reg = await swReady(); if (reg && reg.showNotification) { await reg.showNotification(titulo, opts); return true; } } catch (e) {}
   try { new Notification(titulo, opts); return true; } catch (e) { return false; }
 }
@@ -9124,10 +9154,10 @@ function LembretesCard({ on, setOn, itens }) {
     <div className="day-panel" id="lembretes-card">
       <div className="day-panel-title"><span>Lembretes no celular</span>{ativo && <span className="lb-on">ligados</span>}</div>
       <p style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 0 }}>
-        Todo dia de manhã, um resumo do seu dia: plantão, contas que vencem hoje e amanhã, o que deve cair e o que atrasou. Dá para marcar "Já caiu" ou "Já paguei" no próprio aviso.
+        Todo dia de manhã, um resumo do seu dia: plantão, contas que vencem hoje e amanhã, o que deve cair e o que atrasou. No Android, dá para marcar "Paguei" ou "Recebi" no próprio aviso.
       </p>
       {!sup ? (
-        <div className="note-info" style={{ marginBottom: 0 }}>Este navegador não permite avisos. No iPhone, adicione o Sallos à Tela de Início e abra por lá. No Android, use o Chrome.</div>
+        <div className="note-info" style={{ marginBottom: 0 }} id="lb-iphone">{/iPhone|iPad|iPod/.test(navigator.userAgent) ? <>No iPhone, os avisos só funcionam com o Sallos na Tela de Início: no Safari, toque em Compartilhar e em "Adicionar à Tela de Início". Depois abra o Sallos pelo ícone e ligue os lembretes aqui.</> : <>Este navegador não permite avisos. No Android, use o Chrome.</>}</div>
       ) : (
         <>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -9148,7 +9178,7 @@ function LembretesCard({ on, setOn, itens }) {
             </div>
           )}
           <div className="field-hint" style={{ marginTop: 10 }}>
-            Vale para este aparelho. Para o aviso chegar com o app fechado, use o Chrome no Android com o Sallos instalado na tela inicial. Quem decide a hora de conferir é o celular, então o aviso pode atrasar. Sempre que você abre o app, ele confere na hora.
+            Vale para este aparelho. O resumo chega às 7h, com o app fechado, no Android (Chrome) e no iPhone (Sallos na Tela de Início, iOS 16.4 ou mais novo).
           </div>
         </>
       )}

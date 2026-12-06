@@ -461,3 +461,62 @@ select cron.schedule('sallos-cotacoes', '*/5 13-20 * * 1-5',
   $$ select net.http_post(url := 'https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/cotacoes', headers := public.sallos_cron_headers(), body := '{"todos": true}'::jsonb, timeout_milliseconds := 60000) $$);
 select cron.schedule('sallos-cotacoes-fechamento', '30 21 * * 1-5',
   $$ select net.http_post(url := 'https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/cotacoes', headers := public.sallos_cron_headers(), body := '{"todos": true}'::jsonb, timeout_milliseconds := 60000) $$);
+
+-- ============================================================
+-- Resumo da manhã no iPhone (06/12/2026)
+-- Rode este bloco inteiro de uma vez. Depois, em Edge Functions, crie a função "push-manha" com o código de
+-- supabase/functions/push-manha/index.ts e desligue "Verify JWT". Não precisa criar segredo: a função cria
+-- as próprias chaves na primeira vez.
+-- O servidor guarda só o endereço de aviso de cada celular (sem nome, e-mail nem valores). Às 7h ele manda
+-- um "toque" vazio e o celular monta o resumo com o que já tem guardado.
+-- ============================================================
+create table if not exists public.push_inscricoes (
+  endpoint text primary key,
+  p256dh text not null,
+  auth text not null,
+  criado timestamptz not null default now(),
+  visto timestamptz not null default now(),
+  falhas int not null default 0
+);
+alter table public.push_inscricoes enable row level security; -- sem regras: ninguém de fora lê nem grava direto
+
+create table if not exists public.push_chaves (
+  id int primary key check (id = 1),
+  publica text not null,
+  privada text not null
+);
+alter table public.push_chaves enable row level security; -- só a função lê
+
+-- o app inscreve e tira o celular por estas duas funções (só aceita endereços dos serviços de aviso conhecidos)
+create or replace function public.registrar_push(p_endpoint text, p_p256dh text, p_auth text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_endpoint is null or length(p_endpoint) > 1000 or length(coalesce(p_p256dh, '')) not between 40 and 200 or length(coalesce(p_auth, '')) not between 10 and 100 then
+    raise exception 'inscrição inválida';
+  end if;
+  if p_endpoint !~ '^https://(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)/' then
+    raise exception 'serviço de aviso desconhecido';
+  end if;
+  insert into public.push_inscricoes (endpoint, p256dh, auth) values (p_endpoint, p_p256dh, p_auth)
+  on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth, visto = now(), falhas = 0;
+end $$;
+create or replace function public.remover_push(p_endpoint text)
+returns void language sql security definer set search_path = public as $$
+  delete from public.push_inscricoes where endpoint = p_endpoint;
+$$;
+revoke all on function public.registrar_push(text, text, text) from public;
+revoke all on function public.remover_push(text) from public;
+grant execute on function public.registrar_push(text, text, text) to anon, authenticated;
+grant execute on function public.remover_push(text) to anon, authenticated;
+
+-- celular que não abre o app há 60 dias sai da lista
+create or replace function public.limpar_push() returns void language sql security definer set search_path = public as $$
+  delete from public.push_inscricoes where visto < now() - interval '60 days';
+$$;
+revoke all on function public.limpar_push() from public, anon, authenticated;
+
+-- todo dia às 7h de Brasília (10h UTC)
+select cron.unschedule(jobname) from cron.job where jobname in ('sallos-push-manha', 'sallos-push-limpar');
+select cron.schedule('sallos-push-manha', '0 10 * * *',
+  $$ select net.http_post(url := 'https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/push-manha', headers := public.sallos_cron_headers(), body := '{}'::jsonb, timeout_milliseconds := 120000) $$);
+select cron.schedule('sallos-push-limpar', '30 9 * * 0', $$ select public.limpar_push() $$);
