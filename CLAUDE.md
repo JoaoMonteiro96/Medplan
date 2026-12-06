@@ -52,7 +52,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - `node ferramentas/testes/voltar-plantao.cjs`: gesto voltar fecha o cadastro de plantão (não sai do app) e salvar volta ao calendário (`useVoltar`).
 - `node ferramentas/testes/toque-graficos.cjs`: toque com o dedo nos gráficos (344 px) marca o mês certo.
 - `node ferramentas/testes/nota-exterior.cjs` e `dolar-exterior.cjs`: nota americana (Apex/Nomad) e dólar do dia de cada compra.
-- `node ferramentas/testes/resumo-manha.cjs`, `escala-mes.cjs` e `retrospectiva.cjs`: resumo da manhã no service worker (e "Já paguei" no aviso), escala do mês por foto e a retrospectiva do ano.
+- `node ferramentas/testes/resumo-manha.cjs` e `retrospectiva.cjs`: resumo da manhã no service worker (rótulos em negrito e o botão "Paguei: X" no aviso) e a retrospectiva do ano.
 - `node ferramentas/testes/calculos.cjs`: contas de dinheiro (imposto, pró-labore, Simples, presumido, IR anual, metas, férias).
 - `node ferramentas/testes/nuvem.cjs`: testa a nuvem com um Supabase de mentira (envio, download só do que mudou, mudança sem internet, excluir conta). Rode sempre que mexer na sincronização.
 - `node ferramentas/testes/telas.cjs simples` (ou `completo`, `novo`): fotos das telas em `ferramentas/saida/` para mandar ao João. Olhe as fotos antes de mandar.
