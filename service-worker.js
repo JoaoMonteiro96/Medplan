@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612060813";
+const CACHE_NAME = "mediplan-202612060828";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -78,6 +78,16 @@ const remAdd = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.
 const remDm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 // Resumo do dia (06/12/2026): o título já diz o principal (aparece com o aviso fechado); o corpo traz até 5 linhas curtas,
 // cada uma começando pelo que fazer (Pagar, Receber, Amanhã). Sem valores, porque aparece na tela bloqueada.
+// rótulos em negrito no aviso: o Android só mostra texto simples, então usamos as letras em negrito do Unicode
+// (acentos viram letra + acento combinado, ex.: "ã" = a negrito + til)
+function negrito(t) {
+  return String(t).normalize("NFD").replace(/[A-Za-z0-9]/g, (c) => {
+    const k = c.charCodeAt(0);
+    if (k >= 65 && k <= 90) return String.fromCodePoint(0x1D5D4 + k - 65);
+    if (k >= 97 && k <= 122) return String.fromCodePoint(0x1D5EE + k - 97);
+    return String.fromCodePoint(0x1D7EC + k - 48);
+  });
+}
 function montarResumo(items, hoje) {
   const amanha = remAdd(hoje, 1), ini = remAdd(hoje, -10), linhas = [];
   const de = (tipo, f) => items.filter((i) => i.tipo === tipo && f(i.date));
@@ -105,7 +115,9 @@ function montarResumo(items, hoje) {
   if (!plHoje.length && !linhas.length) return null;
   const primeiro = venceHoje[0] || atrasada[0] || caiHoje[0] || naoCaiu[0];
   const acao = primeiro ? { key: primeiro.key, tipo: primeiro.tipo, date: primeiro.date, nome: primeiro.nome } : null;
+  const rot = (l) => l.replace(/^([^:]{1,20}):/, (m, r) => negrito(r) + ":");
   const n = linhas.length;
+  linhas.forEach((l, k) => { linhas[k] = rot(l); });
   const corpo = n ? linhas.slice(0, 5).join("\n") + (n > 5 ? "\n+ " + (n - 5) + " no app" : "") : "Bom plantão!";
   const curto = (t) => (t.length > 22 ? t.slice(0, 21) + "…" : t);
   const botao = acao ? (acao.tipo === "receita" ? "Recebi: " : "Paguei: ") + curto(acao.nome) : "";

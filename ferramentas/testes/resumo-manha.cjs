@@ -33,12 +33,13 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
   const sw = ctx.serviceWorkers()[0];
   ok(!!sw, 'service worker ligado');
   // monta o resumo com a lista que o app gravou
-  const r = await sw.evaluate(async (hj) => { const data = await remRead('./__lembretes.json', null); return { n: data && data.items.length, r: montarResumo(data.items, hj) }; }, hj);
+  const r = await sw.evaluate(async (hj) => { const data = await remRead('./__lembretes.json', null); const r = montarResumo(data.items, hj); return { n: data && data.items.length, r: r && { ...r, bruto: r.corpo, corpo: r.corpo.normalize('NFKC') } }; }, hj);
   console.log('     lista com', r.n, 'itens\n     ' + (r.r ? '[' + r.r.titulo + ']\n     ' + r.r.corpo.replace(/\n/g, '\n     ') : '(vazio)'));
   ok(r.r && /Plantão|plantões hoje/.test(r.r.titulo) && /SN às 19h|19h/.test(r.r.titulo + r.r.corpo), 'resumo traz o plantão de hoje com o horário');
   ok(r.r && /Pagar hoje: Conta de luz/.test(r.r.corpo), 'resumo traz a conta que vence hoje');
   ok(r.r && /Atrasada: Internet/.test(r.r.corpo), 'resumo traz a conta atrasada');
   ok(r.r && /Amanhã: .*IPTU/.test(r.r.corpo), 'resumo traz a conta de amanhã');
+  ok(r.r && /\u{1D5E3}/u.test(r.r.bruto), 'rótulos em negrito ("Pagar hoje")');
   ok(r.r && !/R\$/.test(r.r.corpo + r.r.titulo), 'sem valores no aviso (tela bloqueada)');
   fs.writeFileSync(path.join(RAIZ, 'ferramentas', 'saida', 'resumo-texto.json'), JSON.stringify(r.r));
   // manda de verdade às 8h (com o app "fechado"), uma vez só por dia; com o app aberto, não manda
