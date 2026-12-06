@@ -1977,11 +1977,14 @@ const AJUDA = [
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
   { c: "plantoes", q: "Como lanço um plantão?", p: ["No calendário, toque no dia. Em Lançar plantão neste dia, toque no hospital: pronto, já entra com o valor e o turno do último.", "Para outro valor ou turno, toque em Outro plantão: escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Se o plantão se repete, abra Mais opções ou escolha Fixo, se repete."], ir: "calendario" },
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Pelo calendário: toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
+  { c: "plantoes", q: "O que é o \"Seu ano no Sallos\"?", p: ["Em dezembro e janeiro aparece na Hoje a faixa Seu ano no Sallos.", "Toque nela: o app mostra o ano em telas (plantões, horas, quanto entrou, quem mais pagou, contas e investimentos).", "Na última tela, Compartilhar imagem gera uma imagem do seu ano. Os valores em reais só entram se você marcar Mostrar quanto recebi.", "O X fecha a faixa até o ano seguinte."], ir: "inicio" },
+  { c: "plantoes", q: "Como lanço a escala do mês inteiro de uma vez?", p: ["No calendário, toque em Escala do mês.", "Escolha o hospital e escreva seu nome como aparece na escala.", "Toque em Foto ou print da escala: o app lê a imagem no próprio celular e marca os seus dias com SD, SN ou 24h.", "Confira: toque num dia para tirar ou pôr (o turno marcado em cima vale para o toque).", "Confira o valor e toque em Lançar. Errou? Toque em Desfazer."], ir: "calendario" },
   { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Abra o calendário e toque no dia.", "Para apagar, toque na lixeira ao lado do plantão.", "Para mudar o valor, o turno, as horas ou a cor, toque no nome do hospital.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de...", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
   { c: "plantoes", q: "Como escolho o que aparece no calendário?", p: ["Toque na engrenagem e abra Calendário.", "Em O que aparece no calendário, escolha Plantões, pagamentos e contas ou Só os plantões.", "Ali também dá para a semana começar no domingo ou na segunda."], ir: "backup" },
   { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["No calendário, toque no dia.", "Toque em Adicionar neste dia e escolha Evento.", "Digite o nome e, se quiser, a hora.", "O evento aparece em roxo. Toque nele para mudar ou apagar."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
+  { c: "comecar", q: "Como recebo o resumo do dia no celular?", p: ["Toque na engrenagem e abra Lembretes no celular.", "Toque em Ativar lembretes e permita os avisos.", "Todo dia de manhã chega um resumo: plantão do dia, contas que vencem hoje e amanhã, o que deve cair e o que atrasou.", "No próprio aviso, toque em Já caiu ou Já paguei: o app marca e mostra Desfazer.", "No iPhone, adicione o Sallos à Tela de Início e abra por lá."], ir: "backup" },
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, o app pergunta Caiu na conta?: toque em Sim.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro. O app guarda.", "A conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número: engrenagem, WhatsApp de cobrança."], ir: "faturamento" },
   { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Recebimentos, abra Recebimentos de todo mês e toque no cargo ou na receita.", "Digite o valor novo.", "Escolha Só este mês (vale só para o mês que você está vendo), Daqui em diante ou Todos os meses. Os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
@@ -2271,6 +2274,84 @@ function LembreteCarteira({ investiuNoMes, onImportar }) {
 // imposto que a própria pessoa ainda tem de pagar no mês: fica de fora o que já vem com imposto pago (Pix como sócio, carteira, pró-labore)
 const impostoAPagar = (itens) => Math.max(0, (itens || []).filter((i) => i.forma !== "socio" && i.forma !== "clt").reduce((a, i) => a + (Number(i.gross) || 0) - (Number(i.net) || 0), 0));
 
+// Retrospectiva do ano (06/12/2026): de dezembro a janeiro, faixa na Hoje que abre o ano em telas, com imagem para compartilhar (sem valores por padrão)
+function RetroBanner({ r, onAbrir, onFechar }) {
+  if (!r) return null;
+  return (
+    <div className="card rt-ban" id="retro-banner">
+      <button type="button" className="rt-ban-b" onClick={onAbrir}><span className="rt-ban-n mono">{r.ano}</span><span><b>Seu {r.ano} no Sallos</b><small>{r.plantoes > 0 ? `${r.plantoes} plantões, ${Math.round(r.horas)} horas. Veja seu ano em números` : "Veja seu ano em números"}</small></span><IconChevronRight size={18} /></button>
+      <button type="button" className="rm-x" aria-label="Fechar a retrospectiva" onClick={onFechar}><IconX size={16} /></button>
+    </div>
+  );
+}
+const fmtInt = (n) => Math.round(n || 0).toLocaleString("pt-BR");
+function retroImagem(r, comValores, simples) {
+  const c = document.createElement("canvas"); c.width = 1080; c.height = 1350; const g = c.getContext("2d");
+  const gr = g.createLinearGradient(0, 0, 1080, 1350); gr.addColorStop(0, "#0B3D2E"); gr.addColorStop(1, "#0E5640"); g.fillStyle = gr; g.fillRect(0, 0, 1080, 1350);
+  g.strokeStyle = "rgba(255,255,255,0.06)"; g.lineWidth = 2; g.beginPath(); for (let x = 0; x <= 1080; x += 60) { g.moveTo(x, 0); g.lineTo(x, 1350); } for (let y = 0; y <= 1350; y += 60) { g.moveTo(0, y); g.lineTo(1080, y); } g.stroke();
+  const F = (w, px) => `${w} ${px}px Manrope, Inter, sans-serif`;
+  g.fillStyle = "#A7F3D0"; g.font = F(700, 40); g.fillText("Meu " + r.ano + " em plantões", 90, 170);
+  g.fillStyle = "#fff"; g.font = F(800, 220); g.fillText(fmtInt(r.plantoes), 80, 400); g.font = F(700, 52); g.fillText("plantões", 90, 480);
+  const linhas = [[fmtInt(r.horas) + " h", "de trabalho"], [fmtInt(r.dias), "dias de plantão"], [String(r.nLocais), r.nLocais === 1 ? "hospital" : "hospitais"]];
+  linhas.forEach(([v, t], i) => { const y = 640 + i * 130; g.fillStyle = "#fff"; g.font = F(800, 76); g.fillText(v, 90, y); g.fillStyle = "#A7F3D0"; g.font = F(600, 38); g.fillText(t, 90, y + 48); });
+  if (comValores) {
+    g.fillStyle = "rgba(255,255,255,0.1)"; g.fillRect(90, 1010, 900, 150);
+    g.fillStyle = "#A7F3D0"; g.font = F(600, 34); g.fillText("Recebi, já sem imposto", 120, 1065); g.fillStyle = "#fff"; g.font = F(800, 64); g.fillText(fmtBRL(r.entrou).replace(/ /g, " "), 120, 1135);
+  }
+  g.fillStyle = "#fff"; g.font = F(800, 44); g.fillText("Sallos", 90, 1265); g.fillStyle = "#A7F3D0"; g.font = F(600, 32); g.fillText("sallos.com.br", 760, 1265);
+  return new Promise((ok) => c.toBlob((b) => ok(b), "image/jpeg", 0.92));
+}
+function Retrospectiva({ r, simples, onClose }) {
+  useVoltar(true, onClose);
+  const [i, setI] = useState(0), [comValores, setComValores] = useState(false), [msg, setMsg] = useState("");
+  const telas = [
+    { k: "abre", t: `Seu ${r.ano}`, sub: "no Sallos", big: null, txt: `Um resumo do que você fez${r.ate < 11 ? ` de janeiro a ${MONTHS_PT[r.ate].toLowerCase()}` : " no ano"}.` },
+    r.plantoes > 0 && { k: "plantoes", t: "Você trabalhou", big: fmtInt(r.plantoes), unid: "plantões", linhas: [[fmtInt(r.horas) + " h", "de trabalho"], [fmtInt(r.dias), "dias de plantão"], [String(r.nLocais), r.nLocais === 1 ? "hospital" : "hospitais"]] },
+    { k: "entrou", t: "Entrou na sua conta", sub: "já sem imposto", bigV: r.entrou, linhas: r.recorde ? [[r.recorde.nome, "seu melhor mês, " + fmtBRL(r.recorde.v)]] : [] },
+    r.topNet && { k: "hospital", t: "Quem mais pagou", big: r.topNet.nome, small: true, linhas: [[fmtBRL(r.topNet.net), "no ano"]].concat(r.topHora && r.topHora.nome !== r.topNet.nome ? [[fmtBRL(r.topHora.hora) + "/h", "melhor valor por hora: " + r.topHora.nome]] : []) },
+    { k: "contas", t: "Contas em dia", big: fmtInt(r.nContas), unid: "contas pagas", linhas: [[fmtBRL(r.contas), "pagos em contas"], [fmtBRL(r.sobra), r.sobra >= 0 ? "sobrou" : "faltou"]] },
+    !simples && (r.investiu > 0 || r.cresceu) && { k: "invest", t: "Você investiu", bigV: r.investiu, linhas: r.cresceu ? [[(r.cresceu >= 0 ? "+" : "") + fmtBRL(r.cresceu), "a carteira mudou no ano (aportes e rendimento)"]] : [] },
+    { k: "fim", t: "Compartilhe seu ano", fim: true },
+  ].filter(Boolean);
+  const T = telas[Math.min(i, telas.length - 1)], ult = i >= telas.length - 1;
+  const ir = (d) => setI((x) => Math.max(0, Math.min(telas.length - 1, x + d)));
+  useEffect(() => { const k = (e) => { if (e.key === "ArrowRight") ir(1); if (e.key === "ArrowLeft") ir(-1); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [telas.length]);
+  const compartilhar = async () => {
+    setMsg("");
+    try {
+      const b = await retroImagem(r, comValores, simples); const nome = `meu-${r.ano}-sallos.jpg`;
+      const f = typeof File !== "undefined" ? new File([b], nome, { type: "image/jpeg" }) : null;
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: `Meu ${r.ano} em plantões, organizado no Sallos: sallos.com.br` }); registrarUso("_m:retro-share"); return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setMsg("Imagem salva"); registrarUso("_m:retro-share");
+    } catch (e) { if (e && e.name !== "AbortError") setMsg("Não deu para gerar a imagem"); }
+  };
+  return (
+    <div className="rt" id="retro" role="dialog" aria-label={`Seu ${r.ano} no Sallos`}>
+      <div className="rt-barras">{telas.map((_, j) => <span key={j} className={j <= i ? "on" : ""} />)}</div>
+      <button type="button" className="rt-x" aria-label="Fechar" onClick={onClose}><IconX size={20} /></button>
+      <div className="rt-corpo" key={T.k} data-tela={T.k}>
+        <div className="rt-t">{T.t}</div>
+        {T.sub && <div className="rt-sub">{T.sub}</div>}
+        {T.k === "abre" && <div className="rt-ano mono">{r.ano}</div>}
+        {T.big != null && <div className={`rt-big mono ${T.small ? "nome" : ""}`}>{T.big}</div>}
+        {T.bigV != null && <div className="rt-big mono valor">{fmtBRL(T.bigV)}</div>}
+        {T.unid && <div className="rt-unid">{T.unid}</div>}
+        {T.txt && <p className="rt-txt">{T.txt}</p>}
+        {T.linhas && T.linhas.length > 0 && <div className="rt-linhas">{T.linhas.map(([v, t], j) => <div key={j}><b className="mono">{v}</b><span>{t}</span></div>)}</div>}
+        {T.fim && <div className="rt-fim">
+          <div className="rt-prev"><span>Meu {r.ano} em plantões</span><b className="mono">{fmtInt(r.plantoes)}</b><small>plantões · {fmtInt(r.horas)} h · {r.nLocais} {r.nLocais === 1 ? "hospital" : "hospitais"}</small>{comValores && <em className="mono">{fmtBRL(r.entrou)}</em>}</div>
+          <label className="rt-tog"><input type="checkbox" checked={comValores} onChange={(e) => setComValores(e.target.checked)} /> Mostrar quanto recebi na imagem</label>
+          <button type="button" className="btn rt-share" id="retro-share" onClick={compartilhar}>Compartilhar imagem</button>
+          {msg && <div className="rt-msg">{msg}</div>}
+        </div>}
+      </div>
+      <div className="rt-nav">
+        <button type="button" className="rt-ant" onClick={() => ir(-1)} disabled={i === 0} aria-label="Anterior"><IconChevronLeft size={20} /></button>
+        {ult ? <button type="button" className="rt-prox" onClick={onClose}>Fechar</button> : <button type="button" className="rt-prox" id="retro-prox" onClick={() => ir(1)}>Continuar</button>}
+      </div>
+    </div>
+  );
+}
 function ResumoMes({ r, simples, onFechar }) {
   if (!r) return null;
   return (
@@ -3332,25 +3413,56 @@ function App() {
   }, [pinHash]);
   const setNotifOn = (v) => { setNotifOnState(!!v); try { localStorage.setItem("mediplan-notif", v ? "1" : "0"); } catch (e) {} };
   const lembretes = useMemo(() => {
-    const t = new Date(), hoje = todayStr(), fim = addDaysIso(hoje, 40), out = [];
-    for (let k = 0; k < 3; k++) {
+    // vai também o que ficou para trás nos últimos 10 dias: o resumo da manhã avisa o que não caiu e a conta atrasada
+    const t = new Date(), hoje = todayStr(), fim = addDaysIso(hoje, 40), ini = addDaysIso(hoje, -10), out = [];
+    for (let k = -1; k < 3; k++) {
       const d = new Date(t.getFullYear(), t.getMonth() + k, 1), y = d.getFullYear(), m = d.getMonth();
-      buildExpenseItems(y, m).forEach((e) => { if (!e.paid && e.amount > 0 && e.dateIso >= hoje && e.dateIso <= fim) out.push({ key: e.key, date: e.dateIso, tipo: "despesa", nome: e.description, valor: e.amount }); });
-      buildIncomeItems(y, m).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso >= hoje && i.dateIso <= fim) out.push({ key: i.key, date: i.dateIso, tipo: "receita", nome: i.nome, valor: i.net }); });
+      buildExpenseItems(y, m).forEach((e) => { if (!e.paid && e.amount > 0 && e.dateIso >= ini && e.dateIso <= fim) out.push({ key: e.key, date: e.dateIso, tipo: "despesa", nome: e.description, valor: e.amount }); });
+      buildIncomeItems(y, m).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso >= ini && i.dateIso <= fim) out.push({ key: i.key, date: i.dateIso, tipo: "receita", nome: i.nome, valor: i.net }); });
+      if (k >= 0) vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).forEach((e) => { if (!e.off && e.date >= hoje && e.date <= fim) out.push({ key: "esc-" + e.id, date: e.date, tipo: "escala", nome: v.nome, turno: TURNOS[e.turno] || "" }); }));
     }
+    shifts.forEach((x) => { if (x.date >= hoje && x.date <= fim) { const v = vinculoMap[x.vinculoId]; out.push({ key: "pl-" + x.id, date: x.date, tipo: "plantao", nome: v ? v.nome : "Plantão", periodo: x.periodo || "", hora: x.periodo && PERIODO_HORA[x.periodo] ? PERIODO_HORA[x.periodo].ini : "" }); } });
     // dia 1 de cada mês: atualizar a carteira (só no modo Completo, onde a carteira aparece)
     if ((contab.modoApp || "completo") !== "simples") for (let k = 0; k < 2; k++) {
       const d1 = new Date(t.getFullYear(), t.getMonth() + k, 1), iso = dateStr(d1.getFullYear(), d1.getMonth(), 1);
       if (iso >= hoje) out.push({ key: "carteira-" + iso.slice(0, 7), date: iso, tipo: "carteira", nome: "carteira" });
     }
-    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((i) => i.tipo === "carteira" ? { ...i,
+    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((i) => i.tipo === "plantao" || i.tipo === "escala" ? i : i.tipo === "carteira" ? { ...i,
       t1: "Amanhã: atualizar a carteira", t0: "Hora de atualizar a carteira", body: "Coloque as compras e os aportes do mês no Sallos." } : ({ ...i,
       t1: i.tipo === "despesa" ? `Vence amanhã: ${i.nome}` : `Amanhã você recebe: ${i.nome}`,
       t0: i.tipo === "despesa" ? `Vence hoje: ${i.nome}` : `Hoje você recebe: ${i.nome}`,
       // sem valores: o aviso aparece na tela bloqueada; o valor fica dentro do app
       body: i.tipo === "despesa" ? `Vencimento em ${fmtDatePt(i.date)}. Toque para ver no Sallos.` : `Previsto para ${fmtDatePt(i.date)}. Toque para ver no Sallos.` }));
-  }, [expenses, recurringExpenses, shifts, vinculos, extraRecurringIncomes, oneOffIncomes, taxRateGeral, contab.modoApp]);
+  }, [expenses, recurringExpenses, shifts, vinculos, vinculoMap, extraRecurringIncomes, oneOffIncomes, taxRateGeral, contab.modoApp]);
   useEffect(() => { if (!loaded) return undefined; const tm = setTimeout(() => syncLembretes(notifOn, lembretes), 600); return () => clearTimeout(tm); }, [loaded, notifOn, lembretes]);
+  // "Já caiu"/"Já paguei" tocado no resumo da manhã: o aviso guarda o pedido e o app marca ao abrir, com Desfazer
+  const acaoAvisoRef = useRef(null);
+  acaoAvisoRef.current = (it) => {
+    const [y, m] = [Number(String(it.date).slice(0, 4)), Number(String(it.date).slice(5, 7)) - 1];
+    if (!(y > 2000) || !(m >= 0)) return null;
+    if (it.tipo === "receita") { const i = buildIncomeItems(y, m).find((x) => x.key === it.key); if (!i || typeof i.toggle !== "function") return null; if (!i.recebido) i.toggle(); return { nome: i.nome, desfazer: i.recebido ? null : i.toggle, rec: true }; }
+    if (it.tipo === "despesa") { const e = buildExpenseItems(y, m).find((x) => x.key === it.key); if (!e || typeof e.toggle !== "function") return null; if (!e.paid) e.toggle(); return { nome: e.description, desfazer: e.paid ? null : e.toggle, rec: false }; }
+    return null;
+  };
+  useEffect(() => {
+    if (!loaded || typeof caches === "undefined") return undefined;
+    let vivo = true;
+    const aplicar = async () => {
+      try {
+        const c = await caches.open(LEMBRETES_CACHE), r = await c.match("./__acoes.json");
+        if (!r) return;
+        const lista = await r.json(); await c.delete("./__acoes.json");
+        if (!vivo || !Array.isArray(lista)) return;
+        lista.forEach((it, n) => { const feito = acaoAvisoRef.current && acaoAvisoRef.current(it); if (feito) setTimeout(() => avisar(feito.rec ? `${feito.nome}: caiu na conta` : `${feito.nome}: paga`, feito.desfazer || undefined), 400 + n * 2600); });
+      } catch (e) {}
+    };
+    aplicar();
+    const onMsg = (e) => { if (e.data && e.data.type === "sallos-acoes") aplicar(); };
+    const onVis = () => { if (!document.hidden) aplicar(); };
+    try { navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", onMsg); } catch (e) {}
+    document.addEventListener("visibilitychange", onVis);
+    return () => { vivo = false; try { navigator.serviceWorker && navigator.serviceWorker.removeEventListener("message", onMsg); } catch (e) {} document.removeEventListener("visibilitychange", onVis); };
+  }, [loaded]);
 
   const monthKey = monthKeyOf(viewYear, viewMonth);
   // Tributação pela contabilidade: a alíquota geral do app passa a ser a carga calculada na simulação
@@ -3976,6 +4088,33 @@ function App() {
     return { k, nome: MONTHS_PT[m], entrou: st.net, saiu: st.expTotal, investido: st.invested, sobra: st.leftover, porHora: w.hourly, melhor: (w.byVinculo || [])[0] || null };
   })();
   const fecharResumo = (k) => { lsSet("mediplan-resumo-visto", k); setResumoVisto(k); };
+  // Retrospectiva do ano (06/12/2026): de dezembro a janeiro, o ano em números (plantões, horas, quem pagou melhor, contas, investimentos)
+  const [retroVisto, setRetroVisto] = useState(() => lsGet("mediplan-retro-visto"));
+  const [retroAberta, setRetroAberta] = useState(false);
+  const retro = (() => {
+    const h = new Date(), mo = h.getMonth();
+    if (mo !== 11 && mo !== 0) return null;
+    const ano = mo === 0 ? h.getFullYear() - 1 : h.getFullYear(), ate = ano === h.getFullYear() ? mo : 11;
+    let entrou = 0, contas = 0, investiu = 0, horas = 0, dias = 0, nContas = 0, recorde = null;
+    const porV = {};
+    for (let m = 0; m <= ate; m++) {
+      const st = monthStats(ano, m), w = workStats(ano, m);
+      entrou += st.net || 0; contas += st.expTotal || 0; investiu += st.invested || 0; horas += w.hours || 0; dias += w.dias || 0;
+      if (!recorde || (st.net || 0) > recorde.v) recorde = { m, v: st.net || 0 };
+      nContas += buildExpenseItems(ano, m).filter((e) => e.paid).length;
+      (w.byVinculo || []).forEach((o) => { const x = porV[o.id] = porV[o.id] || { nome: o.nome, cor: o.cor, net: 0, hours: 0 }; x.net += o.net; x.hours += o.hours; });
+    }
+    const plantoes = shifts.filter((x) => String(x.date || "").startsWith(ano + "-")).length;
+    if (!(plantoes > 0 || entrou > 0)) return null;
+    const lista = Object.values(porV).filter((x) => x.hours > 0);
+    const topNet = lista.slice().sort((a, b) => b.net - a.net)[0] || null;
+    const topHora = lista.filter((x) => x.hours >= 24).map((x) => ({ ...x, hora: x.net / x.hours })).sort((a, b) => b.hora - a.hora)[0] || null;
+    const hist = (cotacoes && Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []).filter((x) => x && String(x.d || "").startsWith(ano + "-"));
+    const patIni = hist.length ? Number(hist[0].v) || 0 : 0, patFim = hist.length ? Number(hist[hist.length - 1].v) || 0 : 0;
+    return { ano, ate, plantoes, horas, dias, entrou, contas, nContas, investiu, sobra: entrou - contas, recorde: recorde && recorde.v > 0 ? { nome: MONTHS_PT[recorde.m], v: recorde.v } : null,
+      topNet, topHora, nLocais: lista.length, patIni, patFim, cresceu: patIni > 0 && patFim > 0 ? patFim - patIni : null };
+  })();
+  const fecharRetro = () => { if (retro) { lsSet("mediplan-retro-visto", String(retro.ano)); setRetroVisto(String(retro.ano)); } };
   const hojeInfo = (() => {
     const t = new Date(), ty = t.getFullYear(), tm = t.getMonth(), hoje = todayStr(), amanha = addDaysIso(hoje, 1);
     const ehMesAtual = ty === viewYear && tm === viewMonth;
@@ -6489,6 +6628,33 @@ function App() {
         .apl-op b { display: block; font-size: 15px; } .apl-op small { display: block; font-size: 13px; color: var(--text-dim); margin-top: 2px; }
         .apl-btn { width: 100%; margin-top: 12px; background: #DC2626; color: #fff; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
         .apl-btn:disabled { background: var(--surface-3); color: var(--text-dim); }
+        /* retrospectiva do ano */
+        .rt-ban { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 14px; border: 1.5px solid color-mix(in srgb, #16A34A 26%, var(--border)); }
+        .desk .rt-ban { margin-bottom: 18px; }
+        .rt-ban-b { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: none; background: none; text-align: left; cursor: pointer; color: var(--text); padding: 0; font: inherit; }
+        .rt-ban-b > span:nth-child(2) { flex: 1; min-width: 0; } .rt-ban-b b { display: block; font-family: "Manrope", "Inter", sans-serif; font-size: 16px; font-weight: 800; } .rt-ban-b small { display: block; color: var(--text-dim); font-size: 13px; }
+        .rt-ban-n { flex-shrink: 0; width: 52px; height: 52px; border-radius: 14px; background: linear-gradient(135deg, #0B3D2E, #0E5640); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; }
+        .rt { position: fixed; inset: 0; z-index: 400; background: linear-gradient(160deg, #0B3D2E, #0E5640 70%, #126B4F); color: #fff; display: flex; flex-direction: column; padding: max(14px, env(safe-area-inset-top)) 20px max(18px, env(safe-area-inset-bottom)); overflow: hidden; }
+        .rt::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 32px 32px; pointer-events: none; }
+        .rt > * { position: relative; max-width: 520px; width: 100%; margin-left: auto; margin-right: auto; }
+        .rt-barras { display: flex; gap: 5px; } .rt-barras span { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.25); } .rt-barras span.on { background: #fff; }
+        .rt-x { position: absolute; right: 16px; top: max(28px, calc(env(safe-area-inset-top) + 14px)); width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; cursor: pointer; margin: 0; z-index: 2; }
+        .rt-corpo { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; animation: rtEntra .35s ease; }
+        @keyframes rtEntra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        .rt-t { font-size: 20px; font-weight: 700; color: #A7F3D0; } .rt-sub { font-size: 15px; color: rgba(255,255,255,.75); margin-top: 2px; }
+        .rt-ano { font-family: "Manrope", "Inter", sans-serif; font-size: clamp(88px, 30vw, 150px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin: 18px 0 10px; }
+        .rt-big { font-family: "Manrope", "Inter", sans-serif; font-size: clamp(72px, 26vw, 130px); font-weight: 800; letter-spacing: -0.04em; line-height: 1; margin-top: 14px; overflow-wrap: anywhere; }
+        .rt-big.valor { font-size: clamp(36px, 11.5vw, 64px); letter-spacing: -0.03em; } .rt-big.nome { font-size: clamp(34px, 10vw, 56px); letter-spacing: -0.02em; line-height: 1.05; }
+        .rt-unid { font-size: 22px; font-weight: 700; margin-top: 4px; } .rt-txt { font-size: 17px; line-height: 1.45; color: rgba(255,255,255,.85); margin: 6px 0 0; }
+        .rt-linhas { margin-top: 26px; display: grid; gap: 10px; } .rt-linhas > div { background: rgba(255,255,255,.1); border-radius: 14px; padding: 12px 14px; }
+        .rt-linhas b { display: block; font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .rt-linhas span { font-size: 14px; color: rgba(255,255,255,.75); }
+        .rt-fim { margin-top: 16px; display: grid; gap: 14px; }
+        .rt-prev { background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.18); border-radius: 18px; padding: 18px; display: grid; gap: 2px; } .rt-prev span { color: #A7F3D0; font-weight: 700; font-size: 14px; } .rt-prev b { font-family: "Manrope", "Inter", sans-serif; font-size: 56px; font-weight: 800; line-height: 1.05; } .rt-prev small { color: rgba(255,255,255,.8); font-size: 14px; } .rt-prev em { font-style: normal; font-weight: 800; font-size: 20px; margin-top: 6px; }
+        .rt-tog { display: flex; align-items: center; gap: 10px; font-size: 15px; cursor: pointer; } .rt-tog input { width: 20px; height: 20px; accent-color: #A7F3D0; }
+        .rt-share { background: #fff; color: #0B3D2E; border: none; font-weight: 800; min-height: 50px; justify-content: center; text-align: center; width: 100%; font-size: 16px; } .rt-msg { font-size: 14px; color: #A7F3D0; }
+        .rt-nav { display: flex; gap: 10px; } .rt-ant { width: 52px; height: 52px; border-radius: 14px; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; } .rt-ant:disabled { opacity: .35; }
+        .rt-prox { flex: 1; min-height: 52px; border-radius: 14px; border: none; background: rgba(255,255,255,.16); color: #fff; font-weight: 800; font-size: 16px; cursor: pointer; }
+        @media (prefers-reduced-motion: reduce) { .rt-corpo { animation: none; } }
         /* resumo do mês que passou */
         .desk .rm { margin-bottom: 18px; }
         .rm { border: 1.5px solid color-mix(in srgb, #16A34A 26%, var(--border)); }
@@ -6579,6 +6745,19 @@ function App() {
         .cal-acoes { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
         .cal-fer-txt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #0369A1; min-width: 0; }
         .cal-fer-btn { display: inline-flex; align-items: center; gap: 7px; border: 1.5px solid var(--border); background: var(--surface, #fff); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 700; padding: 8px 14px; border-radius: 999px; cursor: pointer; flex-shrink: 0; }
+        .cal-acoes .cal-esc-btn svg { color: var(--teal); }
+        .esc-foto { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; margin: 2px 0 12px; }
+        .esc-foto-btn { min-height: 44px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+        @media (max-width: 520px) { .esc-foto { grid-template-columns: 1fr; } .esc-foto-btn { justify-content: center; } }
+        .esc-msg { font-size: 13px; font-weight: 600; border-radius: 10px; padding: 8px 12px; margin: 0 0 12px; }
+        .esc-msg.ok { background: #ECFDF5; color: #047857; } .esc-msg.erro { background: #FEF2F2; color: #B91C1C; }
+        .esc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 0 0 14px; }
+        .esc-w { text-align: center; font-size: 11px; font-weight: 700; color: var(--text-dim); padding-bottom: 2px; }
+        .esc-d { min-height: 46px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--surface, #fff); color: var(--text); font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 2px; min-width: 0; }
+        .esc-d b { font-size: 14px; font-weight: 700; } .esc-d small { font-size: 10px; font-weight: 700; line-height: 1; min-height: 10px; color: var(--text-dim); white-space: nowrap; overflow: hidden; max-width: 100%; }
+        .esc-d.ja { background: var(--surface-2, #F1F5F9); } .esc-d.on { background: #0E5640; border-color: #0E5640; color: #fff; } .esc-d.on small { color: #A7F3D0; }
+        .esc-lancar { width: 100%; min-height: 48px; }
+        :root[data-theme="dark"] .esc-msg.ok { background: rgba(16,185,129,.15); color: #6EE7B7; } :root[data-theme="dark"] .esc-msg.erro { background: rgba(239,68,68,.15); color: #FCA5A5; }
         .cal-fer-btn svg { color: #0284C7; } .cal-fer-btn:hover { border-color: #7DD3FC; } .cal-fer-btn:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
         .cal-leg .lg-fer { background: #0EA5E9; }
         :root[data-theme="dark"] .cal-fer-txt { color: #7DD3FC; } :root[data-theme="dark"] .cal-fer-btn svg, :root[data-theme="dark"] .bvi-tit-ic svg { color: #38BDF8; }
@@ -7747,7 +7926,7 @@ button.hj-lin{cursor:pointer}
             chartMonths={chartMonths} setChartMonths={setChartMonths} goMonth={goMonth} quickGo={quickGo}
             setup={{ vinculos: vinculos.length, shifts: shifts.length, expenses: expenses.length + recurringExpenses.length, investments: investments.length }}
             monthExpenseItems={monthExpenseItems} limits={limits} monthShiftsCount={monthShifts.length} insights={insights}
-            desk={desk} fluxoDia={fluxoDia} monthIncomeItems={monthIncomeItems} vincData={netByVinculo} history12={history12} hojeInfo={hojeInfo} simples={simples} onCobrar={setCobrarId} resumoMes={resumoMes} fecharResumo={fecharResumo}
+            desk={desk} fluxoDia={fluxoDia} monthIncomeItems={monthIncomeItems} vincData={netByVinculo} history12={history12} hojeInfo={hojeInfo} simples={simples} onCobrar={setCobrarId} retro={retro && retroVisto !== String(retro.ano) ? retro : null} onRetro={() => { setRetroAberta(true); registrarUso("retro"); }} fecharRetro={fecharRetro} resumoMes={resumoMes} fecharResumo={fecharResumo}
             workPrev={workPrev} blocosHoje={contab.hojeBlocos} setBlocosHoje={(v) => setContab((p) => ({ ...p, hojeBlocos: v }))}
             convite={{ algumRecebido, notifOn, onLigarNotif: async () => {
               let pm = Notification.permission;
@@ -7842,6 +8021,7 @@ button.hj-lin{cursor:pointer}
       {apagarPlId && vinculos.some((v) => v.id === apagarPlId) && <ApagarPlantoesSheet vinculo={vinculos.find((v) => v.id === apagarPlId)} shifts={shifts} onApagar={(modo) => apagarPlantoesDe(apagarPlId, modo)} onClose={() => setApagarPlId(null)} />}
       {feriasAberto && <FeriasSheet lista={contab.ferias || []} calcular={resumoFerias} onSalvar={salvarFerias} onApagar={apagarFerias} onTirar={tirarPlantoes} onClose={() => setFeriasAberto(false)} />}
       {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
+      {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
         <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)}
@@ -8814,12 +8994,12 @@ async function syncLembretes(on, items) {
     const reg = await swReady();
     if (!reg) return;
     if (!on) { if (reg.periodicSync) { try { await reg.periodicSync.unregister(LEMBRETES_TAG); } catch (e) {} } return; }
-    if (reg.active) reg.active.postMessage({ type: LEMBRETES_TAG });
+    if (reg.active) reg.active.postMessage({ type: LEMBRETES_TAG, aberto: true }); // app aberto: o resumo de hoje não precisa chegar
     if (reg.periodicSync) { try { await reg.periodicSync.register(LEMBRETES_TAG, { minInterval: 6 * 3600 * 1000 }); } catch (e) {} }
   } catch (e) {}
 }
 async function notifTeste() {
-  const titulo = "Sallos: lembretes ativados", opts = { body: "É assim que o aviso aparece, um dia antes de cada vencimento e de cada pagamento.", icon: "sallos-192.png", badge: "sallos-badge.png", tag: "mediplan-teste" };
+  const titulo = "Bom dia! Seu dia no Sallos", opts = { body: "Plantão SN no Hospital Central às 19h\nVence hoje: Escola\nDeve cair hoje: UPA Norte\n(exemplo: o resumo chega assim, de manhã)", icon: "sallos-192.png", badge: "sallos-badge.png", tag: "mediplan-teste" };
   try { const reg = await swReady(); if (reg && reg.showNotification) { await reg.showNotification(titulo, opts); return true; } } catch (e) {}
   try { new Notification(titulo, opts); return true; } catch (e) { return false; }
 }
@@ -8840,12 +9020,12 @@ function LembretesCard({ on, setOn, itens }) {
     setMsg(okT ? "Pronto. Enviei um aviso de teste agora." : "Lembretes ligados, mas o aviso de teste não saiu neste navegador.");
   };
   const testar = async () => { const okT = await notifTeste(); setMsg(okT ? "Aviso de teste enviado." : "O aviso de teste não saiu neste navegador."); };
-  const prox = itens.slice(0, 5);
+  const hojeL = todayStr(), futuros = itens.filter((i) => i.date >= hojeL && (i.tipo === "despesa" || i.tipo === "receita" || i.tipo === "carteira")), prox = futuros.slice(0, 5);
   return (
     <div className="day-panel" id="lembretes-card">
       <div className="day-panel-title"><span>Lembretes no celular</span>{ativo && <span className="lb-on">ligados</span>}</div>
       <p style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 0 }}>
-        Um aviso um dia antes do vencimento de cada despesa e um dia antes de cada pagamento que você vai receber (salário, plantão e outras entradas).
+        Todo dia de manhã, um resumo do seu dia: plantão, contas que vencem hoje e amanhã, o que deve cair e o que atrasou. Dá para marcar "Já caiu" ou "Já paguei" no próprio aviso.
       </p>
       {!sup ? (
         <div className="note-info" style={{ marginBottom: 0 }}>Este navegador não permite avisos. No iPhone, adicione o Sallos à Tela de Início e abra por lá. No Android, use o Chrome.</div>
@@ -8862,10 +9042,10 @@ function LembretesCard({ on, setOn, itens }) {
           {msg && <div className="field-hint" id="lb-msg" style={{ marginTop: 10 }}>{msg}</div>}
           {ativo && (
             <div className="lb-list" id="lb-list">
-              <b>Próximos avisos (chegam um dia antes da data)</b>
+              <b>Próximas datas</b>
               {prox.length === 0 && <span>Nada a pagar ou a receber nos próximos 40 dias.</span>}
               {prox.map((i) => <span key={i.key + i.date}><i className={i.tipo === "despesa" ? "out" : "in"} />{fmtDatePt(i.date).slice(0, 5)} · {i.tipo === "carteira" ? "atualizar a carteira" : <>{i.tipo === "despesa" ? "vence" : "cai"} {i.nome} · {fmtBRL(i.valor)}</>}</span>)}
-              {itens.length > prox.length && <span>e mais {itens.length - prox.length}.</span>}
+              {futuros.length > prox.length && <span>e mais {futuros.length - prox.length}.</span>}
             </div>
           )}
           <div className="field-hint" style={{ marginTop: 10 }}>
@@ -10646,7 +10826,7 @@ function ValePlantao({ vinculos = [], netOf, info, onClose }) {
   );
 }
 
-function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
+function DashboardTab({ retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
   const gv = useGv();
   const todayIso = todayStr();
   const h = new Date().getHours();
@@ -10720,7 +10900,7 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, in
     <div className="hj" id="hoje-novo">
       <div className="hj-ola"><small>{ehMesAtual ? dataHoje : `${MONTHS_PT[viewMonth]} de ${viewYear}`}</small><h2>{hello}</h2></div>
       {guia}
-      {ehMesAtual && <ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} />}
+      {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
       <HojeAneis a={aneisMes} simples={simples} atual={ehMesAtual} conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
       {ehMesAtual && hojeInfo && <ProximoPlantao p={hojeInfo.proximo} onVer={() => setActiveTab("calendario")} />}
       {ehMesAtual && hojeInfo && <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} />}
@@ -10755,7 +10935,7 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, in
           <div className="greet"><h2>{hello}!</h2><p>{ehMesAtual ? dataHoje : `Este é o resumo de ${mesNome} de ${viewYear}.`}</p></div>
           {guia}
           {extrasDesk}
-          {ehMesAtual && <ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} />}
+          {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
           <div className="dhero" id="mes-simples">
             <div className="dhero-s"><span>Sobra em {mesNome}</span><b className="mono" style={sobraMes < 0 ? { color: "#FCA5A5" } : null}><CountUp value={sobraMes} /></b><small>Já caiu <strong className="mono">{fmtBRL(jaCaiu)}</strong> de <strong className="mono">{fmtBRL(curStats.net)}</strong></small>{separar}</div>
             <div className="dkpis">
@@ -10778,7 +10958,7 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, in
       <div>
         <div className="greet"><h2>{hello}!</h2><p>{ehMesAtual ? dataHoje : `Este é o resumo de ${mesNome} de ${viewYear}.`}</p></div>
         {guia}
-        {ehMesAtual && hojeInfo && <><HojeCard itens={hojeInfo.itens} onCobrar={onCobrar} pagar={hojeInfo.pagar} onPagar={() => setActiveTab("organizacao")} /><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /></>}
+        {ehMesAtual && hojeInfo && <><HojeCard itens={hojeInfo.itens} onCobrar={onCobrar} pagar={hojeInfo.pagar} onPagar={() => setActiveTab("organizacao")} /><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
         {alerts.length > 0 && <Avisos alerts={alerts} />}
           <InsightsCaixa items={insights} />
         <div className="balance-card" id="mes-simples">
@@ -10804,7 +10984,7 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, in
         <div className="greet"><h2>{hello}!</h2></div>
         {guia}
         {extrasDesk}
-        {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} />}
+        {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
         <div className="dhero">
           <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
           <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} />
@@ -10850,7 +11030,7 @@ function DashboardTab({ viewMonth, viewYear, patrimonioTotal, saldoRealizado, in
       <div className="greet"><h2>{hello}!</h2><p>{ehMesAtual ? dataHoje : `Este é o resumo de ${MONTHS_PT[viewMonth].toLowerCase()} de ${viewYear}.`}</p></div>
       {guia}
 
-      {ehMesAtual && hojeInfo && <><HojeCard itens={hojeInfo.itens} onCobrar={onCobrar} pagar={hojeInfo.pagar} onPagar={() => setActiveTab("organizacao")} /><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /></>}
+      {ehMesAtual && hojeInfo && <><HojeCard itens={hojeInfo.itens} onCobrar={onCobrar} pagar={hojeInfo.pagar} onPagar={() => setActiveTab("organizacao")} /><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
 
       {alerts.length > 0 && (
         <Avisos alerts={alerts} />
@@ -11353,6 +11533,119 @@ function GoalsTab({ onVale = null, valoresPlantao = [], goals, addGoal, removeGo
   );
 }
 
+// ---- Escala do mês (06/12/2026): vários plantões de uma vez. Toca nos dias (SD, SN ou 24h) ou lê a foto/print da escala
+// no próprio aparelho (o mesmo leitor do Importar) e marca os dias em que aparece o nome da pessoa. Ela confere antes de lançar.
+const ESC_TURNOS = [["SD", "SD", 12], ["SN", "SN", 12], ["24", "24h", 24]];
+function lerEscalaTexto(texto, nome, ano, mes) {
+  const dias = {}, nm = stripAcc(String(nome || "").toLowerCase()).split(/\s+/).filter((x) => x.length >= 3);
+  const temNome = (l) => !nm.length || nm.some((p) => l.includes(p));
+  const turnoDe = (l) => /\b(sn|noite|noturno|n)\b/.test(l) ? "SN" : /\b(24 ?h|24 horas)\b/.test(l) ? "24" : /\b(sd|dia|diurno|d)\b/.test(l) ? "SD" : "";
+  const ultimo = new Date(ano, mes + 1, 0).getDate();
+  String(texto || "").split(/\r?\n/).forEach((bruta) => {
+    const l = stripAcc(bruta.toLowerCase()).replace(/[|_]/g, " ").replace(/\s+/g, " ").trim();
+    if (!l || !temNome(l)) return;
+    // turno: o que vem mais perto antes do nome ("SD: Dr. João | SN: Dra. Ana" → SD); sem nome, o da linha
+    const pos = nm.length ? Math.min(...nm.map((p) => l.indexOf(p)).filter((x) => x >= 0)) : -1;
+    const antes = pos > 0 ? l.slice(0, pos) : "", toks = antes.match(/\b(sd|sn|d|n|24 ?h|dia|noite|diurno|noturno)\b/g);
+    const t = toks ? turnoDe(toks[toks.length - 1]) : turnoDe(l);
+    // datas dd/mm do mês da escala
+    let achou = false, m; const reData = /\b(\d{1,2})[\/.-](\d{1,2})(?:[\/.-]\d{2,4})?\b/g;
+    while ((m = reData.exec(l))) { const d = Number(m[1]), mm = Number(m[2]); if (mm === mes + 1 && d >= 1 && d <= ultimo) { dias[d] = dias[d] || t || "SD"; achou = true; } }
+    if (achou || !nm.length) return;
+    // "nome: 3, 7, 12 (SN), 20" ou a linha da pessoa numa tabela com os dias
+    const semNome = nm.reduce((a, p) => a.split(p).join(" "), l);
+    const reDia = /\b(\d{1,2})\s*(\(?\s*(?:sd|sn|d|n|24h?)\s*\)?)?/g;
+    while ((m = reDia.exec(semNome))) { const d = Number(m[1]); if (d >= 1 && d <= ultimo) { const tt = m[2] ? turnoDe(m[2].replace(/[()]/g, " ")) : ""; dias[d] = tt || t || "SD"; } }
+  });
+  return dias;
+}
+function EscalaSheet({ ano, mes, vinculos = [], shifts = [], addPlantao, removeShift, onClose, semanaSeg = false }) {
+  useVoltar(true, onClose);
+  useEffect(() => { registrarUso("escala"); }, []);
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const locais = useMemo(() => vinculos.filter((v) => v.tipo === "plantao").map((v) => {
+    const meus = shifts.filter((x) => x.vinculoId === v.id);
+    const ult = meus.filter((x) => Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    return { v, n: meus.length, gross: ult ? Number(ult.gross) : 0, periodo: ult && ult.periodo ? ult.periodo : "", prazo: ult ? Number(ult.prazoDias) || 0 : Number(v.prazoPadrao) || 0 };
+  }).sort((a, b) => b.n - a.n), [vinculos, shifts]);
+  const [vid, setVid] = useState(locais[0] ? locais[0].v.id : "");
+  const loc = locais.find((x) => x.v.id === vid) || null;
+  const [valor, setValor] = useState(loc && loc.gross ? String(loc.gross) : "");
+  const [turno, setTurno] = useState(loc && (loc.periodo === "SN" || loc.periodo === "SD") ? loc.periodo : "SD");
+  const [marcas, setMarcas] = useState({});
+  const [nome, setNome] = useState(() => lsGet("mediplan-escala-nome") || "");
+  const [lendo, setLendo] = useState(""), [msg, setMsg] = useState(""), [erro, setErro] = useState("");
+  const fileRef = useRef(null);
+  const escolher = (x) => { setVid(x.v.id); setValor(x.gross ? String(x.gross) : ""); if (x.periodo === "SN" || x.periodo === "SD") setTurno(x.periodo); };
+  const ultimo = new Date(ano, mes + 1, 0).getDate(), ini = (new Date(ano, mes, 1).getDay() + (semanaSeg ? 6 : 0)) % 7;
+  const iso = (d) => dateStr(ano, mes, d);
+  const jaTem = (d) => shifts.some((x) => x.vinculoId === vid && x.date === iso(d));
+  const tocar = (d) => setMarcas((m) => { const n = { ...m }; if (n[d] === turno) delete n[d]; else n[d] = turno; return n; });
+  const dias = Object.keys(marcas).map(Number).sort((a, b) => a - b);
+  const horasDe = (t) => (ESC_TURNOS.find((x) => x[0] === t) || [0, 0, 12])[2];
+  const lerFoto = async (file) => {
+    if (!file) return;
+    setErro(""); setMsg(""); setLendo("Lendo a escala…");
+    try {
+      const texto = await lerPrint(file, (pc) => setLendo(pc ? `Lendo a escala… ${pc}%` : "Lendo a escala…"));
+      try { lsSet("mediplan-escala-nome", nome.trim() || null); } catch (e) {}
+      const achados = lerEscalaTexto(texto, nome, ano, mes), n = Object.keys(achados).length;
+      if (!n) setErro(nome.trim() ? `Não achei "${nome.trim()}" com datas de ${MONTHS_PT[mes].toLowerCase()} na imagem. Confira o nome ou toque nos dias.` : `Não achei datas de ${MONTHS_PT[mes].toLowerCase()} na imagem. Escreva seu nome como está na escala ou toque nos dias.`);
+      else { setMarcas((m) => ({ ...m, ...achados })); setMsg(`Achei ${n} ${n === 1 ? "dia" : "dias"}. Confira e toque para tirar ou pôr.`); }
+    } catch (e) { setErro((e && e.message) || "Não consegui ler a imagem."); }
+    setLendo("");
+  };
+  const lancar = () => {
+    if (!loc) { setErro("Escolha o hospital."); return; }
+    if (!(Number(valor) > 0)) { setErro("Informe o valor do plantão."); return; }
+    if (!dias.length) { setErro("Toque nos dias da escala."); return; }
+    const ids = [];
+    dias.forEach((d) => { const base = uid(), t = marcas[d]; addPlantao({ local: loc.v.nome, gross: Number(valor), hours: horasDe(t), prazoDias: loc.prazo, datas: [iso(d)], periodo: t === "24" ? undefined : t, base }); ids.push(base + "-0"); });
+    vibrar(12);
+    avisar(`${ids.length} ${ids.length === 1 ? "plantão lançado" : "plantões lançados"}`, () => ids.forEach((id) => removeShift(id)));
+    onClose();
+  };
+  const total = dias.length * (Number(valor) || 0);
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet esc" role="dialog" aria-modal="true" aria-label="Escala do mês" id="escala-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title" style={{ marginTop: 0 }}>Escala de {MONTHS_PT[mes].toLowerCase()}</div>
+        {locais.length === 0 ? <div className="vale-vazio">Lance um plantão primeiro para o hospital aparecer aqui.</div> : (<>
+          <div className="field"><label>Hospital</label>
+            <div className="chip-row">{locais.map((x) => <button key={x.v.id} type="button" className={`chip sm ${vid === x.v.id ? "active" : ""}`} aria-pressed={vid === x.v.id} onClick={() => escolher(x)}>{x.v.nome}</button>)}</div>
+          </div>
+          <div className="esc-foto">
+            <div className="field" style={{ margin: 0 }}><label htmlFor="esc-nome">Seu nome na escala</label><input id="esc-nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Dr. João Silva" autoComplete="off" /></div>
+            <button type="button" className="btn btn-ghost esc-foto-btn" disabled={!!lendo} onClick={() => fileRef.current && fileRef.current.click()}>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+              {lendo || "Foto ou print da escala"}
+            </button>
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; lerFoto(f); }} />
+          </div>
+          {msg && <div className="esc-msg ok">{msg}</div>}
+          <div className="field"><label>Turno ao tocar no dia</label>
+            <div className="chip-row">{ESC_TURNOS.map(([k, l]) => <button key={k} type="button" className={`chip sm ${turno === k ? "active" : ""}`} aria-pressed={turno === k} onClick={() => setTurno(k)}>{l}</button>)}</div>
+          </div>
+          <div className="esc-grid" role="group" aria-label="Dias da escala">
+            {(semanaSeg ? WEEKDAYS_PT.slice(1).concat(WEEKDAYS_PT[0]) : WEEKDAYS_PT).map((w, i) => <span key={"w" + i} className="esc-w">{w}</span>)}
+            {Array.from({ length: ini }).map((_, i) => <span key={"v" + i} />)}
+            {Array.from({ length: ultimo }).map((_, i) => { const d = i + 1, t = marcas[d], ja = jaTem(d); return (
+              <button key={d} type="button" className={`esc-d ${t ? "on" : ""} ${ja ? "ja" : ""}`} aria-pressed={!!t} data-dia={d} onClick={() => tocar(d)} title={ja ? "Já tem plantão lançado neste dia" : undefined}>
+                <b>{d}</b><small>{t ? (t === "24" ? "24h" : t) : ja ? "lançado" : ""}</small>
+              </button>); })}
+          </div>
+          <div className="field"><label htmlFor="esc-valor">Valor de cada plantão (R$)</label><MoneyInput id="esc-valor" value={valor} onChange={setValor} placeholder="Ex.: 1.600,00" /></div>
+          {erro && <div className="esc-msg erro" role="alert">{erro}</div>}
+          <button type="button" className="btn btn-primary esc-lancar" id="esc-lancar" onClick={lancar} disabled={!!lendo}>
+            {dias.length ? `Lançar ${dias.length} ${dias.length === 1 ? "plantão" : "plantões"}${total > 0 ? " · " + fmtBRL(total) : ""}` : "Lançar plantões"}
+          </button>
+        </>)}
+      </div>
+    </div>
+  );
+}
+
 function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
   addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao }) {
@@ -11430,6 +11723,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const cargosDia = vinculos.filter((v) => v.tipo === "mensal").map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
   const lancarCargo = (c) => { const id = uid(); addPresenca(selectedDay, c.v.id, c.horas, id); vibrar && vibrar(10); avisar(`${c.v.nome}: ${fmtHoras(c.horas)} anotadas`, () => removePresenca(id)); };
   const [cargoEdit, setCargoEdit] = useState(null);
+  const [escalaAberta, setEscalaAberta] = useState(false);
   const apagarRapido = (e) => { const copia = { ...e }; delete copia._kind; removeShift(e.id); avisar("Plantão apagado", onRestaurarPlantao ? () => onRestaurarPlantao(copia) : undefined); };
 
   const submitPlantao = () => {
@@ -11462,9 +11756,11 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
       {onFerias && (
         <div className="cal-acoes">
           <span className="cal-fer-txt">{feriasMes.length > 0 && <><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</>}</span>
+          {vinculos.some((v) => v.tipo === "plantao") && <button type="button" className="cal-fer-btn cal-esc-btn" id="cal-escala" onClick={() => setEscalaAberta(true)}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 18h2" /></svg>Escala do mês</button>}
           <button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button>
         </div>
       )}
+      {escalaAberta && <EscalaSheet ano={viewYear} mes={viewMonth} vinculos={vinculos} shifts={shifts} addPlantao={addPlantao} removeShift={removeShift} semanaSeg={!!semanaSeg} onClose={() => setEscalaAberta(false)} />}
       <div className={`calendar-grid cal-m-a ${desk ? "cal-desk" : ""} ${desliza ? "cal-" + desliza : ""}`} onTouchStart={onTS} onTouchEnd={onTE}>
         {(semanaSeg ? WEEKDAYS_PT.slice(1).concat(WEEKDAYS_PT[0]) : WEEKDAYS_PT).map((w, i) => <div key={i} className="weekday-label">{w}</div>)}
         {cells.map((day, idx) => {

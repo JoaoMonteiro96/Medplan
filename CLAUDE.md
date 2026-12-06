@@ -52,6 +52,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - `node ferramentas/testes/voltar-plantao.cjs`: gesto voltar fecha o cadastro de plantão (não sai do app) e salvar volta ao calendário (`useVoltar`).
 - `node ferramentas/testes/toque-graficos.cjs`: toque com o dedo nos gráficos (344 px) marca o mês certo.
 - `node ferramentas/testes/nota-exterior.cjs` e `dolar-exterior.cjs`: nota americana (Apex/Nomad) e dólar do dia de cada compra.
+- `node ferramentas/testes/resumo-manha.cjs`, `escala-mes.cjs` e `retrospectiva.cjs`: resumo da manhã no service worker (e "Já paguei" no aviso), escala do mês por foto e a retrospectiva do ano.
 - `node ferramentas/testes/calculos.cjs`: contas de dinheiro (imposto, pró-labore, Simples, presumido, IR anual, metas, férias).
 - `node ferramentas/testes/nuvem.cjs`: testa a nuvem com um Supabase de mentira (envio, download só do que mudou, mudança sem internet, excluir conta). Rode sempre que mexer na sincronização.
 - `node ferramentas/testes/telas.cjs simples` (ou `completo`, `novo`): fotos das telas em `ferramentas/saida/` para mandar ao João. Olhe as fotos antes de mandar.
@@ -78,6 +79,8 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - `mediplan-vibrar-off`: vibração desligada (Configurações › Aparência).
 - `mediplan-lembrete-carteira`: mês (`AAAA-MM`) em que a pessoa tocou "Já coloquei" no lembrete "Hora de atualizar a carteira" (Hoje, modo Completo). O lembrete some também quando entra investimento no mês; nos lembretes do celular, chega no dia 1.
 - `mediplan-convite-lembrete`, `mediplan-convite-colega`: convites da Hoje já dispensados.
+- `mediplan-escala-nome`: nome da pessoa como aparece na escala (Escala do mês).
+- `mediplan-retro-visto`: ano (`AAAA`) cuja retrospectiva a pessoa já fechou.
 
 ## Como o app está organizado (novembro de 2026)
 
@@ -137,6 +140,9 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - **Valor que muda a partir de um mês** (27/11/2026, `valorNoMes`, `comValorDesde`, `ValorDesde`): cargo fixo (`valorMensal`) e receitas de todo mês (`amount`) guardam `valores: [{ desde: "AAAA-MM", valor }]`. Ao editar o valor, a pessoa escolhe "vale a partir de" (padrão: o mês que está vendo) ou "todos os meses" (apaga o histórico). Cada mês usa o valor que valia nele; o campo guarda sempre o valor mais novo.
 - **Encerrar em vez de apagar** (05/12/2026, `ativoAte`, `endMonth`): apagar conta fixa, receita de todo mês ou cargo fixo num mês depois do primeiro encerra a partir daquele mês (`endMonth` = mês anterior); os meses de antes, pagos ou recebidos, ficam. No primeiro mês, apaga. Excluir hospital de plantão continua apagando tudo, mas com Desfazer. Teste: `node ferramentas/testes/encerrar-fixos.cjs`.
 - **Configurações entre dois aparelhos** (05/12/2026): antes de gravar a linha `settings`, o `pushToCloud` lê a da nuvem e, se outro aparelho mudou, junta campo a campo (`juntarConfig`). Testado em `nuvem.cjs` (férias num aparelho, evento no outro).
+- **Resumo da manhã** (06/12/2026, `montarResumo` e `checkReminders` no `service-worker.js`): um aviso por dia depois das 6h (nada se o app já foi aberto no dia), sem valores: plantão e escala de hoje, contas que vencem hoje, atrasadas, o que não caiu, o que deve cair, contas de amanhã e dia da carteira. Botão "Já caiu"/"Já paguei" grava em `./__acoes.json` (gaveta `mediplan-lembretes`) e o app marca ao abrir, com Desfazer (`acaoAvisoRef`). Só chega sozinho no Android (Chrome, app instalado); no iPhone precisaria de aviso pelo servidor.
+- **Escala do mês** (06/12/2026, `EscalaSheet`, `lerEscalaTexto`): botão no calendário; escolhe o hospital, escreve o nome, lê a foto/print da escala (`lerPrint`), marca os dias com SD/SN/24h, toca para tirar ou pôr e lança tudo com Desfazer.
+- **Retrospectiva do ano** (06/12/2026, `retro` no App, `RetroBanner`, `Retrospectiva`, `retroImagem`): em dezembro e janeiro (ano anterior), faixa "Seu AAAA no Sallos" na Hoje; telas com plantões, horas, o que entrou, quem mais pagou, contas e (no Completo) investimentos; imagem 1080×1350 para compartilhar, sem valores a não ser que marque "Mostrar quanto recebi".
 - **Gaveta "Recebimentos de todo mês"** (27/11/2026, Plantões › Recebimentos): cargo fixo e receitas que se repetem ficam juntos numa gaveta que abre e fecha (`fixos`, `caixaGrupo`).
 
 ## Repositório público e dados sensíveis

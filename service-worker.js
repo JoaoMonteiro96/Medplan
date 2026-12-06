@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612060030";
+const CACHE_NAME = "mediplan-202612060742";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -70,26 +70,56 @@ self.addEventListener("fetch", (e) => {
 const remRead = async (name, fallback) => { try { const c = await caches.open(REM_CACHE); const r = await c.match(name); return r ? await r.json() : fallback; } catch (e) { return fallback; } };
 const remWrite = async (name, value) => { const c = await caches.open(REM_CACHE); await c.put(name, new Response(JSON.stringify(value), { headers: { "Content-Type": "application/json" } })); };
 const remIso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-async function checkReminders(agora) {
+// Resumo da manhã (06/12/2026): um aviso por dia, a partir das 6h, com o plantão do dia, as contas que vencem hoje e
+// amanhã, o que deve cair hoje, o que não caiu e as contas atrasadas. Sem valores (aparece na tela bloqueada).
+// Se o app foi aberto depois das 6h, o resumo daquele dia não é mandado. O botão "Já caiu"/"Já paguei" fica guardado
+// em ./__acoes.json e o app marca quando abre.
+const remAdd = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return remIso(d); };
+const remDm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+function montarResumo(items, hoje) {
+  const amanha = remAdd(hoje, 1), ini = remAdd(hoje, -10), linhas = [];
+  let acao = null;
+  const de = (tipo, f) => items.filter((i) => i.tipo === tipo && f(i.date));
+  de("plantao", (d) => d === hoje).forEach((i) => linhas.push("Plantão " + (i.periodo ? i.periodo + " " : "") + "no " + i.nome + (i.hora ? " às " + i.hora : "")));
+  de("escala", (d) => d === hoje).forEach((i) => linhas.push("Escala no " + i.nome + (i.turno ? " · " + i.turno : "")));
+  const caiHoje = de("receita", (d) => d === hoje), naoCaiu = de("receita", (d) => d < hoje && d >= ini);
+  const venceHoje = de("despesa", (d) => d === hoje), atrasada = de("despesa", (d) => d < hoje && d >= ini), venceAmanha = de("despesa", (d) => d === amanha);
+  // vários plantões do mesmo hospital viram uma linha só
+  const porNome = (l) => { const m = new Map(); l.forEach((i) => m.set(i.nome, (m.get(i.nome) || 0) + 1)); return [...m].map(([n, q]) => n + (q > 1 ? " (" + q + ")" : "")); };
+  const junta = (l) => { const n = [...new Set(l.map((i) => i.nome))]; return n.slice(0, 3).join(", ") + (n.length > 3 ? " e mais " + (n.length - 3) : ""); };
+  if (venceHoje.length) linhas.push("Vence hoje: " + junta(venceHoje));
+  atrasada.slice(0, 2).forEach((i) => linhas.push("Atrasada: " + i.nome + " (venceu " + remDm(i.date) + ")"));
+  if (naoCaiu.length) { const n = porNome(naoCaiu); linhas.push("Não caiu: " + n.slice(0, 2).join(", ") + (n.length > 2 ? " e mais " + (n.length - 2) : "")); }
+  if (caiHoje.length) { const n = porNome(caiHoje); linhas.push("Deve cair hoje: " + n.slice(0, 2).join(", ") + (n.length > 2 ? " e mais " + (n.length - 2) : "")); }
+  if (venceAmanha.length) linhas.push("Vence amanhã: " + junta(venceAmanha));
+  if (de("carteira", (d) => d === hoje).length) linhas.push("Dia de atualizar a carteira");
+  if (!linhas.length) return null;
+  const primeiro = venceHoje[0] || atrasada[0] || caiHoje[0] || naoCaiu[0];
+  if (primeiro) acao = { key: primeiro.key, tipo: primeiro.tipo, date: primeiro.date, nome: primeiro.nome };
+  const n = linhas.length;
+  const corpo = linhas.slice(0, 8).join("\n") + (n > 8 ? "\ne mais " + (n - 8) : "");
+  return { titulo: "Bom dia! Seu dia no Sallos", corpo, acao };
+}
+async function checkReminders(agora, aberto) {
+  const now = agora || new Date(), hoje = remIso(now);
+  const sent = await remRead("./__lembretes-enviados.json", {});
+  const limite = remIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 10));
+  Object.keys(sent).forEach((k) => { if (sent[k] < limite) delete sent[k]; });
+  const chave = "resumo|" + hoje;
+  if (sent[chave] || now.getHours() < 6) return 0;
+  if (aberto) { sent[chave] = hoje; await remWrite("./__lembretes-enviados.json", sent); return 0; } // a pessoa já está no app
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return 0;
   const data = await remRead("./__lembretes.json", null);
   if (!data || !data.on || !Array.isArray(data.items)) return 0;
-  const sent = await remRead("./__lembretes-enviados.json", {});
-  const now = agora || new Date(), hoje = remIso(now), amanha = remIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
-  const limite = remIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 10));
-  Object.keys(sent).forEach((k) => { if (sent[k] < limite) delete sent[k]; });
-  let n = 0;
-  for (const it of data.items) {
-    if (it.date !== hoje && it.date !== amanha) continue;
-    const k = it.key + "|" + it.date;
-    if (sent[k]) continue; // um aviso por conta: na véspera ou, se o celular não conferiu na véspera, no próprio dia
-    await self.registration.showNotification(it.date === amanha ? it.t1 : it.t0, { body: it.body, icon: "sallos-192.png", badge: "sallos-badge.png", tag: k, data: { url: self.registration.scope } });
-    sent[k] = it.date; n++;
-  }
+  const r = montarResumo(data.items, hoje);
+  sent[chave] = hoje;
   await remWrite("./__lembretes-enviados.json", sent);
-  return n;
+  if (!r) return 0;
+  const acoes = r.acao ? [{ action: "feito", title: r.acao.tipo === "receita" ? "Já caiu" : "Já paguei" }, { action: "abrir", title: "Abrir" }] : [];
+  await self.registration.showNotification(r.titulo, { body: r.corpo, icon: "sallos-192.png", badge: "sallos-badge.png", tag: "sallos-resumo", actions: acoes, data: { url: self.registration.scope, acao: r.acao } });
+  return 1;
 }
-self.addEventListener("message", (e) => { if (e.data && e.data.type === "mediplan-lembretes") e.waitUntil(checkReminders()); });
+self.addEventListener("message", (e) => { if (e.data && e.data.type === "mediplan-lembretes") e.waitUntil(checkReminders(null, !!e.data.aberto)); });
 // o app pergunta qual versão está guardada para a próxima abertura (se for mais nova, ele oferece "Atualizar")
 self.addEventListener("message", (e) => {
   if (!e.data || e.data.type !== "sallos-checar" || !e.source) return;
@@ -98,6 +128,11 @@ self.addEventListener("message", (e) => {
 self.addEventListener("periodicsync", (e) => { if (e.tag === "mediplan-lembretes") e.waitUntil(checkReminders()); });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
-  const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => { const c = cs.find((x) => x.url.startsWith(url)); return c ? c.focus() : self.clients.openWindow(url); }));
+  const d = e.notification.data || {}, url = d.url || self.registration.scope;
+  const guardar = e.action === "feito" && d.acao ? remRead("./__acoes.json", []).then((l) => remWrite("./__acoes.json", (Array.isArray(l) ? l : []).concat([{ ...d.acao, em: Date.now() }]))) : Promise.resolve();
+  e.waitUntil(guardar.then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true })).then((cs) => {
+    const c = cs.find((x) => x.url.startsWith(url));
+    if (c) { c.postMessage({ type: "sallos-acoes" }); return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
 });
