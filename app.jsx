@@ -5389,6 +5389,12 @@ function App() {
         .token-box { border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 12px; padding: 12px 14px; font-size: 13px; color: #78350F; line-height: 1.5; }
         .token-box b { display: block; font-size: 13.5px; } .token-box p { margin: 4px 0 6px; } .token-box ol { margin: 0; padding-left: 18px; } .token-box a { color: #92400E; font-weight: 700; }
         .token-box label { color: #78350F; } .token-box input { background: #fff; }
+        .inv-ordem { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; min-width: 0; }
+        .inv-ordem > span { font-size: 12.5px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
+        .inv-ordem-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 2px 0; }
+        .inv-ordem-chips::-webkit-scrollbar { display: none; }
+        .inv-ordem-chips .chip { white-space: nowrap; flex: none; }
+        @media (max-width: 700px) { .inv-ordem { flex-direction: column; align-items: stretch; gap: 6px; } .inv-ordem-chips { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .inv-ordem-chips .chip { padding: 8px 6px; text-align: center; } }
         .asset-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
         .sort-pick { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--text-dim); margin-left: auto; }
         .sort-pick select { font-family: inherit; font-size: 13px; font-weight: 600; color: var(--text); background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; min-height: 36px; }
@@ -13012,7 +13018,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const [showForm, setShowForm] = useState(false);
   useEffect(() => { if (openSignal) { setShowForm(true); setTab("resumo"); } }, [openSignal]);
   const [catFilter, setCatFilter] = useState("todas");
-  const [sortBy, setSortBy] = useState("valor");
+  const [sortBy, setSortByRaw] = useState(() => { try { const v = localStorage.getItem("mediplan-inv-ordem"); return ["valor", "alta", "baixa", "qtd", "az"].includes(v) ? v : "valor"; } catch (e) { return "valor"; } });
+  const setSortBy = (v) => { setSortByRaw(v); try { localStorage.setItem("mediplan-inv-ordem", v); } catch (e) {} };
   const [openKey, setOpenKey] = useState(null);
   const [analise, setAnalise] = useState(null);
   const [apagarInv, setApagarInv] = useState(null);
@@ -13123,6 +13130,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     alta: (a, b) => b.profitPct - a.profitPct,
     baixa: (a, b) => a.profitPct - b.profitPct,
     az: (a, b) => a.description.localeCompare(b.description),
+    qtd: (a, b) => (b.isQty ? b.qty : -1) - (a.isQty ? a.qty : -1) || b.value - a.value,
   };
   const grouped = presentCats.filter((c) => catFilter === "todas" || c === catFilter).map((c) => ({ cat: c, items: positions.filter((p) => p.category === c).sort(sorters[sortBy] || sorters.valor) }));
   const somaG = (g) => g.items.reduce((a, p) => a + p.value, 0);
@@ -13338,20 +13346,18 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                 </div>
               </div>
             )}
-            {positions.length > 0 && (
-              <div className="asset-tools">
-                <label className="sort-pick">Ordenar ativos por
-                  <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                    <option value="valor">Maior valor</option>
-                    <option value="alta">Maior alta</option>
-                    <option value="baixa">Maior queda</option>
-                    <option value="az">Nome (A a Z)</option>
-                  </select>
-                </label>
-              </div>
-            )}
           </div>
 
+          {positions.length > 1 && (
+            <div className="inv-ordem" role="group" aria-label="Ordenar papéis por">
+              <span>Ordenar por</span>
+              <div className="inv-ordem-chips">
+                {[["valor", "Maior patrimônio"], ["alta", "Maior valorização"], ["baixa", "Maior desvalorização"], ["qtd", "Número de papéis"]].map(([k, l]) => (
+                  <button key={k} type="button" className={`chip ${sortBy === k ? "active" : ""}`} aria-pressed={sortBy === k} data-ordem={k} onClick={() => setSortBy(k)}>{l}</button>
+                ))}
+              </div>
+            </div>
+          )}
           {positions.length === 0 ? <div className="card"><div className="empty-state">Nenhuma posição ainda. Toque em “Novo lançamento”.</div></div> : gruposOrd.map((g, gi) => {
             const sub = g.items.reduce((a, p) => a + p.value, 0);
             const subCost = g.items.reduce((a, p) => a + p.cost, 0);
@@ -13393,7 +13399,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                 {aberta && tabela && (
                   <div className="tb-cols" role="presentation">
                     <button type="button" className={sortBy === "az" ? "on" : ""} onClick={() => ordCol("az")}>Ativo</button>
-                    <span>Quant.</span><span>Preço médio</span><span>Preço atual</span><span>{diaRot}</span>
+                    <button type="button" className={sortBy === "qtd" ? "on" : ""} onClick={() => setSortBy("qtd")}>Quant.</button><span>Preço médio</span><span>Preço atual</span><span>{diaRot}</span>
                     <button type="button" className={sortBy === "alta" || sortBy === "baixa" ? "on" : ""} onClick={() => ordCol("var")}>Rentabilidade</button>
                     <button type="button" className={sortBy === "valor" ? "on" : ""} onClick={() => ordCol("valor")}>Saldo</button>
                     <span>% Carteira</span>
