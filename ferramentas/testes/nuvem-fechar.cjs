@@ -1,7 +1,7 @@
 // Nuvem: aparelho fechado logo depois de baixar não pode desfazer o que outro aparelho fez (venda, conta paga, salário).
 const { chromium } = require('playwright');
 const { servidor, dadosDeTeste } = require('../comum.cjs');
-const DB = new Map(); let relogio = Date.parse('2026-11-22T10:00:00Z'); const consultas = [];
+const DB = new Map(); let relogio = Date.parse('2026-12-06T17:00:00Z'); const consultas = [];
 let rpcFalha = false;
 const agora = () => new Date(relogio += 1000).toISOString();
 const MOCK = `(() => {
@@ -24,7 +24,7 @@ async function rota(r) {
   let resp = { data: null, error: null };
   if (q.rpc) { if (rpcFalha) resp.error = { message: 'função não encontrada' }; else DB.clear(); }
   else if (q.table === 'records') {
-    if (q.op === 'upsert') q.rows.forEach((x) => DB.set(x.collection + '|' + x.id, { ...x, updated_at: agora() }));
+    if (q.op === 'upsert') { const t = agora(); q.rows.forEach((x) => DB.set(x.collection + '|' + x.id, { ...x, updated_at: t })); }
     else if (q.op === 'delete') DB.clear();
     else { let l = [...DB.values()]; q.filtros.forEach(([f, c, v]) => { if (f === 'gt') l = l.filter((x) => x[c] > v); if (f === 'eq') l = l.filter((x) => String(x[c]) === String(v)); }); l.sort((a, b) => (a.collection + a.id).localeCompare(b.collection + b.id)); resp.data = q.range ? l.slice(q.range[0], q.range[1] + 1) : l; }
   } else resp.data = [];
@@ -65,22 +65,33 @@ async function rota(r) {
   ok(v2.recebidoMonths && v2.recebidoMonths[mk], 'o salário continua recebido');
   const dB = await pB.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')));
   ok(dB.investments.some((i) => i.id === 'venda-1'), 'o computador ficou com a venda');
-  // a venda apagada (como aconteceu antes do conserto) volta pelo botão Recuperar
-  DB.set('investments|venda-1', { ...DB.get('investments|venda-1'), deleted: true, updated_at: agora() });
+  relogio = Math.max(Date.now(), Date.parse('2026-12-06T19:31:00Z'));
+  // recuperação antiga (Recuperar tudo): a venda e 2 contas apagadas de propósito voltaram juntas, no mesmo instante
+  const e0 = dados.expenses[0], e1 = dados.expenses[1];
+  ['investments|venda-1', 'expenses|' + e0.id, 'expenses|' + e1.id].forEach((k) => DB.set(k, { ...DB.get(k), deleted: true, updated_at: agora() }));
   await pB.reload(); await pB.waitForTimeout(3500);
-  ok(!(await pB.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).investments.some((i) => i.id === 'venda-1'))), 'venda apagada sumiu do computador');
+  const tRec = agora(); ['investments|venda-1', 'expenses|' + e0.id, 'expenses|' + e1.id].forEach((k) => DB.set(k, { ...DB.get(k), deleted: false, updated_at: tRec }));
+  await pB.reload(); await pB.waitForTimeout(3500);
+  ok(await pB.evaluate(([a]) => JSON.parse(localStorage.getItem('mediplan-data-v2')).expenses.some((e) => String(e.id) === String(a)), [e0.id]), 'a conta recuperada está no aparelho');
   await pB.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /engrenagem|Configura/i.test(x.getAttribute('aria-label') || '')); b && b.click(); });
   await pB.waitForTimeout(800);
   await pB.evaluate(() => { const r = [...document.querySelectorAll('button, [role=button]')].find((x) => /Nuvem e conta/.test(x.textContent)); r && r.click(); });
   await pB.waitForTimeout(800);
+  await pB.click('#cc-desf-abrir'); await pB.waitForTimeout(800);
+  const t1 = await pB.evaluate(() => document.querySelector('#cc-desf').innerText);
+  ok(/\(3\)/.test(t1), 'achou os 3 itens da recuperação: ' + t1.replace(/\n/g, ' | ').slice(0, 200));
+  await pB.screenshot({ path: 'ferramentas/saida/desfazer-rec.png' });
+  await pB.click('#cc-desf-tirar'); await pB.waitForTimeout(2500);
+  ok(['investments|venda-1', 'expenses|' + e0.id, 'expenses|' + e1.id].every((k) => DB.get(k).deleted === true), 'os 3 saíram de novo da nuvem');
+  ok(DB.get('expenses|' + dados.expenses[2].id).deleted === false, 'o resto ficou');
   await pB.click('#cc-rec-abrir'); await pB.waitForTimeout(800);
-  const txt = await pB.evaluate(() => document.querySelector('#cc-rec').innerText);
-  ok(/Venda de ITSA4/.test(txt), 'lista mostra a venda apagada: ' + txt.replace(/\n/g, ' | ').slice(0, 160));
+  const t2 = await pB.evaluate(() => document.querySelector('#cc-rec').innerText);
+  ok(/Venda de ITSA4/.test(t2) && !/Conta|Aluguel/.test(t2.replace('Vendas apagadas', '')), 'lista só a venda: ' + t2.replace(/\n/g, ' | ').slice(0, 160));
   await pB.screenshot({ path: 'ferramentas/saida/recuperar.png' });
   await pB.evaluate(() => [...document.querySelectorAll('#cc-rec button')].find((b) => /^Recuperar$/.test(b.textContent.trim())).click());
   await pB.waitForTimeout(2500);
   ok(DB.get('investments|venda-1').deleted === false, 'a venda voltou para a nuvem');
-  ok(await pB.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).investments.some((i) => i.id === 'venda-1')), 'e para o aparelho');
+  ok(DB.get('expenses|' + e0.id).deleted === true, 'as contas continuam fora');
   const larg = await pB.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   ok(larg, 'nada sai da tela');
   console.log(falhas ? `${falhas} falha(s)` : 'Tudo certo'); await nav.close(); s.fechar();

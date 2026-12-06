@@ -2825,10 +2825,15 @@ function rotApagado(c, d) {
   if (c === "goals") return { t: d.name || d.nome || d.description || "Meta", s: "Meta" };
   return { t: c, s: "" };
 }
-function CloudCard({ cfg, session, cloud, onConnect, onDisconnect, onSyncNow, onLogout, onLogin, onExcluir, onApagados, onRestaurar }) {
-  const [apag, setApag] = useState(null); // null, "carregando", "erro" ou a lista
-  const buscarApagados = async () => { setApag("carregando"); try { setApag(await onApagados()); } catch (e) { setApag("erro"); } };
+const RECUPERAR_DESDE = "2026-12-06T19:30:00Z"; // quando o "Recuperar tudo" entrou no ar (06/12/2026); o Desfazer some depois de 20/12
+const ehVenda = (x) => x.c === "investments" && (x.data.tipo === "venda" || Number(x.data.amount) < 0);
+function CloudCard({ cfg, session, cloud, onConnect, onDisconnect, onSyncNow, onLogout, onLogin, onExcluir, onApagados, onRestaurar, onUltimaRec, onTirar }) {
+  const [apag, setApag] = useState(null); // null, "carregando", "erro" ou a lista (só vendas)
+  const [rec, setRec] = useState(null); // desfazer a recuperação: null, "carregando", "erro", "feito" ou a lista
+  const buscarApagados = async () => { setApag("carregando"); try { setApag((await onApagados()).filter(ehVenda)); } catch (e) { setApag("erro"); } };
   const restaurar = (lista) => { onRestaurar(lista); setApag((a) => (Array.isArray(a) ? a.filter((x) => !lista.includes(x)) : a)); };
+  const buscarRec = async () => { setRec("carregando"); try { setRec(await onUltimaRec()); } catch (e) { setRec("erro"); } };
+  const horaDe = (em) => { const d = new Date(em); return isNaN(d) ? "" : `${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`; };
   const [url, setUrl] = useState("");
   const [key, setKey] = useState("");
   const [err, setErr] = useState("");
@@ -2863,18 +2868,35 @@ function CloudCard({ cfg, session, cloud, onConnect, onDisconnect, onSyncNow, on
             <button className="btn btn-primary" onClick={onSyncNow}>Sincronizar agora</button>
             <button className="btn btn-ghost" onClick={onLogout}>Sair da conta</button>
           </div>
+          {onUltimaRec && todayStr() <= "2026-12-20" && (
+            <div className="cc-rec" id="cc-desf">
+              {rec === null && <button type="button" className="btn btn-ghost" id="cc-desf-abrir" onClick={buscarRec}>Desfazer a recuperação</button>}
+              {rec === "carregando" && <div className="line-sub">Procurando na nuvem…</div>}
+              {rec === "erro" && <div className="note-bad">Não foi possível ver a nuvem agora. Tente de novo com internet.</div>}
+              {rec === "feito" && <div className="line-sub">Pronto: os itens recuperados saíram de novo.</div>}
+              {Array.isArray(rec) && !rec.length && <div className="line-sub">Nenhuma recuperação encontrada.</div>}
+              {Array.isArray(rec) && rec.length > 0 && (
+                <>
+                  <div className="cc-rec-h"><b>Recuperados em {horaDe(rec[0].em)} ({rec.length})</b><button type="button" className="btn btn-primary btn-sm" id="cc-desf-tirar" onClick={() => { onTirar(rec); setRec("feito"); }}>Tirar estes {rec.length}</button></div>
+                  <div className="cc-rec-l">
+                    {rec.map((x) => { const r = rotApagado(x.c, x.data); return (<div className="cc-rec-i" key={x.c + x.id}><div className="cc-rec-n"><b>{r.t}</b><span>{r.s}</span></div></div>); })}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           {onApagados && (
             <div className="cc-rec" id="cc-rec">
-              {apag === null && <button type="button" className="btn btn-ghost" id="cc-rec-abrir" onClick={buscarApagados}>Recuperar o que foi apagado</button>}
+              {apag === null && <button type="button" className="btn btn-ghost" id="cc-rec-abrir" onClick={buscarApagados}>Recuperar vendas apagadas</button>}
               {apag === "carregando" && <div className="line-sub">Procurando na nuvem…</div>}
               {apag === "erro" && <div className="note-bad">Não foi possível ver a nuvem agora. Tente de novo com internet.</div>}
               {Array.isArray(apag) && (
                 <>
-                  <div className="cc-rec-h"><b>Apagados nos últimos 30 dias</b>{apag.length > 1 && <button type="button" className="btn btn-primary btn-sm" id="cc-rec-tudo" onClick={() => restaurar(apag)}>Recuperar tudo ({apag.length})</button>}</div>
-                  {!apag.length && <div className="line-sub">Nada apagado para recuperar.</div>}
+                  <div className="cc-rec-h"><b>Vendas apagadas nos últimos 30 dias</b></div>
+                  {!apag.length && <div className="line-sub">Nenhuma venda apagada.</div>}
                   <div className="cc-rec-l">
                     {apag.map((x) => { const r = rotApagado(x.c, x.data); return (
-                      <div className="cc-rec-i" key={x.c + x.id}><div className="cc-rec-n"><b>{r.t}</b><span>{r.s}{r.s ? " · " : ""}apagado em {fmtDatePt(String(x.em).slice(0, 10))}</span></div><button type="button" className="btn btn-ghost btn-sm" onClick={() => restaurar([x])}>Recuperar</button></div>
+                      <div className="cc-rec-i" key={x.c + x.id}><div className="cc-rec-n"><b>{r.t}</b><span>{r.s}</span></div><button type="button" className="btn btn-ghost btn-sm" onClick={() => restaurar([x])}>Recuperar</button></div>
                     ); })}
                   </div>
                 </>
@@ -3339,6 +3361,24 @@ function App() {
         if (!data || data.length < 1000) break;
       }
       return out.sort((a, b) => String(b.em).localeCompare(String(a.em)));
+    },
+    // o que foi gravado de uma vez na nuvem (a recuperação grava tudo no mesmo instante): o maior grupo desde que o botão Recuperar entrou no ar
+    ultimaRecuperacao: async () => {
+      const sb = await getSupabase(cloudCfg), desde = RECUPERAR_DESDE, l = latestRef.current, grupos = {};
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from("records").select("collection,id,data,deleted,updated_at").eq("deleted", false).gt("updated_at", desde).order("collection").order("id").range(from, from + 999);
+        if (error) throw error;
+        (data || []).forEach((r) => { if (!r.deleted && r.data && COLLECTIONS.includes(r.collection) && (l[r.collection] || []).some((x) => x && String(x.id) === String(r.id))) (grupos[r.updated_at] = grupos[r.updated_at] || []).push({ c: r.collection, id: String(r.id), data: r.data, em: r.updated_at }); });
+        if (!data || data.length < 1000) break;
+      }
+      const g = Object.values(grupos).sort((a, b) => b.length - a.length || String(b[0].em).localeCompare(String(a[0].em)))[0];
+      return g && g.length >= 2 ? g : [];
+    },
+    tirarItens: (lista) => {
+      const por = {}; lista.forEach((x) => { (por[x.c] = por[x.c] || new Set()).add(String(x.id)); });
+      const antes = {}; Object.keys(por).forEach((c) => { antes[c] = (latestRef.current[c] || []).filter((x) => por[c].has(String(x.id))); });
+      Object.entries(por).forEach(([c, ids]) => settersRef.current[c]((prev) => (prev || []).filter((x) => !ids.has(String(x.id)))));
+      avisar(`${lista.length} itens tirados`, () => Object.entries(antes).forEach(([c, itens]) => settersRef.current[c]((prev) => { const ja = new Set((prev || []).map((x) => String(x.id))); return [...(prev || []), ...itens.filter((x) => !ja.has(String(x.id)))]; })));
     },
     restaurar: (lista) => {
       const por = {}; lista.forEach((x) => { (por[x.c] = por[x.c] || []).push(x.data); });
@@ -8225,7 +8265,7 @@ button.hj-lin{cursor:pointer}
             privacyCard={<PrivacyCard discreto={discreto} setDiscreto={setDiscreto} pinOn={!!pinHash} onSetPin={setPinHash} bioId={bioId} onSetBio={setBioId} onRemovePin={() => { if (window.confirm("Remover a trava deste aparelho?")) setPinHash(""); }} />}
             posicaoCard={<PosicaoInicialCard investments={investments} cot={cotacoes} onToggle={setPosicaoInicial} />}
             wipeCard={<WipeDataCard data={latestRef.current} onWipe={wipeData} undo={wipeUndo} onUndo={undoWipe} onDismissUndo={() => setWipeUndo(null)} downloadBackup={downloadBackup} />}
-            cloudCard={<CloudCard cfg={cloudCfg} session={session} cloud={cloud} onConnect={cloudActions.connect} onDisconnect={cloudActions.disconnect} onSyncNow={cloudActions.syncNow} onLogout={cloudActions.logout} onLogin={cloudActions.login} onExcluir={cloudActions.excluirConta} onApagados={cloudActions.apagados} onRestaurar={cloudActions.restaurar} />} />
+            cloudCard={<CloudCard cfg={cloudCfg} session={session} cloud={cloud} onConnect={cloudActions.connect} onDisconnect={cloudActions.disconnect} onSyncNow={cloudActions.syncNow} onLogout={cloudActions.logout} onLogin={cloudActions.login} onExcluir={cloudActions.excluirConta} onApagados={cloudActions.apagados} onRestaurar={cloudActions.restaurar} onUltimaRec={cloudActions.ultimaRecuperacao} onTirar={cloudActions.tirarItens} />} />
         )}
       </div>
       </div>
