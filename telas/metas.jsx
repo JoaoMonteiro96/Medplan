@@ -279,32 +279,41 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
   const plantoes = hospital && hospital.liq > 0 ? rende / hospital.liq : 0;
   const pctTxt = (n) => n.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
   const periodo = renda && !renda.pouco ? (renda.dias >= 360 ? "nos últimos 12 meses" : "desde " + mesAno(renda.desde)) : "";
+  const brl0 = (v) => fmtBRL(Math.round(v)).replace(/,00$/, "");
+  const marco = (rot, q, ja) => <div><span>{rot}</span>{ja ? <b>Já paga</b> : q ? <><b className="mono">{q.ano}</b><small>em {anosTxt(q)}</small></> : <b>—</b>}</div>;
   return (
     <section className="card mp2" data-menos-plantoes>
-      <div className="mp2-h"><i aria-hidden="true"><ProIc n="calculo" size={20} /></i><div><b>Quando posso dar menos plantões?</b><small>Quanto o que seus investimentos rendem já paga das suas contas</small></div></div>
+      <div className="mp2-h"><i aria-hidden="true"><ProIc n="calculo" size={20} /></i><b>Quando posso dar menos plantões?</b></div>
       <div className="mp2-num">
-        <small>{usaReal ? "Sua carteira rendeu, em média" : "Sua carteira renderia"}</small>
-        <b className="mono">{fmtBRL(rende)}<em> por mês</em></b>
-        {usaReal ? <span>{periodo}: valorização <span className="mono">{fmtBRL(renda.valorizacao)}</span> + dividendos <span className="mono">{fmtBRL(renda.dividendos)}</span> (<span className="mono">{pctTxt(taxaAno)}</span> ao ano)</span>
-          : <span>se os <span className="mono">{fmtBRL(carteira)}</span> investidos renderem {pctTxt(taxaAno)} ao ano{cfg.taxa === "real" ? (renda && !renda.pouco ? ". Nos últimos 12 meses a carteira não rendeu, então a conta usa 4%" : ". A carteira ainda tem pouco histórico, então a conta usa 4%") : ""}</span>}
+        <small>{usaReal ? "Sua carteira rende" : "Sua carteira renderia"}</small>
+        <div><b className="mono">{brl0(rende)}<em>/mês</em></b>{plantoes >= 0.1 && <span className="mp2-pill">≈ {plantoes.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} {plantoes < 1.95 ? "plantão" : "plantões"}</span>}</div>
       </div>
-      <div className="mp2-barra" role="img" aria-label={`Os rendimentos pagam ${Math.round(pct)}% das contas`}><i style={{ width: Math.max(pct > 0 ? 2 : 0, pct) + "%" }} /></div>
-      <div className="mp2-lin"><span>Isso paga <b className="mono">{Math.round(pct)}%</b> das suas contas (<span className="mono">{fmtBRL(gasto)}</span> por mês)</span>{plantoes >= 0.1 && <span>É como <b className="mono">{plantoes.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</b> {plantoes < 1.95 ? "plantão" : "plantões"} por mês no {hospital.nome}</span>}</div>
-      <div className="mp2-proj">No mesmo ritmo, investindo <b className="mono">{fmtBRL(aporte)}</b> por mês, os rendimentos pagam:</div>
+      <div className="mp2-barra" role="img" aria-label={`Os rendimentos pagam ${Math.round(pct)}% das contas`}><i style={{ width: Math.max(pct > 0 ? 2 : 0, pct) + "%" }} /><s style={{ left: "50%" }} /></div>
+      <div className="mp2-lin"><span>Paga <b className="mono">{Math.round(pct)}%</b> das contas</span><span className="mono">{brl0(gasto)}/mês</span></div>
       <div className="mp2-marcos">
-        <div><span>Metade das contas</span>{pct >= 50 ? <b>já pagam</b> : metade ? <><b>em {anosTxt(metade)}</b><small>{metade.mes} de {metade.ano}</small></> : <b>—</b>}</div>
-        <div><span>Todas as contas</span>{pct >= 100 ? <b>já pagam</b> : tudo ? <><b>em {anosTxt(tudo)}</b><small>{tudo.mes} de {tudo.ano}</small></> : <b>—</b>}</div>
+        {marco("Paga metade", metade, pct >= 50)}
+        {marco("Paga tudo", tudo, pct >= 100)}
       </div>
-      <button type="button" className="link-btn mp2-mais" aria-expanded={opcoes} onClick={() => setOpcoes((v) => !v)}>{opcoes ? "Fechar" : "Mudar a conta"}</button>
+      <button type="button" className="link-btn mp2-mais" aria-expanded={opcoes} onClick={() => setOpcoes((v) => !v)}>{opcoes ? "Fechar" : "Como calculei"}</button>
       {opcoes && (
         <div className="mp2-op">
-          <div className="field"><label>Quanto a carteira rende por ano</label><div className="chip-row" role="group" aria-label="Rendimento por ano">
+          <ul className="mp2-det">
+            {usaReal ? <>
+              <li><span>Valorização {periodo}</span><b className="mono">{fmtBRL(renda.valorizacao)}</b></li>
+              <li><span>Dividendos {periodo}</span><b className="mono">{fmtBRL(renda.dividendos)}</b></li>
+            </> : <li><span>Investido hoje</span><b className="mono">{fmtBRL(carteira)}</b></li>}
+            <li><span>Investindo por mês</span><b className="mono">{fmtBRL(aporte)}</b></li>
+          </ul>
+          {!usaReal && cfg.taxa === "real" && <div className="field-hint">{renda && !renda.pouco ? "A carteira não rendeu nos últimos 12 meses, então a conta usa 4% ao ano." : "A carteira ainda tem pouco histórico, então a conta usa 4% ao ano."}</div>}
+          <div className="field"><label>Rendimento por ano</label><div className="chip-row" role="group" aria-label="Rendimento por ano">
             <button type="button" className={`chip sm ${cfg.taxa === "real" ? "active" : ""}`} aria-pressed={cfg.taxa === "real"} onClick={() => muda({ taxa: "real" })}>Como rendeu{realOk ? ` (${pctTxt(renda.taxaAno)})` : ""}</button>
             {MP_TAXAS.map((x) => <button key={x} type="button" className={`chip sm ${cfg.taxa === x ? "active" : ""}`} aria-pressed={cfg.taxa === x} onClick={() => muda({ taxa: x })}>{x}%</button>)}
           </div></div>
-          <div className="field"><label htmlFor="mp2-aporte">Quanto vou investir por mês (R$)</label><MoneyInput id="mp2-aporte" value={cfg.aporte} placeholder={String(Math.round(aporteMedio))} onChange={(v) => muda({ aporte: v })} /></div>
-          <div className="field"><label htmlFor="mp2-gasto">Contas do mês (R$)</label><MoneyInput id="mp2-gasto" value={cfg.gasto} placeholder={String(Math.round(gastoMedio))} onChange={(v) => muda({ gasto: v })} /></div>
-          <div className="field-hint">Em branco, o app usa suas médias. É uma conta para planejar: o que rendeu antes não garante o que vai render.</div>
+          <div className="mp2-campos">
+            <div className="field"><label htmlFor="mp2-aporte">Vou investir por mês</label><MoneyInput id="mp2-aporte" value={cfg.aporte} placeholder={String(Math.round(aporteMedio))} onChange={(v) => muda({ aporte: v })} /></div>
+            <div className="field"><label htmlFor="mp2-gasto">Contas do mês</label><MoneyInput id="mp2-gasto" value={cfg.gasto} placeholder={String(Math.round(gastoMedio))} onChange={(v) => muda({ gasto: v })} /></div>
+          </div>
+          <div className="field-hint">Em branco, usa suas médias. O que rendeu antes não garante o que vai render.</div>
         </div>
       )}
     </section>
