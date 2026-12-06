@@ -400,6 +400,7 @@ function ajustesPM(investments) {
   [...investments].sort((a, b) => (a.date || "").localeCompare(b.date || "") || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id))).forEach((i) => {
     const k = (i.category || "Outro") + "|" + i.description, n = Number(i.qty || 0);
     const st = q[k] = q[k] || { qty: 0, cost: 0 };
+    if (i.tipo === "ajuste" && i.qtyAj) { const d = Math.max(-st.cost, Number(i.ajuste || 0)); st.qty = Math.max(0, st.qty + Number(i.qtyAj)); st.cost += d; tot += d; return; }
     if (i.tipo === "ajuste") { if (st.qty > 0 || ehRendaFixa(i.category)) { const d = Math.max(-st.cost, Number(i.ajuste || 0)); st.cost += d; tot += d; } return; }
     if (n > 0) { if (i.tipo === "venda") { const avg = st.qty > 0 ? st.cost / st.qty : 0, sq = Math.min(n, st.qty); st.cost -= avg * sq; st.qty -= sq; } else { st.qty += n; st.cost += Math.abs(Number(i.amount || 0)); } }
     else st.cost += Number(i.amount || 0);
@@ -461,6 +462,12 @@ function computePortfolio(investments, cotacoes) {
       if (!g.saldoReg || (i.date || "") > g.saldoReg.d || ((i.date || "") === g.saldoReg.d && (Number(i.em) || 0) >= (g.saldoReg.em || 0)))
         g.saldoReg = { v: Number(i.saldoRF) || 0, c: Number(i.base) || 0, d: i.date, em: Number(i.em) || 0, venc: i.venc || (g.saldoReg && g.saldoReg.venc) || "" };
       else if (i.venc && !g.saldoReg.venc) g.saldoReg.venc = i.venc;
+      return;
+    }
+    // ajuste da quantidade (igualar à corretora): muda a quantidade e o custo pelo mesmo preço médio, sem mexer no caixa
+    if (i.tipo === "ajuste" && i.qtyAj) {
+      const qa = g.qty; g.qty = Math.max(0, qa + Number(i.qtyAj)); const antes = g.cost; g.cost = Math.max(0, g.cost + Number(i.ajuste || 0));
+      if (usdCat) g.costBrl = qa > 0 ? g.costBrl * (g.qty / qa) : Math.max(0, g.costBrl + (g.cost - antes) * fxI);
       return;
     }
     if (i.tipo === "ajuste") {
@@ -3687,6 +3694,18 @@ function App() {
     setInvestments((prev) => [...prev, { id: uid(), description: p.description, assetName: p.assetName || "", category: p.category, date: todayStr(), tipo: "ajuste", qty: 0, price: n, amount: 0, ajuste: delta }]);
     return true;
   };
+  // Ajusta a quantidade de um ativo (igualar à corretora), mantendo o preço médio; não é compra nem venda e não mexe no caixa
+  const ajustarQtd = (p, novo) => {
+    const n = numOf(novo);
+    if (!p || !(p.qty > 0) || !(n >= 0)) return false;
+    const dq = Math.round((n - p.qty) * 1e8) / 1e8;
+    if (Math.abs(dq) < 1e-9) return true;
+    const avg = p.usd ? p.avgUsd : p.avg;
+    const it = { id: uid() + "q", description: p.description, assetName: p.assetName || "", category: p.category, date: todayStr(), tipo: "ajuste", qty: 0, price: Math.round(avg * 100) / 100, amount: 0, ajuste: Math.round(dq * avg * 100) / 100, qtyAj: dq };
+    setInvestments((prev) => [...prev, it]);
+    avisar("Quantidade de " + p.description + " atualizada", () => setInvestments((prev) => prev.filter((x) => x.id !== it.id)));
+    return true;
+  };
   // tira um ativo da carteira sem ser venda (lançado por engano, repetido…): apaga os lançamentos dele, com Desfazer
   const removerAtivo = (p) => {
     const mesma = (i) => (i.category || "Outro") === p.category && i.description === p.description;
@@ -5985,7 +6004,7 @@ function App() {
         .cl-row .ac-stats, .cl-row .ac-stats.three { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; padding-top: 4px; padding-bottom: 6px; }
         .cl-row .ac-stat span { white-space: nowrap; } .cl-row .ac-id span { font-weight: 500; }
         @media (min-width: 700px) { .cl-row .ac-stats { grid-template-columns: repeat(4, 1fr); } .cl-row .ac-stats.three { grid-template-columns: repeat(3, 1fr); } }
-        .pm-in { font-weight: 700; border-color: var(--teal) !important; }
+        .pm-in, .qtd-in { font-weight: 700; border-color: var(--teal) !important; }
         .pm-bar { margin: 4px 16px 10px; padding: 12px; border-radius: 12px; background: var(--surface-3); font-size: 13.5px; line-height: 1.45; }
         .pm-bar .pm-btns { display: flex; gap: 8px; margin: 10px 0 6px; flex-wrap: wrap; } .pm-bar small { color: var(--text-dim); font-size: 12px; }
         .cl-more { display: block; width: 100%; text-align: left; padding: 12px 16px; border: none; border-top: 1px solid var(--border); background: none; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--teal); cursor: pointer; }
@@ -7775,7 +7794,7 @@ button.hj-lin{cursor:pointer}
         )}
         {activeTab === "investimentos" && (
           <InvestmentsTab investments={investments} portfolio={portfolio} cotacoes={cotacoes}
-            addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarInvestido={ajustarInvestido} registrarSaldoRF={registrarSaldoRF} removerAtivo={removerAtivo}
+            addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarQtd={ajustarQtd} ajustarInvestido={ajustarInvestido} registrarSaldoRF={registrarSaldoRF} removerAtivo={removerAtivo}
             setCotacao={setCotacao} brapiToken={brapiToken} setBrapiToken={setBrapiToken} refreshQuotes={refreshQuotes} quoteStatus={quoteStatus} quoteRun={quoteRun} usaCentral={!!(session && cloudCfg)}
             viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
             proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
@@ -12263,6 +12282,7 @@ function qtdNaData(investments, t, dia) {
   let q = 0;
   (investments || []).forEach((i) => {
     // "já tinha antes de usar o app" (posição inicial, inclusive a importada de print): conta desde sempre, seja qual for a data do lançamento
+    if (String(i.description || "").toUpperCase() === t && i.tipo === "ajuste" && i.qtyAj && i.date && i.date <= dia) { q += Number(i.qtyAj) || 0; return; }
     if (String(i.description || "").toUpperCase() !== t || !(Number(i.qty) > 0) || i.tipo === "ajuste" || !i.date || (i.date > dia && !i.posicaoInicial)) return;
     q += i.tipo === "venda" ? -Number(i.qty) : Number(i.qty);
   });
@@ -12335,6 +12355,7 @@ function resultadoVendas(investments) {
     let qtd = 0, custo = 0;
     const diaCompra = {}; // dia -> { q, v } comprado no dia, ainda não usado em day trade
     lista.sort((a, b) => (a.date || "").localeCompare(b.date || "") || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id))).forEach((i) => {
+      if (i.tipo === "ajuste" && i.qtyAj) { qtd = Math.max(0, qtd + Number(i.qtyAj)); custo = Math.max(0, custo + Number(i.ajuste || 0)); return; }
       if (i.tipo === "ajuste") { if (qtd > 0) custo = Math.max(0, custo + Number(i.ajuste || 0)); return; }
       const q = Number(i.qty) || 0, v = Math.abs(Number(i.amount) || 0);
       if (i.tipo !== "venda") { qtd += q; custo += v; if (!i.posicaoInicial) { const d = diaCompra[i.date] || (diaCompra[i.date] = { q: 0, v: 0 }); d.q += q; d.v += v; } return; }
@@ -12931,7 +12952,7 @@ function RfLigar({ p, investments, tdHoje, carregarTd, cdiUltimo, onLigar }) {
 function ApagarLancSheet({ i, onCancel, onOk }) {
   useVoltar(true, onCancel);
   const sell = i.tipo === "venda" || Number(i.amount) < 0, usd = i.moeda === "USD", fm = usd ? fmtUSD : fmtBRL;
-  const tipo = i.saldoRF !== undefined ? "Saldo informado" : i.tipo === "ajuste" ? "Ajuste" : i.posicaoInicial ? "Carteira inicial" : sell ? "Venda" : "Compra";
+  const tipo = i.saldoRF !== undefined ? "Saldo informado" : i.qtyAj ? "Ajuste de quantidade" : i.tipo === "ajuste" ? "Ajuste" : i.posicaoInicial ? "Carteira inicial" : sell ? "Venda" : "Compra";
   return (
     <div className="sheet-backdrop" onClick={onCancel}>
       <div className="sheet apg-inv" role="alertdialog" aria-modal="true" aria-label="Excluir lançamento" id="apagar-lancamento" onClick={(e) => e.stopPropagation()}>
@@ -12984,7 +13005,7 @@ function RfSaldo({ p, cotacoes, registrarSaldoRF, ajustarInvestido }) {
     {p.saldoRF && p.saldoEm && !editando && <small className="rf-quando">Saldo informado em {fmtDatePt(p.saldoEm)}</small>}
   </>);
 }
-function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarInvestido, registrarSaldoRF, removerAtivo,
+function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarQtd, ajustarInvestido, registrarSaldoRF, removerAtivo,
   setCotacao, tdHoje = [], carregarTd, cdiUltimo = "", ligarRendaFixa, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, discreto, setDiscreto, abrirPrint, desk, proventos = [], provInicio = "", provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta }) {
   const gv = useGv();
   const [tab, setTab] = useState("resumo");
@@ -13001,6 +13022,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const [catsAbertas, setCatsAbertas] = useState(null); // null = só a maior classe aberta
   const [catsTodas, setCatsTodas] = useState({});
   const [pmDraft, setPmDraft] = useState({});
+  const [qtdDraft, setQtdDraft] = useState({});
   const [pmEdit, setPmEdit] = useState(null); // { key, value, erro }
   const formRef = useRef(null);
   const todayIso = todayStr();
@@ -13422,7 +13444,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                         <div className={`ac-stats ${p.isQty ? "" : "three"}`}>
                           {p.isQty ? (
                             <>
-                              <div className="ac-stat"><span>Quantidade</span><b className="mono" title={fmtQty(p.qty)}>{fmtQty(p.qty)}</b></div>
+                              {ajustarQtd ? <div className="ac-stat"><span>Quantidade</span><input className="cell-input ac-input qtd-in mono" type="text" inputMode="decimal" aria-label={"Quantidade de " + p.description} value={qtdDraft[p.key] !== undefined ? qtdDraft[p.key] : String(Math.round(p.qty * 1e8) / 1e8).replace(".", ",")} onChange={(e) => setQtdDraft((d) => ({ ...d, [p.key]: e.target.value.replace(/[^0-9.,]/g, "") }))} /></div>
+                                : <div className="ac-stat"><span>Quantidade</span><b className="mono" title={fmtQty(p.qty)}>{fmtQty(p.qty)}</b></div>}
                               <div className="ac-stat"><span>Preço médio ({p.usd ? "US$" : "R$"})</span><MoneyInput className="cell-input ac-input pm-in" aria-label={"Preço médio de " + p.description} value={pmDraft[p.key] !== undefined ? pmDraft[p.key] : Math.round(p.avg * 100) / 100} onChange={(v) => setPmDraft((d) => ({ ...d, [p.key]: v }))} /></div>
                               <div className="ac-stat"><span>Cotação ({p.usd ? "US$" : "R$"})</span>{quoteInput}</div>
                             </>
@@ -13447,6 +13470,15 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                             <small>Corrige a carteira inicial. Não conta como aporte nem mexe no seu caixa.</small>
                           </div>
                         )}
+                        {p.isQty && ajustarQtd && qtdDraft[p.key] !== undefined && Math.abs(numOf(qtdDraft[p.key]) - p.qty) > 1e-9 && (() => { const nq = numOf(qtdDraft[p.key]), mo = p.usd ? fmtUSD : fmtBRL, av = p.usd ? p.avgUsd : p.avg, limpa = () => setQtdDraft((d) => { const n = { ...d }; delete n[p.key]; return n; }); return (
+                          <div className="pm-bar" data-qtd-bar>
+                            <p>{String(qtdDraft[p.key]).trim() !== "" && nq >= 0 ? <>Quantidade passa de {fmtQty(p.qty)} para <b>{fmtQty(nq)}</b>. O preço médio continua {mo(av)}; total investido fica {mo(nq * av)}.</> : "Digite a quantidade."}</p>
+                            <div className="pm-btns">
+                              <button type="button" className="btn btn-primary sm" data-qtd-salvar disabled={String(qtdDraft[p.key]).trim() === ""} onClick={() => { if (ajustarQtd(p, qtdDraft[p.key])) limpa(); }}>Salvar quantidade</button>
+                              <button type="button" className="btn btn-ghost sm" onClick={limpa}>Cancelar</button>
+                            </div>
+                            <small>Use para igualar à corretora. Não conta como compra ou venda e não mexe no seu caixa.</small>
+                          </div>); })()}
                         {p.isQty && pmDraft[p.key] !== undefined && Math.abs((Number(pmDraft[p.key]) || 0) - Math.round(p.avg * 100) / 100) >= 0.005 && (
                           <div className="pm-bar" data-pm-bar>
                             <p>{Number(pmDraft[p.key]) > 0 ? <>Preço médio passa de {(p.usd ? fmtUSD : fmtBRL)(p.avg)} para <b>{(p.usd ? fmtUSD : fmtBRL)(Number(pmDraft[p.key]))}</b>. Total investido fica {(p.usd ? fmtUSD : fmtBRL)(Number(pmDraft[p.key]) * p.qty)}.</> : "Digite um preço maior que zero."}</p>
@@ -13491,8 +13523,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                               if (i.tipo === "ajuste") return (
                                 <div key={i.id} className="ac-hist" data-ajuste>
                                   <span className="ah-date">{fmtDatePt(i.date)}</span>
-                                  <span className="ah-kind" style={{ color: "var(--text-dim)" }}>{ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste do preço médio"}</span>
-                                  <span className="ah-qty mono">para {fmtBRL(i.price)}</span>
+                                  <span className="ah-kind" style={{ color: "var(--text-dim)" }}>{i.qtyAj ? "Ajuste da quantidade" : ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste do preço médio"}</span>
+                                  <span className="ah-qty mono">{i.qtyAj ? (i.qtyAj > 0 ? "+" : "−") + fmtQty(Math.abs(i.qtyAj)) : "para " + fmtBRL(i.price)}</span>
                                   <b className="mono">{Number(i.ajuste) >= 0 ? "+" : "−"} {fmtBRL(Math.abs(i.ajuste))}</b>
                                 </div>
                               );
@@ -13548,7 +13580,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                       <tr key={i.id}>
                         <td>{fmtDatePt(i.date).slice(0, 5)}<span className="cell-sub">{i.date.slice(0, 4)}</span></td>
                         <td className="grow"><b>{i.description}</b><span className="cell-sub">{i.category}</span></td>
-                        <td><span className={`badge ${i.posicaoInicial || i.tipo === "ajuste" ? "" : sell ? "badge-pending" : "badge-paid"}`} style={{ cursor: "default" }}>{i.tipo === "ajuste" ? (i.saldoRF !== undefined ? "Saldo informado" : ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste de preço médio") : i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span></td>
+                        <td><span className={`badge ${i.posicaoInicial || i.tipo === "ajuste" ? "" : sell ? "badge-pending" : "badge-paid"}`} style={{ cursor: "default" }}>{i.tipo === "ajuste" ? (i.saldoRF !== undefined ? "Saldo informado" : i.qtyAj ? "Ajuste de quantidade" : ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste de preço médio") : i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span></td>
                         <td className="num mono hide-sm">{i.qty > 0 ? Number(i.qty) : "—"}</td>
                         <td className="num mono hide-sm">{i.saldoRF !== undefined ? "—" : i.qty > 0 || i.tipo === "ajuste" ? (i.moeda === "USD" ? fmtUSD(i.price) : fmtBRL(i.price)) : "—"}</td>
                         <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.saldoRF !== undefined ? fmtBRL(i.saldoRF) : i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}{vendaDe[i.id] && (() => { const r = vendaDe[i.id], pcv = r.custo > 0 ? (r.lucro / r.custo) * 100 : 0; return <span className={`cell-sub vd-lanc ${r.lucro >= 0 ? "up" : "down"}`}>{r.lucro >= 0 ? "lucro " : "prejuízo "}{(r.usd ? fmtUSD : fmtBRL)(Math.abs(r.lucro))} ({(pcv >= 0 ? "+" : "−") + Math.abs(pcv).toFixed(1).replace(".", ",")}%)</span>; })()}</td>
