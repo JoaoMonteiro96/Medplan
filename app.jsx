@@ -2691,6 +2691,18 @@ function juntarConfig(base, remoto, local) {
   ["contab", "cotacoes", "limits", "importedKeys"].forEach((k) => { if (r[k] && l[k] && typeof r[k] === "object" && !Array.isArray(r[k])) out[k] = nivel((b || {})[k], r[k], l[k]); });
   return out;
 }
+// junta três versões de um item (a última que os dois viram, a da nuvem e a deste aparelho), campo a campo e por dentro
+// dos objetos (paidMonths, recebidoMonths...): o que só um lado mudou fica; se os dois mudaram o mesmo campo, vale o daqui
+function juntar3(base, remoto, local) {
+  const ig = (x, y) => stableStr(x) === stableStr(y);
+  if (ig(local, base)) return remoto;
+  if (ig(remoto, base) || ig(remoto, local)) return local;
+  const obj = (v) => v && typeof v === "object" && !Array.isArray(v);
+  if (!obj(local) || !obj(remoto)) return local;
+  const b = obj(base) ? base : {}, out = {};
+  new Set([...Object.keys(remoto), ...Object.keys(local)]).forEach((k) => { const v = juntar3(b[k], remoto[k], local[k]); if (v !== undefined) out[k] = v; });
+  return out;
+}
 const stableStr = (v) => JSON.stringify(v, (k, val) => (val && typeof val === "object" && !Array.isArray(val) ? Object.keys(val).sort().reduce((o, kk) => { o[kk] = val[kk]; return o; }, {}) : val));
 // gerador de PDF: só baixa quando a pessoa pede um PDF (cópia guardada no próprio app)
 let _pdfCarregando = null;
@@ -2810,30 +2822,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   );
 }
 
-// nome curto de um item apagado da nuvem, para a lista de recuperar
-function rotApagado(c, d) {
-  const dt = (x) => (x ? fmtDatePt(String(x).slice(0, 10)) : "");
-  const v = (x) => (Number(x) ? " · " + fmtBRL(Math.abs(Number(x))) : "");
-  if (c === "investments") return { t: `${d.tipo === "venda" || Number(d.amount) < 0 ? "Venda" : d.tipo === "ajuste" ? "Ajuste" : "Compra"} de ${d.description || "investimento"}`, s: dt(d.date) + v(d.amount) };
-  if (c === "expenses") return { t: d.description || "Conta", s: dt(d.dueDate || d.date) + v(d.amount) };
-  if (c === "recurringExpenses") return { t: d.description || "Conta fixa", s: "Conta de todo mês" };
-  if (c === "shifts") return { t: "Plantão", s: dt(d.date) };
-  if (c === "presencas") return { t: "Dia de cargo fixo", s: dt(d.date) };
-  if (c === "oneOffIncomes") return { t: d.description || "Receita", s: dt(d.date) };
-  if (c === "extraRecurringIncomes") return { t: d.description || "Receita de todo mês", s: "Receita de todo mês" };
-  if (c === "vinculos") return { t: d.nome || "Hospital", s: d.tipo === "mensal" ? "Cargo fixo" : "Hospital" };
-  if (c === "goals") return { t: d.name || d.nome || d.description || "Meta", s: "Meta" };
-  return { t: c, s: "" };
-}
-const RECUPERAR_DESDE = "2026-12-06T19:30:00Z"; // quando o "Recuperar tudo" entrou no ar (06/12/2026); o Desfazer some depois de 20/12
-const ehVenda = (x) => x.c === "investments" && (x.data.tipo === "venda" || Number(x.data.amount) < 0);
-function CloudCard({ cfg, session, cloud, onConnect, onDisconnect, onSyncNow, onLogout, onLogin, onExcluir, onApagados, onRestaurar, onUltimaRec, onTirar }) {
-  const [apag, setApag] = useState(null); // null, "carregando", "erro" ou a lista (só vendas)
-  const [rec, setRec] = useState(null); // desfazer a recuperação: null, "carregando", "erro", "feito" ou a lista
-  const buscarApagados = async () => { setApag("carregando"); try { setApag((await onApagados()).filter(ehVenda)); } catch (e) { setApag("erro"); } };
-  const restaurar = (lista) => { onRestaurar(lista); setApag((a) => (Array.isArray(a) ? a.filter((x) => !lista.includes(x)) : a)); };
-  const buscarRec = async () => { setRec("carregando"); try { setRec(await onUltimaRec()); } catch (e) { setRec("erro"); } };
-  const horaDe = (em) => { const d = new Date(em); return isNaN(d) ? "" : `${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`; };
+function CloudCard({ cfg, session, cloud, onConnect, onDisconnect, onSyncNow, onLogout, onLogin, onExcluir }) {
   const [url, setUrl] = useState("");
   const [key, setKey] = useState("");
   const [err, setErr] = useState("");
@@ -2868,41 +2857,6 @@ function CloudCard({ cfg, session, cloud, onConnect, onDisconnect, onSyncNow, on
             <button className="btn btn-primary" onClick={onSyncNow}>Sincronizar agora</button>
             <button className="btn btn-ghost" onClick={onLogout}>Sair da conta</button>
           </div>
-          {onUltimaRec && todayStr() <= "2026-12-20" && (
-            <div className="cc-rec" id="cc-desf">
-              {rec === null && <button type="button" className="btn btn-ghost" id="cc-desf-abrir" onClick={buscarRec}>Desfazer a recuperação</button>}
-              {rec === "carregando" && <div className="line-sub">Procurando na nuvem…</div>}
-              {rec === "erro" && <div className="note-bad">Não foi possível ver a nuvem agora. Tente de novo com internet.</div>}
-              {rec === "feito" && <div className="line-sub">Pronto: os itens recuperados saíram de novo.</div>}
-              {Array.isArray(rec) && !rec.length && <div className="line-sub">Nenhuma recuperação encontrada.</div>}
-              {Array.isArray(rec) && rec.length > 0 && (
-                <>
-                  <div className="cc-rec-h"><b>Recuperados em {horaDe(rec[0].em)} ({rec.length})</b><button type="button" className="btn btn-primary btn-sm" id="cc-desf-tirar" onClick={() => { onTirar(rec); setRec("feito"); }}>Tirar estes {rec.length}</button></div>
-                  <div className="cc-rec-l">
-                    {rec.map((x) => { const r = rotApagado(x.c, x.data); return (<div className="cc-rec-i" key={x.c + x.id}><div className="cc-rec-n"><b>{r.t}</b><span>{r.s}</span></div></div>); })}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
-          {onApagados && (
-            <div className="cc-rec" id="cc-rec">
-              {apag === null && <button type="button" className="btn btn-ghost" id="cc-rec-abrir" onClick={buscarApagados}>Recuperar vendas apagadas</button>}
-              {apag === "carregando" && <div className="line-sub">Procurando na nuvem…</div>}
-              {apag === "erro" && <div className="note-bad">Não foi possível ver a nuvem agora. Tente de novo com internet.</div>}
-              {Array.isArray(apag) && (
-                <>
-                  <div className="cc-rec-h"><b>Vendas apagadas nos últimos 30 dias</b></div>
-                  {!apag.length && <div className="line-sub">Nenhuma venda apagada.</div>}
-                  <div className="cc-rec-l">
-                    {apag.map((x) => { const r = rotApagado(x.c, x.data); return (
-                      <div className="cc-rec-i" key={x.c + x.id}><div className="cc-rec-n"><b>{r.t}</b><span>{r.s}</span></div><button type="button" className="btn btn-ghost btn-sm" onClick={() => restaurar([x])}>Recuperar</button></div>
-                    ); })}
-                  </div>
-                </>
-              )}
-            </div>
-          )}
           {onExcluir && <button type="button" className="cc-excluir" id="cc-excluir" onClick={onExcluir}>Excluir minha conta e meus dados</button>}
         </>
       )}
@@ -3042,6 +2996,7 @@ function App() {
         setGoals(d.goals || []);
         setOneOffIncomes(d.oneOffIncomes || []); setImportedKeys(d.importedKeys || {}); setImportLog(d.importLog || []); setLimits(d.limits || {}); setContab({ ...CONTAB_DEFAULT, ...(d.contab || {}) });
         setTaxRateGeral(d.taxRateGeral ?? 27.5);
+        if (Array.isArray(d.__sujos)) sujosRef.current = new Set(d.__sujos);
       }
     } catch (e) { /* sem dados salvos ainda */ }
     finally { setLoaded(true); }
@@ -3052,9 +3007,25 @@ function App() {
   // e mandaria isso para a nuvem (06/12/2026: vendas, contas pagas e salário sumiram assim)
   const pendSyncRef = useRef(null);
   const [salvarJa, setSalvarJa] = useState(0);
+  // o que a pessoa mudou NESTE aparelho e ainda não subiu ("coleção|id"). Só isso pode apagar ou mudar um item que já está
+  // na nuvem; se o aparelho tiver uma versão diferente da nuvem sem ter mexido nela, ela está velha e é trocada pela da nuvem
+  const sujosRef = useRef(new Set());
+  const antesRef = useRef(null);
+  const marcarSujos = (cur) => {
+    const prev = antesRef.current; antesRef.current = cur;
+    if (!prev) return;
+    const snap = syncedRef.current;
+    COLLECTIONS.forEach((c) => {
+      if (prev[c] === cur[c]) return;
+      const pm = new Map((prev[c] || []).map((x) => [String(x && x.id), x])), cm = new Map((cur[c] || []).map((x) => [String(x && x.id), x]));
+      const sc = snap && snap[c];
+      cm.forEach((x, id) => { if (pm.get(id) !== x && (!sc || sc[id] !== stableStr(x))) sujosRef.current.add(c + "|" + id); });
+      pm.forEach((x, id) => { if (!cm.has(id) && (!sc || sc[id] !== undefined)) sujosRef.current.add(c + "|" + id); });
+    });
+  };
   const gravarAparelho = (d, comMarca) => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...d, __sujos: [...sujosRef.current] }));
       if (!comMarca) { setSaveError(false); return; }
       const ps = pendSyncRef.current; pendSyncRef.current = null;
       if (ps) { if (ps.synced) lsSet(SYNCED_KEY, JSON.stringify(ps.synced)); if (ps.cursor) lsSet(CURSOR_KEY, JSON.stringify(ps.cursor)); }
@@ -3065,6 +3036,7 @@ function App() {
   const dadosAgoraRef = useRef(null); dadosAgoraRef.current = loaded ? dadosAgora : null;
   useEffect(() => {
     if (!loaded) return;
+    marcarSujos(dadosAgora);
     if (pendSyncRef.current) { gravarAparelho(dadosAgora, true); return; }
     const t = setTimeout(() => gravarAparelho(dadosAgora, true), 400);
     return () => clearTimeout(t);
@@ -3141,23 +3113,38 @@ function App() {
 
   const computeDiff = () => {
     const synced = syncedRef.current, d = latestRef.current, ses = sessionRef.current;
-    if (!synced || !ses) return { rows: [], after: [] };
-    const rows = [], after = [];
+    if (!synced || !ses) return { rows: [], after: [], velhos: [] };
+    const rows = [], after = [], velhos = [], sujo = (c, id) => sujosRef.current.has(c + "|" + id);
     COLLECTIONS.forEach((c) => {
       const cur = {};
       (d[c] || []).forEach((it) => { if (it && it.id !== undefined && it.id !== null) cur[String(it.id)] = it; });
-      Object.keys(cur).forEach((id) => { const j = stableStr(cur[id]); if (synced[c][id] !== j) { rows.push({ user_id: ses.user.id, collection: c, id, data: cur[id], deleted: false }); after.push([c, id, j]); } });
-      Object.keys(synced[c]).forEach((id) => { if (!cur[id]) { rows.push({ user_id: ses.user.id, collection: c, id, data: JSON.parse(synced[c][id]), deleted: true }); after.push([c, id, null]); } });
+      Object.keys(cur).forEach((id) => {
+        const j = stableStr(cur[id]); if (synced[c][id] === j) return;
+        // já existe na nuvem e não foi mexido aqui: a cópia do aparelho está velha, vale a da nuvem
+        if (synced[c][id] !== undefined && !sujo(c, id)) { velhos.push([c, id, synced[c][id]]); return; }
+        rows.push({ user_id: ses.user.id, collection: c, id, data: cur[id], deleted: false }); after.push([c, id, j]);
+      });
+      Object.keys(synced[c]).forEach((id) => {
+        if (cur[id]) return;
+        if (!sujo(c, id)) { velhos.push([c, id, synced[c][id]]); return; } // sumiu daqui sem a pessoa apagar: volta
+        rows.push({ user_id: ses.user.id, collection: c, id, data: JSON.parse(synced[c][id]), deleted: true }); after.push([c, id, null]);
+      });
     });
     const sj = stableStr(d.settings);
     if (synced.__settings !== sj) { rows.push({ user_id: ses.user.id, collection: "settings", id: "main", data: d.settings, deleted: false }); after.push(["__settings", null, sj]); }
-    return { rows, after };
+    return { rows, after, velhos };
+  };
+  // troca itens do aparelho pela versão (ou ausência) indicada: [coleção, id, json ou null]
+  const aplicarItens = (lista) => {
+    const por = {}; lista.forEach(([c, id, j]) => { (por[c] = por[c] || []).push([id, j]); });
+    Object.entries(por).forEach(([c, l]) => settersRef.current[c]((prev) => { const m = new Map((prev || []).map((x) => [String(x.id), x])); l.forEach(([id, j]) => { if (j === null || j === undefined) m.delete(id); else m.set(id, typeof j === "string" ? JSON.parse(j) : j); }); return [...m.values()]; }));
   };
 
   const pushToCloud = async () => {
     if (!cloudCfg || !sessionRef.current || !pulledRef.current) return;
     if (pushingRef.current) { againRef.current = true; return; }
-    const { rows, after } = computeDiff();
+    const { rows, after, velhos } = computeDiff();
+    if (velhos.length) aplicarItens(velhos);
     if (!rows.length) { setCloud((cs) => (cs.status === "synced" ? cs : { status: "synced", msg: "", at: cs.at || Date.now() })); return; }
     pushingRef.current = true;
     setCloud((cs) => ({ ...cs, status: "saving" }));
@@ -3178,12 +3165,40 @@ function App() {
           settersRef.current.settings(junto);
         }
       }
-      for (let i = 0; i < rows.length; i += 400) {
-        const { error } = await sb.from("records").upsert(rows.slice(i, i + 400), { onConflict: "user_id,collection,id" });
+      // itens: se outro aparelho mudou o mesmo item na nuvem desde a última vez, não passa por cima: junta campo a campo
+      // (ex.: conta paga em dezembro lá e em novembro aqui ficam as duas); apagar algo que mudou lá não apaga
+      const porCol = {}; rows.forEach((r, n) => { if (r.collection !== "settings") (porCol[r.collection] = porCol[r.collection] || []).push(n); });
+      const tirar = new Set(), trazer = [];
+      for (const [c, idxs] of Object.entries(porCol)) {
+        for (let i = 0; i < idxs.length; i += 150) {
+          const parte = idxs.slice(i, i + 150), ids = parte.map((n) => rows[n].id);
+          const { data: srv, error: eS } = await sb.from("records").select("collection,id,data,deleted").eq("collection", c).in("id", ids);
+          if (eS) throw eS;
+          const mapa = {}; (srv || []).forEach((x) => { if (x.collection === c) mapa[String(x.id)] = x; });
+          parte.forEach((n) => {
+            const r = rows[n], x = mapa[r.id]; if (!x) return;
+            const base = syncedRef.current[c][r.id], sj = x.deleted || !x.data ? null : stableStr(x.data);
+            if (sj === (base === undefined ? null : base)) return; // ninguém mexeu lá
+            if (r.deleted) { tirar.add(n); if (sj !== null) { trazer.push([c, r.id, sj]); after.push([c, r.id, sj]); } return; }
+            if (sj === null) return; // apagado lá e mudado aqui: fica o daqui
+            let b = null; try { b = base ? JSON.parse(base) : null; } catch (e) {}
+            const junto = juntar3(b, x.data, r.data), jj = stableStr(junto);
+            rows[n] = { ...r, data: junto }; trazer.push([c, r.id, jj]);
+            const iA = after.findIndex((a) => a[0] === c && a[1] === r.id); if (iA >= 0) after[iA] = [c, r.id, jj];
+          });
+        }
+      }
+      const enviar = rows.filter((r, n) => !tirar.has(n));
+      if (trazer.length) aplicarItens(trazer);
+      for (let i = 0; i < enviar.length; i += 400) {
+        const { error } = await sb.from("records").upsert(enviar.slice(i, i + 400), { onConflict: "user_id,collection,id" });
         if (error) throw error;
       }
       const synced = syncedRef.current;
       after.forEach(([c, id, j]) => { if (c === "__settings") synced.__settings = j; else if (j === null) delete synced[c][id]; else synced[c][id] = j; });
+      // o que subiu deixa de ser "mexido aqui" (se não mudou de novo enquanto subia)
+      const agora = latestRef.current;
+      after.forEach(([c, id, j]) => { if (c === "__settings") return; const it = (agora[c] || []).find((x) => x && String(x.id) === id); const lj = it ? stableStr(it) : null; if (lj === j || trazer.some((t) => t[0] === c && t[1] === id)) sujosRef.current.delete(c + "|" + id); });
       marcarSync(synced);
       setCloud({ status: "synced", msg: "", at: Date.now() });
     } catch (e) {
@@ -3221,8 +3236,9 @@ function App() {
       server[c].forEach((it) => {
         const id = String(it.id);
         if (snap[id] !== undefined) {
-          if (!localMap[id]) return;                                  // apagado neste aparelho sem internet
-          if (stableStr(localMap[id]) !== snap[id]) { result.push(localMap[id]); return; } // editado sem internet
+          const mexido = sujosRef.current.has(c + "|" + id);
+          if (!localMap[id] && mexido) return;                                  // apagado neste aparelho sem internet
+          if (localMap[id] && mexido && stableStr(localMap[id]) !== snap[id]) { result.push(localMap[id]); return; } // editado sem internet
         }
         result.push(it);
       });
@@ -3275,7 +3291,7 @@ function App() {
       const c = r.collection; if (!snap[c]) return;
       const id = String(r.id), antes = snap[c][id];
       const it = (local[c] || []).find((x) => x && String(x.id) === id), j = it ? stableStr(it) : undefined;
-      const editadoAqui = antes !== undefined ? j !== antes : j !== undefined;
+      const editadoAqui = antes !== undefined ? j !== antes && sujosRef.current.has(c + "|" + id) : j !== undefined;
       if (r.deleted) { delete snap[c][id]; if (!editadoAqui && it) (muda[c] = muda[c] || []).push([id, null]); return; }
       const sj = stableStr(r.data); snap[c][id] = sj;
       if (!editadoAqui && j !== sj) (muda[c] = muda[c] || []).push([id, r.data]);
@@ -3348,43 +3364,37 @@ function App() {
     return () => { clearInterval(iv); window.removeEventListener("online", onOnline); document.removeEventListener("visibilitychange", onVis); };
   }, [session]);
 
+  // 06/12/2026: o erro da nuvem apagou saldos da renda fixa de algumas pessoas. Uma vez por conta, se um título de renda fixa
+  // está sem saldo informado, traz de volta o último saldo dele que foi apagado na nuvem (e o ajuste do investido da mesma importação)
+  useEffect(() => {
+    if (cloud.status !== "synced" || !session || !cloudCfg || lsGet("mediplan-rf-volta") === session.user.id) return;
+    let vivo = true;
+    (async () => {
+      const l = latestRef.current, inv = l.investments || [];
+      const comSaldo = new Set(inv.filter((i) => i.saldoRF !== undefined).map((i) => i.description));
+      const faltam = new Set(inv.filter((i) => ehRendaFixa(i.category) && !comSaldo.has(i.description)).map((i) => i.description));
+      if (faltam.size) {
+        const sb = await getSupabase(cloudCfg), desde = new Date(Date.now() - 30 * 864e5).toISOString(), apag = [];
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await sb.from("records").select("collection,id,data,deleted,updated_at").eq("collection", "investments").eq("deleted", true).gt("updated_at", desde).order("collection").order("id").range(from, from + 999);
+          if (error) throw error;
+          (data || []).forEach((r) => { if (r.deleted && r.data && r.collection === "investments") apag.push(r.data); });
+          if (!data || data.length < 1000) break;
+        }
+        if (!vivo) return;
+        const ult = {};
+        apag.forEach((x) => { if (x.saldoRF === undefined || !faltam.has(x.description)) return; const o = ult[x.description]; if (!o || (x.date || "") > (o.date || "") || ((x.date || "") === (o.date || "") && (Number(x.em) || 0) > (Number(o.em) || 0))) ult[x.description] = x; });
+        const volta = Object.values(ult), lotes = new Set(volta.map((x) => x.batch).filter(Boolean));
+        apag.forEach((x) => { if (x.batch && lotes.has(x.batch) && x.saldoRF === undefined && x.tipo === "ajuste" && faltam.has(x.description)) volta.push(x); });
+        if (volta.length) settersRef.current.investments((prev) => { const ja = new Set(prev.map((x) => String(x.id))); return [...prev, ...volta.filter((x) => !ja.has(String(x.id)))]; });
+      }
+      lsSet("mediplan-rf-volta", session.user.id);
+    })().catch(() => {});
+    return () => { vivo = false; };
+  }, [cloud.status, session]);
   const cloudActions = {
     connect: (cfg) => { lsSet(CLOUD_CFG_KEY, JSON.stringify(cfg)); lsSet(CLOUD_SKIP_KEY, null); pulledRef.current = false; syncedRef.current = null; setCloudSkip(false); setCloudCfg(cfg); },
     disconnect: () => { if (!window.confirm("Desconectar este banco? Os dados continuam salvos lá e neste aparelho.")) return; lsSet(CLOUD_CFG_KEY, null); _sb = null; pulledRef.current = false; syncedRef.current = null; setSession(null); setCloudCfg(CLOUD_DEFAULT.url ? CLOUD_DEFAULT : null); },
-    // itens apagados na nuvem nos últimos 30 dias (a nuvem guarda o item marcado como apagado), para trazer de volta
-    apagados: async () => {
-      const sb = await getSupabase(cloudCfg), desde = new Date(Date.now() - 30 * 864e5).toISOString(), l = latestRef.current, out = [];
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await sb.from("records").select("collection,id,data,deleted,updated_at").eq("deleted", true).gt("updated_at", desde).order("collection").order("id").range(from, from + 999);
-        if (error) throw error;
-        (data || []).forEach((r) => { if (r.deleted && r.data && COLLECTIONS.includes(r.collection) && !(l[r.collection] || []).some((x) => x && String(x.id) === String(r.id))) out.push({ c: r.collection, id: String(r.id), data: r.data, em: r.updated_at }); });
-        if (!data || data.length < 1000) break;
-      }
-      return out.sort((a, b) => String(b.em).localeCompare(String(a.em)));
-    },
-    // o que foi gravado de uma vez na nuvem (a recuperação grava tudo no mesmo instante): o maior grupo desde que o botão Recuperar entrou no ar
-    ultimaRecuperacao: async () => {
-      const sb = await getSupabase(cloudCfg), desde = RECUPERAR_DESDE, l = latestRef.current, grupos = {};
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await sb.from("records").select("collection,id,data,deleted,updated_at").eq("deleted", false).gt("updated_at", desde).order("collection").order("id").range(from, from + 999);
-        if (error) throw error;
-        (data || []).forEach((r) => { if (!r.deleted && r.data && COLLECTIONS.includes(r.collection) && (l[r.collection] || []).some((x) => x && String(x.id) === String(r.id))) (grupos[r.updated_at] = grupos[r.updated_at] || []).push({ c: r.collection, id: String(r.id), data: r.data, em: r.updated_at }); });
-        if (!data || data.length < 1000) break;
-      }
-      const g = Object.values(grupos).sort((a, b) => b.length - a.length || String(b[0].em).localeCompare(String(a[0].em)))[0];
-      return g && g.length >= 2 ? g : [];
-    },
-    tirarItens: (lista) => {
-      const por = {}; lista.forEach((x) => { (por[x.c] = por[x.c] || new Set()).add(String(x.id)); });
-      const antes = {}; Object.keys(por).forEach((c) => { antes[c] = (latestRef.current[c] || []).filter((x) => por[c].has(String(x.id))); });
-      Object.entries(por).forEach(([c, ids]) => settersRef.current[c]((prev) => (prev || []).filter((x) => !ids.has(String(x.id)))));
-      avisar(`${lista.length} itens tirados`, () => Object.entries(antes).forEach(([c, itens]) => settersRef.current[c]((prev) => { const ja = new Set((prev || []).map((x) => String(x.id))); return [...(prev || []), ...itens.filter((x) => !ja.has(String(x.id)))]; })));
-    },
-    restaurar: (lista) => {
-      const por = {}; lista.forEach((x) => { (por[x.c] = por[x.c] || []).push(x.data); });
-      Object.entries(por).forEach(([c, itens]) => settersRef.current[c]((prev) => { const ja = new Set((prev || []).map((x) => String(x.id))); return [...(prev || []), ...itens.filter((x) => !ja.has(String(x.id)))]; }));
-      avisar(lista.length === 1 ? "1 item recuperado" : `${lista.length} itens recuperados`);
-    },
     syncNow: async () => { try { if (computeDiff().rows.length) await pushToCloud(); await pullChanges(); } catch (e) { setCloud({ status: "offline", msg: authMsg(e) }); } },
     login: () => { lsSet(CLOUD_SKIP_KEY, null); setCloudSkip(false); setAuthNeeded(true); },
     skip: () => { lsSet(CLOUD_SKIP_KEY, "1"); setCloudSkip(true); setAuthNeeded(false); },
@@ -6819,14 +6829,6 @@ function App() {
         .inv-ini input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: #16A34A; flex-shrink: 0; }
         .inv-ini b { display: block; font-size: 14.5px; } .inv-ini small { display: block; font-size: 13px; color: var(--text-dim); margin-top: 2px; }
         .cfg-legal { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; } .cfg-legal a { font-size: 13.5px; font-weight: 600; color: var(--accent, #15803D); }
-        .cc-rec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
-        .cc-rec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-size: 14px; }
-        .cc-rec-l { max-height: 340px; overflow-y: auto; }
-        .cc-rec-i { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
-        .cc-rec-n { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-        .cc-rec-n b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .cc-rec-n span { font-size: 12.5px; color: var(--text-dim); }
-        .cc-rec-i .btn { flex: none; }
         .cc-excluir { display: block; margin-top: 14px; padding: 6px 0; border: none; background: none; color: #B91C1C; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
         :root[data-theme="dark"] .cc-excluir { color: #FCA5A5; }
         /* calendário: troca de mês arrastando, eventos */
@@ -8265,7 +8267,7 @@ button.hj-lin{cursor:pointer}
             privacyCard={<PrivacyCard discreto={discreto} setDiscreto={setDiscreto} pinOn={!!pinHash} onSetPin={setPinHash} bioId={bioId} onSetBio={setBioId} onRemovePin={() => { if (window.confirm("Remover a trava deste aparelho?")) setPinHash(""); }} />}
             posicaoCard={<PosicaoInicialCard investments={investments} cot={cotacoes} onToggle={setPosicaoInicial} />}
             wipeCard={<WipeDataCard data={latestRef.current} onWipe={wipeData} undo={wipeUndo} onUndo={undoWipe} onDismissUndo={() => setWipeUndo(null)} downloadBackup={downloadBackup} />}
-            cloudCard={<CloudCard cfg={cloudCfg} session={session} cloud={cloud} onConnect={cloudActions.connect} onDisconnect={cloudActions.disconnect} onSyncNow={cloudActions.syncNow} onLogout={cloudActions.logout} onLogin={cloudActions.login} onExcluir={cloudActions.excluirConta} onApagados={cloudActions.apagados} onRestaurar={cloudActions.restaurar} onUltimaRec={cloudActions.ultimaRecuperacao} onTirar={cloudActions.tirarItens} />} />
+            cloudCard={<CloudCard cfg={cloudCfg} session={session} cloud={cloud} onConnect={cloudActions.connect} onDisconnect={cloudActions.disconnect} onSyncNow={cloudActions.syncNow} onLogout={cloudActions.logout} onLogin={cloudActions.login} onExcluir={cloudActions.excluirConta} />} />
         )}
       </div>
       </div>
@@ -14485,7 +14487,7 @@ function lerNotaGenerica(lines) {
   const rows = out.map((t) => ({ kind: "trade", src: "neg", nota: true, date: t.date || todayStr(), semData: !t.date, ticker: t.tk, spec: t.spec, name: ASSET_NAME[t.tk] || "", incerto: true, category: b3Category(t.tk, "", ""), side: t.side, qty: t.qty, price: t.price, amount: t.amount }));
   return { rows, outros: 0, ehNota: rows.length > 0, datas: [...new Set(rows.map((r) => r.date))].sort() };
 }
-if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; window.__resultadoVendas = resultadoVendas; window.__carteira = computePortfolio; window.__juntarConfig = juntarConfig; window.__provLiquido = provLiquido; window.__calcProventos = calcProventos; }
+if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; window.__resultadoVendas = resultadoVendas; window.__carteira = computePortfolio; window.__juntarConfig = juntarConfig; window.__juntar3 = juntar3; window.__provLiquido = provLiquido; window.__calcProventos = calcProventos; }
 if (typeof window !== "undefined") window.__mp = { pdfToLines, parseNotaCorretagem, lerCarteiraTexto, lerCarteiraTabelas, juntarCarteira, lerTradesExterior, lerNotaGenerica, detectLoc, numLoc, catCompra, chaveLoja };
 
 function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab }) {

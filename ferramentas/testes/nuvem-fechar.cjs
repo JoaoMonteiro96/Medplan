@@ -1,7 +1,7 @@
 // Nuvem: aparelho fechado logo depois de baixar não pode desfazer o que outro aparelho fez (venda, conta paga, salário).
 const { chromium } = require('playwright');
 const { servidor, dadosDeTeste } = require('../comum.cjs');
-const DB = new Map(); let relogio = Date.parse('2026-12-06T17:00:00Z'); const consultas = [];
+const DB = new Map(); let relogio = Date.now() - 7200e3; const consultas = [];
 let rpcFalha = false;
 const agora = () => new Date(relogio += 1000).toISOString();
 const MOCK = `(() => {
@@ -65,33 +65,22 @@ async function rota(r) {
   ok(v2.recebidoMonths && v2.recebidoMonths[mk], 'o salário continua recebido');
   const dB = await pB.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')));
   ok(dB.investments.some((i) => i.id === 'venda-1'), 'o computador ficou com a venda');
-  relogio = Math.max(Date.now(), Date.parse('2026-12-06T19:31:00Z'));
-  // recuperação antiga (Recuperar tudo): a venda e 2 contas apagadas de propósito voltaram juntas, no mesmo instante
-  const e0 = dados.expenses[0], e1 = dados.expenses[1];
-  ['investments|venda-1', 'expenses|' + e0.id, 'expenses|' + e1.id].forEach((k) => DB.set(k, { ...DB.get(k), deleted: true, updated_at: agora() }));
-  await pB.reload(); await pB.waitForTimeout(3500);
-  const tRec = agora(); ['investments|venda-1', 'expenses|' + e0.id, 'expenses|' + e1.id].forEach((k) => DB.set(k, { ...DB.get(k), deleted: false, updated_at: tRec }));
-  await pB.reload(); await pB.waitForTimeout(3500);
-  ok(await pB.evaluate(([a]) => JSON.parse(localStorage.getItem('mediplan-data-v2')).expenses.some((e) => String(e.id) === String(a)), [e0.id]), 'a conta recuperada está no aparelho');
+  relogio = Date.now();
+  // saldo da renda fixa apagado pelo erro antigo: volta sozinho, uma vez
+  const rf = { id: 'rf-1', description: 'Tesouro IPCA+ 2035', category: 'Renda Fixa', date: '2026-10-01', tipo: 'compra', qty: 0, price: 0, amount: 10000 };
+  const sal = { id: 'rf-1s', description: 'Tesouro IPCA+ 2035', category: 'Renda Fixa', date: '2026-12-02', tipo: 'ajuste', qty: 0, price: 0, amount: 0, ajuste: 0, saldoRF: 11234.5, base: 10000, em: 1 };
+  DB.set('investments|rf-1', { user_id: 'u1', collection: 'investments', id: 'rf-1', data: rf, deleted: false, updated_at: agora() });
+  DB.set('investments|rf-1s', { user_id: 'u1', collection: 'investments', id: 'rf-1s', data: sal, deleted: true, updated_at: agora() });
+  await pB.goto(s.url + 'manifest.json'); await pB.evaluate(() => localStorage.removeItem('mediplan-rf-volta'));
+  await pB.goto(s.url); await pB.waitForTimeout(4500);
+  ok(DB.get('investments|rf-1s').deleted === false, 'o saldo da renda fixa voltou para a nuvem');
+  ok(await pB.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).investments.some((i) => i.id === 'rf-1s')), 'e para o aparelho');
   await pB.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /engrenagem|Configura/i.test(x.getAttribute('aria-label') || '')); b && b.click(); });
   await pB.waitForTimeout(800);
   await pB.evaluate(() => { const r = [...document.querySelectorAll('button, [role=button]')].find((x) => /Nuvem e conta/.test(x.textContent)); r && r.click(); });
   await pB.waitForTimeout(800);
-  await pB.click('#cc-desf-abrir'); await pB.waitForTimeout(800);
-  const t1 = await pB.evaluate(() => document.querySelector('#cc-desf').innerText);
-  ok(/\(3\)/.test(t1), 'achou os 3 itens da recuperação: ' + t1.replace(/\n/g, ' | ').slice(0, 200));
-  await pB.screenshot({ path: 'ferramentas/saida/desfazer-rec.png' });
-  await pB.click('#cc-desf-tirar'); await pB.waitForTimeout(2500);
-  ok(['investments|venda-1', 'expenses|' + e0.id, 'expenses|' + e1.id].every((k) => DB.get(k).deleted === true), 'os 3 saíram de novo da nuvem');
-  ok(DB.get('expenses|' + dados.expenses[2].id).deleted === false, 'o resto ficou');
-  await pB.click('#cc-rec-abrir'); await pB.waitForTimeout(800);
-  const t2 = await pB.evaluate(() => document.querySelector('#cc-rec').innerText);
-  ok(/Venda de ITSA4/.test(t2) && !/Conta|Aluguel/.test(t2.replace('Vendas apagadas', '')), 'lista só a venda: ' + t2.replace(/\n/g, ' | ').slice(0, 160));
-  await pB.screenshot({ path: 'ferramentas/saida/recuperar.png' });
-  await pB.evaluate(() => [...document.querySelectorAll('#cc-rec button')].find((b) => /^Recuperar$/.test(b.textContent.trim())).click());
-  await pB.waitForTimeout(2500);
-  ok(DB.get('investments|venda-1').deleted === false, 'a venda voltou para a nuvem');
-  ok(DB.get('expenses|' + e0.id).deleted === true, 'as contas continuam fora');
+  await pB.screenshot({ path: 'ferramentas/saida/nuvem-card.png' });
+  ok(!(await pB.evaluate(() => /Recuperar|Desfazer a recupera/.test(document.body.innerText))), 'sem botões de recuperar na Nuvem e conta');
   const larg = await pB.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
   ok(larg, 'nada sai da tela');
   console.log(falhas ? `${falhas} falha(s)` : 'Tudo certo'); await nav.close(); s.fechar();

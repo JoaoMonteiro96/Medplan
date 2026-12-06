@@ -63,10 +63,10 @@ async function rota(r) {
   const e1 = dados.expenses[1];
   // (com o app fechado: ao fechar, o app grava o que tem na tela)
   await B.p.goto(s.url + 'manifest.json');
-  await B.p.evaluate(([id]) => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2')); d.expenses.find((x) => String(x.id) === String(id)).amount = 999; localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [e1.id]);
+  await B.p.evaluate(([id]) => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2')); d.expenses.find((x) => String(x.id) === String(id)).amount = 999; d.__sujos = [...(d.__sujos || []), 'expenses|' + id]; localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [e1.id]);
   const antes = consultas.length;
   await B.p.goto(s.url); await B.p.waitForTimeout(3500);
-  const sel = consultas.slice(antes).filter((q) => q.table === 'records' && q.op === 'select');
+  const sel = consultas.slice(antes).filter((q) => q.table === 'records' && q.op === 'select' && !q.filtros.some((f) => f[1] === 'collection')); // (a conferência antes de enviar pede só os itens enviados)
   ok(sel.length && sel.every((q) => q.filtros.some((f) => f[0] === 'gt')), `B pediu só o que mudou (${sel.length} consulta(s), com filtro de data)`);
   const d2 = await ler(B.p);
   ok(d2.expenses.find((x) => String(x.id) === String(e0.id)).amount === 4321, 'B recebeu a conta editada');
@@ -80,7 +80,7 @@ async function rota(r) {
   await A.p.waitForTimeout(2500);
   const dA = await ler(A.p);
   ok(dA.expenses.find((x) => String(x.id) === String(e1.id)).amount === 999 && dA.expenses.some((x) => x.id === 'nova-1') && !dA.shifts.some((x) => String(x.id) === String(s0.id)), 'A recebeu as mudanças ao voltar para o app');
-  ok(consultas.slice(antesA).filter((q) => q.table === 'records' && q.op === 'select').every((q) => q.filtros.some((f) => f[0] === 'gt')), 'A também pediu só o que mudou');
+  ok(consultas.slice(antesA).filter((q) => q.table === 'records' && q.op === 'select' && !q.filtros.some((f) => f[1] === 'collection')).every((q) => q.filtros.some((f) => f[0] === 'gt')), 'A também pediu só o que mudou');
   // 4b) configurações nos dois aparelhos abertos: B salva férias, A (aberto, sem baixar) salva um evento; nada se perde
   await B.p.evaluate(() => window.__setContab((c) => ({ ...c, ferias: [{ id: 'f1', ini: '2026-12-20', fim: '2026-12-30' }] })));
   await B.p.waitForTimeout(2500);

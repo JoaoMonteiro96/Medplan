@@ -520,3 +520,56 @@ select cron.unschedule(jobname) from cron.job where jobname in ('sallos-push-man
 select cron.schedule('sallos-push-manha', '0 10 * * *',
   $$ select net.http_post(url := 'https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/push-manha', headers := public.sallos_cron_headers(), body := '{}'::jsonb, timeout_milliseconds := 120000) $$);
 select cron.schedule('sallos-push-limpar', '30 9 * * 0', $$ select public.limpar_push() $$);
+
+-- =====================================================================
+-- Histórico dos dados (06/12/2026): rede de segurança.
+-- Antes de qualquer item ser mudado ou apagado na tabela records, a versão
+-- anterior é copiada para records_hist e fica 60 dias. Ninguém lê pelo app
+-- (sem regras de acesso); só pelo painel, para recuperar algo se precisar.
+-- =====================================================================
+create table if not exists public.records_hist (
+  hist_id bigserial primary key,
+  user_id uuid not null,
+  collection text not null,
+  id text not null,
+  data jsonb,
+  deleted boolean,
+  updated_at timestamptz,
+  guardado_em timestamptz not null default now()
+);
+create index if not exists records_hist_user_idx on public.records_hist (user_id, collection, id, guardado_em desc);
+alter table public.records_hist enable row level security;
+revoke all on public.records_hist from anon, authenticated;
+
+create or replace function public.guardar_historico() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' or old.data is distinct from new.data or old.deleted is distinct from new.deleted then
+    insert into public.records_hist (user_id, collection, id, data, deleted, updated_at)
+    values (old.user_id, old.collection, old.id, old.data, old.deleted, old.updated_at);
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end $$;
+
+drop trigger if exists records_guardar_historico on public.records;
+create trigger records_guardar_historico before update or delete on public.records
+for each row execute function public.guardar_historico();
+
+select cron.unschedule(jobname) from cron.job where jobname = 'sallos-hist-limpar';
+select cron.schedule('sallos-hist-limpar', '30 6 * * *',
+  $$ delete from public.records_hist where guardado_em < now() - interval '60 days' $$);
+
+-- Excluir a conta apaga também o histórico da pessoa (LGPD)
+create or replace function public.excluir_minha_conta()
+returns void language plpgsql security definer set search_path = public, auth as $$
+declare eu uuid := auth.uid();
+begin
+  if eu is null then raise exception 'sem login'; end if;
+  delete from public.records where user_id = eu;
+  delete from public.records_hist where user_id = eu;
+  delete from public.cotacoes_pedidos where user_id = eu;
+  delete from auth.users where id = eu;
+end $$;
+revoke all on function public.excluir_minha_conta() from public, anon;
+grant execute on function public.excluir_minha_conta() to authenticated;
