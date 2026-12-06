@@ -33,5 +33,33 @@
       "type": "image/png",
       "purpose": "monochrome"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "Lançar plantão",
+      "short_name": "Lançar plantão",
+      "description": "Abre o cadastro de plantão",
+      "url": "./index.html?atalho=plantao",
+      "icons": [
+        {
+          "src": "atalho-plantao.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pagar uma conta",
+      "short_name": "Pagar conta",
+      "description": "Abre as contas do mês",
+      "url": "./index.html?atalho=contas",
+      "icons": [
+        {
+          "src": "atalho-contas.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }
