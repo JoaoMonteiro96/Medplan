@@ -47,6 +47,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - `node ferramentas/testes/larguras.cjs`: confere as larguras **344 px** (Galaxy Z Fold fechado), 360, 390, **412** (celular do João), 430, 600, 690 (Fold aberto) e 1440 (computador), nos temas claro e escuro, nos modos Simples e Completo e no guia de pessoa nova. Tem que terminar com "Tudo certo".
 - `node ferramentas/testes/offline.cjs`: app com o service worker ligado: abre sem internet, com as fontes, e mostra "Nova versão" quando há versão nova.
 - `node ferramentas/testes/importar-offline.cjs`: leitores do Importar (PDF, planilha e foto) carregam do próprio app e funcionam sem internet.
+- `node ferramentas/testes/fatura-nubank.cjs`: fatura fictícia do Nubank (`date,title,amount`): acentos estragados consertados (`consertaAcentos`), "Valor pendente do mês anterior" ignorado (`SALDO_ANTERIOR_RE`), pagamento ignorado e lojas aprendidas em 06/12/2026 (café, lava-jato, academia, dedetização, brapi).
 - `node ferramentas/testes/fatura.cjs`: fatura fictícia em CSV (`ferramentas/dados/fatura-teste.csv`, formato C6): categoria do banco, luz/água/veterinário, "Revisar compras em Outros" e aprendizado da loja.
 - `node ferramentas/testes/voltar-plantao.cjs`: gesto voltar fecha o cadastro de plantão (não sai do app) e salvar volta ao calendário (`useVoltar`).
 - `node ferramentas/testes/toque-graficos.cjs`: toque com o dedo nos gráficos (344 px) marca o mês certo.
