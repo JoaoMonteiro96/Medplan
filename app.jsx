@@ -5389,7 +5389,7 @@ function App() {
         .token-box { border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 12px; padding: 12px 14px; font-size: 13px; color: #78350F; line-height: 1.5; }
         .token-box b { display: block; font-size: 13.5px; } .token-box p { margin: 4px 0 6px; } .token-box ol { margin: 0; padding-left: 18px; } .token-box a { color: #92400E; font-weight: 700; }
         .token-box label { color: #78350F; } .token-box input { background: #fff; }
-        .inv-ordem { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; min-width: 0; }
+        .inv-ordem { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--border); min-width: 0; }
         .inv-ordem > span { font-size: 12.5px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
         .inv-ordem-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; padding: 2px 0; }
         .inv-ordem-chips::-webkit-scrollbar { display: none; }
@@ -13018,8 +13018,10 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const [showForm, setShowForm] = useState(false);
   useEffect(() => { if (openSignal) { setShowForm(true); setTab("resumo"); } }, [openSignal]);
   const [catFilter, setCatFilter] = useState("todas");
-  const [sortBy, setSortByRaw] = useState(() => { try { const v = localStorage.getItem("mediplan-inv-ordem"); return ["valor", "alta", "baixa", "qtd", "az"].includes(v) ? v : "valor"; } catch (e) { return "valor"; } });
-  const setSortBy = (v) => { setSortByRaw(v); try { localStorage.setItem("mediplan-inv-ordem", v); } catch (e) {} };
+  // ordem dos papéis dentro de cada classe (Ações, FIIs...), escolhida em cada uma e lembrada no aparelho
+  const [ordemCat, setOrdemCat] = useState(() => { try { const v = JSON.parse(localStorage.getItem("mediplan-inv-ordem") || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } });
+  const ordemDe = (cat) => (["valor", "alta", "baixa", "qtd", "az"].includes(ordemCat[cat]) ? ordemCat[cat] : "valor");
+  const setOrdem = (cat, v) => setOrdemCat((prev) => { const n = { ...prev, [cat]: v }; try { localStorage.setItem("mediplan-inv-ordem", JSON.stringify(n)); } catch (e) {} return n; });
   const [openKey, setOpenKey] = useState(null);
   const [analise, setAnalise] = useState(null);
   const [apagarInv, setApagarInv] = useState(null);
@@ -13132,7 +13134,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     az: (a, b) => a.description.localeCompare(b.description),
     qtd: (a, b) => (b.isQty ? b.qty : -1) - (a.isQty ? a.qty : -1) || b.value - a.value,
   };
-  const grouped = presentCats.filter((c) => catFilter === "todas" || c === catFilter).map((c) => ({ cat: c, items: positions.filter((p) => p.category === c).sort(sorters[sortBy] || sorters.valor) }));
+  const grouped = presentCats.filter((c) => catFilter === "todas" || c === catFilter).map((c) => ({ cat: c, items: positions.filter((p) => p.category === c).sort(sorters[ordemDe(c)] || sorters.valor) }));
   const somaG = (g) => g.items.reduce((a, p) => a + p.value, 0);
   const gruposOrd = [...grouped].sort((x, y) => somaG(y) - somaG(x));
   const maiorCat = gruposOrd.length ? gruposOrd[0].cat : null;
@@ -13348,16 +13350,6 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             )}
           </div>
 
-          {positions.length > 1 && (
-            <div className="inv-ordem" role="group" aria-label="Ordenar papéis por">
-              <span>Ordenar por</span>
-              <div className="inv-ordem-chips">
-                {[["valor", "Maior patrimônio"], ["alta", "Maior valorização"], ["baixa", "Maior desvalorização"], ["qtd", "Número de papéis"]].map(([k, l]) => (
-                  <button key={k} type="button" className={`chip ${sortBy === k ? "active" : ""}`} aria-pressed={sortBy === k} data-ordem={k} onClick={() => setSortBy(k)}>{l}</button>
-                ))}
-              </div>
-            </div>
-          )}
           {positions.length === 0 ? <div className="card"><div className="empty-state">Nenhuma posição ainda. Toque em “Novo lançamento”.</div></div> : gruposOrd.map((g, gi) => {
             const sub = g.items.reduce((a, p) => a + p.value, 0);
             const subCost = g.items.reduce((a, p) => a + p.cost, 0);
@@ -13373,6 +13365,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             const diaClBase = diaCl.reduce((a, p) => a + p.qty * antM[p.description].a, 0);
             const diaClPct = diaClBase > 0 ? (diaCl.reduce((a, p) => a + p.qty * (p.cotacao - antM[p.description].a), 0) / diaClBase) * 100 : null;
             const diaDe = (p) => (antM[p.description] && antM[p.description].a > 0 && p.cotacao > 0 && diaItens.includes(p) ? ((p.cotacao - antM[p.description].a) / antM[p.description].a) * 100 : null);
+            const sortBy = ordemDe(g.cat), setSortBy = (v) => setOrdem(g.cat, v);
             const ordCol = (col) => setSortBy(col === "valor" ? "valor" : col === "az" ? "az" : sortBy === "alta" ? "baixa" : "alta");
             const itens = todas ? g.items : g.items.slice(0, LIM);
             return (
@@ -13395,6 +13388,16 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                   <span className="cl-val"><b className="mono">{fmtBRL(sub)}</b>{!ehRendaFixa(g.cat) && <small className="mono" style={{ color: subProfit >= 0 ? "var(--teal)" : "var(--brick)" }}><span>{sgn(subProfit)} {fmtBRL(Math.abs(subProfit))}</span><i className="cl-pct">({signPct(subPct)})</i></small>}</span>
                   <span className="cl-chev" aria-hidden="true"><IconChevronDown size={18} /></span>
                 </button>
+                )}
+                {aberta && g.items.length > 1 && (
+                  <div className="inv-ordem" role="group" aria-label={"Ordenar " + g.cat + " por"} data-ordem-classe={g.cat}>
+                    <span>Ordenar por</span>
+                    <div className="inv-ordem-chips">
+                      {[["valor", "Maior patrimônio"], ["alta", "Maior valorização"], ["baixa", "Maior desvalorização"], ...(g.items.some((x) => x.isQty) ? [["qtd", g.cat === "FII" || g.cat === "ETF" ? "Mais cotas" : g.cat === "Cripto" ? "Maior quantidade" : "Mais ações"]] : [])].map(([k, l]) => (
+                        <button key={k} type="button" className={`chip ${sortBy === k ? "active" : ""}`} aria-pressed={sortBy === k} data-ordem={k} onClick={() => setSortBy(k)}>{l}</button>
+                      ))}
+                    </div>
+                  </div>
                 )}
                 {aberta && tabela && (
                   <div className="tb-cols" role="presentation">
