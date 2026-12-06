@@ -58,13 +58,15 @@ const TEXTO = ['Tesouro Selic 2029', 'Tesouro Direto - Pós-Fixado', 'Risco Baix
   if (saldoDe(x, 'Tesouro Educa+ 2036') || x.investments.some((i) => i.description === 'Tesouro Selic 2029')) falhas.push('desfazer deixou o saldo do print');
   if (!saldoDe(x, 'Tesouro IPCA+')) falhas.push('desfazer apagou o saldo digitado antes');
   // outro aparelho regrava as cotações (sem saber do saldo): o saldo continua
+  await p.goto(s.url + 'manifest.json'); // app fechado (ao fechar, ele grava o que tem na tela)
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2')); d.cotacoes = { ITSA4: 11 }; localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); });
-  await p.reload(); await p.waitForTimeout(2200);
+  await p.goto(s.url); await p.waitForTimeout(2200);
   x = await dados();
   if (!saldoDe(x, 'Tesouro IPCA+') || saldoDe(x, 'Tesouro IPCA+').v !== 78456.5) falhas.push('cotações regravadas apagaram o saldo');
   // formato antigo (cotacoes.__RF) vira lançamento de saldo
+  await p.goto(s.url + 'manifest.json');
   await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2')); d.cotacoes.__RF = { 'Tesouro Educa+ 2036': { v: 7300, c: 7000, d: '2026-12-01', venc: '2040-12-15' } }; localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); });
-  await p.reload(); await p.waitForTimeout(2500);
+  await p.goto(s.url); await p.waitForTimeout(2500);
   x = await dados();
   const mig = saldoDe(x, 'Tesouro Educa+ 2036');
   if (!mig || mig.v !== 7300 || x.cotacoes.__RF) falhas.push('migração do formato antigo: ' + JSON.stringify({ mig, rf: x.cotacoes.__RF }));

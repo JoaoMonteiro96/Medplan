@@ -2810,7 +2810,25 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   );
 }
 
-function CloudCard({ cfg, session, cloud, onConnect, onDisconnect, onSyncNow, onLogout, onLogin, onExcluir }) {
+// nome curto de um item apagado da nuvem, para a lista de recuperar
+function rotApagado(c, d) {
+  const dt = (x) => (x ? fmtDatePt(String(x).slice(0, 10)) : "");
+  const v = (x) => (Number(x) ? " · " + fmtBRL(Math.abs(Number(x))) : "");
+  if (c === "investments") return { t: `${d.tipo === "venda" || Number(d.amount) < 0 ? "Venda" : d.tipo === "ajuste" ? "Ajuste" : "Compra"} de ${d.description || "investimento"}`, s: dt(d.date) + v(d.amount) };
+  if (c === "expenses") return { t: d.description || "Conta", s: dt(d.dueDate || d.date) + v(d.amount) };
+  if (c === "recurringExpenses") return { t: d.description || "Conta fixa", s: "Conta de todo mês" };
+  if (c === "shifts") return { t: "Plantão", s: dt(d.date) };
+  if (c === "presencas") return { t: "Dia de cargo fixo", s: dt(d.date) };
+  if (c === "oneOffIncomes") return { t: d.description || "Receita", s: dt(d.date) };
+  if (c === "extraRecurringIncomes") return { t: d.description || "Receita de todo mês", s: "Receita de todo mês" };
+  if (c === "vinculos") return { t: d.nome || "Hospital", s: d.tipo === "mensal" ? "Cargo fixo" : "Hospital" };
+  if (c === "goals") return { t: d.name || d.nome || d.description || "Meta", s: "Meta" };
+  return { t: c, s: "" };
+}
+function CloudCard({ cfg, session, cloud, onConnect, onDisconnect, onSyncNow, onLogout, onLogin, onExcluir, onApagados, onRestaurar }) {
+  const [apag, setApag] = useState(null); // null, "carregando", "erro" ou a lista
+  const buscarApagados = async () => { setApag("carregando"); try { setApag(await onApagados()); } catch (e) { setApag("erro"); } };
+  const restaurar = (lista) => { onRestaurar(lista); setApag((a) => (Array.isArray(a) ? a.filter((x) => !lista.includes(x)) : a)); };
   const [url, setUrl] = useState("");
   const [key, setKey] = useState("");
   const [err, setErr] = useState("");
@@ -2845,6 +2863,24 @@ function CloudCard({ cfg, session, cloud, onConnect, onDisconnect, onSyncNow, on
             <button className="btn btn-primary" onClick={onSyncNow}>Sincronizar agora</button>
             <button className="btn btn-ghost" onClick={onLogout}>Sair da conta</button>
           </div>
+          {onApagados && (
+            <div className="cc-rec" id="cc-rec">
+              {apag === null && <button type="button" className="btn btn-ghost" id="cc-rec-abrir" onClick={buscarApagados}>Recuperar o que foi apagado</button>}
+              {apag === "carregando" && <div className="line-sub">Procurando na nuvem…</div>}
+              {apag === "erro" && <div className="note-bad">Não foi possível ver a nuvem agora. Tente de novo com internet.</div>}
+              {Array.isArray(apag) && (
+                <>
+                  <div className="cc-rec-h"><b>Apagados nos últimos 30 dias</b>{apag.length > 1 && <button type="button" className="btn btn-primary btn-sm" id="cc-rec-tudo" onClick={() => restaurar(apag)}>Recuperar tudo ({apag.length})</button>}</div>
+                  {!apag.length && <div className="line-sub">Nada apagado para recuperar.</div>}
+                  <div className="cc-rec-l">
+                    {apag.map((x) => { const r = rotApagado(x.c, x.data); return (
+                      <div className="cc-rec-i" key={x.c + x.id}><div className="cc-rec-n"><b>{r.t}</b><span>{r.s}{r.s ? " · " : ""}apagado em {fmtDatePt(String(x.em).slice(0, 10))}</span></div><button type="button" className="btn btn-ghost btn-sm" onClick={() => restaurar([x])}>Recuperar</button></div>
+                    ); })}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
           {onExcluir && <button type="button" className="cc-excluir" id="cc-excluir" onClick={onExcluir}>Excluir minha conta e meus dados</button>}
         </>
       )}
@@ -2989,18 +3025,35 @@ function App() {
     finally { setLoaded(true); }
   }, []);
 
+  // gravação no aparelho. A marca do que já está na nuvem (mediplan-synced e o cursor) só é gravada junto com os dados:
+  // se o app fosse fechado entre as duas, na volta ele acharia que apagou ou desfez o que veio do outro aparelho
+  // e mandaria isso para a nuvem (06/12/2026: vendas, contas pagas e salário sumiram assim)
+  const pendSyncRef = useRef(null);
+  const [salvarJa, setSalvarJa] = useState(0);
+  const gravarAparelho = (d, comMarca) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+      if (!comMarca) { setSaveError(false); return; }
+      const ps = pendSyncRef.current; pendSyncRef.current = null;
+      if (ps) { if (ps.synced) lsSet(SYNCED_KEY, JSON.stringify(ps.synced)); if (ps.cursor) lsSet(CURSOR_KEY, JSON.stringify(ps.cursor)); }
+      setSaveError(false);
+    } catch (e) { setSaveError(true); }
+  };
+  const dadosAgora = { vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab };
+  const dadosAgoraRef = useRef(null); dadosAgoraRef.current = loaded ? dadosAgora : null;
   useEffect(() => {
     if (!loaded) return;
-    const t = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab
-        }));
-        setSaveError(false);
-      } catch (e) { setSaveError(true); }
-    }, 400);
+    if (pendSyncRef.current) { gravarAparelho(dadosAgora, true); return; }
+    const t = setTimeout(() => gravarAparelho(dadosAgora, true), 400);
     return () => clearTimeout(t);
-  }, [vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab, loaded]);
+  }, [vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab, loaded, salvarJa]);
+  // app indo para o fundo ou fechando: grava os dados na hora (a marca da nuvem só depois que a tela mostrar o que baixou)
+  useEffect(() => {
+    const ja = () => { if (dadosAgoraRef.current) gravarAparelho(dadosAgoraRef.current); };
+    const vis = () => { if (document.visibilityState === "hidden") ja(); };
+    window.addEventListener("pagehide", ja); document.addEventListener("visibilitychange", vis);
+    return () => { window.removeEventListener("pagehide", ja); document.removeEventListener("visibilitychange", vis); };
+  }, []);
 
 
   // ================= sincronização com a nuvem =================
@@ -3109,7 +3162,7 @@ function App() {
       }
       const synced = syncedRef.current;
       after.forEach(([c, id, j]) => { if (c === "__settings") synced.__settings = j; else if (j === null) delete synced[c][id]; else synced[c][id] = j; });
-      lsSet(SYNCED_KEY, JSON.stringify(synced));
+      marcarSync(synced);
       setCloud({ status: "synced", msg: "", at: Date.now() });
     } catch (e) {
       setCloud((cs) => ({ ...cs, status: "offline", msg: authMsg(e) }));
@@ -3157,16 +3210,21 @@ function App() {
     if (settings && !(mergeLocal && prev && prev.__settings && stableStr(local.settings) !== prev.__settings)) settersRef.current.settings(settings);
     pulledRef.current = true;
     lsSet(OWNER_KEY, sessionRef.current.user.id);
-    lsSet(SYNCED_KEY, JSON.stringify(syncedRef.current));
-    salvarCursor(rows, null);
+    salvarCursor(rows, null, syncedRef.current);
     setCloud({ status: "synced", msg: "", at: Date.now() });
   };
   const lerCursor = () => { try { return JSON.parse(lsGet(CURSOR_KEY) || "null"); } catch (e) { return null; } };
-  const salvarCursor = (rows, antes) => {
+  // a marca do que já está na nuvem espera os dados serem gravados no aparelho (veja gravarAparelho)
+  const marcarSync = (synced, cursor) => {
+    const ps = pendSyncRef.current || {};
+    pendSyncRef.current = { synced: JSON.parse(JSON.stringify(synced)), cursor: cursor || ps.cursor || null };
+    setSalvarJa((n) => n + 1);
+  };
+  const salvarCursor = (rows, antes, synced) => {
     let t = antes ? Date.parse(antes) : 0;
     rows.forEach((r) => { const x = Date.parse(r.updated_at || ""); if (x > t) t = x; });
     if (!(t > 0) && !antes) t = 1000; // nuvem vazia: na próxima vez, pede tudo o que chegou depois disso
-    if (t > 0 && sessionRef.current) lsSet(CURSOR_KEY, JSON.stringify({ u: sessionRef.current.user.id, t: new Date(t).toISOString() }));
+    marcarSync(synced, t > 0 && sessionRef.current ? { u: sessionRef.current.user.id, t: new Date(t).toISOString() } : null);
   };
   // sincronização leve: baixa só o que mudou na nuvem desde a última vez e junta com o que mudou neste aparelho
   // (mesma regra do download completo: o que foi editado ou apagado aqui sem internet vale e depois é enviado)
@@ -3207,8 +3265,7 @@ function App() {
     if (novasConfig) settersRef.current.settings(novasConfig);
     syncedRef.current = snap;
     pulledRef.current = true;
-    lsSet(SYNCED_KEY, JSON.stringify(snap));
-    salvarCursor(rows, cur.t);
+    salvarCursor(rows, cur.t, snap);
     setCloud({ status: "synced", msg: "", at: Date.now() });
     setTimeout(() => pushToCloud(), 400); // envia o que mudou neste aparelho sem internet
   };
@@ -3272,6 +3329,22 @@ function App() {
   const cloudActions = {
     connect: (cfg) => { lsSet(CLOUD_CFG_KEY, JSON.stringify(cfg)); lsSet(CLOUD_SKIP_KEY, null); pulledRef.current = false; syncedRef.current = null; setCloudSkip(false); setCloudCfg(cfg); },
     disconnect: () => { if (!window.confirm("Desconectar este banco? Os dados continuam salvos lá e neste aparelho.")) return; lsSet(CLOUD_CFG_KEY, null); _sb = null; pulledRef.current = false; syncedRef.current = null; setSession(null); setCloudCfg(CLOUD_DEFAULT.url ? CLOUD_DEFAULT : null); },
+    // itens apagados na nuvem nos últimos 30 dias (a nuvem guarda o item marcado como apagado), para trazer de volta
+    apagados: async () => {
+      const sb = await getSupabase(cloudCfg), desde = new Date(Date.now() - 30 * 864e5).toISOString(), l = latestRef.current, out = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from("records").select("collection,id,data,deleted,updated_at").eq("deleted", true).gt("updated_at", desde).order("collection").order("id").range(from, from + 999);
+        if (error) throw error;
+        (data || []).forEach((r) => { if (r.deleted && r.data && COLLECTIONS.includes(r.collection) && !(l[r.collection] || []).some((x) => x && String(x.id) === String(r.id))) out.push({ c: r.collection, id: String(r.id), data: r.data, em: r.updated_at }); });
+        if (!data || data.length < 1000) break;
+      }
+      return out.sort((a, b) => String(b.em).localeCompare(String(a.em)));
+    },
+    restaurar: (lista) => {
+      const por = {}; lista.forEach((x) => { (por[x.c] = por[x.c] || []).push(x.data); });
+      Object.entries(por).forEach(([c, itens]) => settersRef.current[c]((prev) => { const ja = new Set((prev || []).map((x) => String(x.id))); return [...(prev || []), ...itens.filter((x) => !ja.has(String(x.id)))]; }));
+      avisar(lista.length === 1 ? "1 item recuperado" : `${lista.length} itens recuperados`);
+    },
     syncNow: async () => { try { if (computeDiff().rows.length) await pushToCloud(); await pullChanges(); } catch (e) { setCloud({ status: "offline", msg: authMsg(e) }); } },
     login: () => { lsSet(CLOUD_SKIP_KEY, null); setCloudSkip(false); setAuthNeeded(true); },
     skip: () => { lsSet(CLOUD_SKIP_KEY, "1"); setCloudSkip(true); setAuthNeeded(false); },
@@ -6706,6 +6779,14 @@ function App() {
         .inv-ini input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: #16A34A; flex-shrink: 0; }
         .inv-ini b { display: block; font-size: 14.5px; } .inv-ini small { display: block; font-size: 13px; color: var(--text-dim); margin-top: 2px; }
         .cfg-legal { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; } .cfg-legal a { font-size: 13.5px; font-weight: 600; color: var(--accent, #15803D); }
+        .cc-rec { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+        .cc-rec-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-size: 14px; }
+        .cc-rec-l { max-height: 340px; overflow-y: auto; }
+        .cc-rec-i { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+        .cc-rec-n { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .cc-rec-n b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .cc-rec-n span { font-size: 12.5px; color: var(--text-dim); }
+        .cc-rec-i .btn { flex: none; }
         .cc-excluir { display: block; margin-top: 14px; padding: 6px 0; border: none; background: none; color: #B91C1C; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
         :root[data-theme="dark"] .cc-excluir { color: #FCA5A5; }
         /* calendário: troca de mês arrastando, eventos */
@@ -8144,7 +8225,7 @@ button.hj-lin{cursor:pointer}
             privacyCard={<PrivacyCard discreto={discreto} setDiscreto={setDiscreto} pinOn={!!pinHash} onSetPin={setPinHash} bioId={bioId} onSetBio={setBioId} onRemovePin={() => { if (window.confirm("Remover a trava deste aparelho?")) setPinHash(""); }} />}
             posicaoCard={<PosicaoInicialCard investments={investments} cot={cotacoes} onToggle={setPosicaoInicial} />}
             wipeCard={<WipeDataCard data={latestRef.current} onWipe={wipeData} undo={wipeUndo} onUndo={undoWipe} onDismissUndo={() => setWipeUndo(null)} downloadBackup={downloadBackup} />}
-            cloudCard={<CloudCard cfg={cloudCfg} session={session} cloud={cloud} onConnect={cloudActions.connect} onDisconnect={cloudActions.disconnect} onSyncNow={cloudActions.syncNow} onLogout={cloudActions.logout} onLogin={cloudActions.login} onExcluir={cloudActions.excluirConta} />} />
+            cloudCard={<CloudCard cfg={cloudCfg} session={session} cloud={cloud} onConnect={cloudActions.connect} onDisconnect={cloudActions.disconnect} onSyncNow={cloudActions.syncNow} onLogout={cloudActions.logout} onLogin={cloudActions.login} onExcluir={cloudActions.excluirConta} onApagados={cloudActions.apagados} onRestaurar={cloudActions.restaurar} />} />
         )}
       </div>
       </div>

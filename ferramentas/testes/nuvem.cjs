@@ -61,9 +61,11 @@ async function rota(r) {
   DB.set('expenses|nova-1', { user_id: 'u1', collection: 'expenses', id: 'nova-1', data: nova, deleted: false, updated_at: agora() });
   // e B muda uma conta sem internet (direto no aparelho)
   const e1 = dados.expenses[1];
+  // (com o app fechado: ao fechar, o app grava o que tem na tela)
+  await B.p.goto(s.url + 'manifest.json');
   await B.p.evaluate(([id]) => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2')); d.expenses.find((x) => String(x.id) === String(id)).amount = 999; localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [e1.id]);
   const antes = consultas.length;
-  await B.p.reload(); await B.p.waitForTimeout(3500);
+  await B.p.goto(s.url); await B.p.waitForTimeout(3500);
   const sel = consultas.slice(antes).filter((q) => q.table === 'records' && q.op === 'select');
   ok(sel.length && sel.every((q) => q.filtros.some((f) => f[0] === 'gt')), `B pediu só o que mudou (${sel.length} consulta(s), com filtro de data)`);
   const d2 = await ler(B.p);
