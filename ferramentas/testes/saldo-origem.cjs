@@ -34,10 +34,9 @@ const OUT = path.join(__dirname, '..', 'saida');
     ok(!!r, w + ': abre a conta do saldo');
     if (r) {
       const vend = r.linhas.find((l) => l.g === 'vendas');
-      ok(vend && /2 vendas · lucro de R\$/.test(vend.t), w + ': mostra as vendas de investimentos com o lucro');
-      ok(r.linhas.some((l) => l.g === 'plantoes') && r.linhas.some((l) => l.g === 'contas'), w + ': plantões e contas separados');
+      ok(vend && /lucro de R\$/.test(vend.t), w + ': mostra as vendas de investimentos com o lucro');
+      ok(r.linhas.some((l) => l.g === 'trabalho') && r.linhas.some((l) => l.g === 'contas') && r.linhas.length <= 5, w + ': enxuto: no máximo 5 linhas');
       ok(Math.abs(r.linhas.reduce((a, l) => a + l.v, 0) - r.tot) < 1, w + ': as linhas somam o saldo (' + r.linhas.reduce((a, l) => a + l.v, 0).toFixed(2) + ' = ' + r.tot + ')');
-      ok(/Maior parte veio de/.test(r.top), w + ': diz de onde veio a maior parte');
       ok(!r.corte, w + ': valores numa linha só (fonte não quebra)');
     }
     await p.evaluate(() => document.querySelector('#saldo-conta').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);

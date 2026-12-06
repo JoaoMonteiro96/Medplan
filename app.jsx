@@ -7934,13 +7934,13 @@ button.hj-lin{cursor:pointer}
 .hj-saldo-bt{border:0;background:transparent;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column}
 .hj-saldo-bt:disabled{cursor:default}
 .hj-saldo-bt small{display:inline-flex;align-items:center;gap:4px}
-.hj-conta{margin:-2px 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:12px}
+.hj-conta{margin:-2px 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}
 .hj-conta-l{display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .hj-cbloco{display:flex;flex-direction:column;gap:2px}
 .hj-ch{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:2px 0 6px;border-bottom:1px solid var(--border);margin-bottom:4px}
 .hj-ch span{font-size:12.5px;font-weight:700;color:var(--text-dim);text-transform:none}
 .hj-ch b{font-size:14px;font-weight:800;white-space:nowrap}
-.hj-cl{display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px 0}
+.hj-cl{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:4px 0}
 .hj-cdot{width:8px;height:8px;border-radius:50%;background:#16A34A}
 .hj-cl.out .hj-cdot{background:#DC2626}.hj-cdot.o-vendas{background:#2563EB}.hj-cdot.o-dividendos{background:#7C3AED}.hj-cdot.o-compras{background:#0EA5E9}.hj-cdot.o-ajustes{background:#94A3B8}
 .hj-cr{display:flex;flex-direction:column;min-width:0}
@@ -7948,7 +7948,7 @@ button.hj-lin{cursor:pointer}
 .hj-cr small{font-size:12px;color:var(--text-dim);line-height:1.3}
 .hj-cv{font-size:14px;font-weight:800;white-space:nowrap;text-align:right}
 .hj-cl.in .hj-cv{color:#15803D}.hj-cl.out .hj-cv{color:#B91C1C}
-.hj-ctot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:2px solid var(--border);padding-top:9px}
+.hj-ctot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-top:1px solid var(--border);padding-top:9px;margin-top:4px}
 .hj-ctot span{font-weight:700;font-size:14.5px}.hj-ctot b{font-size:16px;font-weight:800;white-space:nowrap}
 .hj-ctop{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border)}
 .hj-ctop span{font-size:12.5px;color:var(--text-dim);width:100%}.hj-ctop b{font-size:15px;font-weight:800}.hj-ctop em{font-style:normal;font-size:12.5px;color:var(--text-dim)}
@@ -10763,36 +10763,28 @@ function origemLinhas(por, simples) {
   });
 }
 function SaldoConta({ conta, saldo, simples }) {
+  // enxuto (06/12/2026, pedido do João): uma lista só, desde o começo, com no máximo 5 linhas
   const por = conta.por || { antes: {}, mes: {} };
-  const antes = origemLinhas(por.antes, simples), mes = origemLinhas(por.mes, simples);
-  const totMes = mes.reduce((a, x) => a + (x.sai ? -x.v : x.v), 0);
-  // de onde veio a maior parte do que entrou
-  const entradas = [...antes, ...mes].filter((x) => !x.sai).reduce((m, x) => { m[x.g] = (m[x.g] || 0) + x.v; return m; }, {});
-  const totEnt = Object.values(entradas).reduce((a, b) => a + b, 0);
-  const top = Object.entries(entradas).sort((a, b) => b[1] - a[1])[0];
-  const val = (v, sai) => <b className="mono hj-cv">{sai ? "− " : "+ "}{fmtBRL(v)}</b>;
-  const linha = (x) => (
-    <div key={x.g} className={`hj-cl ${x.sai ? "out" : "in"}`} data-orig={x.g}>
-      <i className={`hj-cdot o-${x.g}`} />
-      <span className="hj-cr"><span>{x.rot}</span>{x.sub && <small>{x.sub}</small>}</span>
-      {val(x.v, x.sai)}
-    </div>
-  );
-  const bloco = (tit, linhas, total, id) => linhas.length > 0 && (
-    <div className="hj-cbloco" id={id}>
-      <div className="hj-ch"><span>{tit}</span><b className="mono">{total < 0 ? "− " : ""}{fmtBRL(Math.abs(total))}</b></div>
-      {linhas.map(linha)}
-    </div>
-  );
+  const g = (k) => { const a = por.antes[k] || {}, b = por.mes[k] || {}; return { v: (a.v || 0) + (b.v || 0), n: (a.n || 0) + (b.n || 0), lucro: (a.lucro || 0) + (b.lucro || 0) }; };
+  const pl = g("plantoes"), fx = g("fixo"), rc = g("receitas"), dv = g("dividendos"), vd = g("vendas"), ct = g("contas"), cp = g("compras"), aj = g("ajustes");
+  const inv = cp.v - aj.v;
+  const linhas = [
+    { k: "trabalho", rot: fx.v > 0.005 && pl.v > 0.005 ? "Plantões e salário" : fx.v > 0.005 ? "Salário e cargo fixo" : "Plantões", v: pl.v + fx.v, sai: false },
+    { k: "outras", rot: dv.v > 0.005 ? "Dividendos e outras receitas" : "Outras receitas", v: rc.v + dv.v, sai: false },
+    { k: "vendas", rot: "Vendas de investimentos", sub: Math.abs(vd.lucro) > 0.5 ? `${vd.lucro >= 0 ? "lucro" : "prejuízo"} de ${fmtBRL(Math.abs(vd.lucro))}` : "", v: vd.v, sai: false },
+    { k: "contas", rot: "Contas pagas", v: ct.v, sai: true },
+    { k: "investido", rot: "Investido", v: Math.abs(inv), sai: inv > 0 },
+  ].filter((x) => x.v > 0.005);
   return (
     <div className="hj-conta" id="saldo-conta">
-      {top && totEnt > 0 && (
-        <div className="hj-ctop"><span>Maior parte veio de</span><b>{ORIGEM_ROT[top[0]][0]}</b><em className="mono">{Math.round((top[1] / totEnt) * 100)}% do que entrou</em></div>
-      )}
-      {conta.desde ? bloco(conta.antes >= 0 ? `Sobrou até ${conta.mesAnt}` : `Faltou até ${conta.mesAnt}`, antes, conta.antes, "saldo-antes") : null}
-      {bloco(`Em ${conta.mes}`, mes, totMes, "saldo-mes")}
+      {linhas.map((x) => (
+        <div key={x.k} className={`hj-cl ${x.sai ? "out" : "in"}`} data-orig={x.k}>
+          <span className="hj-cr"><span>{x.rot}</span>{x.sub && <small>{x.sub}</small>}</span>
+          <b className="mono hj-cv">{x.sai ? "− " : "+ "}{fmtBRL(x.v)}</b>
+        </div>
+      ))}
       <div className="hj-ctot"><span>Saldo em caixa</span><b className="mono">{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(saldo))}</b></div>
-      {conta.desde && <small className="hj-conta-n">Conta desde {conta.desde}, quando você começou a usar o app.</small>}
+      {conta.desde && <small className="hj-conta-n">Desde {conta.desde}</small>}
     </div>
   );
 }
