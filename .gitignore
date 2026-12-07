@@ -13,3 +13,11 @@ ferramentas/video/lista.txt
 __pycache__/
 # números do negócio e outros relatórios sensíveis (o repositório é público)
 privado/
+ferramentas/video/curto/cap/
+ferramentas/video/curto/parts/
+ferramentas/video/curto/*.mp4
+ferramentas/video/curto/*.wav
+ferramentas/video/curto/cliques.json
+ferramentas/video/curto/duracao.txt
+ferramentas/video/curto/lista.txt
+ferramentas/video/curto/pontos.json

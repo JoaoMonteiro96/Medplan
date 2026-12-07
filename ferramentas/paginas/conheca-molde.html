@@ -247,6 +247,21 @@
     .cel .tela img { transition: none; }
     .demo .pc { transform: none; }
   }
+  /* Tecnologia (07/12/2026) */
+  .tec { background: var(--noite); color: #fff; }
+  .tec .titulo-sec p { color: #9DB8AE; }
+  .tec .kick { color: var(--mint); }
+  .tec-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tec-grade div { background: linear-gradient(160deg, rgba(14,86,64,0.35), rgba(11,61,46,0.15)); border: 1px solid rgba(110,231,183,0.14); border-radius: 22px; padding: 26px; min-width: 0; transition: transform .3s var(--ease), border-color .3s; }
+  .tec-grade div:hover { transform: translateY(-4px); border-color: rgba(110,231,183,0.4); }
+  .tec-grade i { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(110,231,183,0.12); color: var(--mint); }
+  .tec-grade i svg { width: 24px; height: 24px; }
+  .tec-grade b { display: block; font-family: Manrope, sans-serif; font-size: 19px; margin: 16px 0 6px; letter-spacing: -0.02em; color: #fff; }
+  .tec-grade span { color: #A9C2B8; font-size: 15px; line-height: 1.55; }
+  .plano .extra { margin: 8px 0 0; font-size: 14.5px; font-weight: 600; color: var(--verde); }
+  .plano.pro .extra { color: var(--mint); }
+  @media (max-width: 900px) { .tec-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .tec-grade { grid-template-columns: 1fr; } .tec-grade div { padding: 22px; } }
 </style>
 </head>
 <body>
@@ -256,10 +271,11 @@
     <nav class="menu" aria-label="Seções da página">
       <a href="#como-funciona">Como funciona</a>
       <a href="#recursos">Recursos</a>
+      <a href="#tecnologia">Tecnologia</a>
       <a href="#planos">Planos</a>
       <a href="#perguntas">Perguntas</a>
     </nav>
-    <a class="btn btn-cheio" href="/">Criar minha conta</a>
+    <a class="btn btn-cheio" href="/">Testar 7 dias grátis</a>
   </div>
 </header>
 
@@ -271,11 +287,11 @@
         <h1 class="entra" style="--d:.08s">O dinheiro dos seus plantões, <em>organizado.</em></h1>
         <p class="sub entra" style="--d:.16s">Saiba o que vai cair na conta, o que vence e quanto separar para o imposto. Tudo num lugar só, sem planilha e sem entender de contabilidade.</p>
         <div class="acoes entra" style="--d:.24s">
-          <a class="btn btn-cheio" href="/">Começar gratuitamente</a>
-          <a class="btn btn-linha" href="#video"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Ver como funciona</a>
+          <a class="btn btn-cheio" href="/">Começar 7 dias grátis</a>
+          <a class="btn btn-linha" href="#video"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Ver o vídeo (1 min)</a>
         </div>
         <div class="nota-acao entra" style="--d:.32s">
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Sem cartão de crédito</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>7 dias grátis, sem cartão</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Sem baixar da loja</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Pronto em 2 minutos</span>
         </div>
@@ -297,7 +313,7 @@
   <div class="confia" aria-label="Por que confiar">
     <div class="wrap">
       <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 3h3.4v6.5a3.8 3.8 0 0 0 7.6 0V3h3.4"/><path d="M12 13.3V17a4 4 0 0 0 8 0v-1.5"/><circle cx="20" cy="13.5" r="2"/></svg><span><b>Criado por um médico</b>para a rotina de plantão</span></div>
-      <div class="rv" style="--d:.08s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Seus dados são seus</b>ninguém mais vê; exclua quando quiser</span></div>
+      <div class="rv" style="--d:.08s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Seus dados são seus</b>conexão protegida; exclua quando quiser</span></div>
       <div class="rv" style="--d:.16s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 8"/></svg><span><b>Dados oficiais</b>B3, Banco Central e Tesouro</span></div>
       <div class="rv" style="--d:.24s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span><b>Celular e computador</b>funciona até sem internet</span></div>
     </div>
@@ -327,7 +343,16 @@
     </div>
   </section>
 
-  <section id="recursos" style="padding-top: 0">
+  <section class="tec" id="tecnologia">
+    <div class="wrap">
+      <div class="titulo-sec centro rv"><span class="kick">Tecnologia</span><h2>Rápido no plantão. Seguro com os seus dados.</h2><p>O Sallos foi feito para funcionar no corredor do hospital: abre na hora, lança sem internet e guarda tudo com segurança.</p></div>
+      <div class="tec-grade">
+<!--TEC-->
+      </div>
+    </div>
+  </section>
+
+  <section id="recursos">
     <div class="wrap">
       <div class="titulo-sec rv"><span class="kick">Recursos</span><h2>Feito para a rotina de quem dá plantão</h2></div>
       <div class="rec-area">
@@ -355,7 +380,7 @@
 
   <section class="video" id="video">
     <div class="wrap">
-      <div class="titulo-sec centro rv"><span class="kick">Demonstração</span><h2>Veja o Sallos funcionando</h2><p>O mês de um plantonista, do primeiro plantão ao imposto, com dados de exemplo.</p></div>
+      <div class="titulo-sec centro rv"><span class="kick">Demonstração</span><h2>O Sallos em 1 minuto e meio</h2><p>Do plantão lançado em 2 toques ao dia em que você pode dar menos plantões. Com dados de exemplo.</p></div>
       <div class="video-moldura rv">
         <video controls preload="none" playsinline poster="img/video-capa.jpg">
           <source src="sallos-demonstracao.mp4" type="video/mp4" />
@@ -366,11 +391,11 @@
 
   <section id="planos">
     <div class="wrap">
-      <div class="titulo-sec centro rv"><span class="kick">Planos</span><h2>Comece de graça. Cresça quando quiser.</h2><p>O plano gratuito organiza o dia a dia. O Completo cuida também dos impostos e dos investimentos.</p></div>
+      <div class="titulo-sec centro rv"><span class="kick">Planos</span><h2>7 dias grátis. Depois, você escolhe.</h2><p>Os dois planos têm tudo. Teste sem cartão; se gostar, assine pelo Mercado Pago, com Pix ou cartão.</p></div>
       <div class="planos">
 <!--PLANOS-->
       </div>
-      <p class="planos-nota rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Durante o lançamento, todos os recursos estão liberados para quem criar a conta.</p>
+      <p class="planos-nota rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Sem fidelidade e sem multa: cancele quando quiser. Seus dados continuam seus.</p>
     </div>
   </section>
 
@@ -386,8 +411,8 @@
   <section class="final">
     <div class="wrap rv">
       <h2>Organize o seu próximo mês de plantões</h2>
-      <p>Crie a sua conta, lance os plantões e as contas e veja o mês inteiro numa tela.</p>
-      <div class="acoes"><a class="btn btn-cheio" href="/">Começar gratuitamente</a></div>
+      <p>Crie a sua conta em 2 minutos e use tudo por 7 dias, sem pagar nada.</p>
+      <div class="acoes"><a class="btn btn-cheio" href="/">Começar 7 dias grátis</a></div>
     </div>
   </section>
 </main>

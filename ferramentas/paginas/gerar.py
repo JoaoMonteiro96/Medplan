@@ -37,6 +37,8 @@ CSS = """
   footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 """
 
+FONTES = "".join(f'@font-face{{{{font-family:{f};font-weight:{w};font-display:swap;src:url(/fontes/{f.lower()}-latin-{w}-normal.woff2) format("woff2")}}}}' for f, ws in (("Inter", (400, 500, 600, 700)), ("Manrope", (700, 800))) for w in ws)
+
 def pagina(slug, titulo, intro, curto, corpo):
     nav = ''.join(f'<a href="/{s}/"{" aria-current=\"page\"" if s == slug else ""}>{n}</a>' for s, n in (("privacidade", "Privacidade"), ("termos", "Termos")))
     return f"""<!doctype html>
@@ -49,10 +51,7 @@ def pagina(slug, titulo, intro, curto, corpo):
 <meta name="theme-color" content="#0B3D2E" />
 <link rel="icon" type="image/png" sizes="32x32" href="/sallos-32.png" />
 <link rel="apple-touch-icon" href="/sallos-180.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" />
-<style>{CSS}</style>
+<style>{FONTES}{CSS}</style>
 </head>
 <body>
 <header class="faixa">
@@ -114,8 +113,7 @@ priv = f"""
       <div><b>GitHub Pages</b><span>Entrega as páginas do app e do site.</span></div>
       <div><b>brapi, AwesomeAPI e CoinGecko</b><span>Cotações de ações, fundos, dólar e criptomoedas. Recebem só o código dos ativos (como PETR4 ou BTC), sem nada que identifique você.</span></div>
       <div><b>B3, Tesouro Direto e Banco Central</b><span>Preços, proventos, CDI e IPCA. Quem busca esses dados é o servidor do Sallos, e não o seu aparelho; eles não recebem nada sobre você.</span></div>
-      <div><b>jsDelivr e cdnjs</b><span>Entregam partes do programa usadas só ao importar arquivos (PDF, planilha ou foto de extrato), como em muitos sites. As letras e o resto do app vêm do próprio Sallos.</span></div>
-      <div><b>Google Fonts</b><span>Letras das páginas do site (apresentação, esta Política e os Termos). Dentro do app, as letras vêm do próprio Sallos.</span></div>
+      <div><b>Mercado Pago</b><span>Recebe o pagamento da assinatura (Pix ou cartão). Os dados do cartão ficam só com o Mercado Pago: o Sallos não vê nem guarda o número do cartão.</span></div>
       <div><b>WhatsApp</b><span>Só quando você toca em Cobrar: o app abre o WhatsApp com a mensagem pronta, e quem envia é você.</span></div>
     </div>
     <p>Como em qualquer site, esses serviços recebem o endereço de internet (IP) do aparelho que faz o pedido. Alguns deles podem guardar dados fora do Brasil, seguindo as regras da LGPD para isso. Também podemos ter que entregar dados se uma lei ou ordem judicial exigir.</p>
@@ -147,6 +145,7 @@ termos_curto = [
   "O Sallos ajuda a organizar suas finanças. Ele não substitui seu contador nem um consultor de investimentos.",
   "Os impostos e as previsões do app são estimativas a partir do que você lança. Confira as guias com seu contador.",
   "Você é dono dos seus dados e pode excluir sua conta quando quiser.",
+  "7 dias grátis. Depois, R$ 29,90 por mês ou R$ 299 por ano, pelo Mercado Pago. Cancele quando quiser; em até 7 dias do primeiro pagamento, devolvemos o valor.",
 ]
 termos = f"""
     <h2>O que é o Sallos</h2>
@@ -169,11 +168,21 @@ termos = f"""
     <h2>Seus dados</h2>
     <p>O que você lança é seu. Usamos esses dados só para fazer o app funcionar, como explica a <a href="/privacidade/">Política de privacidade</a>. Sem conta, os dados ficam só no aparelho: se o aparelho for perdido ou os dados do navegador forem apagados, eles somem. Por isso, baixe uma cópia de vez em quando em Configurações, Backup dos dados.</p>
 
+    <h2>Teste grátis e assinatura</h2>
+    <ul>
+      <li>Toda conta nova pode usar o Sallos por 7 dias sem pagar nada e sem cadastrar cartão.</li>
+      <li>Depois do teste, para continuar usando, é preciso assinar: R$ 29,90 por mês ou R$ 299 por ano. O pagamento é feito pelo Mercado Pago, com Pix ou cartão, e segue também as regras do Mercado Pago.</li>
+      <li>A assinatura renova sozinha no fim de cada período (mês ou ano), até você cancelar. Avisaremos com pelo menos 30 dias de antecedência qualquer mudança de preço.</li>
+      <li>Você pode cancelar quando quiser, sem multa e sem fidelidade. O acesso continua até o fim do período já pago.</li>
+      <li>Arrependimento: se você desistir em até 7 dias depois do primeiro pagamento, devolvemos o valor pago, como prevê o Código de Defesa do Consumidor (art. 49).</li>
+      <li>Se a assinatura acabar, seus dados não são apagados na hora: você pode exportar uma cópia ou excluir tudo em Configurações.</li>
+    </ul>
+
     <h2>Uso correto</h2>
     <p>Não use o Sallos para guardar dados de pacientes, para atividades ilegais ou para tentar acessar dados de outras pessoas ou atrapalhar o funcionamento do serviço. Contas usadas assim podem ser suspensas.</p>
 
     <h2>Disponibilidade e mudanças</h2>
-    <p>O Sallos está em fase de testes. Trabalhamos para ele estar sempre no ar, mas pode haver falhas, pausas para manutenção e mudanças de funções. Se um dia o app for cobrado ou deixar de existir, avisaremos com antecedência e você poderá baixar seus dados.</p>
+    <p>Trabalhamos para o Sallos estar sempre no ar, mas pode haver falhas, pausas para manutenção e mudanças de funções. Se o app deixar de existir, avisaremos com antecedência, devolveremos a parte não usada das assinaturas e você poderá baixar seus dados.</p>
 
     <h2>Responsabilidade</h2>
     <p>O app é oferecido como está. Não respondemos por decisões financeiras, pagamentos ou declarações feitas a partir das estimativas do app, nem por perdas causadas por falhas de serviços de terceiros, sempre dentro do que permite o Código de Defesa do Consumidor.</p>

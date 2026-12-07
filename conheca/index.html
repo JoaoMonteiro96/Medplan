@@ -247,6 +247,21 @@
     .cel .tela img { transition: none; }
     .demo .pc { transform: none; }
   }
+  /* Tecnologia (07/12/2026) */
+  .tec { background: var(--noite); color: #fff; }
+  .tec .titulo-sec p { color: #9DB8AE; }
+  .tec .kick { color: var(--mint); }
+  .tec-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .tec-grade div { background: linear-gradient(160deg, rgba(14,86,64,0.35), rgba(11,61,46,0.15)); border: 1px solid rgba(110,231,183,0.14); border-radius: 22px; padding: 26px; min-width: 0; transition: transform .3s var(--ease), border-color .3s; }
+  .tec-grade div:hover { transform: translateY(-4px); border-color: rgba(110,231,183,0.4); }
+  .tec-grade i { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: rgba(110,231,183,0.12); color: var(--mint); }
+  .tec-grade i svg { width: 24px; height: 24px; }
+  .tec-grade b { display: block; font-family: Manrope, sans-serif; font-size: 19px; margin: 16px 0 6px; letter-spacing: -0.02em; color: #fff; }
+  .tec-grade span { color: #A9C2B8; font-size: 15px; line-height: 1.55; }
+  .plano .extra { margin: 8px 0 0; font-size: 14.5px; font-weight: 600; color: var(--verde); }
+  .plano.pro .extra { color: var(--mint); }
+  @media (max-width: 900px) { .tec-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px) { .tec-grade { grid-template-columns: 1fr; } .tec-grade div { padding: 22px; } }
 </style>
 </head>
 <body>
@@ -256,10 +271,11 @@
     <nav class="menu" aria-label="Seções da página">
       <a href="#como-funciona">Como funciona</a>
       <a href="#recursos">Recursos</a>
+      <a href="#tecnologia">Tecnologia</a>
       <a href="#planos">Planos</a>
       <a href="#perguntas">Perguntas</a>
     </nav>
-    <a class="btn btn-cheio" href="/">Criar minha conta</a>
+    <a class="btn btn-cheio" href="/">Testar 7 dias grátis</a>
   </div>
 </header>
 
@@ -271,11 +287,11 @@
         <h1 class="entra" style="--d:.08s">O dinheiro dos seus plantões, <em>organizado.</em></h1>
         <p class="sub entra" style="--d:.16s">Saiba o que vai cair na conta, o que vence e quanto separar para o imposto. Tudo num lugar só, sem planilha e sem entender de contabilidade.</p>
         <div class="acoes entra" style="--d:.24s">
-          <a class="btn btn-cheio" href="/">Começar gratuitamente</a>
-          <a class="btn btn-linha" href="#video"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Ver como funciona</a>
+          <a class="btn btn-cheio" href="/">Começar 7 dias grátis</a>
+          <a class="btn btn-linha" href="#video"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Ver o vídeo (1 min)</a>
         </div>
         <div class="nota-acao entra" style="--d:.32s">
-          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Sem cartão de crédito</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>7 dias grátis, sem cartão</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Sem baixar da loja</span>
           <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Pronto em 2 minutos</span>
         </div>
@@ -297,7 +313,7 @@
   <div class="confia" aria-label="Por que confiar">
     <div class="wrap">
       <div class="rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 3h3.4v6.5a3.8 3.8 0 0 0 7.6 0V3h3.4"/><path d="M12 13.3V17a4 4 0 0 0 8 0v-1.5"/><circle cx="20" cy="13.5" r="2"/></svg><span><b>Criado por um médico</b>para a rotina de plantão</span></div>
-      <div class="rv" style="--d:.08s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Seus dados são seus</b>ninguém mais vê; exclua quando quiser</span></div>
+      <div class="rv" style="--d:.08s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><b>Seus dados são seus</b>conexão protegida; exclua quando quiser</span></div>
       <div class="rv" style="--d:.16s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 8"/></svg><span><b>Dados oficiais</b>B3, Banco Central e Tesouro</span></div>
       <div class="rv" style="--d:.24s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg><span><b>Celular e computador</b>funciona até sem internet</span></div>
     </div>
@@ -329,7 +345,21 @@
     </div>
   </section>
 
-  <section id="recursos" style="padding-top: 0">
+  <section class="tec" id="tecnologia">
+    <div class="wrap">
+      <div class="titulo-sec centro rv"><span class="kick">Tecnologia</span><h2>Rápido no plantão. Seguro com os seus dados.</h2><p>O Sallos foi feito para funcionar no corredor do hospital: abre na hora, lança sem internet e guarda tudo com segurança.</p></div>
+      <div class="tec-grade">
+        <div class="rv" style="--d:0.00s"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 4.5 13.5h6.5l-1 8 8.5-11h-6.5l1-8z"/></svg></i><b>Abre na hora</b><span>O app fica guardado no aparelho e abre na hora, mesmo com o 4G fraco do hospital.</span></div>
+        <div class="rv" style="--d:0.08s"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8.8a14 14 0 0 1 4.2-2.6M9.8 5.4A14 14 0 0 1 21.5 8.8M5.5 12.3a9 9 0 0 1 3.4-2M13.5 10.1a9 9 0 0 1 5 2.2M8.8 15.6a4.5 4.5 0 0 1 6.4 0M12 19.5h.01M3 3l18 18"/></svg></i><b>Funciona sem internet</b><span>Lance o plantão no subsolo do hospital. Quando a internet voltar, tudo se sincroniza.</span></div>
+        <div class="rv" style="--d:0.16s"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="10" rx="2.2"/><path d="M8 10.5V7.3a4 4 0 0 1 8 0v3.2M12 14.5v2.5"/></svg></i><b>Conexão protegida</b><span>Tudo trafega criptografado (HTTPS) e cada conta só enxerga os próprios dados. Dá para travar o app com um código.</span></div>
+        <div class="rv" style="--d:0.00s"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3.5-4 3 2.5L20 8"/></svg></i><b>Dados oficiais</b><span>Cotações da B3 a cada 5 minutos no pregão, proventos da B3, CDI e IPCA do Banco Central.</span></div>
+        <div class="rv" style="--d:0.08s"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15l1.5-2zM10 20.5a2 2 0 0 0 4 0"/></svg></i><b>Resumo da manhã</b><span>Um aviso no celular com o plantão do dia, as contas que vencem e o que deve cair.</span></div>
+        <div class="rv" style="--d:0.16s"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></i><b>Instala sem loja</b><span>Abra sallos.com.br e coloque na tela inicial. Segure o ícone para lançar um plantão direto.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="recursos">
     <div class="wrap">
       <div class="titulo-sec rv"><span class="kick">Recursos</span><h2>Feito para a rotina de quem dá plantão</h2></div>
       <div class="rec-area">
@@ -355,6 +385,11 @@
             <div class="cel-m"><div class="cel"><div class="tela"><img class="on" src="img/n-impostos.jpg" alt="Tela de impostos com o valor do mês e as guias (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div></div>
           </div>
           <div class="rec">
+            <small>Metas</small><h3>Quando posso dar menos plantões?</h3><p>O app pega o que seus investimentos rendem e transforma em plantões: quantos você já pode deixar de dar hoje, em 5 e em 10 anos, e quando o rendimento paga todas as contas.</p>
+            <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Usa o que a carteira rendeu de verdade</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Ajuste o valor do plantão e o quanto investe</span></li></ul>
+            <div class="cel-m"><div class="cel"><div class="tela"><img class="on" src="img/n-menos.jpg" alt="Cartão Quando posso dar menos plantões, com barras de hoje a 10 anos (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div></div>
+          </div>
+          <div class="rec">
             <small>Investimentos</small><h3>A carteira com análise completa</h3><p>Ações, fundos imobiliários, renda fixa, exterior e bitcoin, com preço atualizado durante o pregão. Toque num ativo para ver os indicadores e 5 anos de gráfico.</p>
             <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>P/VP, rendimento, P/L e ROE</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Importe a nota da corretora</span></li></ul>
             <div class="cel-m"><div class="cel"><div class="tela"><img class="on" src="img/n-analise.jpg" alt="Análise completa de um fundo imobiliário com indicadores (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div></div>
@@ -366,9 +401,10 @@
             <img src="img/n-recebimentos.jpg" alt="" loading="lazy" width="390" height="844" />
             <img src="img/n-contas.jpg" alt="" loading="lazy" width="390" height="844" />
             <img src="img/n-impostos.jpg" alt="" loading="lazy" width="390" height="844" />
+            <img src="img/n-menos.jpg" alt="" loading="lazy" width="390" height="844" />
             <img src="img/n-analise.jpg" alt="" loading="lazy" width="390" height="844" />
           </div></div>
-          <div class="rec-pts" id="rec-pts"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="rec-pts" id="rec-pts"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
     </div>
@@ -390,7 +426,7 @@
 
   <section class="video" id="video">
     <div class="wrap">
-      <div class="titulo-sec centro rv"><span class="kick">Demonstração</span><h2>Veja o Sallos funcionando</h2><p>O mês de um plantonista, do primeiro plantão ao imposto, com dados de exemplo.</p></div>
+      <div class="titulo-sec centro rv"><span class="kick">Demonstração</span><h2>O Sallos em 1 minuto e meio</h2><p>Do plantão lançado em 2 toques ao dia em que você pode dar menos plantões. Com dados de exemplo.</p></div>
       <div class="video-moldura rv">
         <video controls preload="none" playsinline poster="img/video-capa.jpg">
           <source src="sallos-demonstracao.mp4" type="video/mp4" />
@@ -401,22 +437,24 @@
 
   <section id="planos">
     <div class="wrap">
-      <div class="titulo-sec centro rv"><span class="kick">Planos</span><h2>Comece de graça. Cresça quando quiser.</h2><p>O plano gratuito organiza o dia a dia. O Completo cuida também dos impostos e dos investimentos.</p></div>
+      <div class="titulo-sec centro rv"><span class="kick">Planos</span><h2>7 dias grátis. Depois, você escolhe.</h2><p>Os dois planos têm tudo. Teste sem cartão; se gostar, assine pelo Mercado Pago, com Pix ou cartão.</p></div>
       <div class="planos">
         <div class="plano rv " style="--d:0.0s">
-          <h3>Grátis</h3><p class="para">Para organizar o dia a dia</p>
-          <div class="preco">R$ 0<small>para sempre</small></div>
-          <ul><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Plantões, calendário e plantão fixo</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Recebimentos e cobrança no WhatsApp</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Contas fixas e o caminho do dinheiro</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Quanto separar para o imposto</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Metas, férias e “Vale a pena?”</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Celular e computador, com cópia na nuvem</span></li><li class="nao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Até 3 hospitais</span></li><li class="nao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg><span>Histórico dos últimos 12 meses</span></li></ul>
-          <a class="btn btn-claro" href="/">Começar gratuitamente</a>
+          <h3>Mensal</h3><p class="para">Para começar sem compromisso</p>
+          <div class="preco">R$ 29,90<small>por mês</small></div>
+          <p class="extra">Cancele quando quiser</p>
+          <ul><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Plantões, calendário e cobrança no WhatsApp</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Contas, metas e “Quando posso dar menos plantões?”</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Impostos: guias, notas do mês e IR do ano</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Investimentos com preço do pregão e dividendos</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Importar nota da corretora e fatura do cartão</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Celular e computador, com cópia na nuvem</span></li></ul>
+          <a class="btn btn-claro" href="/">Começar 7 dias grátis</a>
         </div>
-        <div class="plano rv pro" style="--d:0.1s"><span class="selo">Mais completo</span>
-          <h3>Completo</h3><p class="para">Para cuidar também dos impostos e dos investimentos</p>
-          <div class="preco">Em breve<small>assinatura mensal</small></div>
-          <ul><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span><b>Tudo do Grátis</b>, sem limite de hospitais e de histórico</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Guias com vencimento, notas do mês e IR do ano</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Relatório pronto para o contador</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Investimentos com preço atualizado no pregão</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Análise completa: indicadores e 5 anos de gráfico</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Dividendos que entram sozinhos nos recebimentos</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Importar nota da corretora e fatura do cartão</span></li></ul>
-          <a class="btn btn-cheio" href="/">Criar minha conta</a>
+        <div class="plano rv pro" style="--d:0.1s"><span class="selo">2 meses de graça</span>
+          <h3>Anual</h3><p class="para">Para quem já decidiu organizar o ano</p>
+          <div class="preco">R$ 299<small>por ano</small></div>
+          <p class="extra">Sai por R$ 24,92 por mês</p>
+          <ul><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Plantões, calendário e cobrança no WhatsApp</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Contas, metas e “Quando posso dar menos plantões?”</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Impostos: guias, notas do mês e IR do ano</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Investimentos com preço do pregão e dividendos</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Importar nota da corretora e fatura do cartão</span></li><li class=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Celular e computador, com cópia na nuvem</span></li></ul>
+          <a class="btn btn-cheio" href="/">Começar 7 dias grátis</a>
         </div>
       </div>
-      <p class="planos-nota rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Durante o lançamento, todos os recursos estão liberados para quem criar a conta.</p>
+      <p class="planos-nota rv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>Sem fidelidade e sem multa: cancele quando quiser. Seus dados continuam seus.</p>
     </div>
   </section>
 
@@ -424,11 +462,12 @@
     <div class="wrap">
       <div class="titulo-sec centro rv"><span class="kick">Perguntas</span><h2>Perguntas frequentes</h2></div>
       <div class="faq rv">
-        <details><summary>Quanto custa?</summary><p>O plano Grátis é gratuito para sempre. O Completo terá uma assinatura mensal, com o preço anunciado no lançamento. Até lá, todos os recursos estão liberados.</p></details>
+        <details><summary>Quanto custa?</summary><p>Os primeiros 7 dias são grátis, sem cartão. Depois, R$ 29,90 por mês ou R$ 299 por ano (sai por R$ 24,92 por mês). O pagamento é pelo Mercado Pago, com Pix ou cartão.</p></details>
+        <details><summary>Posso cancelar quando quiser?</summary><p>Pode. Não tem fidelidade nem multa. Se cancelar, seus dados continuam seus: dá para exportar ou excluir tudo.</p></details>
         <details><summary>Substitui o meu contador?</summary><p>Não. O Sallos organiza seus números e estima os impostos para você não ter surpresa. Ele também gera um relatório para mandar ao contador.</p></details>
         <details><summary>Preciso baixar na loja de aplicativos?</summary><p>Não. Abra sallos.com.br no navegador e coloque na tela inicial. Ele funciona como um aplicativo, inclusive sem internet.</p></details>
+        <details><summary>Meus dados ficam seguros?</summary><p>A conexão é protegida e cada conta só enxerga os próprios dados. Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. Dá para exportar ou excluir tudo quando quiser.</p></details>
         <details><summary>Preciso entender de contabilidade?</summary><p>Não. Você lança o que recebe e o que paga, e o app mostra quanto separar para o imposto, em reais.</p></details>
-        <details><summary>Meus dados ficam seguros?</summary><p>Ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. Ninguém mais vê. Dá para excluir tudo quando quiser.</p></details>
         <details><summary>O Sallos indica investimentos?</summary><p>Não. Ele organiza o que você já tem e mostra os números. As decisões são suas.</p></details>
       </div>
     </div>
@@ -437,8 +476,8 @@
   <section class="final">
     <div class="wrap rv">
       <h2>Organize o seu próximo mês de plantões</h2>
-      <p>Crie a sua conta, lance os plantões e as contas e veja o mês inteiro numa tela.</p>
-      <div class="acoes"><a class="btn btn-cheio" href="/">Começar gratuitamente</a></div>
+      <p>Crie a sua conta em 2 minutos e use tudo por 7 dias, sem pagar nada.</p>
+      <div class="acoes"><a class="btn btn-cheio" href="/">Começar 7 dias grátis</a></div>
     </div>
   </section>
 </main>

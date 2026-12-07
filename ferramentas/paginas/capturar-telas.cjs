@@ -11,13 +11,13 @@ const DEST = path.join(__dirname, '..', '..', 'conheca', 'img');
   await ctx.addInitScript(([d]) => {
     if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear();
     const mk = new Date().toISOString().slice(0, 7);
-    Object.entries({ 'mediplan-cloud-skip': '1', 'mediplan-uso-off': '1', 'mediplan-guia': 'antigo', 'mediplan-tema': 'claro', 'mediplan-convite-lembrete': '1', 'mediplan-convite-colega': '1', 'mediplan-lembrete-carteira': mk, 'mediplan-resumo-visto': mk }).forEach(([k, v]) => localStorage.setItem(k, v));
+    Object.entries({ 'mediplan-cloud-skip': '1', 'mediplan-uso-off': '1', 'mediplan-guia': 'antigo', 'mediplan-tema': 'claro', 'mediplan-convite-lembrete': '1', 'mediplan-convite-colega': '1', 'mediplan-lembrete-carteira': mk, 'mediplan-resumo-visto': (() => { const a = new Date(); a.setDate(1); a.setMonth(a.getMonth() - 1); return a.toISOString().slice(0, 7); })(), 'mediplan-retro-visto': String(new Date().getFullYear()), 'mediplan-menos-plantoes': JSON.stringify({ taxa: 12, patrimonio: 420000, plantao: 2000, qtd: 24, gasto: 20000, aporte: 15000 }) }).forEach(([k, v]) => localStorage.setItem(k, v));
     localStorage.setItem('mediplan-data-v2', JSON.stringify(d));
   }, [d]);
   const p = await ctx.newPage();
   await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await p.goto(s.url); await p.waitForTimeout(2800);
-  await p.addStyleTag({ content: '#splash{display:none!important} .aviso{display:none!important} *{scrollbar-width:none!important}' });
+  await p.addStyleTag({ content: '#splash{display:none!important} .aviso{display:none!important} *{scrollbar-width:none!important} [data-anl="sem-login"]{display:none!important}' });
   const foto = async (nome) => { await p.waitForTimeout(700); await p.screenshot({ path: path.join(DEST, nome + '.jpg'), type: 'jpeg', quality: 88 }); console.log('ok', nome); };
   const tocar = (re) => p.evaluate((r) => { const b = [...document.querySelectorAll('button, a')].find((x) => x.offsetParent && new RegExp(r).test(x.textContent.trim())); if (b) b.click(); return !!b; }, re);
   // Hoje
@@ -50,10 +50,15 @@ const DEST = path.join(__dirname, '..', '..', 'conheca', 'img');
   await p.evaluate(() => { const a = document.querySelector('[data-asset="HGLG11"] .ac-top') || document.querySelector('[data-asset="HGLG11"]'); if (a) a.click(); }); await p.waitForTimeout(400);
   await p.evaluate(() => { const b = document.querySelector('[data-analise="HGLG11"]'); if (b) b.click(); }); await p.waitForTimeout(1800);
   await p.evaluate(() => { const el = document.querySelector('.anl'); const s = el && el.querySelector('.anl-ind'); if (s) el.scrollTo(0, Math.max(0, s.offsetTop - 330)); }); await foto('n-analise');
+  // Metas: Quando posso dar menos plantões
+  await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(300);
+  await p.evaluate(() => { const b = [...document.querySelectorAll('.dock .dk-btn')].find((x) => /Mais/.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(500);
+  await tocar('^Metas'); await p.waitForTimeout(900);
+  await p.evaluate(() => { const c = document.querySelector('[data-menos-plantoes]'); if (c) scrollTo(0, c.getBoundingClientRect().top + scrollY - 70); }); await foto('n-menos');
   // Computador: Início (1440 x 900)
   const pc = await nav.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });
   await pc.addInitScript(([d]) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); const mk = new Date().toISOString().slice(0, 7);
-    Object.entries({ 'mediplan-cloud-skip': '1', 'mediplan-uso-off': '1', 'mediplan-guia': 'antigo', 'mediplan-tema': 'claro', 'mediplan-convite-lembrete': '1', 'mediplan-convite-colega': '1', 'mediplan-lembrete-carteira': mk, 'mediplan-resumo-visto': mk }).forEach(([k, v]) => localStorage.setItem(k, v));
+    Object.entries({ 'mediplan-cloud-skip': '1', 'mediplan-uso-off': '1', 'mediplan-guia': 'antigo', 'mediplan-tema': 'claro', 'mediplan-convite-lembrete': '1', 'mediplan-convite-colega': '1', 'mediplan-lembrete-carteira': mk, 'mediplan-resumo-visto': (() => { const a = new Date(); a.setDate(1); a.setMonth(a.getMonth() - 1); return a.toISOString().slice(0, 7); })() }).forEach(([k, v]) => localStorage.setItem(k, v));
     localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [d]);
   const q = await pc.newPage(); await q.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
   await q.goto(s.url); await q.waitForTimeout(2800);
