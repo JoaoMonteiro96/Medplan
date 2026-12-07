@@ -285,7 +285,7 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
     <section className="card mp2" data-menos-plantoes>
       <div className="mp2-h"><i aria-hidden="true"><ProIc n="calculo" size={20} /></i><b>Quando posso dar menos plantões?</b></div>
       <div className="mp2-num">
-        <small>{usaReal ? "Sua carteira rende" : "Sua carteira renderia"}</small>
+        <small>{usaReal ? "Sua carteira rende" : "Sua carteira renderia"} <b className="mono">{pctTxt(taxaAno)} ao ano</b></small>
         <div><b className="mono">{brl0(rende)}<em>/mês</em></b>{plantoes >= 0.1 && <span className="mp2-pill">≈ {plantoes.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} {plantoes < 1.95 ? "plantão" : "plantões"}</span>}</div>
       </div>
       <div className="mp2-barra" role="img" aria-label={`Os rendimentos pagam ${Math.round(pct)}% das contas`}><i style={{ width: Math.max(pct > 0 ? 2 : 0, pct) + "%" }} /><s style={{ left: "50%" }} /></div>
@@ -305,7 +305,7 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
             <li><span>Investindo por mês</span><b className="mono">{fmtBRL(aporte)}</b></li>
           </ul>
           {!usaReal && cfg.taxa === "real" && <div className="field-hint">{renda && !renda.pouco ? "A carteira não rendeu nos últimos 12 meses, então a conta usa 4% ao ano." : "A carteira ainda tem pouco histórico, então a conta usa 4% ao ano."}</div>}
-          <div className="field"><label>Rendimento por ano</label><div className="chip-row" role="group" aria-label="Rendimento por ano">
+          <div className="field"><label>Quanto rende ao ano</label><div className="chip-row" role="group" aria-label="Rendimento por ano">
             <button type="button" className={`chip sm ${cfg.taxa === "real" ? "active" : ""}`} aria-pressed={cfg.taxa === "real"} onClick={() => muda({ taxa: "real" })}>Como rendeu{realOk ? ` (${pctTxt(renda.taxaAno)})` : ""}</button>
             {MP_TAXAS.map((x) => <button key={x} type="button" className={`chip sm ${cfg.taxa === x ? "active" : ""}`} aria-pressed={cfg.taxa === x} onClick={() => muda({ taxa: x })}>{x}%</button>)}
           </div></div>
