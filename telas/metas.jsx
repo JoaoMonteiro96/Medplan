@@ -250,7 +250,7 @@ function MetaMarcos({ atual, alvo, cor }) {
 // sem contar o dinheiro novo + dividendos; `rendaCarteira` no App), quanto disso paga das contas e, no mesmo ritmo, em quantos
 // anos os rendimentos pagam metade e todas as contas. É só uma conta, não é recomendação.
 // Escolhas guardadas no aparelho em mediplan-menos-plantoes ({ taxa: "real" | 3..6, aporte, gasto }).
-const MP_TAXAS = [3, 4, 5, 6];
+const MP_TAXAS = [10, 12, 13, 15]; // rendimento bruto ao ano, perto da Selic (a pessoa entende melhor que "acima da inflação")
 function mesesAteRenda(carteira, aporte, alvo, r) {
   if (carteira >= alvo) return 0;
   if (!(r > 0) || (carteira <= 0 && aporte <= 0)) return null;
@@ -260,7 +260,7 @@ function mesesAteRenda(carteira, aporte, alvo, r) {
 const mesAno = (iso) => { const [y, m] = String(iso).split("-"); return MONTHS_PT[Number(m) - 1].toLowerCase() + " de " + y; };
 function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital = null, renda = null }) {
   const salvo = (() => { try { return JSON.parse(lsGet("mediplan-menos-plantoes") || "{}") || {}; } catch (e) { return {}; } })();
-  const [cfg, setCfg] = useState({ taxa: salvo.taxa || "real", aporte: salvo.aporte ?? "", gasto: salvo.gasto ?? "" });
+  const [cfg, setCfg] = useState({ taxa: MP_TAXAS.includes(salvo.taxa) ? salvo.taxa : "real", aporte: salvo.aporte ?? "", gasto: salvo.gasto ?? "" });
   const [opcoes, setOpcoes] = useState(false);
   useEffect(() => { registrarUso("menosplantoes"); }, []);
   const muda = (p) => setCfg((c) => { const n = { ...c, ...p }; lsSet("mediplan-menos-plantoes", JSON.stringify(n)); return n; });
@@ -269,7 +269,7 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
   if (!(gasto > 0)) return null;
   const realOk = !!(renda && !renda.pouco && renda.ganho > 0 && renda.taxaAno > 0);
   const usaReal = cfg.taxa === "real" && realOk;
-  const taxaAno = usaReal ? renda.taxaAno : cfg.taxa === "real" ? 4 : cfg.taxa;
+  const taxaAno = usaReal ? renda.taxaAno : cfg.taxa === "real" ? 12 : cfg.taxa;
   const r = Math.pow(1 + taxaAno / 100, 1 / 12) - 1;
   const rende = usaReal ? renda.porMes : carteira * r, pct = Math.min(100, Math.max(0, (rende / gasto) * 100));
   const alvo = gasto / r;
@@ -304,7 +304,7 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
             </> : <li><span>Investido hoje</span><b className="mono">{fmtBRL(carteira)}</b></li>}
             <li><span>Investindo por mês</span><b className="mono">{fmtBRL(aporte)}</b></li>
           </ul>
-          {!usaReal && cfg.taxa === "real" && <div className="field-hint">{renda && !renda.pouco ? "A carteira não rendeu nos últimos 12 meses, então a conta usa 4% ao ano." : "A carteira ainda tem pouco histórico, então a conta usa 4% ao ano."}</div>}
+          {!usaReal && cfg.taxa === "real" && <div className="field-hint">{renda && !renda.pouco ? "A carteira não rendeu nos últimos 12 meses, então a conta usa 12% ao ano." : "A carteira ainda tem pouco histórico, então a conta usa 12% ao ano."}</div>}
           <div className="field"><label>Quanto rende ao ano</label><div className="chip-row" role="group" aria-label="Rendimento por ano">
             <button type="button" className={`chip sm ${cfg.taxa === "real" ? "active" : ""}`} aria-pressed={cfg.taxa === "real"} onClick={() => muda({ taxa: "real" })}>Como rendeu{realOk ? ` (${pctTxt(renda.taxaAno)})` : ""}</button>
             {MP_TAXAS.map((x) => <button key={x} type="button" className={`chip sm ${cfg.taxa === x ? "active" : ""}`} aria-pressed={cfg.taxa === x} onClick={() => muda({ taxa: x })}>{x}%</button>)}
