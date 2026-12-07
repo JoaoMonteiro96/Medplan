@@ -4171,6 +4171,14 @@ function App() {
     const bruto = ult.length % 2 ? ult[(ult.length - 1) / 2] : (ult[ult.length / 2 - 1] + ult[ult.length / 2]) / 2;
     return { id: v.id, nome: v.nome, cor: v.cor, liq: liquidoDeVinc(v, bruto, netOf), n: shifts.filter((s) => s.vinculoId === v.id).length };
   }).filter((x) => x && x.liq > 0).sort((a, b) => b.n - a.n).slice(0, 4), [vinculos, shifts, netOf]);
+  // plantões por mês: média dos 3 meses fechados que tiveram plantão (cartão "Quando posso dar menos plantões?")
+  const plantoesMes = useMemo(() => {
+    const now = new Date(), cont = {};
+    for (let k = 1; k <= 3; k++) { const d = new Date(now.getFullYear(), now.getMonth() - k, 1); cont[d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")] = 0; }
+    shifts.forEach((s) => { const m = String(s.date || "").slice(0, 7); if (m in cont) cont[m]++; });
+    const v = Object.values(cont).filter((n) => n > 0);
+    return v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : 0;
+  }, [shifts]);
   const aporteMedio = useMemo(() => {
     const now = new Date(), cur = now.getFullYear() * 12 + now.getMonth();
     const lanc = investments.filter((i) => !i.posicaoInicial && i.tipo !== "ajuste" && i.date);
@@ -4642,6 +4650,12 @@ function App() {
         .mp2-barra { position: relative; height: 10px; border-radius: 6px; background: var(--surface-3, #EEF3EE); margin: 14px 0 8px; overflow: hidden; } .mp2-barra i { display: block; height: 100%; border-radius: 6px; background: #16A34A; } .mp2-barra s { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--card, #fff); opacity: .9; }
         .mp2-lin { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--text-dim); } .mp2-lin b { color: var(--text); }
         .mp2-marcos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; } .mp2-marcos > div { background: var(--surface-2, #F7F9F8); border-radius: 12px; padding: 10px 12px; min-width: 0; } .mp2-marcos span { display: block; font-size: 12.5px; color: var(--text-dim); } .mp2-marcos b { display: block; font-family: Manrope, Inter, sans-serif; font-size: 22px; font-weight: 800; margin-top: 2px; } .mp2-marcos small { display: block; font-size: 12px; color: var(--text-dim); }
+        .mp3 { padding: 18px; margin-bottom: 14px; } .mp3 .mp2-h { margin-bottom: 14px; }
+        .mp3-hero { background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 14px; padding: 14px 16px; } .mp3-hero small { display: block; font-size: 13px; color: var(--text-dim); } .mp3-hero > b { display: block; font-family: Manrope, Inter, sans-serif; font-size: 30px; font-weight: 800; letter-spacing: -0.02em; color: #15803D; line-height: 1.15; margin: 2px 0 4px; } .mp3-hero > b em { font-style: normal; font-size: 15px; font-weight: 600; color: var(--text-dim); letter-spacing: 0; } .mp3-hero > span { display: block; font-size: 12.5px; color: var(--text-dim); } .mp3-hero > span b { color: var(--text); font-weight: 600; }
+        .mp3-sub { font-size: 13px; font-weight: 600; margin: 16px 0 8px; } .mp3-sub b { font-weight: 700; }
+        .mp3-linhas { display: grid; gap: 8px; } .mp3-lin { display: grid; grid-template-columns: 78px 1fr auto; align-items: center; gap: 10px; font-size: 13px; } .mp3-rot { color: var(--text-dim); white-space: nowrap; } .mp3-lin.mp3-hj .mp3-rot { color: var(--text); font-weight: 600; } .mp3-bar { height: 12px; border-radius: 6px; background: var(--surface-3, #EEF3EE); overflow: hidden; } .mp3-bar i { display: block; height: 100%; border-radius: 6px; background: #16A34A; } .mp3-lin.mp3-hj .mp3-bar i { background: #86EFAC; } .mp3-val { min-width: 56px; text-align: right; font-weight: 700; font-size: 14px; white-space: nowrap; } .mp3-val small { font-weight: 500; font-size: 12px; color: var(--text-dim); }
+        .mp3-parar { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2, #F7F9F8); display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; } .mp3-parar > span { font-size: 13px; color: var(--text-dim); } .mp3-parar > b { font-family: Manrope, Inter, sans-serif; font-size: 18px; font-weight: 800; text-align: right; } .mp3-parar > b small { font-family: Inter, sans-serif; font-size: 12.5px; font-weight: 500; color: var(--text-dim); } .mp3-parar > small { grid-column: 1 / -1; font-size: 12px; color: var(--text-dim); margin-top: 2px; } .mp3-parar.ja > b { color: #15803D; }
+        :root[data-theme="dark"] .mp3-hero { background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.2); } :root[data-theme="dark"] .mp3-hero > b { color: #4ADE80; } :root[data-theme="dark"] .mp3-lin.mp3-hj .mp3-bar i { background: #166534; }
         .mp2-mais { margin-top: 12px; } .mp2-op { margin-top: 8px; display: grid; gap: 10px; } .mp2-det { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; } .mp2-det li { display: flex; justify-content: space-between; gap: 12px; color: var(--text-dim); } .mp2-det b { color: var(--text); font-weight: 600; } .mp2-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .mp2-campos .field { min-width: 0; }
         :root[data-theme="dark"] .mp2-h i, :root[data-theme="dark"] .mp2-pill { background: rgba(34,197,94,.15); color: #4ADE80; }
         .tela-erro { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 20px; margin: 16px 0; } .tela-erro span { color: var(--text-dim); }
@@ -7930,7 +7944,7 @@ button.hj-lin{cursor:pointer}
             proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
         )}
         {activeTab === "metas" && (
-          <GoalsTab menosPlantoes={simples ? null : { carteira: portfolio.totalValue || 0, gastoMedio, aporteMedio, hospital: valoresPlantao[0] || null, renda: rendaCarteira }} onVale={simples ? () => setValeAberto(true) : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
+          <GoalsTab menosPlantoes={simples ? null : { carteira: portfolio.totalValue || 0, gastoMedio, aporteMedio, hospital: valoresPlantao[0] || null, renda: rendaCarteira, plantoesMes }} onVale={simples ? () => setValeAberto(true) : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
         )}
         {activeTab === "visao" && (
           <OverviewTab chartScope={chartScope} setChartScope={setChartScope} expensesByDesc={expensesByDesc} investByCategory={investByCategory}
