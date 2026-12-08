@@ -1,6 +1,6 @@
 // ImportTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { TEAL, addDaysIso, EXP_CATS, chaveLoja, catCompra, catDoBanco, guessExpCat, ehRendaFixa, fmtUSD, computePortfolio, ASSET_DB, ASSET_NAME, stripAcc, parseAmountBR, parseOFX, SALDO_ANTERIOR_RE, parseCSV, parseStatementLines, faturaInfo, guessYear, pdfToLines, readTextSmart, fileToTables, normH, excelDate, numB3, tickerFrom, cleanTicker, b3Category, findB3Header, CARD_PAY_RE, INVEST_RE, pad, todayStr, fmtBRL, fmtDatePt, IconUpload, fmtQty, AJUDA, Kpi, juntarConfig, juntar3, ProIc, lerPrint, provLiquido, calcProventos, resultadoVendas, impostoVendas, notaIso, tickerValido, parseNotaCorretagem, chaveRF, chavesRF } from "../app.jsx";
+import { TEAL, addDaysIso, EXP_CATS, chaveLoja, catCompra, catDoBanco, guessExpCat, ehRendaFixa, fmtUSD, computePortfolio, ASSET_DB, ASSET_NAME, stripAcc, parseAmountBR, parseOFX, SALDO_ANTERIOR_RE, parseCSV, parseStatementLines, faturaInfo, guessYear, pdfToLines, readTextSmart, fileToTables, normH, excelDate, numB3, tickerFrom, cleanTicker, b3Category, findB3Header, CARD_PAY_RE, INVEST_RE, pad, todayStr, fmtBRL, fmtDatePt, IconUpload, fmtQty, AJUDA, Kpi, juntarConfig, juntar3, ProIc, lerPrint, provLiquido, calcProventos, resultadoVendas, impostoVendas, notaIso, tickerValido, parseNotaCorretagem, separarNegocios, chaveRF, chavesRF } from "../app.jsx";
 
 function parseB3Tables(tables) {
   const out = []; const info = { proventos: 0, eventos: [], outros: 0, tipos: [] };
@@ -339,10 +339,14 @@ function lerTradesExterior(lines) {
 // Nota de corretagem em modelo próprio (fora do padrão B3) ou lida de foto:
 // procura linhas com código, compra/venda e quantidade × preço = total.
 function lerNotaGenerica(lines) {
+  lines = separarNegocios(lines);
   const loc = detectLoc((lines || []).join("\n"));
-  let data = null; const out = [];
+  let data = null; const out = [], totais = {};
   (lines || []).forEach((raw) => {
     const l = String(raw || "").replace(/\s+/g, " ").trim();
+    // a Rico/XP escreve o total de cada papel ("Quantidade Total: 475"): serve para conferir a soma do que foi lido
+    const qt = l.match(/Quantidade Total:?\s*([\d.]+)/i);
+    if (qt) { const t0 = acharTicker(l, false); if (t0) totais[t0] = (totais[t0] || 0) + Number(qt[1].replace(/\./g, "")); return; }
     const d = notaIso(l); if (d && /preg[aã]o|neg[oó]cio|data|opera/i.test(l)) data = d; else if (d && !data) data = d;
     const tk = acharTicker(l, false); if (!tk) return;
     const ml = l.match(/(?:^|\s)(C|V|COMPRA|VENDA|COMPRAS|VENDAS)(?=\s)/i);
@@ -357,7 +361,10 @@ function lerNotaGenerica(lines) {
     out.push({ date: data, spec: tk, tk, side: lado, qty: q, price: p, amount: a });
   });
   const rows = out.map((t) => ({ kind: "trade", src: "neg", nota: true, date: t.date || todayStr(), semData: !t.date, ticker: t.tk, spec: t.spec, name: ASSET_NAME[t.tk] || "", incerto: true, category: b3Category(t.tk, "", ""), side: t.side, qty: t.qty, price: t.price, amount: t.amount }));
-  return { rows, outros: 0, ehNota: rows.length > 0, datas: [...new Set(rows.map((r) => r.date))].sort() };
+  // conferência: papel cuja soma lida não bate com o "Quantidade Total" da nota
+  const lidos = {}; rows.forEach((r) => { if (r.side === "compra" || r.side === "venda") lidos[r.ticker] = (lidos[r.ticker] || 0) + r.qty; });
+  const confere = Object.keys(totais).filter((t) => Math.abs((lidos[t] || 0) - totais[t]) > 0.0001).map((t) => ({ ticker: t, nota: totais[t], lido: lidos[t] || 0 }));
+  return { rows, outros: 0, ehNota: rows.length > 0, datas: [...new Set(rows.map((r) => r.date))].sort(), confere };
 }
 if (typeof window !== "undefined") window.__mp = { pdfToLines, parseNotaCorretagem, lerCarteiraTexto, lerCarteiraTabelas, juntarCarteira, lerTradesExterior, lerNotaGenerica, detectLoc, numLoc, catCompra, chaveLoja };
 
@@ -535,7 +542,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
     if (!list.length) return;
     const today = new Date();
     if (source === "nota") {
-      let rowsAll = [], outros = 0;
+      let rowsAll = [], outros = 0, confere = [];
       for (const f of list) {
         try {
           setBusy("Lendo " + f.name + "…");
@@ -546,7 +553,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
           if (r.rows.length === 0) { const ex = lerTradesExterior(linhas); if (ex.length) r = { rows: ex, outros: 0, ehNota: true }; }
           if (r.rows.length === 0) { const g = lerNotaGenerica(linhas); if (g.rows.length) r = g; }
           if (r.rows.length === 0) setError(ehImg ? `Não consegui ler compras e vendas na foto “${f.name}”. Tente uma foto mais nítida, de frente, só da parte dos negócios.` : r.ehNota ? `Li “${f.name}”, mas não achei compras ou vendas à vista nela.` : `Não reconheci “${f.name}” como nota de corretagem. Se for PDF escaneado, tire um print ou foto e anexe a imagem.`);
-          rowsAll = rowsAll.concat(r.rows); outros += r.outros;
+          rowsAll = rowsAll.concat(r.rows); outros += r.outros; if (r.confere) confere = confere.concat(r.confere);
         } catch (e) {
           if (e && e.name === "PasswordException") { setPwdFile(f); setBusy(""); setError(pwd ? "Senha incorreta. Tente de novo." : "Esta nota tem senha. Digite abaixo (em geral, os primeiros dígitos do CPF)."); return; }
           setError(`Não consegui ler “${f.name}”: ${e && e.message ? e.message : e}`);
@@ -555,7 +562,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
       setBusy(""); setPwdFile(null); setPassword("");
       if (rowsAll.length) {
         setB3raw((p) => p.concat(rowsAll));
-        setB3info((p) => ({ proventos: 0, eventos: [], outros: (p ? p.outros : 0) + outros, tipos: ["Nota de corretagem"], nota: true, notaOutros: (p && p.notaOutros ? p.notaOutros : 0) + outros }));
+        setB3info((p) => ({ proventos: 0, eventos: [], outros: (p ? p.outros : 0) + outros, tipos: ["Nota de corretagem"], nota: true, notaOutros: (p && p.notaOutros ? p.notaOutros : 0) + outros, notaConfere: ((p && p.notaConfere) || []).concat(confere) }));
         setLabel((l) => (l ? l + ", " : "") + list.map((f) => f.name).join(", "));
       }
       return;
@@ -672,7 +679,8 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
       if (r.kind !== "trade") return { ...r, id };
       const key = `b3t:${r.date}|${r.ticker}|${r.side}|${r.qty}|${Number(r.amount).toFixed(2)}`;
       let action = "importar", reason = "";
-      if (importedKeys[key]) { action = "ignorar"; reason = "Já importado antes"; }
+      // "já importado" só se o lançamento daquela importação ainda existe (apagado à mão, pode entrar de novo)
+      if (importedKeys[key] && investments.some((i) => i.batch === importedKeys[key] && String(i.description || "").toUpperCase() === String(r.ticker || "").toUpperCase())) { action = "ignorar"; reason = "Já importado antes"; }
       else if (hasNeg && r.src === "mov" && r.category !== "Renda Fixa") { action = "ignorar"; reason = "Já vem na planilha de negociação"; }
       else if (r.category === "Renda Fixa" && portfolio.positions.some((x) => x.category === "Renda Fixa" && (stripAcc(x.description).includes(stripAcc(r.ticker)) || stripAcc(r.ticker).includes(stripAcc(x.description))))) { action = "ignorar"; reason = "Você já tem esse título na carteira"; }
       else if (manualTk.has(r.ticker)) reason = "Você já lançou este ativo à mão. Confira para não duplicar";
@@ -829,6 +837,12 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
             )}
             <Kpi label="Ignorados" value={b3rows.filter((r) => r.action === "ignorar").length} />
           </div>
+          {b3info && b3info.nota && (b3info.notaConfere || []).length > 0 && (
+            <div className="note-bad" id="nota-confere" role="alert">
+              <b>A soma não bate com a nota.</b> Confira as linhas destes papéis antes de importar:
+              {b3info.notaConfere.map((c) => <div key={c.ticker} style={{ marginTop: 4 }}>{c.ticker}: a nota diz {fmtQty(c.nota)} no total, o app leu {fmtQty(c.lido)}.</div>)}
+            </div>
+          )}
           {b3info && b3info.nota && (
             <div className="note-info" id="nota-aviso">
               Confira o código de cada ativo antes de importar. As taxas da nota não entram no preço.

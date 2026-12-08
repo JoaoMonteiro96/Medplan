@@ -14,6 +14,18 @@ const { servidor } = require('../comum.cjs');
   const r = await p.evaluate((L) => { let x = window.__mp.parseNotaCorretagem(L); if (!x.rows.length) x = window.__mp.lerNotaGenerica(L); return x.rows.map((r) => [r.side, r.ticker, r.qty, r.price, r.amount, r.date].join(' ')); }, L);
   const esperado = ['compra MXRF11 50 9.8 490 2026-10-15', 'compra PETR4 12 36.25 435 2026-10-15', 'venda ITSA4 200 11.1 2220 2026-10-15', 'venda ITSA4 5 11.1 55.5 2026-10-15'];
   esperado.forEach((e) => { if (!r.includes(e)) falhas.push('faltou: ' + e + ' | lido: ' + r.join(' / ')); });
+  // 08/12/2026: o PDF às vezes junta dois negócios numa linha (o fracionário logo abaixo do lote); antes, o primeiro sumia (475 virava 455)
+  const juntas = await p.evaluate(() => {
+    const soma = (x) => { const t = {}; x.rows.forEach((r) => { t[r.ticker] = (t[r.ticker] || 0) + r.qty; }); return t; };
+    const rico = window.__mp.lerNotaGenerica(['Nota de Negociação', 'Data pregão', '05/12/2026', '1-BOVESPA C D2S PSSA PSSA3 ON NM 400 35,50 14.200,00 D', '1-BOVESPA C D2S PSSA PSSA3F ON NM 55 35,50 1.952,50 D 1-BOVESPA C D2S PSSA PSSA3F ON NM 20 35,52 710,40 D PSSA PSSA3F ON NM Quantidade Total: 75 Preço Médio: 35,5050', 'PSSA PSSA3 ON NM Quantidade Total: 400 Preço Médio: 35,5000']);
+    const sin = window.__mp.parseNotaCorretagem(['NOTA DE CORRETAGEM', 'Data pregão', '05/12/2026', '1-BOVESPA C VISTA ENGIE BRASIL ON NM 400 45,10 18.040,00 D 1-BOVESPA C VISTA ENGIE BRASIL ON NM 90 45,12 4.060,80 D 1-BOVESPA C FRACIONARIO ENGIE BRASIL ON NM 10 45,10 451,00 D']);
+    const falta = window.__mp.lerNotaGenerica(['Nota de Negociação', 'Data pregão', '05/12/2026', '1-BOVESPA C D2S PSSA PSSA3 ON NM 400 35,50 14.200,00 D', 'PSSA PSSA3 ON NM Quantidade Total: 475 Preço Médio: 35,5000']);
+    return { rico: soma(rico), ricoConf: rico.confere, sin: soma(sin), falta: falta.confere };
+  });
+  if (juntas.rico.PSSA3 !== 475) falhas.push('linhas grudadas (Rico): ' + JSON.stringify(juntas.rico));
+  if (juntas.ricoConf.length) falhas.push('conferência acusou sem motivo: ' + JSON.stringify(juntas.ricoConf));
+  if (juntas.sin.EGIE3 !== 500) falhas.push('linhas grudadas (nota padrão): ' + JSON.stringify(juntas.sin));
+  if (!(juntas.falta.length === 1 && juntas.falta[0].nota === 475 && juntas.falta[0].lido === 400)) falhas.push('conferência com o Quantidade Total não avisou: ' + JSON.stringify(juntas.falta));
   console.log(falhas.length ? 'FALHOU: ' + falhas.join(' ; ') : 'Tudo certo');
   await nav.close(); s.fechar(); process.exit(falhas.length ? 1 : 0);
 })();
