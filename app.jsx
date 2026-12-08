@@ -1768,6 +1768,7 @@ const AJUDA = [
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
   { c: "comecar", q: "Como recebo o resumo do dia no celular?", p: ["Toque na engrenagem e abra Lembretes no celular.", "Toque em Ativar lembretes e permita os avisos.", "Todo dia de manhã chega um resumo: plantão do dia, contas que vencem hoje e amanhã, o que deve cair e o que atrasou.", "No Android, toque em Paguei ou Recebi no próprio aviso: o app marca e mostra Desfazer.", "No iPhone (iOS 16.4 ou mais novo): no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o Sallos pelo ícone e ligue os lembretes. O resumo chega às 7h."], ir: "backup" },
+  { c: "comecar", q: "Como recebo aviso de dividendos e notícias dos meus papéis?", p: ["Toque na engrenagem e abra Lembretes no celular. Ligue os lembretes, se ainda não ligou.", "Em O que avisar, deixe marcado Dividendos e Notícias da sua carteira (cada um liga e desliga sozinho).", "Dividendos: aviso no dia em que cai e quando uma ação ou fundo seu anuncia um pagamento, com o valor por cota e a data.", "Notícias: fato relevante, comunicado ao mercado, aviso aos investidores e relatório gerencial dos papéis que você tem, direto da B3. Toque no aviso para ler o documento.", "Só no modo Completo, onde fica a carteira. Os avisos chegam de manhã, com o app fechado."], ir: "backup" },
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, o app pergunta Caiu na conta?: toque em Sim.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro. O app guarda.", "A conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número: engrenagem, WhatsApp de cobrança."], ir: "faturamento" },
   { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Recebimentos, abra Recebimentos de todo mês e toque no cargo ou na receita.", "Digite o valor novo.", "Escolha Só este mês (vale só para o mês que você está vendo), Daqui em diante ou Todos os meses. Os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
@@ -3255,6 +3256,9 @@ function App() {
     return () => document.removeEventListener("visibilitychange", onVis);
   }, [pinHash]);
   const setNotifOn = (v) => { setNotifOnState(!!v); try { localStorage.setItem("mediplan-notif", v ? "1" : "0"); } catch (e) {} };
+  // quais avisos a pessoa quer (08/12/2026): resumo da manhã, dividendos e notícias da carteira (só neste aparelho)
+  const [notifTipos, setNotifTiposState] = useState(() => { try { return { resumo: true, div: true, not: true, ...(JSON.parse(localStorage.getItem("mediplan-notif-tipos") || "{}") || {}) }; } catch (e) { return { resumo: true, div: true, not: true }; } });
+  const setNotifTipo = (k, v) => setNotifTiposState((p) => { const n = { ...p, [k]: !!v }; lsSet("mediplan-notif-tipos", JSON.stringify(n)); return n; });
   const lembretes = useMemo(() => {
     // vai também o que ficou para trás nos últimos 10 dias: o resumo da manhã avisa o que não caiu e a conta atrasada
     const t = new Date(), hoje = todayStr(), fim = addDaysIso(hoje, 40), ini = addDaysIso(hoje, -10), out = [];
@@ -3270,14 +3274,18 @@ function App() {
       const d1 = new Date(t.getFullYear(), t.getMonth() + k, 1), iso = dateStr(d1.getFullYear(), d1.getMonth(), 1);
       if (iso >= hoje) out.push({ key: "carteira-" + iso.slice(0, 7), date: iso, tipo: "carteira", nome: "carteira" });
     }
-    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((i) => i.tipo === "plantao" || i.tipo === "escala" ? i : i.tipo === "carteira" ? { ...i,
+    // dividendos que vão cair (só os já anunciados, com data marcada): o celular avisa no dia
+    if ((contab.modoApp || "completo") !== "simples") proventosLista.forEach((x) => { if (!x.estimado && !x.semData && x.pag >= hoje && x.pag <= fim) out.push({ key: "prov-" + x.ticker + "-" + x.pag, date: x.pag, tipo: "provento", nome: x.ticker, valor: x.liquido, t0: "Dividendo cai hoje · " + x.ticker, t1: "Amanhã cai dividendo de " + x.ticker, body: "" }); });
+    return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).map((i) => i.tipo === "plantao" || i.tipo === "escala" || i.tipo === "provento" ? i : i.tipo === "carteira" ? { ...i,
       t1: "Amanhã: atualizar a carteira", t0: "Hora de atualizar a carteira", body: "Coloque as compras e os aportes do mês no Sallos." } : ({ ...i,
       t1: i.tipo === "despesa" ? `Vence amanhã: ${i.nome}` : `Amanhã você recebe: ${i.nome}`,
       t0: i.tipo === "despesa" ? `Vence hoje: ${i.nome}` : `Hoje você recebe: ${i.nome}`,
       // sem valores: o aviso aparece na tela bloqueada; o valor fica dentro do app
       body: i.tipo === "despesa" ? `Vencimento em ${fmtDatePt(i.date)}. Toque para ver no Sallos.` : `Previsto para ${fmtDatePt(i.date)}. Toque para ver no Sallos.` }));
-  }, [expenses, recurringExpenses, shifts, vinculos, vinculoMap, extraRecurringIncomes, oneOffIncomes, taxRateGeral, contab.modoApp]);
-  useEffect(() => { if (!loaded) return undefined; const tm = setTimeout(() => syncLembretes(notifOn, lembretes), 600); return () => clearTimeout(tm); }, [loaded, notifOn, lembretes]);
+  }, [expenses, recurringExpenses, shifts, vinculos, vinculoMap, extraRecurringIncomes, oneOffIncomes, taxRateGeral, contab.modoApp, proventosLista]);
+  // códigos da carteira para os avisos de dividendos anunciados e de notícias (só no Completo, onde a carteira aparece)
+  const carteiraAvisos = (contab.modoApp || "completo") !== "simples" && (notifTipos.div || notifTipos.not) ? provTks : "";
+  useEffect(() => { if (!loaded) return undefined; const tm = setTimeout(() => syncLembretes(notifOn, lembretes, { tipos: notifTipos, carteira: carteiraAvisos ? carteiraAvisos.split(",") : [] }), 600); return () => clearTimeout(tm); }, [loaded, notifOn, lembretes, notifTipos, carteiraAvisos]);
   // "Já caiu"/"Já paguei" tocado no resumo da manhã: o aviso guarda o pedido e o app marca ao abrir, com Desfazer
   const acaoAvisoRef = useRef(null);
   acaoAvisoRef.current = (it) => {
@@ -3300,7 +3308,7 @@ function App() {
       } catch (e) {}
     };
     aplicar();
-    const onMsg = (e) => { if (e.data && e.data.type === "sallos-acoes") aplicar(); };
+    const onMsg = (e) => { if (e.data && e.data.type === "sallos-acoes") aplicar(); if (e.data && e.data.type === "sallos-atalho" && e.data.url && atalhoRef.current) atalhoRef.current(e.data.url); };
     const onVis = () => { if (!document.hidden) aplicar(); };
     try { navigator.serviceWorker && navigator.serviceWorker.addEventListener("message", onMsg); } catch (e) {}
     document.addEventListener("visibilitychange", onVis);
@@ -3580,12 +3588,14 @@ function App() {
   useEffect(() => { if (loaded) registrarUso("_modo:" + modoApp); }, [loaded, modoApp]);
   // atalhos do ícone (segurar o ícone no Android, manifest.json "shortcuts"): ?atalho=plantao abre o cadastro de plantão, ?atalho=contas abre Contas.
   // Lê ao abrir, quando o Android devolve a tela já aberta (pageshow, volta para o app) e pela fila de abertura do Chrome (launchQueue).
+  const [invAbaPedida, setInvAbaPedida] = useState(null); // aviso de dividendo tocado: abre Investimentos › Dividendos
   const atalhoRef = useRef(null); atalhoRef.current = (endereco) => {
     try {
       const u = new URL(endereco || location.href), at = u.searchParams.get("atalho"); if (!at) return;
       const agora = Date.now(), ult = atalhoRef.ult; atalhoRef.ult = { at, t: agora };
       if (ult && ult.at === at && agora - ult.t < 3000) return; // a mesma abertura chegou por dois caminhos
       if (at === "plantao") setQuickOpen("plantao"); else if (at === "contas") { setQuickOpen(false); goTab("despesas"); }
+      else if (at === "dividendos") { setQuickOpen(false); setInvAbaPedida({ aba: "dividendos", n: Date.now() }); goTab("investimentos"); }
       registrarUso("_atalho:" + at);
       if (!endereco || u.href === location.href) { const q = new URLSearchParams(location.search); q.delete("atalho"); history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash); }
     } catch (err) {}
@@ -7231,6 +7241,7 @@ function App() {
         .vd-hist { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--text-dim); background: var(--surface-2); border-radius: 10px; padding: 8px 12px; } .vd-hist b { color: var(--text); }
         .fg-todo-ic { width: 30px; height: 30px; border-radius: 10px; background: #E3F0EA; color: #0E5640; display: grid; place-items: center; flex-shrink: 0; } :root[data-theme="dark"] .fg-todo-ic { background: rgba(110,231,183,.12); color: #6EE7B7; }
         .fg-todo-in { padding: 0 0 4px; border-top: 1px solid var(--border); }
+        .lb-tipos { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); } .lb-tipos > b { font-size: 13px; } .lb-tipos .vib-op { margin-top: 6px; } .lb-tipos .vib-op small { display: block; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
         .vib-op { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; min-height: 44px; font-size: 14px; cursor: pointer; } .vib-op input { width: 22px; height: 22px; accent-color: #0E5640; flex-shrink: 0; }
         .aviso .aviso-fechar { background: transparent; border: none; color: rgba(255,255,255,.7); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; padding: 0; }
         .aviso-ok { width: 26px; height: 26px; border-radius: 50%; background: #16A34A; display: grid; place-items: center; flex-shrink: 0; animation: okPop .5s var(--ease) .05s both; }
@@ -7940,7 +7951,7 @@ button.hj-lin{cursor:pointer}
           <InvestmentsTab investments={investments} portfolio={portfolio} cotacoes={cotacoes}
             addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarQtd={ajustarQtd} ajustarInvestido={ajustarInvestido} registrarSaldoRF={registrarSaldoRF} removerAtivo={removerAtivo}
             setCotacao={setCotacao} brapiToken={brapiToken} setBrapiToken={setBrapiToken} refreshQuotes={refreshQuotes} quoteStatus={quoteStatus} quoteRun={quoteRun} usaCentral={!!(session && cloudCfg)}
-            viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
+            viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} abaPedida={invAbaPedida} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
             proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
         )}
         {activeTab === "metas" && (
@@ -7966,7 +7977,7 @@ button.hj-lin{cursor:pointer}
         )}
         {activeTab === "backup" && (
           <BackupTab cobrancaCard={<CobrancaCard vinculos={vinculos} onSalvar={salvarNumeroCobranca} />} nCobranca={vinculos.filter((v) => !v.arquivado && v.cobrarWhats).length} modo={modoApp} onModo={trocarModo} contabAba={contabAba} setContabAba={(v) => setContab((p) => ({ ...p, aba: v }))} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} contabAuto={contab.modo === "contab"} downloadBackup={downloadBackup} fileInputRef={fileInputRef} handleImportFile={handleImportFile} saveError={saveError}
-            notifCard={<LembretesCard on={notifOn} setOn={setNotifOn} itens={lembretes} />}
+            notifCard={<LembretesCard on={notifOn} setOn={setNotifOn} itens={lembretes} tipos={notifTipos} setTipo={setNotifTipo} carteira={!simples} />}
             themeCard={<ThemeCard tema={tema} setTema={setTema} />} calendarioCard={<CalendarioCfgCard semanaSeg={!!contab.semanaSegunda} setSemanaSeg={(v) => setContab((c) => ({ ...c, semanaSegunda: v }))} mostra={contab.calMostra || "tudo"} setMostra={(v) => setContab((c) => ({ ...c, calMostra: v }))} />} semanaSeg={!!contab.semanaSegunda} calMostra={contab.calMostra || "tudo"} goTab={goTab} conta={session && session.user ? session.user.email : ""} cloudLabel={cloudLabel} resumo={{ tema, discreto, pinOn: !!pinHash, notifOn }}
             privacyCard={<PrivacyCard discreto={discreto} setDiscreto={setDiscreto} pinOn={!!pinHash} onSetPin={setPinHash} bioId={bioId} onSetBio={setBioId} onRemovePin={() => { if (window.confirm("Remover a trava deste aparelho?")) setPinHash(""); }} />}
             posicaoCard={<PosicaoInicialCard investments={investments} cot={cotacoes} onToggle={setPosicaoInicial} />}
@@ -8946,11 +8957,11 @@ const swReady = () => new Promise((res) => {
   navigator.serviceWorker.ready.then((r) => { if (!fim) { fim = true; clearTimeout(t); res(r); } }).catch(() => { if (!fim) { fim = true; clearTimeout(t); res(null); } });
 });
 // Guarda a lista no aparelho (fora da nuvem) para o serviço em segundo plano consultar, e pede uma conferência agora
-async function syncLembretes(on, items) {
+async function syncLembretes(on, items, extra = {}) {
   try {
     if (typeof caches === "undefined") return;
     const c = await caches.open(LEMBRETES_CACHE);
-    await c.put("./__lembretes.json", new Response(JSON.stringify({ on: !!on, at: Date.now(), items: on ? items : [] }), { headers: { "Content-Type": "application/json" } }));
+    await c.put("./__lembretes.json", new Response(JSON.stringify({ on: !!on, at: Date.now(), items: on ? items : [], tipos: extra.tipos || {}, carteira: on ? extra.carteira || [] : [] }), { headers: { "Content-Type": "application/json" } }));
     const reg = await swReady();
     if (!reg) return;
     if (!on) { if (reg.periodicSync) { try { await reg.periodicSync.unregister(LEMBRETES_TAG); } catch (e) {} } pushDesligar(reg); return; }
@@ -8994,7 +9005,7 @@ async function notifTeste() {
   try { new Notification(titulo, opts); return true; } catch (e) { return false; }
 }
 
-function LembretesCard({ on, setOn, itens }) {
+function LembretesCard({ on, setOn, itens, tipos = {}, setTipo = () => {}, carteira = true }) {
   const sup = notifSuporte();
   const [perm, setPerm] = useState(sup ? Notification.permission : "unsupported");
   const [msg, setMsg] = useState("");
@@ -9010,12 +9021,12 @@ function LembretesCard({ on, setOn, itens }) {
     setMsg(okT ? "Pronto. Enviei um aviso de teste agora." : "Lembretes ligados, mas o aviso de teste não saiu neste navegador.");
   };
   const testar = async () => { const okT = await notifTeste(); setMsg(okT ? "Aviso de teste enviado." : "O aviso de teste não saiu neste navegador."); };
-  const hojeL = todayStr(), futuros = itens.filter((i) => i.date >= hojeL && (i.tipo === "despesa" || i.tipo === "receita" || i.tipo === "carteira")), prox = futuros.slice(0, 5);
+  const hojeL = todayStr(), futuros = itens.filter((i) => i.date >= hojeL && (i.tipo === "despesa" || i.tipo === "receita" || i.tipo === "carteira" || (i.tipo === "provento" && tipos.div !== false))), prox = futuros.slice(0, 5);
   return (
     <div className="day-panel" id="lembretes-card">
       <div className="day-panel-title"><span>Lembretes no celular</span>{ativo && <span className="lb-on">ligados</span>}</div>
       <p style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 0 }}>
-        Todo dia de manhã, um resumo do seu dia: plantão, contas que vencem hoje e amanhã, o que deve cair e o que atrasou. No Android, dá para marcar "Paguei" ou "Recebi" no próprio aviso.
+        Todo dia de manhã, um resumo do seu dia: plantão, contas que vencem hoje e amanhã, o que deve cair e o que atrasou.{carteira ? " E, se quiser, os dividendos e as notícias dos papéis da sua carteira." : ""}
       </p>
       {!sup ? (
         <div className="note-info" style={{ marginBottom: 0 }} id="lb-iphone">{/iPhone|iPad|iPod/.test(navigator.userAgent) ? <>No iPhone, os avisos só funcionam com o Sallos na Tela de Início: no Safari, toque em Compartilhar e em "Adicionar à Tela de Início". Depois abra o Sallos pelo ícone e ligue os lembretes aqui.</> : <>Este navegador não permite avisos. No Android, use o Chrome.</>}</div>
@@ -9031,15 +9042,26 @@ function LembretesCard({ on, setOn, itens }) {
           </div>
           {msg && <div className="field-hint" id="lb-msg" style={{ marginTop: 10 }}>{msg}</div>}
           {ativo && (
+            <div className="lb-tipos" id="lb-tipos">
+              <b>O que avisar</b>
+              {[["resumo", "Resumo da manhã", "Plantão, contas e o que deve cair"]].concat(carteira ? [["div", "Dividendos", "No dia em que cai e quando um papel seu anuncia"], ["not", "Notícias da sua carteira", "Fato relevante, comunicado e relatório dos papéis que você tem"]] : []).map(([k, t, d]) => (
+                <label key={k} className="vib-op" htmlFor={"lb-tipo-" + k}>
+                  <span>{t}<small>{d}</small></span>
+                  <input id={"lb-tipo-" + k} type="checkbox" checked={tipos[k] !== false} onChange={(e) => setTipo(k, e.target.checked)} />
+                </label>
+              ))}
+            </div>
+          )}
+          {ativo && (
             <div className="lb-list" id="lb-list">
               <b>Próximas datas</b>
               {prox.length === 0 && <span>Nada a pagar ou a receber nos próximos 40 dias.</span>}
-              {prox.map((i) => <span key={i.key + i.date}><i className={i.tipo === "despesa" ? "out" : "in"} />{fmtDatePt(i.date).slice(0, 5)} · {i.tipo === "carteira" ? "atualizar a carteira" : <>{i.tipo === "despesa" ? "vence" : "cai"} {i.nome} · {fmtBRL(i.valor)}</>}</span>)}
+              {prox.map((i) => <span key={i.key + i.date}><i className={i.tipo === "despesa" ? "out" : "in"} />{fmtDatePt(i.date).slice(0, 5)} · {i.tipo === "carteira" ? "atualizar a carteira" : <>{i.tipo === "despesa" ? "vence" : "cai"} {i.tipo === "provento" ? "dividendo de " : ""}{i.nome} · {fmtBRL(i.valor)}</>}</span>)}
               {futuros.length > prox.length && <span>e mais {futuros.length - prox.length}.</span>}
             </div>
           )}
           <div className="field-hint" style={{ marginTop: 10 }}>
-            Vale para este aparelho. O resumo chega às 7h, com o app fechado, no Android (Chrome) e no iPhone (Sallos na Tela de Início, iOS 16.4 ou mais novo).
+            Vale para este aparelho. Os avisos chegam de manhã, com o app fechado, no Android (Chrome) e no iPhone (Sallos na Tela de Início, iOS 16.4 ou mais novo).
           </div>
         </>
       )}

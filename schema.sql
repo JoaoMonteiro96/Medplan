@@ -573,3 +573,16 @@ begin
 end $$;
 revoke all on function public.excluir_minha_conta() from public, anon;
 grant execute on function public.excluir_minha_conta() to authenticated;
+
+-- =====================================================================
+-- Notícias da carteira (08/12/2026): fatos relevantes, comunicados, avisos e relatórios dos fundos,
+-- vindos da B3 (dados públicos). A função "noticias" guarda aqui 2 horas a lista de cada empresa ou fundo.
+-- Ninguém lê pelo app (sem regras de acesso): só a função. Depois de rodar, crie em Edge Functions a
+-- função "noticias" com o código de supabase/functions/noticias/index.ts e desligue "Verify JWT".
+-- =====================================================================
+create table if not exists public.noticias_b3 (
+  raiz  text primary key,          -- 4 primeiras letras do código (PETR, HGLG)
+  dados jsonb not null,
+  em    timestamptz not null default now()
+);
+alter table public.noticias_b3 enable row level security;

@@ -642,11 +642,12 @@ function RfSaldo({ p, cotacoes, registrarSaldoRF, ajustarInvestido }) {
 }
 
 function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarQtd, ajustarInvestido, registrarSaldoRF, removerAtivo,
-  setCotacao, tdHoje = [], carregarTd, cdiUltimo = "", ligarRendaFixa, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, discreto, setDiscreto, abrirPrint, desk, proventos = [], provInicio = "", provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta }) {
+  setCotacao, tdHoje = [], carregarTd, cdiUltimo = "", ligarRendaFixa, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, abaPedida, discreto, setDiscreto, abrirPrint, desk, proventos = [], provInicio = "", provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta }) {
   const gv = useGv();
   const [tab, setTab] = useState("resumo");
   const [showForm, setShowForm] = useState(false);
   useEffect(() => { if (openSignal) { setShowForm(true); setTab("resumo"); } }, [openSignal]);
+  useEffect(() => { if (abaPedida && abaPedida.aba) setTab(abaPedida.aba); }, [abaPedida]);
   const [catFilter, setCatFilter] = useState("todas");
   // ordem dos papéis dentro de cada classe (Ações, FIIs...), escolhida em cada uma e lembrada no aparelho
   const [ordemCat, setOrdemCat] = useState(() => { try { const v = JSON.parse(localStorage.getItem("mediplan-inv-ordem") || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } });

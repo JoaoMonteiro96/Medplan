@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612062157";
+const CACHE_NAME = "mediplan-202612080744";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -125,17 +125,105 @@ function montarResumo(items, hoje) {
   const botao = acao ? (acao.tipo === "receita" ? "Recebi: " : "Paguei: ") + curto(acao.nome) : "";
   return { titulo, corpo, acao, botao };
 }
+
+// ---- Carteira (08/12/2026): dividendos que caem hoje, dividendos novos anunciados e notícias dos papéis ----
+// O app guarda em __lembretes.json os códigos que a pessoa tem (carteira) e quais avisos ela quer (tipos).
+// Os dividendos que caem hoje já vêm na lista (tipo "provento"). Os anúncios e as notícias são buscados aqui,
+// nas funções públicas do Sallos (só os códigos vão junto). O que já foi visto fica em __carteira-vistos.json;
+// na primeira vez, só guarda o que existe, sem avisar (para não chegar uma enxurrada de coisas velhas).
+const SB_FN = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/";
+const reais = (v) => { let t = Number(v).toFixed(Number(v) < 1 ? 4 : 2); if (Number(v) < 1) t = t.replace(/0{1,2}$/, ""); return "R$ " + t.replace(".", ","); };
+const unidade = (t) => (/11$/.test(t) ? "por cota" : "por ação");
+const nomeTipo = (tp) => (/JRS|JUROS|JCP/i.test(tp) ? "JCP" : /REND/i.test(tp) ? "rendimento" : "dividendo");
+async function buscarJson(url) { try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+async function checarCarteira(now) {
+  const hoje = remIso(now), out = [];
+  const data = await remRead("./__lembretes.json", null);
+  if (!data || !data.on) return out;
+  const tipos = data.tipos || {}, tks = Array.isArray(data.carteira) ? data.carteira.slice(0, 30) : [];
+  const sent = await remRead("./__lembretes-enviados.json", {});
+  // 1) dividendos que caem hoje (um aviso por dia)
+  if (tipos.div !== false && !sent["div|" + hoje]) {
+    const caem = [...new Set((data.items || []).filter((i) => i.tipo === "provento" && i.date === hoje).map((i) => i.nome))];
+    if (caem.length) {
+      sent["div|" + hoje] = hoje; await remWrite("./__lembretes-enviados.json", sent);
+      out.push({ titulo: caem.length === 1 ? "Dividendo cai hoje · " + caem[0] : "Dividendos caem hoje", corpo: (caem.length === 1 ? "" : caem.slice(0, 4).join(", ") + (caem.length > 4 ? " e mais " + (caem.length - 4) : "") + ". ") + "Toque para ver quanto.", tag: "sallos-div-" + hoje, url: "?atalho=dividendos" });
+    }
+  }
+  if (!tks.length || (tipos.div === false && tipos.not === false)) return out;
+  const vistos = await remRead("./__carteira-vistos.json", null);
+  const primeira = !vistos, v = vistos || { prov: {}, not: {} };
+  const limite = remAdd(hoje, -45);
+  // 2) dividendos novos anunciados (a função "proventos" já existe e guarda a B3 por 12 h)
+  const anunciados = [];
+  if (tipos.div !== false) {
+    for (let k = 0; k < tks.length; k += 5) {
+      await Promise.all(tks.slice(k, k + 5).map(async (t) => {
+        const j = await buscarJson(SB_FN + "proventos?t=" + encodeURIComponent(t));
+        if (!j || !Array.isArray(j.proventos)) return;
+        j.proventos.forEach((x) => {
+          if (!x || !x.data_com || x.data_com < limite || /AMORT/i.test(String(x.tipo || ""))) return;
+          const ch = t + "|" + x.data_com + "|" + x.tipo + "|" + x.valor;
+          if (v.prov[ch]) return;
+          v.prov[ch] = hoje;
+          if (!primeira) anunciados.push({ t, valor: Number(x.valor), tipo: nomeTipo(String(x.tipo || "")), pag: x.pagamento && !/^9999/.test(x.pagamento) ? x.pagamento : "" });
+        });
+      }));
+    }
+  }
+  anunciados.slice(0, 3).forEach((a) => out.push({ titulo: a.t + " anunciou " + a.tipo, corpo: reais(a.valor) + " " + unidade(a.t) + (a.pag ? " · paga em " + remDm(a.pag) : " · data de pagamento ainda não marcada"), tag: "sallos-anuncio-" + a.t, url: "?atalho=dividendos" }));
+  if (anunciados.length > 3) out.push({ titulo: "Mais " + (anunciados.length - 3) + " dividendos anunciados", corpo: anunciados.slice(3, 8).map((a) => a.t).join(", "), tag: "sallos-anuncio-mais", url: "?atalho=dividendos" });
+  // 3) notícias: fato relevante, comunicado ao mercado, aviso aos investidores, relatório gerencial (função "noticias")
+  if (tipos.not !== false) {
+    const j = await buscarJson(SB_FN + "noticias?t=" + encodeURIComponent(tks.join(",")));
+    const novas = [], jaRaiz = new Set();
+    if (j && j.itens) Object.keys(j.itens).forEach((t) => {
+      const raiz = t.slice(0, 4);
+      (j.itens[t] || []).forEach((n) => {
+        if (!n || !n.id || v.not[n.id] || String(n.em).slice(0, 10) < remAdd(hoje, -5)) { if (n && n.id && !v.not[n.id]) v.not[n.id] = hoje; return; }
+        v.not[n.id] = hoje;
+        if (primeira || jaRaiz.has(raiz + n.id)) return;
+        jaRaiz.add(raiz + n.id);
+        // o aviso de dividendo já saiu acima: o "aviso aos investidores" do mesmo papel fica de fora
+        if (n.tipo === "Aviso aos investidores" && anunciados.some((a) => a.t.slice(0, 4) === raiz)) return;
+        novas.push({ t, ...n });
+      });
+    });
+    const peso = (n) => (n.tipo === "Fato relevante" ? 0 : n.tipo === "Comunicado ao mercado" ? 1 : 2);
+    novas.sort((a, b) => peso(a) - peso(b) || String(b.em).localeCompare(String(a.em)));
+    novas.slice(0, 3).forEach((n) => out.push({ titulo: n.tipo + " · " + n.t, corpo: (n.titulo && n.titulo.toLowerCase() !== n.tipo.toLowerCase() ? n.titulo + " · " : "") + "publicado em " + remDm(String(n.em).slice(0, 10)) + (n.url ? ". Toque para ler." : ""), tag: "sallos-not-" + n.id, url: n.url || "" }));
+    if (novas.length > 3) out.push({ titulo: "Mais " + (novas.length - 3) + " novidades na sua carteira", corpo: [...new Set(novas.slice(3).map((n) => n.t))].slice(0, 6).join(", "), tag: "sallos-not-mais", url: "" });
+  }
+  // não deixa a lista crescer para sempre
+  Object.keys(v.prov).forEach((k) => { if (v.prov[k] < remAdd(hoje, -120)) delete v.prov[k]; });
+  Object.keys(v.not).forEach((k) => { if (v.not[k] < remAdd(hoje, -60)) delete v.not[k]; });
+  await remWrite("./__carteira-vistos.json", v);
+  return out;
+}
+async function mostrarCarteira(lista) {
+  for (const n of lista) {
+    const externo = /^https:\/\//.test(n.url);
+    await self.registration.showNotification(n.titulo, { body: n.corpo, icon: "sallos-192.png", badge: "sallos-badge.png", tag: n.tag, timestamp: Date.now(), data: { url: externo ? n.url : self.registration.scope + (n.url || ""), externo } });
+  }
+  return lista.length;
+}
 async function checkReminders(agora, aberto) {
   const now = agora || new Date(), hoje = remIso(now);
+  // dividendos e notícias: só com o app fechado (aberto, a pessoa já está vendo a carteira)
+  if (now.getHours() >= 6 && !aberto && typeof Notification !== "undefined" && Notification.permission === "granted") {
+    try { await mostrarCarteira(await checarCarteira(now)); } catch (e) {}
+  }
   const sent = await remRead("./__lembretes-enviados.json", {});
   const limite = remIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 10));
   Object.keys(sent).forEach((k) => { if (sent[k] < limite) delete sent[k]; });
   const chave = "resumo|" + hoje;
-  if (sent[chave] || now.getHours() < 6) return 0;
+  if (now.getHours() < 6) return 0;
+  if (sent[chave]) return 0;
   if (aberto) { sent[chave] = hoje; await remWrite("./__lembretes-enviados.json", sent); return 0; } // a pessoa já está no app
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return 0;
   const data = await remRead("./__lembretes.json", null);
   if (!data || !data.on || !Array.isArray(data.items)) return 0;
+  if (data.tipos && data.tipos.resumo === false) { sent[chave] = hoje; await remWrite("./__lembretes-enviados.json", sent); return 0; }
   const r = montarResumo(data.items, hoje);
   sent[chave] = hoje;
   await remWrite("./__lembretes-enviados.json", sent);
@@ -154,11 +242,21 @@ self.addEventListener("message", (e) => {
 // O resumo é montado aqui, com a lista guardada no próprio celular. O iPhone exige que todo toque mostre um aviso.
 async function resumoPush() {
   const now = new Date(), hoje = remIso(now);
+  let extra = 0;
+  try { extra = await mostrarCarteira(await checarCarteira(now)); } catch (e) {}
   const sent = await remRead("./__lembretes-enviados.json", {});
   const data = await remRead("./__lembretes.json", null);
   const chave = "resumo|" + hoje;
   const ja = !!sent[chave];
   sent[chave] = hoje; await remWrite("./__lembretes-enviados.json", sent);
+  const semResumo = !!(data && data.tipos && data.tipos.resumo === false);
+  if (semResumo) {
+    if (extra) return;
+    // o iPhone exige que todo toque mostre um aviso: sem resumo e sem novidade, mostra um curto e tira em seguida
+    await self.registration.showNotification("Sallos", { body: "Nada novo hoje.", icon: "sallos-192.png", badge: "sallos-badge.png", tag: "sallos-vazio", silent: true });
+    const l = await self.registration.getNotifications({ tag: "sallos-vazio" }); l.forEach((n) => n.close());
+    return;
+  }
   const r = data && data.on && Array.isArray(data.items) ? montarResumo(data.items, hoje) : null;
   const base = { icon: "sallos-192.png", badge: "sallos-badge.png", tag: "sallos-resumo", timestamp: Date.now(), data: { url: self.registration.scope, acao: r ? r.acao : null } };
   if (r) return self.registration.showNotification(r.titulo, Object.assign(base, { body: r.corpo, renotify: false, actions: r.acao ? [{ action: "feito", title: r.botao }, { action: "abrir", title: "Abrir o app" }] : [] }));
@@ -170,10 +268,12 @@ self.addEventListener("periodicsync", (e) => { if (e.tag === "mediplan-lembretes
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const d = e.notification.data || {}, url = d.url || self.registration.scope;
+  if (d.externo) { e.waitUntil(self.clients.openWindow(url)); return; } // notícia: abre o documento oficial
+  const atalho = url.indexOf("?atalho=") > -1 ? url : "";
   const guardar = e.action === "feito" && d.acao ? remRead("./__acoes.json", []).then((l) => remWrite("./__acoes.json", (Array.isArray(l) ? l : []).concat([{ ...d.acao, em: Date.now() }]))) : Promise.resolve();
   e.waitUntil(guardar.then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true })).then((cs) => {
-    const c = cs.find((x) => x.url.startsWith(url));
-    if (c) { c.postMessage({ type: "sallos-acoes" }); return c.focus(); }
+    const c = cs.find((x) => x.url.startsWith(self.registration.scope));
+    if (c) { c.postMessage({ type: "sallos-acoes" }); if (atalho) c.postMessage({ type: "sallos-atalho", url: atalho }); return c.focus(); }
     return self.clients.openWindow(url);
   }));
 });
