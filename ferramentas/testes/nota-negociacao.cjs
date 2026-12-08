@@ -26,6 +26,15 @@ const { servidor } = require('../comum.cjs');
   if (juntas.ricoConf.length) falhas.push('conferência acusou sem motivo: ' + JSON.stringify(juntas.ricoConf));
   if (juntas.sin.EGIE3 !== 500) falhas.push('linhas grudadas (nota padrão): ' + JSON.stringify(juntas.sin));
   if (!(juntas.falta.length === 1 && juntas.falta[0].nota === 475 && juntas.falta[0].lido === 400)) falhas.push('conferência com o Quantidade Total não avisou: ' + JSON.stringify(juntas.falta));
+  // 08/12/2026: total de compras/vendas do resumo da nota confere com a soma lida (pega linha perdida em qualquer modelo)
+  const resumo = await p.evaluate(() => {
+    const mp = window.__mp;
+    const L1 = ['NOTA DE CORRETAGEM', 'Data pregão', '05/12/2026', '1-BOVESPA C VISTA ENGIE BRASIL ON NM 400 45,10 18.040,00 D', 'Resumo dos Negócios', 'Vendas à vista 0,00', 'Compras à vista 18.491,00'];
+    const ok = ['NOTA DE CORRETAGEM', 'Data pregão', '05/12/2026', '1-BOVESPA C VISTA ENGIE BRASIL ON NM 400 45,10 18.040,00 D', 'Vendas à vista 0,00', 'Compras à vista 18.040,00', 'Compras à vista 18.040,00'];
+    return { falta: mp.conferirResumo(L1, mp.parseNotaCorretagem(L1).rows), ok: mp.conferirResumo(ok, mp.parseNotaCorretagem(ok).rows) };
+  });
+  if (!(resumo.falta.length === 1 && resumo.falta[0].nota === 18491 && resumo.falta[0].lido === 18040)) falhas.push('resumo da nota não avisou: ' + JSON.stringify(resumo.falta));
+  if (resumo.ok.length) falhas.push('resumo acusou sem motivo (página repetida): ' + JSON.stringify(resumo.ok));
   console.log(falhas.length ? 'FALHOU: ' + falhas.join(' ; ') : 'Tudo certo');
   await nav.close(); s.fechar(); process.exit(falhas.length ? 1 : 0);
 })();

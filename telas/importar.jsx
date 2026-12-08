@@ -366,7 +366,28 @@ function lerNotaGenerica(lines) {
   const confere = Object.keys(totais).filter((t) => Math.abs((lidos[t] || 0) - totais[t]) > 0.0001).map((t) => ({ ticker: t, nota: totais[t], lido: lidos[t] || 0 }));
   return { rows, outros: 0, ehNota: rows.length > 0, datas: [...new Set(rows.map((r) => r.date))].sort(), confere };
 }
-if (typeof window !== "undefined") window.__mp = { pdfToLines, parseNotaCorretagem, lerCarteiraTexto, lerCarteiraTabelas, juntarCarteira, lerTradesExterior, lerNotaGenerica, detectLoc, numLoc, catCompra, chaveLoja };
+// 08/12/2026: confere o total de compras e de vendas do resumo da nota ("Compras à vista", "Vendas à vista") com a soma
+// das linhas lidas. Pega qualquer negócio perdido, em qualquer modelo de nota (não só os que trazem "Quantidade Total").
+function conferirResumo(lines, rows) {
+  const vals = {}; let data = "";
+  (lines || []).forEach((raw) => {
+    const l = String(raw || "").replace(/\s+/g, " ");
+    const d = notaIso(l); if (d && /preg[aã]o/i.test(l)) data = d;
+    for (const m of l.matchAll(/(compras|vendas)\s+[àaá]\s+vista\s+([\d.]+,\d{2})/gi)) {
+      const k = (/^c/i.test(m[1]) ? "compra" : "venda"), v = Number(m[2].replace(/\./g, "").replace(",", "."));
+      (vals[k] = vals[k] || new Set()).add(data + "|" + v); // a mesma nota pode repetir o resumo em cada página
+    }
+  });
+  const out = [];
+  ["compra", "venda"].forEach((lado) => {
+    if (!vals[lado]) return;
+    const nota = Math.round([...vals[lado]].reduce((a, x) => a + Number(x.split("|")[1]), 0) * 100) / 100;
+    const lido = Math.round((rows || []).filter((r) => r.kind === "trade" && r.side === lado && r.moeda !== "USD").reduce((a, r) => a + Math.abs(Number(r.amount) || 0), 0) * 100) / 100;
+    if (Math.abs(nota - lido) > 0.05) out.push({ ticker: lado === "compra" ? "Compras" : "Vendas", resumo: true, nota, lido });
+  });
+  return out;
+}
+if (typeof window !== "undefined") window.__mp = { conferirResumo, pdfToLines, parseNotaCorretagem, lerCarteiraTexto, lerCarteiraTabelas, juntarCarteira, lerTradesExterior, lerNotaGenerica, detectLoc, numLoc, catCompra, chaveLoja };
 
 function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab }) {
   const ext = fonte === "ext";
@@ -554,6 +575,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
           if (r.rows.length === 0) { const g = lerNotaGenerica(linhas); if (g.rows.length) r = g; }
           if (r.rows.length === 0) setError(ehImg ? `Não consegui ler compras e vendas na foto “${f.name}”. Tente uma foto mais nítida, de frente, só da parte dos negócios.` : r.ehNota ? `Li “${f.name}”, mas não achei compras ou vendas à vista nela.` : `Não reconheci “${f.name}” como nota de corretagem. Se for PDF escaneado, tire um print ou foto e anexe a imagem.`);
           rowsAll = rowsAll.concat(r.rows); outros += r.outros; if (r.confere) confere = confere.concat(r.confere);
+          if (r.rows.length && !ehImg) confere = confere.concat(conferirResumo(linhas, r.rows));
         } catch (e) {
           if (e && e.name === "PasswordException") { setPwdFile(f); setBusy(""); setError(pwd ? "Senha incorreta. Tente de novo." : "Esta nota tem senha. Digite abaixo (em geral, os primeiros dígitos do CPF)."); return; }
           setError(`Não consegui ler “${f.name}”: ${e && e.message ? e.message : e}`);
@@ -713,6 +735,9 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
         const appQty = (p ? p.qty : 0) + (batchQty[r.ticker] || 0);
         if (!p && !batchQty[r.ticker]) row = { ...r, action: "criar", hasApp: false, reason: "Ativo novo. O preço médio fica igual ao de fechamento; ajuste depois se souber o real" };
         else if (Math.abs(appQty - r.qty) < 0.0001) row = { ...r, action: "cotacao", hasApp: true, reason: "Quantidade confere. Só atualiza a cotação" };
+        // 08/12/2026: B3 com MENOS que o app não reduz sozinho (a B3 leva 2 dias úteis para mostrar compras novas; reduzir
+        // apagava compras recém-importadas da nota). A pessoa escolhe "Ajustar" se quiser.
+        else if (r.qty < appQty) row = { ...r, action: "cotacao", hasApp: true, diff: r.qty - appQty, reason: `No app: ${Number(appQty.toFixed(4))} · na B3: ${r.qty}. A B3 leva 2 dias úteis para mostrar compras novas: só ajuste se tiver certeza` };
         else row = { ...r, action: "ajustar", hasApp: true, diff: r.qty - appQty, reason: `No app: ${Number(appQty.toFixed(4))} · na B3: ${r.qty}` };
       }
       return edits[r.id] ? { ...row, ...edits[r.id] } : row;
@@ -839,8 +864,8 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
           </div>
           {b3info && b3info.nota && (b3info.notaConfere || []).length > 0 && (
             <div className="note-bad" id="nota-confere" role="alert">
-              <b>A soma não bate com a nota.</b> Confira as linhas destes papéis antes de importar:
-              {b3info.notaConfere.map((c) => <div key={c.ticker} style={{ marginTop: 4 }}>{c.ticker}: a nota diz {fmtQty(c.nota)} no total, o app leu {fmtQty(c.lido)}.</div>)}
+              <b>A soma não bate com a nota.</b> Confira as linhas antes de importar:
+              {b3info.notaConfere.map((c, i) => <div key={c.ticker + i} style={{ marginTop: 4 }}>{c.resumo ? <>{c.ticker}: o resumo da nota soma {fmtBRL(c.nota)}, o app leu {fmtBRL(c.lido)}.</> : <>{c.ticker}: a nota diz {fmtQty(c.nota)} no total, o app leu {fmtQty(c.lido)}.</>}</div>)}
             </div>
           )}
           {b3info && b3info.nota && (
