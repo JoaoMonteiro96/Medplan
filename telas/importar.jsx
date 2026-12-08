@@ -856,12 +856,12 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
               {b3info.eventos.length > 0 && <div style={{ marginTop: 4 }}>Eventos que mudam a quantidade e precisam de ajuste manual: {b3info.eventos.slice(0, 6).join("; ")}{b3info.eventos.length > 6 ? "…" : ""}. Importar a planilha de Posição corrige a quantidade.</div>}
             </div>
           )}
-          <div className="card flush">
+          <div className="card flush imp-card">
             <div className="card-head pad">
               <h3 className="card-title">Revise antes de importar</h3>
               <span className="card-note">{b3info ? b3info.tipos.join(" + ") : ""}</span>
             </div>
-            {b3rows.length > 3 && <div className="imp-conta" data-imp-conta>{b3rows.length} itens · role a lista para ver todos</div>}
+            {b3rows.length > 3 && <div className="imp-conta" data-imp-conta>{b3rows.length} itens · role para ver todos</div>}
             <div className="imp-list">
               {b3rows.map((r) => (
                 <div key={r.id} className={`imp-row ${r.action === "ignorar" ? "off" : ""}`}>
@@ -903,7 +903,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
             <Kpi label="Ignorados" value={ignor.length} sub="não serão importados" />
           </div>
 
-          <div className="card flush">
+          <div className="card flush imp-card">
             <div className="card-head pad">
               <h3 className="card-title">Revise antes de importar</h3>
               <button className="link-btn" onClick={() => fileRef.current && fileRef.current.click()}>adicionar arquivo</button>

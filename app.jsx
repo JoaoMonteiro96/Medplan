@@ -5227,6 +5227,8 @@ function App() {
         .btn:disabled { opacity: .5; cursor: not-allowed; }
         @media (max-width: 720px) { .choice-row { grid-template-columns: 1fr; } .imp-row { padding: 12px 14px; } .imp-actions { padding: 12px 14px; } }
         @media (min-width: 721px) { .imp-actions { bottom: 0; } }
+        /* 08/12/2026: no celular (inclusive o Fold aberto) a lista não rola por dentro: abre inteira e rola com a página; Cancelar/Importar ficam presos acima da barra de baixo */
+        @media (max-width: 1080px) { .card.flush.imp-card { overflow: clip; } .imp-list { max-height: none; overflow: visible; } .imp-actions { bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 -6px 14px rgba(38,53,50,.06); } }
         .footnote { max-width: 1020px; margin: 24px auto 0; font-size: 11.5px; color: var(--text-dim); text-align: center; line-height: 1.5; }
 
         /* ================= v7: visual limpo de app financeiro ================= */
