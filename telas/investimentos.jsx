@@ -1,6 +1,6 @@
 // InvestmentsTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal } from "../app.jsx";
+import { AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, _sb, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal } from "../app.jsx";
 let BENCH_MEM = null; // índices (CDI, IPCA, Ibovespa) guardados enquanto o app está aberto
 
 function AssetInput({ value, onChange, onPick, options, placeholder, showAllOnEmpty }) {
@@ -405,14 +405,14 @@ function VendasTab({ vendas = [], viewYear, viewMonth }) {
 
 // aba Dividendos (28/11/2026): média por mês com meta, mês a mês (pagos e a receber), quem mais pagou e os próximos pagamentos
 // 08/12/2026: arrastar um dividendo para a esquerda mostra "Apagar"; tocar pede confirmação (para tirar o que não era da pessoa)
-function DvArrasta({ x, tirar, children }) {
-  const [dx, setDx] = useState(0); const [conf, setConf] = useState(false); const ini = useRef(null); const ABRE = 92;
-  if (!tirar) return children;
+function DvArrasta({ x, tirar, abrir, children }) {
+  const [dx, setDx] = useState(0); const [conf, setConf] = useState(false); const ini = useRef(null); const movido = useRef(false); const ABRE = 92;
+  if (!tirar) return <div className="dv-arr" data-prov={x.ticker} onClick={() => abrir && abrir(x)}>{children}</div>;
   const down = (e) => { if (e.target.closest && e.target.closest("button")) return; ini.current = { x: e.clientX, y: e.clientY, h: null, d0: dx }; };
   const move = (e) => {
     const c = ini.current; if (!c) return; const mx = e.clientX - c.x, my = e.clientY - c.y;
     if (c.h === null) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; c.h = Math.abs(mx) > Math.abs(my); if (c.h) { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} } }
-    if (c.h) setDx(Math.max(-ABRE - 30, Math.min(0, c.d0 + mx)));
+    if (c.h) { movido.current = true; setDx(Math.max(-ABRE - 30, Math.min(0, c.d0 + mx))); }
   };
   const up = () => { const c = ini.current; ini.current = null; if (!c || !c.h) return; setDx(dx < -ABRE / 2 ? -ABRE : 0); };
   if (conf) return (
@@ -426,12 +426,68 @@ function DvArrasta({ x, tirar, children }) {
       <button type="button" className="dv-arr-del" aria-label={"Apagar dividendo de " + x.ticker} tabIndex={dx ? 0 : -1} onClick={() => setConf(true)}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>Apagar
       </button>
-      <div className="dv-arr-f" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { ini.current = null; setDx(0); }}
+      <div className="dv-arr-f" onClick={() => { if (dx) setDx(0); else if (abrir && !movido.current) abrir(x); movido.current = false; }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { ini.current = null; setDx(0); }}
         style={{ transform: dx ? `translateX(${dx}px)` : undefined, transition: ini.current ? "none" : "transform .2s" }}>{children}</div>
     </div>
   );
 }
+// 08/12/2026: tocar num dividendo abre o detalhe: data com, pagamento, quanto por cota/ação, o que a pessoa recebe e o
+// rendimento (dividend yield) de cada ano dos últimos anos, da função "fundamentos" (dyAnos). Só números, sem recomendação.
+const DY_CACHE = {};
+async function carregarDyAnos(t) {
+  if (DY_CACHE[t]) return DY_CACHE[t];
+  let anos = null, temLogin = false;
+  try { const g = await rfGet(`fundamentos?ticker=eq.${encodeURIComponent(t)}&select=dados,atualizado`); const x = Array.isArray(g) && g[0]; if (x && x.dados && Array.isArray(x.dados.dyAnos) && Date.now() - new Date(x.atualizado).getTime() < 7 * 864e5) anos = x.dados.dyAnos; } catch (e) {}
+  if (!anos) {
+    let token = ""; try { if (_sb) { const { data } = await _sb.auth.getSession(); token = (data && data.session && data.session.access_token) || ""; } } catch (e) {}
+    temLogin = !!token;
+    if (token) { const f = await fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/fundamentos?t=" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + token } }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (f && Array.isArray(f.dyAnos)) anos = f.dyAnos; }
+  } else temLogin = true;
+  const out = { anos: anos || [], temLogin };
+  if (anos) DY_CACHE[t] = out;
+  return out;
+}
+function DvDetalhe({ x, onClose }) {
+  useVoltar(true, onClose);
+  const [dy, setDy] = useState(null);
+  useEffect(() => { let vivo = true; carregarDyAnos(x.ticker).then((r) => { if (vivo) setDy(r); }).catch(() => vivo && setDy({ anos: [], temLogin: true })); return () => { vivo = false; }; }, [x.ticker]);
+  const hoje = new Date().toISOString().slice(0, 10), fii = x.cat === "FII", un = fii ? "cota" : "ação";
+  const dataLonga = (d) => (d ? fmtDatePt(d) : "—");
+  const fechados = dy ? dy.anos.filter((a) => !a.parcial && a.dy !== null) : [];
+  const media = fechados.length ? fechados.reduce((a, b) => a + b.dy, 0) / fechados.length : null;
+  const maxDy = dy ? Math.max(0.0001, ...dy.anos.map((a) => a.dy || 0)) : 1;
+  const pct = (v) => (v * 100).toFixed(1).replace(".", ",") + "%";
+  const jcp = /JCP/i.test(x.tipo);
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet dv-det" role="dialog" aria-modal="true" aria-label={"Dividendo de " + x.ticker} id="dv-detalhe" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="dv-det-h"><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span><b>{x.ticker}</b><small>{x.tipo.replace(" (estimado)", "")}{x.estimado ? " · estimado" : ""}</small></span>
+          <button type="button" className="dv-det-x" aria-label="Fechar" onClick={onClose}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+        <div className="dv-det-l">
+          <div><span>Data com</span><b>{dataLonga(x.dataCom)}</b></div>
+          <div><span>Pagamento</span><b>{x.semData ? "a definir" : (x.pag > hoje ? "cai " : "caiu ") + dataLonga(x.pag)}</b></div>
+          <div><span>Valor por {un}</span><b className="mono">{fmtBRL(x.unit).replace(/(,\d\d)$/, "$1")}</b></div>
+          <div><span>Você tinha</span><b className="mono">{fmtQty(x.qtd)} {fii ? "cotas" : "ações"}</b></div>
+          {jcp && <div><span>Bruto</span><b className="mono">{fmtBRL(x.bruto)}</b></div>}
+          <div className="dv-det-tot"><span>{jcp && x.bruto > 0 ? `Você recebe (−${String(Math.round((1 - x.liquido / x.bruto) * 1000) / 10).replace(".", ",")}% de IR)` : "Você recebe"}</span><b className="mono">{fmtBRL(x.liquido)}</b></div>
+        </div>
+        <div className="dv-det-dy">
+          <div className="dv-det-dyh"><b>Rendimento por ano</b>{media !== null && <span>média de {fechados.length} {fechados.length === 1 ? "ano" : "anos"}: <b className="mono">{pct(media)}</b></span>}</div>
+          {!dy && <div className="dv-vazio">Carregando…</div>}
+          {dy && !dy.anos.length && <div className="dv-vazio">{dy.temLogin ? "Sem histórico de anos anteriores para este papel." : "Entre na sua conta (Configurações › Nuvem e conta) para ver o histórico."}</div>}
+          {dy && dy.anos.map((a) => (
+            <div key={a.ano} className="dv-det-ano" data-ano={a.ano}><span>{a.ano}{a.parcial ? <small> até agora</small> : null}</span>
+              <span className="dv-det-bar"><i style={{ width: Math.max(2, ((a.dy || 0) / maxDy) * 100) + "%" }} className={a.parcial ? "parc" : ""} /></span>
+              <b className="mono">{a.dy === null ? "—" : pct(a.dy)}</b></div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false, tirar, foraN = 0, voltarFora }) {
+  const [det, setDet] = useState(null);
   const hoje = todayStr();
   const [mesSel, setMesSel] = useState(hoje.slice(0, 7));
   const [todos, setTodos] = useState(false);
@@ -465,6 +521,7 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
   const pctMeta = meta > 0 ? Math.min(100, (media / meta) * 100) : 0;
   const temAtivos = positions.some((p) => PROV_CATS.includes(p.category) && p.isQty);
   if (!temAtivos) return <div className="card"><div className="empty-state">Os dividendos aparecem aqui quando você tiver ações, FIIs ou ETFs da bolsa na carteira.</div></div>;
+  const detEl = det ? <DvDetalhe x={det} onClose={() => setDet(null)} /> : null;
   if (!lista.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><div className="dv-vazio">Nenhum dividendo ou rendimento desde que você começou a usar o app. Os próximos aparecem aqui assim que forem anunciados.</div>{foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}</div>;
   const salvarMeta = () => { const v = Number(String(metaTxt).replace(/\./g, "").replace(",", ".")) || 0; setMeta && setMeta(v); setEditMeta(false); };
   return (
@@ -507,7 +564,7 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
             <div className="dv-sel-h"><b className="dv-sel-m">{nomeMes(sel.mk)}</b><b className="mono">{fmtBRL(sel.pago + sel.rec)}</b></div>
             {sel.itens.length === 0 && <div className="dv-vazio">Nenhum pagamento neste mês.</div>}
             {[...sel.itens].sort((a, b) => a.pag.localeCompare(b.pag)).map((x, k) => (
-<DvArrasta key={x.ticker + x.dataCom + x.tipo + k} x={x} tirar={tirar}>              <div className="dv-it"><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span className="dv-it-n"><b>{x.ticker}<DvVar x={x} /></b><small>{x.tipo} · {fmtQty(x.qtd)} × {fmtBRL(x.unit).replace(/(,\d\d)$/, "$1")} · {x.pag > hoje ? "cai " : "caiu "}{fmtDatePt(x.pag).slice(0, 5)}</small></span><b className={`mono ${x.pag > hoje ? "dv-rec" : ""}`}>{fmtBRL(x.liquido)}</b></div></DvArrasta>
+<DvArrasta key={x.ticker + x.dataCom + x.tipo + k} x={x} tirar={tirar} abrir={setDet}>              <div className="dv-it"><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span className="dv-it-n"><b>{x.ticker}<DvVar x={x} /></b><small>{x.tipo} · {fmtQty(x.qtd)} × {fmtBRL(x.unit).replace(/(,\d\d)$/, "$1")} · {x.pag > hoje ? "cai " : "caiu "}{fmtDatePt(x.pag).slice(0, 5)}</small></span><b className={`mono ${x.pag > hoje ? "dv-rec" : ""}`}>{fmtBRL(x.liquido)}</b></div></DvArrasta>
             ))}
           </div>
         </div>
@@ -528,11 +585,12 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
         <DvGaveta id="dv-proximos" className="dv-px" titulo="Próximos pagamentos" resumo={<span className="dv-gav-s mono">{aReceber.length ? fmtBRL(totRec) : "nenhum"}</span>}>
           {aReceber.length === 0 && <div className="dv-vazio">Nenhum pagamento anunciado ainda.</div>}
           {aReceber.slice(0, 8).map((x, k) => (
-            <DvArrasta key={x.ticker + x.dataCom + x.tipo + k} x={x} tirar={tirar}><div className="dv-it">{x.semData ? <span className="dv-dia"><b>—</b>a definir</span> : <span className="dv-dia"><b>{Number(x.pag.slice(8, 10))}</b>{(MONTHS_ABBR_PT[Number(x.pag.slice(5, 7)) - 1] || "").toLowerCase()}</span>}<span className="dv-it-n"><b>{x.ticker}{x.estimado && <em className="dv-est">estimado</em>}<DvVar x={x} /></b><small>{x.tipo.replace(" (estimado)", "")} · com {fmtQty(x.qtd)} {x.cat === "FII" ? "cotas" : "ações"}{x.semData ? " · data de pagamento a definir" : ""}</small></span><b className="mono dv-rec">{fmtBRL(x.liquido)}</b></div></DvArrasta>
+            <DvArrasta key={x.ticker + x.dataCom + x.tipo + k} x={x} tirar={tirar} abrir={setDet}><div className="dv-it">{x.semData ? <span className="dv-dia"><b>—</b>a definir</span> : <span className="dv-dia"><b>{Number(x.pag.slice(8, 10))}</b>{(MONTHS_ABBR_PT[Number(x.pag.slice(5, 7)) - 1] || "").toLowerCase()}</span>}<span className="dv-it-n"><b>{x.ticker}{x.estimado && <em className="dv-est">estimado</em>}<DvVar x={x} /></b><small>{x.tipo.replace(" (estimado)", "")} · com {fmtQty(x.qtd)} {x.cat === "FII" ? "cotas" : "ações"}{x.semData ? " · data de pagamento a definir" : ""}</small></span><b className="mono dv-rec">{fmtBRL(x.liquido)}</b></div></DvArrasta>
           ))}
         </DvGaveta>
         </div>
         {foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}
+      {detEl}
     </div>
   );
 }

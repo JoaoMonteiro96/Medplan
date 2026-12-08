@@ -117,7 +117,7 @@ async function carregarAnalise(t) {
   // indicadores do plano Pro da brapi; na primeira vez de cada ativo, a função grava 10 anos de preços (por isso vem antes do histórico)
   // primeiro o que já está guardado (leitura aberta); se não houver ou tiver mais de 24 h, pede à função com o login da pessoa
   let fund = null, token = "";
-  try { const g = await rfGet(`fundamentos?ticker=eq.${encodeURIComponent(t)}&select=dados,atualizado,hist_em`); const x = Array.isArray(g) && g[0]; if (x && x.hist_em && x.dados && x.dados.versao === 2 && Date.now() - new Date(x.atualizado).getTime() < 24 * 3600e3) fund = { ticker: t, ...x.dados }; else if (x) fund = { ticker: t, ...x.dados, _velho: true }; } catch (e) {}
+  try { const g = await rfGet(`fundamentos?ticker=eq.${encodeURIComponent(t)}&select=dados,atualizado,hist_em`); const x = Array.isArray(g) && g[0]; if (x && x.hist_em && x.dados && x.dados.versao >= 2 && Date.now() - new Date(x.atualizado).getTime() < 24 * 3600e3) fund = { ticker: t, ...x.dados }; else if (x) fund = { ticker: t, ...x.dados, _velho: true }; } catch (e) {}
   if (!fund || fund._velho) {
     token = ""; try { const sb = _sb; if (sb) { const { data } = await sb.auth.getSession(); token = (data && data.session && data.session.access_token) || ""; } } catch (e) {}
     if (token) { const f = await fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/fundamentos?t=" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + token } }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (f && !f.erro) fund = f; }

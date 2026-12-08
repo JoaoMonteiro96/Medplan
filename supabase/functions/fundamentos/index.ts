@@ -1,4 +1,5 @@
-// Sallos: indicadores de um FII ou de uma ação (plano Pro da brapi, 29/11/2026) e histórico longo de preços.
+// Sallos: indicadores de um FII ou de uma ação (plano Pro da brapi, 29/11/2026), dividend yield por ano (08/12/2026)
+// e histórico longo de preços.
 // O app chama ?t=HGLG11. A resposta fica guardada 24 horas na tabela "fundamentos".
 // Na primeira vez de cada ativo, também grava até 10 anos de fechamentos em "precos_hist" (sem apagar o que já existe).
 // O token fica no segredo BRAPI_TOKEN (Edge Functions > Secrets).
@@ -39,7 +40,7 @@ async function fii(t: string) {
     pvp: n(x.priceToNav), vpCota: n(x.navPerShare), dy12: n(x.dividendYield12m), dy1: n(x.dividendYield1m), retornoMes: n(x.monthlyReturn),
     cotistas: n(x.totalInvestors), cotas: n(x.sharesOutstanding), patrimonio: n(x.equity), ativos: n(x.totalAssets),
     tipoFii: x.segmentType || null, segmento: x.segmentoAtuacao || null, gestao: x.tipoGestao || null, administrador: x.administratorName || null,
-    versao: 2,
+    versao: 3,
   };
 }
 // ação, unit, ETF ou BDR: múltiplos e números da empresa
@@ -49,7 +50,7 @@ async function acao(t: string) {
   if (!x) return null;
   const k = x.defaultKeyStatistics || {}, f = x.financialData || {}, s = x.summaryProfile || {};
   return {
-    tipo: "acao", nome: x.longName || x.shortName || null, versao: 2,
+    tipo: "acao", nome: x.longName || x.shortName || null, versao: 3,
     pl: n(x.priceEarnings) ?? n(k.trailingPE), pvp: n(k.priceToBook), lpa: n(x.earningsPerShare) ?? n(k.trailingEps), vpa: n(k.bookValue),
     dy: n(k.dividendYield), roe: n(f.returnOnEquity), roa: n(f.returnOnAssets),
     margemBruta: n(f.grossMargins), margemOper: n(f.operatingMargins), margemLiq: n(f.profitMargins) ?? n(k.profitMargins), margemEbitda: n(f.ebitdaMargins),
@@ -73,18 +74,53 @@ async function historico(t: string) {
   return linhas.length;
 }
 
+// 08/12/2026: dividend yield de cada ano (proventos por ação/cota com data com no ano ÷ preço médio do ano),
+// dos últimos 5 anos fechados e do ano atual até agora. Proventos e preços da brapi (cashDividends e fechamento mensal).
+type Prov = { rate?: number; lastDatePrior?: string; paymentDate?: string; label?: string; isinCode?: string };
+export function calcDyAnos(precos: { date: number; close: number }[], provs: Prov[], hoje = new Date()) {
+  const anoHoje = hoje.getFullYear();
+  const conta: Record<string, number> = {};
+  provs.forEach((p) => { if (p.isinCode) conta[p.isinCode] = (conta[p.isinCode] || 0) + 1; });
+  const isin = Object.keys(conta).sort((a, b) => conta[b] - conta[a])[0];
+  const vistos = new Set<string>(), porAno: Record<number, number> = {};
+  for (const p of provs) {
+    const r = Number(p.rate); const d = String(p.lastDatePrior || p.paymentDate || "").slice(0, 10);
+    if (!(r > 0) || !/^\d{4}-/.test(d) || /AMORT|SUBSCR|RESTIT/i.test(String(p.label || ""))) continue;
+    if (isin && p.isinCode && p.isinCode !== isin) continue; // outra classe de ação da mesma empresa
+    const k = d + "|" + String(p.label || "") + "|" + r.toFixed(8);
+    if (vistos.has(k)) continue; vistos.add(k);
+    const a = Number(d.slice(0, 4)); porAno[a] = (porAno[a] || 0) + r;
+  }
+  const precoAno: Record<number, number[]> = {};
+  for (const h of precos) { if (!(h && h.close > 0 && h.date)) continue; const a = new Date(h.date * 1000).getUTCFullYear(); (precoAno[a] = precoAno[a] || []).push(h.close); }
+  const anos = [];
+  for (let a = anoHoje - 5; a <= anoHoje; a++) {
+    const ps = precoAno[a]; if (!ps || ps.length < (a === anoHoje ? 1 : 6)) continue; // ano com poucos meses de preço daria uma média torta
+    const preco = ps.reduce((x, y) => x + y, 0) / ps.length, porAcao = porAno[a] || 0;
+    anos.push({ ano: a, porAcao: Math.round(porAcao * 10000) / 10000, preco: Math.round(preco * 100) / 100, dy: preco > 0 ? Math.round((porAcao / preco) * 10000) / 10000 : null, parcial: a === anoHoje });
+  }
+  return anos;
+}
+async function dyAnos(t: string) {
+  const j = await brapi("/api/quote/" + encodeURIComponent(t) + "?dividends=true&range=10y&interval=1mo");
+  const x = j?.results?.[0];
+  if (!x) return null;
+  return calcDyAnos(x.historicalDataPrice || [], x.dividendsData?.cashDividends || []);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return resp("ok");
   if (!TOKEN) return resp({ erro: "Falta o segredo BRAPI_TOKEN" }, 500);
   const t = (new URL(req.url).searchParams.get("t") || "").toUpperCase().trim();
   if (!/^[A-Z0-9]{4}\d{1,2}B?$/.test(t)) return resp({ erro: "código inválido" }, 400);
   const { data: guardado } = await sb.from("fundamentos").select("dados,atualizado,hist_em").eq("ticker", t).maybeSingle();
-  const fresco = guardado && (guardado.dados as Record<string, unknown>)?.versao === 2 && Date.now() - new Date(guardado.atualizado as string).getTime() < 24 * 3600e3;
+  const fresco = guardado && (guardado.dados as Record<string, unknown>)?.versao === 3 && Date.now() - new Date(guardado.atualizado as string).getTime() < 24 * 3600e3;
   if (fresco) return resp({ ticker: t, ...(guardado.dados as Record<string, unknown>), em: guardado.atualizado });
   if (!(await logado(req))) return guardado ? resp({ ticker: t, ...(guardado.dados as Record<string, unknown>), em: guardado.atualizado }) : resp({ erro: "entre na sua conta para buscar" }, 401);
   let dados = /11B?$/.test(t) ? await fii(t) : null;
   if (!dados) dados = await acao(t);
   if (!dados) return resp({ ticker: t, erro: "sem dados" }, guardado ? 200 : 404);
+  try { const dya = await dyAnos(t); if (dya && dya.length) (dados as Record<string, unknown>).dyAnos = dya; } catch (_e) { /* segue sem */ }
   let histEm = guardado?.hist_em ?? null;
   if (!histEm) { try { if (await historico(t)) histEm = new Date().toISOString(); } catch (_e) { /* tenta de novo amanhã */ } }
   const agora = new Date().toISOString();
