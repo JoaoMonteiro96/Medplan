@@ -1,6 +1,6 @@
 // AnaliseAtivo: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { MONTHS_ABBR_PT, diaBahia, rfGet, todayStr, fmtBRL, fmtDatePt, fmtEixo, saiuDoGrafico, useArrasto, SvgBarChart, fmtQty, comCentavos, _sb, useVoltar, FII_SEG, FII_GRUPO, anlVal } from "../app.jsx";
+import { MONTHS_ABBR_PT, diaBahia, rfGet, todayStr, fmtBRL, fmtDatePt, fmtEixo, saiuDoGrafico, useArrasto, SvgBarChart, fmtQty, comCentavos, _sb, useVoltar, FII_SEG, FII_GRUPO, anlVal, provUnicos } from "../app.jsx";
 
 // ---- Análise completa de uma ação ou FII: preço (12 meses, B3), mínima/máxima, proventos (B3) ----
 const ANL_CACHE = {};
@@ -129,7 +129,7 @@ async function carregarAnalise(t) {
     fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/proventos?t=" + encodeURIComponent(t)).then((r) => r.json()).catch(() => ({ proventos: [] })),
   ]);
   const hist = [...(Array.isArray(h1) ? h1 : []), ...(Array.isArray(h2) ? h2 : [])];
-  const out = { em: Date.now(), fund: fund && !fund.erro ? fund : null, hist: (hist || []).map((h) => ({ d: h.data, v: Number(h.fechamento), mx: Number(h.maxima) || Number(h.fechamento), mn: Number(h.minima) || Number(h.fechamento) })), prov: (prov && prov.proventos) || [], nome: String((prov && prov.nome) || "").trim(), temLogin: !!token || !!fund };
+  const out = { em: Date.now(), fund: fund && !fund.erro ? fund : null, hist: (hist || []).map((h) => ({ d: h.data, v: Number(h.fechamento), mx: Number(h.maxima) || Number(h.fechamento), mn: Number(h.minima) || Number(h.fechamento) })), prov: provUnicos((prov && prov.proventos) || []).sort((a, b) => String(b.data_com).localeCompare(String(a.data_com))), nome: String((prov && prov.nome) || "").trim(), temLogin: !!token || !!fund };
   ANL_CACHE[t] = out;
   return out;
 }

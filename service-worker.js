@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612082032";
+const CACHE_NAME = "mediplan-202612082058";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -163,8 +163,9 @@ async function checarCarteira(now) {
         if (!j || !Array.isArray(j.proventos)) return;
         j.proventos.forEach((x) => {
           if (!x || !x.data_com || x.data_com < limite || /AMORT/i.test(String(x.tipo || ""))) return;
-          const ch = t + "|" + x.data_com + "|" + x.tipo + "|" + x.valor;
-          if (v.prov[ch]) return;
+          const ch = t + "|" + (x.pagamento && !/^9999/.test(x.pagamento) ? x.pagamento + "|" + (x.ref || "") : x.data_com) + "|" + x.tipo + "|" + x.valor; // a B3 repete o mesmo provento com datas com diferentes
+          const chVelha = t + "|" + x.data_com + "|" + x.tipo + "|" + x.valor; // jeito antigo de guardar (antes de 08/12/2026)
+          if (v.prov[ch] || v.prov[chVelha]) { v.prov[ch] = v.prov[ch] || hoje; return; }
           v.prov[ch] = hoje;
           if (!primeira) anunciados.push({ t, valor: Number(x.valor), tipo: nomeTipo(String(x.tipo || "")), pag: x.pagamento && !/^9999/.test(x.pagamento) ? x.pagamento : "" });
         });

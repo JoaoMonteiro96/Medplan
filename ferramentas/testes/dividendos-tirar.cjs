@@ -14,7 +14,7 @@ const iso = (d) => d.toISOString().slice(0, 10);
     if (/functions\/v1\/proventos/.test(r.request().url())) {
       const t = new URL(r.request().url()).searchParams.get('t');
       const rep = { data_com: dia(-25), pagamento: mesPag, valor: 0.19, tipo: 'JCP' };
-      const lista = t === 'PSSA3' ? [{ data_com: dia(-400), pagamento: mesPag, valor: 1.5, tipo: 'DIVIDENDO' }, { data_com: dia(-30), pagamento: mesPag, valor: 0.5, tipo: 'DIVIDENDO' }, rep, { ...rep }, { ...rep }] : [];
+      const lista = t === 'PSSA3' ? [{ data_com: dia(-400), pagamento: mesPag, valor: 1.5, tipo: 'DIVIDENDO' }, { data_com: dia(-30), pagamento: mesPag, valor: 0.5, tipo: 'DIVIDENDO' }, rep, { ...rep }, { ...rep, data_com: dia(-60) }, { ...rep, data_com: dia(-90) }] : [];
       return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ proventos: lista }) });
     }
     if (/rest\/v1\/fundamentos/.test(r.request().url())) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify([{ atualizado: new Date().toISOString(), dados: { versao: 3, dyAnos: [{ ano: 2022, porAcao: 3.1, preco: 30, dy: 0.1033 }, { ano: 2023, porAcao: 2.4, preco: 32, dy: 0.075 }, { ano: 2024, porAcao: 2.6, preco: 31, dy: 0.0839 }, { ano: 2025, porAcao: 2.2, preco: 34, dy: 0.0647 }, { ano: 2026, porAcao: 1.9, preco: 36, dy: 0.0528, parcial: true }] } }]) });
