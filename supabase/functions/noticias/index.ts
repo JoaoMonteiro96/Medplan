@@ -25,13 +25,18 @@ const TIPOS: [RegExp, string][] = [
   [/relat[oó]rio gerencial/i, "Relatório gerencial"],
 ];
 
+let ultimo = ""; // como a B3 respondeu na última busca (para ?diag=1)
 async function daB3(raiz: string): Promise<Noticia[] | null> {
   const hoje = new Date(), ini = new Date(Date.now() - 20 * 864e5);
   const url = "https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedHeadLines/" +
     b64({ agency: "18", dateInitial: ymd(ini), dateFinal: ymd(hoje), issuingCompany: raiz });
-  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", Accept: "application/json, text/plain, */*", Referer: "https://sistemaswebb3-listados.b3.com.br/" } });
+  // 08/12/2026: a B3 às vezes não responde; sem limite de tempo a função ficava presa até o Supabase derrubar (erro 546)
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", Accept: "application/json, text/plain, */*", Referer: "https://sistemaswebb3-listados.b3.com.br/" } });
+  const txt = await r.text();
+  ultimo = r.status + " " + txt.length + "B";
   if (!r.ok) return null;
-  let j: unknown = null; try { j = await r.json(); } catch (_e) { return null; }
+  // a B3 manda a lista como texto dentro de texto ("[{...}]" entre aspas): lê duas vezes
+  let j: unknown = null; try { j = JSON.parse(txt); if (typeof j === "string") j = JSON.parse(j); } catch (_e) { return null; }
   if (!Array.isArray(j)) return null;
   const out: Noticia[] = [], vistos = new Set<string>();
   for (const x of j as Record<string, string>[]) {
@@ -59,6 +64,8 @@ Deno.serve(async (req) => {
   const u = new URL(req.url);
   const tks = [...new Set((u.searchParams.get("t") || "").toUpperCase().split(",").map((t) => t.replace(/[^A-Z0-9]/g, "")).filter((t) => /^[A-Z]{4}\d{1,2}$/.test(t)))].slice(0, 30);
   if (!tks.length) return resp({ erro: "informe ?t=PETR4,HGLG11" }, 400);
+  // diagnóstico: busca direto na B3, sem guardar, e diz quanto tempo levou
+  if (u.searchParams.get("diag") === "1") { const t0 = Date.now(); let l: Noticia[] | null = null, erro = ""; try { l = await daB3(tks[0].slice(0, 4)); } catch (e) { erro = String(e); } return resp({ b3: ultimo, ms: Date.now() - t0, itens: l ? l.length : null, erro }); }
   const raizes = [...new Set(tks.map((t) => t.slice(0, 4)))];
   const { data: guardados } = await sb.from("noticias_b3").select("raiz,dados,em").in("raiz", raizes);
   const porRaiz: Record<string, Noticia[]> = {};
@@ -77,7 +84,7 @@ Deno.serve(async (req) => {
         if (!l) return; // a B3 falhou: segue com o que já estava guardado
         porRaiz[r] = l;
         await sb.from("noticias_b3").upsert({ raiz: r, dados: l, em: new Date().toISOString() });
-      } catch (_e) { /* */ }
+      } catch (_e) { /* a B3 não respondeu a tempo: segue com o que já estava guardado */ }
     }));
   }
   const itens: Record<string, Noticia[]> = {};
