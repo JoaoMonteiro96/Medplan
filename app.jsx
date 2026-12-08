@@ -1768,6 +1768,7 @@ const AJUDA = [
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
   { c: "comecar", q: "Como recebo o resumo do dia no celular?", p: ["Toque na engrenagem e abra Lembretes no celular.", "Toque em Ativar lembretes e permita os avisos.", "Todo dia de manhã chega um resumo: plantão do dia, contas que vencem hoje e amanhã, o que deve cair e o que atrasou.", "No Android, toque em Paguei ou Recebi no próprio aviso: o app marca e mostra Desfazer.", "No iPhone (iOS 16.4 ou mais novo): no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o Sallos pelo ícone e ligue os lembretes. O resumo chega às 7h."], ir: "backup" },
+  { c: "comecar", q: "Apareceu um dividendo que não é meu. Como tiro?", p: ["Abra Investimentos › Dividendos.", "Arraste o dividendo para a esquerda e toque em Apagar.", "Confirme em Tirar. Ele sai dos dividendos e dos Recebimentos. Errou? Toque em Desfazer, ou em Trazer de volta no fim da tela.", "Para quem lançou a carteira como \"já tinha antes\", o app só conta dividendos com data com até 6 meses antes desse lançamento."] },
   { c: "comecar", q: "Como recebo aviso de dividendos e notícias dos meus papéis?", p: ["Toque na engrenagem e abra Lembretes no celular. Ligue os lembretes, se ainda não ligou.", "Em O que avisar, deixe marcado Dividendos e Notícias da sua carteira (cada um liga e desliga sozinho).", "Dividendos: aviso no dia em que cai e quando uma ação ou fundo seu anuncia um pagamento, com o valor por cota e a data.", "Notícias: fato relevante, comunicado ao mercado, aviso aos investidores e relatório gerencial dos papéis que você tem, direto da B3. Toque no aviso para ler o documento.", "Só no modo Completo, onde fica a carteira. Os avisos chegam de manhã, com o app fechado."], ir: "backup" },
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, o app pergunta Caiu na conta?: toque em Sim.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro. O app guarda.", "A conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número: engrenagem, WhatsApp de cobrança."], ir: "faturamento" },
@@ -3136,7 +3137,17 @@ function App() {
     if (!ds.length) investments.forEach((x) => x.date && ds.push(x.date));
     return ds.length ? ds.map((d) => String(d).slice(0, 7)).sort()[0] : "";
   }, [shifts, presencas, expenses, oneOffIncomes, recurringExpenses, extraRecurringIncomes, vinculos, investments]);
-  const proventosLista = useMemo(() => calcProventos(investments, provDados).filter((x) => !inicioUsoInv || x.pag.slice(0, 7) >= inicioUsoInv), [investments, provDados, inicioUsoInv]);
+  // dividendos que a pessoa tirou arrastando para o lado (não eram dela): contab.provFora = { "TICKER|dataCom|tipo|valor": AAAA-MM-DD }
+  const provFora = contab.provFora || {};
+  const proventosTodos = useMemo(() => calcProventos(investments, provDados).filter((x) => !inicioUsoInv || x.pag.slice(0, 7) >= inicioUsoInv), [investments, provDados, inicioUsoInv]);
+  const proventosLista = useMemo(() => proventosTodos.filter((x) => !provFora[provChave(x)]), [proventosTodos, provFora]);
+  const provForaN = proventosTodos.length - proventosLista.length;
+  const tirarProvento = (x) => {
+    const k = provChave(x);
+    setContab((c) => ({ ...c, provFora: { ...(c.provFora || {}), [k]: todayStr() } }));
+    avisar(x.ticker + " tirado dos dividendos", () => setContab((c) => { const f = { ...(c.provFora || {}) }; delete f[k]; return { ...c, provFora: f }; }));
+  };
+  const voltarProventos = () => { const antes = contab.provFora || {}; setContab((c) => ({ ...c, provFora: {} })); avisar("Dividendos tirados voltaram", () => setContab((c) => ({ ...c, provFora: antes }))); };
   const provNosRecebimentos = contab.provRecebimentos !== false;
 
   const buildIncomeItems0 = (y, m) => {
@@ -6357,6 +6368,12 @@ function App() {
         .dv-leg { display: flex; gap: 14px; font-size: 12px; color: var(--text-dim); margin: 8px 0 4px; } .dv-leg span { display: inline-flex; align-items: center; gap: 6px; } .dv-leg i { width: 10px; height: 10px; border-radius: 3px; } .dv-leg i.pg { background: #7C3AED; } .dv-leg i.rec { background: #EDE9FE; border: 1px dashed #A78BFA; }
         .dv-sel { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 10px; } .dv-sel-h { display: flex; justify-content: space-between; font-size: 15px; margin-bottom: 4px; } .dv-sel-h .dv-sel-m::first-letter { text-transform: uppercase; }
         .dv-it { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); } .dv-sel .dv-it:first-of-type { border-top: 0; }
+        .dv-arr { position: relative; overflow: hidden; border-top: 1px solid var(--border); } .dv-arr .dv-it { border-top: 0; } .dv-sel .dv-arr:first-of-type { border-top: 0; }
+        .dv-arr-f { position: relative; background: var(--surface); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+        .dv-arr-del { position: absolute; top: 0; right: 0; bottom: 0; width: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: #DC2626; color: #fff; font: 600 12.5px Inter, sans-serif; cursor: pointer; }
+        .dv-conf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; margin: 4px 0; border: 1px solid #FECACA; background: #FEF2F2; border-radius: 10px; font-size: 13.5px; }
+        .dv-conf-b { display: flex; gap: 8px; margin-left: auto; } .dv-conf-b .btn { padding: 7px 14px; } .dv-conf-sim { background: #DC2626; color: #fff; border-color: #DC2626; }
+        .dv-fora { display: block; margin: 4px auto 0; color: var(--text-dim); font-weight: 500; font-size: 12.5px; }
         .dv-it .atv-logo { width: 32px; height: 32px; } .dv-it-n { flex: 1; min-width: 0; } .dv-it-n b { display: block; font-size: 14.5px; } .dv-it-n small { display: block; font-size: 12px; color: var(--text-dim); line-height: 1.35; } .dv-it > b { white-space: nowrap; font-size: 14.5px; }
         .dv-dia { width: 46px; text-align: center; font-size: 11px; color: var(--text-dim); line-height: 1.1; flex-shrink: 0; } .dv-dia b { display: block; font: 800 17px Manrope, Inter, sans-serif; color: var(--text); }
         .dv-rank { display: flex; align-items: center; gap: 10px; padding: 9px 0; } .dv-rank .atv-logo { width: 32px; height: 32px; } .dv-rank-n { flex: 1; min-width: 0; } .dv-rank-n > span:first-child { display: flex; justify-content: space-between; font-size: 14.5px; }
@@ -7954,7 +7971,7 @@ button.hj-lin{cursor:pointer}
             addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarQtd={ajustarQtd} ajustarInvestido={ajustarInvestido} registrarSaldoRF={registrarSaldoRF} removerAtivo={removerAtivo}
             setCotacao={setCotacao} brapiToken={brapiToken} setBrapiToken={setBrapiToken} refreshQuotes={refreshQuotes} quoteStatus={quoteStatus} quoteRun={quoteRun} usaCentral={!!(session && cloudCfg)}
             viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} abaPedida={invAbaPedida} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
-            proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
+            proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} tirarProvento={tirarProvento} provForaN={provForaN} voltarProventos={voltarProventos} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
         )}
         {activeTab === "metas" && (
           <GoalsTab menosPlantoes={simples ? null : { carteira: portfolio.totalValue || 0, gastoMedio, aporteMedio, hospital: valoresPlantao[0] || null, renda: rendaCarteira, plantoesMes }} onVale={simples ? () => setValeAberto(true) : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
@@ -11351,12 +11368,16 @@ function provTickers(investments) {
   return [...set];
 }
 // quantidade de um ativo no fim de um dia (compras − vendas até a data)
+const PROV_INICIAL_DIAS = 180;
+const provChave = (x) => [x.ticker, x.dataCom, x.tipo, x.unit].join("|");
 function qtdNaData(investments, t, dia) {
   let q = 0;
   (investments || []).forEach((i) => {
     // "já tinha antes de usar o app" (posição inicial, inclusive a importada de print): conta desde sempre, seja qual for a data do lançamento
     if (String(i.description || "").toUpperCase() === t && i.tipo === "ajuste" && i.qtyAj && i.date && i.date <= dia) { q += Number(i.qtyAj) || 0; return; }
-    if (String(i.description || "").toUpperCase() !== t || !(Number(i.qty) > 0) || i.tipo === "ajuste" || !i.date || (i.date > dia && !i.posicaoInicial)) return;
+    // 08/12/2026: a posição inicial vale só para data com até 6 meses antes do lançamento (não sabemos desde quando a pessoa
+    // tem o papel; sem esse limite, dividendo com data com do ano passado aparecia como se fosse dela)
+    if (String(i.description || "").toUpperCase() !== t || !(Number(i.qty) > 0) || i.tipo === "ajuste" || !i.date || (i.date > dia && !(i.posicaoInicial && dia >= addDaysIso(i.date, -PROV_INICIAL_DIAS)))) return;
     q += i.tipo === "venda" ? -Number(i.qty) : Number(i.qty);
   });
   return Math.max(0, q);
