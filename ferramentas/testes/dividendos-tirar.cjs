@@ -62,15 +62,16 @@ const iso = (d) => d.toISOString().slice(0, 10);
   const alvo = await p.evaluate(() => { const r = [...document.querySelectorAll('.dv-sel .dv-arr[data-prov="PSSA3"]')].find((x) => /JCP/.test(x.innerText)).getBoundingClientRect(); return { x: r.left + 60, y: r.top + r.height / 2 }; });
   await p.touchscreen.tap(alvo.x, alvo.y); await p.waitForTimeout(800);
   const det = await p.evaluate(() => { const d = document.querySelector('#dv-detalhe'); return d ? { txt: d.innerText.replace(/\s+/g, ' '), anos: [...d.querySelectorAll('.dv-det-ano')].map((x) => x.dataset.ano) } : null; });
-  await p.evaluate(() => { const e = document.querySelector('#dv-det-seu'); if (e) e.scrollIntoView({ block: 'end' }); }); await p.waitForTimeout(200);
+  await p.evaluate(() => { const e = document.querySelector('.dv-det-ano:last-child'); if (e) e.scrollIntoView({ block: 'end' }); }); await p.waitForTimeout(200);
   await p.screenshot({ path: 'ferramentas/saida/dividendo-detalhe.png' });
   if (!det) falhas.push('tocar no dividendo não abriu o detalhe');
   else {
-    if (!/Data com/.test(det.txt) || !/Pagamento/.test(det.txt)) falhas.push('detalhe sem data com/pagamento: ' + det.txt);
+    if (!/Data com/.test(det.txt) || !/Caiu em|Cai em/.test(det.txt)) falhas.push('detalhe sem data com/pagamento: ' + det.txt);
     if (det.anos.join(',') !== '2022,2023,2024,2025,2026') falhas.push('anos do rendimento: ' + det.anos);
-    if (!/média de 4 anos: 8,2%/.test(det.txt)) falhas.push('média dos anos fechados errada: ' + det.txt);
+    if (!/média 4 anos 8,2%/.test(det.txt)) falhas.push('média dos anos fechados errada: ' + det.txt);
     if (!/IR/.test(det.txt)) falhas.push('JCP sem o desconto do IR no detalhe');
-    if (!/Sobre o seu preço médio.*pagou R\$ 2,20 em 2025.*7,3% ao ano/.test(det.txt)) falhas.push('rendimento sobre o preço médio errado: ' + det.txt);
+    const seu = await p.evaluate(async () => { const b = document.querySelector('#dv-det-seu'); if (!b) return null; b.click(); await new Promise((r) => setTimeout(r, 300)); const l = [...document.querySelectorAll('.dv-det-ano')].find((x) => x.dataset.ano === '2025'); return l ? l.innerText.replace(/\s+/g, ' ') : null; });
+    if (!seu || !/7,3%/.test(seu)) falhas.push('rendimento sobre o preço médio errado: ' + seu);
   }
   if (erros.length) falhas.push('erros: ' + erros.join(' | '));
   console.log(falhas.length ? 'FALHOU: ' + falhas.join(' ; ') : 'Tudo certo');

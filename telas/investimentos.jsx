@@ -450,44 +450,55 @@ async function carregarDyAnos(t) {
 function DvDetalhe({ x, pm = 0, onClose }) {
   useVoltar(true, onClose);
   const [dy, setDy] = useState(null);
+  const [base, setBase] = useState("bolsa"); // "bolsa": sobre o preço na bolsa · "seu": sobre o preço médio da pessoa
   useEffect(() => { let vivo = true; carregarDyAnos(x.ticker).then((r) => { if (vivo) setDy(r); }).catch(() => vivo && setDy({ anos: [], temLogin: true })); return () => { vivo = false; }; }, [x.ticker]);
   const hoje = new Date().toISOString().slice(0, 10), fii = x.cat === "FII", un = fii ? "cota" : "ação";
   const dataLonga = (d) => (d ? fmtDatePt(d) : "—");
-  const fechados = dy ? dy.anos.filter((a) => !a.parcial && a.dy !== null) : [];
-  const media = fechados.length ? fechados.reduce((a, b) => a + b.dy, 0) / fechados.length : null;
-  const maxDy = dy ? Math.max(0.0001, ...dy.anos.map((a) => a.dy || 0)) : 1;
+  const temPm = pm > 0 && dy && dy.anos.some((a) => a.porAcao > 0);
+  const modo = temPm ? base : "bolsa";
+  // 08/12/2026: o mesmo histórico, sobre o preço na bolsa (média do ano) ou sobre o preço médio da pessoa
+  const anos = dy ? dy.anos.map((a) => ({ ...a, v: modo === "seu" ? (a.porAcao > 0 ? a.porAcao / pm : null) : a.dy })) : [];
+  const fechados = anos.filter((a) => !a.parcial && a.v !== null);
+  const media = fechados.length ? fechados.reduce((s2, b) => s2 + b.v, 0) / fechados.length : null;
+  const maxV = Math.max(0.0001, ...anos.map((a) => a.v || 0));
   const pct = (v) => (v * 100).toFixed(1).replace(".", ",") + "%";
   const jcp = /JCP/i.test(x.tipo);
-  // rendimento sobre o preço médio da pessoa: o que o papel pagou por cota no último ano fechado ÷ o preço médio dela
-  const ultAno = fechados.length ? fechados[fechados.length - 1] : null;
-  const seu = pm > 0 && ultAno && ultAno.porAcao > 0 ? ultAno.porAcao / pm : null;
+  const ir = jcp && x.bruto > 0 ? String(Math.round((1 - x.liquido / x.bruto) * 1000) / 10).replace(".", ",") : "";
+  const caiu = !x.semData && x.pag <= hoje;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet dv-det" role="dialog" aria-modal="true" aria-label={"Dividendo de " + x.ticker} id="dv-detalhe" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="dv-det-h"><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span><b>{x.ticker}</b><small>{x.tipo.replace(" (estimado)", "")}{x.estimado ? " · estimado" : ""}</small></span>
           <button type="button" className="dv-det-x" aria-label="Fechar" onClick={onClose}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
+        <div className="dv-det-hero">
+          <span className="dv-det-rot">{caiu ? "Você recebeu" : "Você vai receber"}</span>
+          <b className="mono">{fmtBRL(x.liquido)}</b>
+          <span className={"dv-det-quando" + (caiu ? " ok" : "")}>{x.semData ? "Pagamento a definir" : (caiu ? "Caiu em " : "Cai em ") + dataLonga(x.pag)}</span>
+          {jcp && <small>{fmtBRL(x.bruto)} bruto · −{ir}% de IR</small>}
+        </div>
         <div className="dv-det-l">
           <div><span>Data com</span><b>{dataLonga(x.dataCom)}</b></div>
-          <div><span>Pagamento</span><b>{x.semData ? "a definir" : (x.pag > hoje ? "cai " : "caiu ") + dataLonga(x.pag)}</b></div>
-          <div><span>Valor por {un}</span><b className="mono">{fmtBRL(x.unit).replace(/(,\d\d)$/, "$1")}</b></div>
+          <div><span>Valor por {un}</span><b className="mono">{fmtBRL(x.unit)}</b></div>
           <div><span>Você tinha</span><b className="mono">{fmtQty(x.qtd)} {fii ? "cotas" : "ações"}</b></div>
-          {jcp && <div><span>Bruto</span><b className="mono">{fmtBRL(x.bruto)}</b></div>}
-          <div className="dv-det-tot"><span>{jcp && x.bruto > 0 ? `Você recebe (−${String(Math.round((1 - x.liquido / x.bruto) * 1000) / 10).replace(".", ",")}% de IR)` : "Você recebe"}</span><b className="mono">{fmtBRL(x.liquido)}</b></div>
+          {pm > 0 && <div><span>Seu preço médio</span><b className="mono">{fmtBRL(pm)}</b></div>}
         </div>
         <div className="dv-det-dy">
-          <div className="dv-det-dyh"><b>Rendimento por ano<small>sobre o preço na bolsa</small></b>{media !== null && <span>média de {fechados.length} {fechados.length === 1 ? "ano" : "anos"}: <b className="mono">{pct(media)}</b></span>}</div>
+          <div className="dv-det-dyh"><b>Rendimento por ano</b>{media !== null && <span>média {fechados.length} {fechados.length === 1 ? "ano" : "anos"} <b className="mono">{pct(media)}</b></span>}</div>
+          {temPm && (
+            <div className="segmented sm dv-det-base" role="tablist">
+              <button type="button" role="tab" aria-selected={modo === "bolsa"} className={"seg-btn" + (modo === "bolsa" ? " active" : "")} onClick={() => setBase("bolsa")}>Preço na bolsa</button>
+              <button type="button" role="tab" aria-selected={modo === "seu"} className={"seg-btn" + (modo === "seu" ? " active" : "")} onClick={() => setBase("seu")} id="dv-det-seu">Seu preço médio</button>
+            </div>
+          )}
           {!dy && <div className="dv-vazio">Carregando…</div>}
           {dy && !dy.anos.length && <div className="dv-vazio">{dy.temLogin ? "Sem histórico de anos anteriores para este papel." : "Entre na sua conta (Configurações › Nuvem e conta) para ver o histórico."}</div>}
-          {dy && dy.anos.map((a) => (
-            <div key={a.ano} className="dv-det-ano" data-ano={a.ano}><span>{a.ano}{a.parcial ? <small> até agora</small> : null}</span>
-              <span className="dv-det-bar"><i style={{ width: Math.max(2, ((a.dy || 0) / maxDy) * 100) + "%" }} className={a.parcial ? "parc" : ""} /></span>
-              <b className="mono">{a.dy === null ? "—" : pct(a.dy)}</b></div>
+          {anos.map((a) => (
+            <div key={a.ano} className="dv-det-ano" data-ano={a.ano}><span>{a.ano}{a.parcial ? <small>até agora</small> : null}</span>
+              <span className="dv-det-bar"><i style={{ width: Math.max(2, ((a.v || 0) / maxV) * 100) + "%" }} className={a.parcial ? "parc" : ""} /></span>
+              <b className="mono">{a.v === null ? "—" : pct(a.v)}</b></div>
           ))}
         </div>
-        {seu !== null && (
-          <div className="dv-det-seu" id="dv-det-seu"><span><b>Sobre o seu preço médio</b><small>{fmtBRL(pm)} por {un} · pagou {fmtBRL(ultAno.porAcao)} em {ultAno.ano}</small></span><b className="mono">{pct(seu)} ao ano</b></div>
-        )}
       </div>
     </div>
   );
