@@ -1327,23 +1327,73 @@ function comAviso(fn, feito, tipo, nome) {
 }
 function Aviso() {
   const [a, setA] = useState(null);
-  const tm = useRef(null);
+  const [sai, setSai] = useState(false);
+  const tm = useRef(null), tmSai = useRef(null), vis = useRef(false);
+  // dez/2026: o aviso sai descendo (200 ms) em vez de sumir de uma vez; um aviso novo troca só o texto
+  const fechar = () => { clearTimeout(tm.current); if (prefersReducedMotion()) { setA(null); vis.current = false; return; } setSai(true); clearTimeout(tmSai.current); tmSai.current = setTimeout(() => { setA(null); setSai(false); vis.current = false; }, 200); };
   useEffect(() => {
     // com Desfazer, o aviso fica um pouco mais (6 s); sem botão, 4,2 s; enquanto o dedo ou o mouse estiver em cima, não some
-    const h = (ev) => { clearTimeout(tm.current); const d = ev.detail || {}; setA({ ...d, k: Date.now() }); if (!d.fixo) tm.current = setTimeout(() => setA(null), d.desfazer ? 6000 : 4200); };
-    window.addEventListener("sallos-aviso", h); return () => { window.removeEventListener("sallos-aviso", h); clearTimeout(tm.current); };
+    const h = (ev) => { clearTimeout(tm.current); clearTimeout(tmSai.current); setSai(false); const d = ev.detail || {}; setA((ant) => ({ ...d, k: vis.current && ant ? ant.k : Date.now(), n: Date.now() })); vis.current = true; if (!d.fixo) tm.current = setTimeout(fechar, d.desfazer ? 6000 : 4200); };
+    window.addEventListener("sallos-aviso", h); return () => { window.removeEventListener("sallos-aviso", h); clearTimeout(tm.current); clearTimeout(tmSai.current); };
   }, []);
+  const [pausa, setPausa] = useState(false);
   if (!a) return null;
-  const segura = () => clearTimeout(tm.current);
-  const solta = () => { if (!a.fixo) { clearTimeout(tm.current); tm.current = setTimeout(() => setA(null), 2500); } };
+  const segura = () => { clearTimeout(tm.current); setPausa(true); };
+  const solta = () => { if (!a.fixo) { clearTimeout(tm.current); tm.current = setTimeout(fechar, 2500); } };
   return (
-    <div className="aviso" role="status" key={a.k} onPointerEnter={segura} onPointerDown={segura} onPointerLeave={solta} onFocus={segura} onBlur={solta}>
+    <div className={"aviso" + (sai ? " aviso-sai" : "")} role="status" key={a.k} onPointerEnter={segura} onPointerDown={segura} onPointerLeave={solta} onFocus={segura} onBlur={solta}>
       <span className="aviso-ok" aria-hidden="true"><IconCheck size={14} color="#fff" /></span>
-      <span className="aviso-t">{a.msg}</span>
-      {a.desfazer && <button type="button" onClick={() => { a.desfazer(); vibrar(6); setA(null); }}>{a.acao || "Desfazer"}</button>}
-      {a.fixo && <button type="button" className="aviso-fechar" aria-label="Fechar aviso" onClick={() => setA(null)}><IconX size={14} /></button>}
+      <span className="aviso-t" key={a.n}>{a.msg}</span>
+      {a.desfazer && <button type="button" onClick={() => { a.desfazer(); vibrar(6); fechar(); }}>{a.acao || "Desfazer"}</button>}
+      {a.fixo && <button type="button" className="aviso-fechar" aria-label="Fechar aviso" onClick={fechar}><IconX size={14} /></button>}
+      {a.desfazer && !a.fixo && !pausa && <i className="aviso-tempo" key={"t" + a.n} aria-hidden="true" />}
     </div>
   );
+}
+// janelas de baixo (dez/2026): ao fechar, uma cópia da janela desce e some (a janela de verdade já saiu da tela);
+// e dá para fechar arrastando a alça para baixo. Vale para todas as janelas, sem mexer em cada uma.
+function useJanelasVivas() {
+  useEffect(() => {
+    let mo = null;
+    if (typeof MutationObserver !== "undefined") {
+      mo = new MutationObserver((muts) => {
+        const alvo = document.getElementById("saidas");
+        if (!alvo || prefersReducedMotion()) return;
+        muts.forEach((m) => m.removedNodes.forEach((n) => {
+          if (!(n instanceof HTMLElement)) return;
+          const bd = n.classList.contains("sheet-backdrop") ? n : (n.querySelector ? n.querySelector(".sheet-backdrop") : null);
+          if (!bd || !bd.querySelector(".sheet") || alvo.childElementCount > 2) return;
+          const c = bd.cloneNode(true); c.classList.add("saindo"); c.setAttribute("aria-hidden", "true"); c.removeAttribute("id");
+          c.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
+          alvo.appendChild(c); setTimeout(() => c.remove(), 280);
+        }));
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+    let st = null;
+    const down = (e) => {
+      const al = e.target.closest && e.target.closest(".sheet-handle"); if (!al || window.innerWidth > 720) return;
+      const sh = al.closest(".sheet"); if (!sh) return;
+      st = { sh, y: e.clientY, t: performance.now(), dy: 0, id: e.pointerId };
+    };
+    const move = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const bruto = e.clientY - st.y, dy = bruto > 0 ? bruto : bruto * 0.2; // para cima, quase não mexe
+      st.dy = bruto; st.sh.style.transition = "none"; st.sh.style.transform = `translateY(${dy}px)`;
+    };
+    const up = (e) => {
+      if (!st || e.pointerId !== st.id) return;
+      const { sh, dy, t } = st; st = null;
+      const vel = dy / Math.max(1, performance.now() - t);
+      if (dy > sh.offsetHeight * 0.25 || (vel > 0.5 && dy > 30)) {
+        const bd = sh.closest(".sheet-backdrop"); vibrar(6);
+        if (bd) bd.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+        requestAnimationFrame(() => { if (sh.isConnected) { sh.style.transition = "transform .28s cubic-bezier(.34,1.3,.64,1)"; sh.style.transform = ""; } });
+      } else { sh.style.transition = "transform .28s cubic-bezier(.34,1.3,.64,1)"; sh.style.transform = ""; }
+    };
+    window.addEventListener("pointerdown", down); window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+    return () => { if (mo) mo.disconnect(); window.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+  }, []);
 }
 // "R$ 91.897,50" com os centavos menores e mais claros
 function comCentavos(txt) {
@@ -1504,16 +1554,22 @@ function useDesk() {
 const DGV_KEY = "mediplan-dgv";
 function DGv({ id, icon, tone = "#16A34A", title, sub, val, wide, open: inicial = false, children }) {
   const [open, setOpen] = useState(() => { try { const m = JSON.parse(localStorage.getItem(DGV_KEY) || "{}"); return id in m ? !!m[id] : inicial; } catch (e) { return inicial; } });
-  const toggle = () => setOpen((o) => { const n = !o; try { const m = JSON.parse(localStorage.getItem(DGV_KEY) || "{}"); m[id] = n; localStorage.setItem(DGV_KEY, JSON.stringify(m)); } catch (e) {} return n; });
+  const [fecha, setFecha] = useState(false), [abriu, setAbriu] = useState(false);
+  const grava = (n) => { try { const m = JSON.parse(localStorage.getItem(DGV_KEY) || "{}"); m[id] = n; localStorage.setItem(DGV_KEY, JSON.stringify(m)); } catch (e) {} };
+  // dez/2026: abre e fecha deslizando (fechar espera 180 ms antes de tirar o conteúdo)
+  const toggle = () => {
+    if (open && !prefersReducedMotion()) { if (fecha) return; setFecha(true); setTimeout(() => { setFecha(false); setOpen(false); grava(false); }, 180); return; }
+    const n = !open; setOpen(n); setAbriu(n); grava(n);
+  };
   return (
-    <section className={`dgv ${open ? "open" : ""} ${wide ? "wide" : ""}`} data-dgv={id}>
+    <section className={`dgv ${open && !fecha ? "open" : ""} ${wide ? "wide" : ""}`} data-dgv={id}>
       <button type="button" className="dgv-h" aria-expanded={open} onClick={toggle}>
         <span className="dgv-ic" style={{ background: tone + "1f", color: tone }}>{icon}</span>
         <span className="dgv-t"><b>{title}</b>{sub ? <small>{sub}</small> : null}</span>
         {val !== undefined && val !== null && val !== "" ? <span className="dgv-v mono">{val}</span> : <span />}
         <span className="dgv-ch" aria-hidden="true"><IconChevronRight size={18} /></span>
       </button>
-      {open && <div className="dgv-b">{children}</div>}
+      {open && <div className={"dgv-b" + (fecha ? " dgv-fecha" : abriu ? " dgv-abre" : "")}>{children}</div>}
     </section>
   );
 }
@@ -2340,9 +2396,10 @@ const gvLer = () => { try { return JSON.parse(localStorage.getItem(GV_KEY) || "{
 function useGv() {
   const [st, setSt] = useState(gvLer);
   const aberto = (id) => st[id] === true;
-  const toggle = (id) => { const cur = { ...gvLer() }; cur[id] = !(cur[id] === true); try { localStorage.setItem(GV_KEY, JSON.stringify(cur)); } catch (e) {} setSt(cur); };
+  const [abriu, setAbriu] = useState(null);
+  const toggle = (id) => { const cur = { ...gvLer() }; cur[id] = !(cur[id] === true); try { localStorage.setItem(GV_KEY, JSON.stringify(cur)); } catch (e) {} setSt(cur); setAbriu(cur[id] ? id : null); };
   return {
-    c: (id) => "gv" + (aberto(id) ? "" : " gv-closed"),
+    c: (id) => "gv" + (aberto(id) ? (abriu === id ? " gv-abrindo" : "") : " gv-closed"),
     t: (id) => ({ role: "button", tabIndex: 0, "aria-expanded": aberto(id), onClick: () => toggle(id), onKeyDown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(id); } } }),
   };
 }
@@ -2555,6 +2612,7 @@ function ajustarKpis() {
   });
 }
 function App() {
+  useJanelasVivas();
   useEffect(() => {
     let t = null; const agenda = () => { clearTimeout(t); t = setTimeout(ajustarKpis, 120); };
     const mo = new MutationObserver(agenda); mo.observe(document.body, { subtree: true, childList: true, characterData: true });
@@ -6469,7 +6527,7 @@ function App() {
         .cx-anel { width: 34px; height: 34px; display: block; margin-bottom: 8px; }
         .cx-box small { display: block; font-size: 12px; font-weight: 600; color: var(--text-dim); }
         .cx-box b { display: block; font-family: Manrope, Inter, sans-serif; font-weight: 800; font-size: clamp(14px, 4.2vw, 19px); letter-spacing: -0.02em; margin: 3px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .cx-box span { display: block; font-size: 12px; color: var(--text-dim); line-height: 1.3; }
+        .cx-box span { display: block; font-size: 11px; color: var(--text-dim); line-height: 1.3; }
         .cx-box.cx-livre { background: linear-gradient(135deg, #0B3D2E, #0E5640); border-color: transparent; color: #fff; }
         .cx-livre small, .cx-livre span { color: rgba(220,245,235,0.8); }
         .cx-box.cx-livre.neg { background: linear-gradient(135deg, #7F1D1D, #991B1B); }
@@ -7938,7 +7996,22 @@ button.hj-lin{cursor:pointer}
 .vd-ir-tot > b{font:800 20px Manrope,system-ui,sans-serif}.vd-ir-tot.pagar > b{color:#B91C1C}
 .vd-ir-obs{display:block;margin-top:10px;font-size:12px;color:var(--text-dim)}
 @media (min-width:1000px){.vd-res{grid-column:1;grid-row:1}.vd-ir{grid-column:1;grid-row:2}.vd-lista{grid-column:2;grid-row:1 / span 3}}
+/* movimento (dez/2026): saída das janelas, alça de arrastar, aviso com tempo, gaveta abrindo, esqueleto das telas */
+.saindo{pointer-events:none!important;animation:fadeSai .24s ease forwards!important}.saindo .sheet{animation:sheetSai .24s cubic-bezier(.4,0,1,1) forwards!important}
+@keyframes fadeSai{to{opacity:0}}@keyframes sheetSai{to{transform:translateY(100%)}}
+@media (min-width:721px){.saindo .sheet{animation:sheetSaiPc .2s ease forwards!important}}@keyframes sheetSaiPc{to{opacity:0;transform:scale(.97)}}
+.sheet-handle{touch-action:none;position:relative;cursor:grab}.sheet-handle::after{content:"";position:absolute;left:-60px;right:-60px;top:-14px;bottom:-14px}
+.aviso{overflow:hidden}.aviso-sai{animation:avisoSai .2s cubic-bezier(.4,0,1,1) forwards!important}@keyframes avisoSai{to{opacity:0;transform:translate(-50%,12px)}}
+.aviso-t{animation:fadeIn .15s ease both}
+.aviso-tempo{position:absolute;left:0;bottom:0;height:2px;width:100%;background:rgba(134,239,172,.9);transform-origin:left;animation:avisoTempo 6s linear forwards}@keyframes avisoTempo{to{transform:scaleX(0)}}
+.gv-abrindo > :not(.card-head):not(.gv-t){animation:gvAbre .26s cubic-bezier(.2,.8,.2,1) both}.dgv-abre{animation:gvAbre .26s cubic-bezier(.2,.8,.2,1) both}.dgv-fecha{animation:gvFecha .18s cubic-bezier(.4,0,1,1) forwards;overflow:hidden}@keyframes gvFecha{to{opacity:0;transform:translateY(-6px)}}@keyframes gvAbre{from{opacity:0;transform:translateY(-6px)}}
+.tela-carregando{min-height:70vh;padding:4px 0;animation:fadeIn .2s ease .15s both}.tela-carregando::before,.tela-carregando::after{content:"";display:block;border-radius:20px;background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface) 50%,var(--surface-2) 75%);background-size:200% 100%;animation:skBrilho 1.4s ease-in-out infinite}.tela-carregando::before{height:180px;margin-bottom:14px}.tela-carregando::after{height:120px}
+@keyframes skBrilho{from{background-position:200% 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.saindo{display:none!important}.aviso-tempo,.tela-carregando::before,.tela-carregando::after{animation:none!important}.gv-abrindo > *{animation:none!important}}
 /* um só modelo de cartão (dez/2026): mesmo canto em todos os cartões grandes */
+.olho-pag{display:flex;justify-content:flex-end}
+.bp-linha{display:flex;gap:8px;align-items:center;margin-bottom:12px}.bp-linha>.busca-papel{flex:1;min-width:0;margin:0}.app .card.busca-papel{padding:3px 14px}.bp-linha .olho-btn{width:46px;height:46px}
+@media (min-width:1100px){.bp-linha .olho-btn{display:none}}
 :root .app.app .hj-aneis,:root .app.app .dhero,:root .app .cx-box{border-radius:20px}
 `}</style>
 
@@ -8096,6 +8169,7 @@ button.hj-lin{cursor:pointer}
       )}
 
       <Aviso />
+      <div id="saidas" aria-hidden="true" />
       {bvAberto && <BoasVindas onFim={(m) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); }} />}
       {tourRever && <BoasVindas rever onFim={() => setTourRever(false)} />}
       {ajudaAberta && <AjudaSheet simples={simples} ocultas={ocultasNav} onClose={() => setAjudaAberta(false)} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} />}

@@ -890,8 +890,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     <div>
       {analise && <AnaliseAtivo p={analise} cotacoes={cotacoes} onClose={() => setAnalise(null)} />}
       {apagarInv && <ApagarLancSheet i={apagarInv} onCancel={() => setApagarInv(null)} onOk={() => { removeInvestment(apagarInv.id); setApagarInv(null); }} />}
-      <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />
-      <BuscaPapel positions={positions} onAbrir={setAnalise} />
+      <div className="bp-linha"><BuscaPapel positions={positions} onAbrir={setAnalise} /><EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} /></div>
       {positions.length > 0 && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} />}
 
       <div className="subtabs-row">
