@@ -9366,7 +9366,10 @@ function caixasCabem() {
   const st = getComputedStyle(g), gap = parseFloat(st.columnGap) || 8;
   const pad = (b) => { const c = getComputedStyle(b); return parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) + 2; };
   // largura que cada caixa precisa (o valor e o rótulo inteiros) contra a de uma coluna com 3 lado a lado
-  const precisa = Math.max(...caixas.map((b) => Math.max(...[...b.querySelectorAll("b, small")].map((x) => x.scrollWidth)) + pad(b)));
+  // cada texto numa linha só (valor negativo, "depois das contas: − R$ X" e letra grande do celular não podem quebrar)
+  const umaLinha = (x) => { const w0 = x.style.whiteSpace, d0 = x.style.display, m0 = x.style.width; x.style.whiteSpace = "nowrap"; x.style.display = "inline-block"; x.style.width = "max-content"; const w = x.getBoundingClientRect().width; x.style.whiteSpace = w0; x.style.display = d0; x.style.width = m0; return w; };
+  const textos = (b) => [...b.querySelectorAll("*")].filter((x) => !x.closest(".cx-anel") && [...x.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+  const precisa = Math.max(...caixas.map((b) => Math.max(0, ...textos(b).map(umaLinha)) + pad(b)));
   const col = (g.clientWidth - 2 * gap) / 3;
   g.classList.toggle("cx-2", precisa > col + 0.5);
 }
