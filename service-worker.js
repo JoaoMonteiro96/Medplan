@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612082156";
+const CACHE_NAME = "mediplan-202612082213";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -133,7 +133,8 @@ function montarResumo(items, hoje) {
 // na primeira vez, só guarda o que existe, sem avisar (para não chegar uma enxurrada de coisas velhas).
 const SB_FN = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/";
 const reais = (v) => { let t = Number(v).toFixed(Number(v) < 1 ? 4 : 2); if (Number(v) < 1) t = t.replace(/0{1,2}$/, ""); return "R$ " + t.replace(".", ","); };
-const unidade = (t) => (/11$/.test(t) ? "por cota" : "por ação");
+let COTAS = null; // códigos de FII/ETF mandados pelo app (units de ações, como TAEE11, são ações)
+const unidade = (t) => (COTAS ? (COTAS.includes(t) ? "por cota" : "por ação") : /11$/.test(t) ? "por cota" : "por ação");
 const nomeTipo = (tp) => (/JRS|JUROS|JCP/i.test(tp) ? "JCP" : /REND/i.test(tp) ? "rendimento" : "dividendo");
 async function buscarJson(url) { try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch (e) { return null; } }
 async function checarCarteira(now) {
@@ -141,22 +142,33 @@ async function checarCarteira(now) {
   const data = await remRead("./__lembretes.json", null);
   if (!data || !data.on) return out;
   const tipos = data.tipos || {}, tks = Array.isArray(data.carteira) ? data.carteira.slice(0, 30) : [];
+  COTAS = Array.isArray(data.cotas) ? data.cotas : null;
   const sent = await remRead("./__lembretes-enviados.json", {});
+  // o que foi visto só é gravado depois de o aviso aparecer (gravar), para nada se perder se o aviso falhar
+  const gravacoes = [];
+  out.gravar = async () => { for (const g of gravacoes) await g(); };
   // 1) dividendos que caem hoje (um aviso por dia)
   if (tipos.div !== false && !sent["div|" + hoje]) {
     const caem = [...new Set((data.items || []).filter((i) => i.tipo === "provento" && i.date === hoje).map((i) => i.nome))];
     if (caem.length) {
-      sent["div|" + hoje] = hoje; await remWrite("./__lembretes-enviados.json", sent);
+      gravacoes.push(async () => { const s2 = await remRead("./__lembretes-enviados.json", {}); s2["div|" + hoje] = hoje; await remWrite("./__lembretes-enviados.json", s2); });
       out.push({ titulo: caem.length === 1 ? "Dividendo cai hoje · " + caem[0] : "Dividendos caem hoje", corpo: (caem.length === 1 ? "" : caem.slice(0, 4).join(", ") + (caem.length > 4 ? " e mais " + (caem.length - 4) : "") + ". ") + "Toque para ver quanto.", tag: "sallos-div-" + hoje, url: "?atalho=dividendos" });
     }
   }
-  if (!tks.length || (tipos.div === false && tipos.not === false)) return out;
+  if (!tks.length) return out;
   const vistos = await remRead("./__carteira-vistos.json", null);
-  const primeira = !vistos, v = vistos || { prov: {}, not: {} };
+  const v = vistos || { prov: {}, not: {} };
+  // cada tipo desligado volta a contar como "primeira vez": ao religar, só guarda o que existe, sem enxurrada
+  v.ini = v.ini || (vistos ? { div: true, not: true } : {});
+  const primeiraDiv = !v.ini.div, primeiraNot = !v.ini.not;
+  if (tipos.div === false) v.ini.div = false;
+  if (tipos.not === false) v.ini.not = false;
+  if (tipos.div === false && tipos.not === false) { gravacoes.push(() => remWrite("./__carteira-vistos.json", v)); return out; }
   const limite = remAdd(hoje, -45);
   // 2) dividendos novos anunciados (a função "proventos" já existe e guarda a B3 por 12 h)
   const anunciados = [];
   if (tipos.div !== false) {
+    v.ini.div = true;
     for (let k = 0; k < tks.length; k += 5) {
       await Promise.all(tks.slice(k, k + 5).map(async (t) => {
         const j = await buscarJson(SB_FN + "proventos?t=" + encodeURIComponent(t));
@@ -167,7 +179,7 @@ async function checarCarteira(now) {
           const chVelha = t + "|" + x.data_com + "|" + x.tipo + "|" + x.valor; // jeito antigo de guardar (antes de 08/12/2026)
           if (v.prov[ch] || v.prov[chVelha]) { v.prov[ch] = v.prov[ch] || hoje; return; }
           v.prov[ch] = hoje;
-          if (!primeira) anunciados.push({ t, valor: Number(x.valor), tipo: nomeTipo(String(x.tipo || "")), pag: x.pagamento && !/^9999/.test(x.pagamento) ? x.pagamento : "" });
+          if (!primeiraDiv) anunciados.push({ t, valor: Number(x.valor), tipo: nomeTipo(String(x.tipo || "")), pag: x.pagamento && !/^9999/.test(x.pagamento) ? x.pagamento : "" });
         });
       }));
     }
@@ -176,6 +188,7 @@ async function checarCarteira(now) {
   if (anunciados.length > 3) out.push({ titulo: "Mais " + (anunciados.length - 3) + " dividendos anunciados", corpo: anunciados.slice(3, 8).map((a) => a.t).join(", "), tag: "sallos-anuncio-mais", url: "?atalho=dividendos" });
   // 3) notícias: fato relevante, comunicado ao mercado, aviso aos investidores, relatório gerencial (função "noticias")
   if (tipos.not !== false) {
+    v.ini.not = true;
     const j = await buscarJson(SB_FN + "noticias?t=" + encodeURIComponent(tks.join(",")));
     const novas = [], jaRaiz = new Set();
     if (j && j.itens) Object.keys(j.itens).forEach((t) => {
@@ -183,7 +196,7 @@ async function checarCarteira(now) {
       (j.itens[t] || []).forEach((n) => {
         if (!n || !n.id || v.not[n.id] || String(n.em).slice(0, 10) < remAdd(hoje, -5)) { if (n && n.id && !v.not[n.id]) v.not[n.id] = hoje; return; }
         v.not[n.id] = hoje;
-        if (primeira || jaRaiz.has(raiz + n.id)) return;
+        if (primeiraNot || jaRaiz.has(raiz + n.id)) return;
         jaRaiz.add(raiz + n.id);
         // o aviso de dividendo já saiu acima: o "aviso aos investidores" do mesmo papel fica de fora
         if (n.tipo === "Aviso aos investidores" && anunciados.some((a) => a.t.slice(0, 4) === raiz)) return;
@@ -198,7 +211,7 @@ async function checarCarteira(now) {
   // não deixa a lista crescer para sempre
   Object.keys(v.prov).forEach((k) => { if (v.prov[k] < remAdd(hoje, -120)) delete v.prov[k]; });
   Object.keys(v.not).forEach((k) => { if (v.not[k] < remAdd(hoje, -60)) delete v.not[k]; });
-  await remWrite("./__carteira-vistos.json", v);
+  gravacoes.push(() => remWrite("./__carteira-vistos.json", v));
   return out;
 }
 async function mostrarCarteira(lista) {
@@ -212,7 +225,7 @@ async function checkReminders(agora, aberto) {
   const now = agora || new Date(), hoje = remIso(now);
   // dividendos e notícias: só com o app fechado (aberto, a pessoa já está vendo a carteira)
   if (now.getHours() >= 6 && !aberto && typeof Notification !== "undefined" && Notification.permission === "granted") {
-    try { await mostrarCarteira(await checarCarteira(now)); } catch (e) {}
+    try { const l = await checarCarteira(now); await mostrarCarteira(l); await l.gravar(); } catch (e) {}
   }
   const sent = await remRead("./__lembretes-enviados.json", {});
   const limite = remIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 10));

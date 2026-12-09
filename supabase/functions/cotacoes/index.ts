@@ -26,7 +26,7 @@ function pregao() {
 // segredo CRON_SEGREDO (guardado no painel, em Edge Functions). Sem esse segredo, a função aceita qualquer
 // chamada, para nada parar durante a troca.
 const CRON_SEGREDO = Deno.env.get("CRON_SEGREDO") ?? "";
-const doAgendador = (req: Request) => !CRON_SEGREDO || req.headers.get("x-sallos-cron") === CRON_SEGREDO;
+const doAgendador = (req: Request) => CRON_SEGREDO !== "" && !!CRON_SEGREDO && req.headers.get("x-sallos-cron") === CRON_SEGREDO; // sem segredo no painel, ninguém passa (09/12/2026)
 // quem chama pelo app precisa estar logado (o app manda o login da pessoa)
 async function logado(req: Request) {
   const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");

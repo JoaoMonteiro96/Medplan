@@ -55,15 +55,16 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
     await remWrite('./__carteira-vistos.json', null); await caches.open(REM_CACHE).then((c) => c.delete('./__carteira-vistos.json'));
     await remWrite('./__lembretes-enviados.json', {});
     const agora = new Date(hj + 'T08:00:00');
-    const a = await checarCarteira(agora);
+    const ck = async () => { const l = await checarCarteira(agora); if (l.gravar) await l.gravar(); return l; };
+    const a = await ck();
     fase.n = 1;
-    const b = await checarCarteira(agora);
-    const c = await checarCarteira(agora);
+    const b = await ck();
+    const c = await ck();
     // desligar dividendos e notícias
     const data = await remRead('./__lembretes.json', null);
     await remWrite('./__lembretes.json', { ...data, tipos: { resumo: true, div: false, not: false } });
     await remWrite('./__lembretes-enviados.json', {}); await caches.open(REM_CACHE).then((c) => c.delete('./__carteira-vistos.json'));
-    const dz = await checarCarteira(agora);
+    const dz = await ck();
     await remWrite('./__lembretes.json', data);
     self.fetch = fetchOrig;
     return { a, b, c, dz };

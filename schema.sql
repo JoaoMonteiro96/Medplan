@@ -497,6 +497,15 @@ begin
   if p_endpoint !~ '^https://(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)/' then
     raise exception 'serviço de aviso desconhecido';
   end if;
+  -- 09/12/2026: limite para ninguém encher a lista com celulares inventados
+  if not exists (select 1 from public.push_inscricoes where endpoint = p_endpoint)
+     and (select count(*) from public.push_inscricoes) >= 50000 then
+    raise exception 'lista de avisos cheia';
+  end if;
+  if not exists (select 1 from public.push_inscricoes where endpoint = p_endpoint)
+     and (select count(*) from public.push_inscricoes where criado > now() - interval '1 hour') >= 500 then
+    raise exception 'muitas inscrições agora, tente mais tarde';
+  end if;
   insert into public.push_inscricoes (endpoint, p256dh, auth) values (p_endpoint, p_p256dh, p_auth)
   on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth, visto = now(), falhas = 0;
 end $$;

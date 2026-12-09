@@ -574,7 +574,10 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
           if (r.rows.length === 0) { const ex = lerTradesExterior(linhas); if (ex.length) r = { rows: ex, outros: 0, ehNota: true }; }
           if (r.rows.length === 0) { const g = lerNotaGenerica(linhas); if (g.rows.length) r = g; }
           if (r.rows.length === 0) setError(ehImg ? `Não consegui ler compras e vendas na foto “${f.name}”. Tente uma foto mais nítida, de frente, só da parte dos negócios.` : r.ehNota ? `Li “${f.name}”, mas não achei compras ou vendas à vista nela.` : `Não reconheci “${f.name}” como nota de corretagem. Se for PDF escaneado, tire um print ou foto e anexe a imagem.`);
-          rowsAll = rowsAll.concat(r.rows); outros += r.outros; if (r.confere) confere = confere.concat(r.confere);
+          // número da nota (ou o nome do arquivo): a mesma compra em duas corretoras no mesmo dia não vira "já importado"
+          const nNota = (linhas.join(" ").match(/N[rº°o.]*\.?\s*(?:da\s+)?nota\s*:?\s*(\d{3,})/i) || [])[1];
+          const doc = nNota ? "n" + nNota : "f" + f.name;
+          rowsAll = rowsAll.concat(r.rows.map((x) => ({ ...x, doc }))); outros += r.outros; if (r.confere) confere = confere.concat(r.confere);
           if (r.rows.length && !ehImg) confere = confere.concat(conferirResumo(linhas, r.rows));
         } catch (e) {
           if (e && e.name === "PasswordException") { setPwdFile(f); setBusy(""); setError(pwd ? "Senha incorreta. Tente de novo." : "Esta nota tem senha. Digite abaixo (em geral, os primeiros dígitos do CPF)."); return; }
@@ -699,10 +702,12 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
         if (r0.moeda !== "USD" && !tickerValido(tk)) return { ...r, id, key: "", action: "ignorar", semTicker: true, reason: "Digite o código do ativo (ex.: PETR4) para importar" };
       }
       if (r.kind !== "trade") return { ...r, id };
-      const key = `b3t:${r.date}|${r.ticker}|${r.side}|${r.qty}|${Number(r.amount).toFixed(2)}`;
+      const keyVelha = `b3t:${r.date}|${r.ticker}|${r.side}|${r.qty}|${Number(r.amount).toFixed(2)}`;
+      const key = r.doc ? keyVelha + "|" + r.doc : keyVelha; // 09/12/2026: notas guardam de qual nota vieram
+      const loteJa = importedKeys[key] || (r.doc ? importedKeys[keyVelha] : "");
       let action = "importar", reason = "";
       // "já importado" só se o lançamento daquela importação ainda existe (apagado à mão, pode entrar de novo)
-      if (importedKeys[key] && investments.some((i) => i.batch === importedKeys[key] && String(i.description || "").toUpperCase() === String(r.ticker || "").toUpperCase())) { action = "ignorar"; reason = "Já importado antes"; }
+      if (loteJa && investments.some((i) => i.batch === loteJa && String(i.description || "").toUpperCase() === String(r.ticker || "").toUpperCase())) { action = "ignorar"; reason = "Já importado antes"; }
       else if (hasNeg && r.src === "mov" && r.category !== "Renda Fixa") { action = "ignorar"; reason = "Já vem na planilha de negociação"; }
       else if (r.category === "Renda Fixa" && portfolio.positions.some((x) => x.category === "Renda Fixa" && (stripAcc(x.description).includes(stripAcc(r.ticker)) || stripAcc(r.ticker).includes(stripAcc(x.description))))) { action = "ignorar"; reason = "Você já tem esse título na carteira"; }
       else if (manualTk.has(r.ticker)) reason = "Você já lançou este ativo à mão. Confira para não duplicar";

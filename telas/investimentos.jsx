@@ -338,7 +338,7 @@ function ImpostoVendasCard({ vendas, viewYear, viewMonth }) {
         <div className="vd-ir-lim" data-limite>
           <div className="vd-ir-lim-t"><span>Vendas de ações no mês</span><b className="mono">{fmtBRL(r.vendasAcoes)} <small>de {fmtBRL(LIMITE_ISENCAO_ACOES)}</small></b></div>
           <div className="vd-ir-bar"><i className={r.isento ? "ok" : "over"} style={{ width: usado * 100 + "%" }} /></div>
-          <small className={r.isento ? "ok" : "over"}>{r.isento ? <>Dentro do limite: o lucro de swing trade em ações é isento. Ainda pode vender {fmtBRL(LIMITE_ISENCAO_ACOES - r.vendasAcoes)} este mês sem imposto.</> : <>Passou do limite: o lucro de swing trade em ações paga 15%.</>}</small>
+          <small className={r.isento ? "ok" : "over"}>{r.isento ? <>Dentro do limite: o lucro de swing trade em ações é isento. Faltam {fmtBRL(LIMITE_ISENCAO_ACOES - r.vendasAcoes)} para chegar ao limite de {fmtBRL(LIMITE_ISENCAO_ACOES)} de vendas no mês.</> : <>Passou do limite: se houve lucro em swing trade de ações, ele paga 15%.</>}</small>
         </div>
       )}
       {lin.map(([g, x]) => (

@@ -253,6 +253,7 @@ function MetaMarcos({ atual, alvo, cor }) {
 // ({ taxa: "real" | número, aporte, gasto, patrimonio, plantao, qtd }).
 const MP_TAXAS = [10, 12, 13, 15]; // rendimento bruto ao ano, perto da Selic (a pessoa entende melhor que "acima da inflação")
 const MP_ANOS = [1, 3, 5, 10];
+const MP_TETO = 15; // a taxa da carteira nunca entra na conta acima disto
 const mpNum = (v) => (v !== "" && v !== null && v !== undefined && Number(v) > 0 ? Number(v) : null);
 const mpPlant = (n) => (n >= 10 ? Math.round(n) : Math.round(n * 10) / 10);
 const mpPlantTxt = (n) => { const x = mpPlant(n); return x.toLocaleString("pt-BR") + (x > 0 && x < 2 ? " plantão" : " plantões"); };
@@ -268,11 +269,12 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
   const plantao = mpNum(cfg.plantao) || (hospital ? hospital.liq : 0);
   const qtd = mpNum(cfg.qtd) || plantoesMes;
   if (!(plantao > 0) && !(gasto > 0)) return null;
-  const realOk = !mpNum(cfg.patrimonio) && !!(renda && !renda.pouco && renda.ganho > 0 && renda.taxaAno > 0);
+  // 09/12/2026 (avaliação de finanças): "como rendeu" só com 1 ano de histórico, e a conta nunca passa de 15% ao ano
+  const realOk = !mpNum(cfg.patrimonio) && !!(renda && !renda.pouco && renda.dias >= 330 && renda.ganho > 0 && renda.taxaAno > 0);
   const usaReal = cfg.taxa === "real" && realOk;
-  const taxaAno = usaReal ? renda.taxaAno : cfg.taxa === "real" ? 12 : cfg.taxa;
+  const taxaAno = usaReal ? Math.min(MP_TETO, renda.taxaAno) : cfg.taxa === "real" ? 12 : cfg.taxa;
   const r = Math.pow(1 + taxaAno / 100, 1 / 12) - 1;
-  const rendeHoje = usaReal ? renda.porMes : patrimonio * r;
+  const rendeHoje = patrimonio * r;
   // patrimônio daqui a m meses, investindo o mesmo todo mês; o rendimento cresce junto com ele
   const patEm = (m) => patrimonio * Math.pow(1 + r, m) + (r > 0 ? aporte * (Math.pow(1 + r, m) - 1) / r : aporte * m);
   const rendeEm = (m) => (patrimonio > 0 ? rendeHoje * patEm(m) / patrimonio : patEm(m) * r);
@@ -313,11 +315,12 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
       </>}
       {gasto > 0 && (
         <div className={`mp3-parar ${parar === 0 ? "ja" : ""}`}>
-          <span>Parar de vez</span>
+          <span>Rendimento paga suas contas</span>
           <b>{parar === 0 ? "Já pode" : pararData ? <>em {pararData.ano}<small> · {pararData.anos < 1 ? "menos de 1 ano" : `${pararData.anos} ${pararData.anos === 1 ? "ano" : "anos"}`}</small></> : "—"}</b>
-          <small>quando o rendimento pagar suas contas de <span className="mono">{brl0(gasto)}</span> por mês</small>
+          <small>contas de <span className="mono">{brl0(gasto)}</span> por mês, nesta simulação</small>
         </div>
       )}
+      <p className="mp3-nota">Simulação com os seus números. Rendimento antes do imposto e sem descontar a inflação. Não é promessa nem recomendação.</p>
       <button type="button" className="link-btn mp2-mais" aria-expanded={opcoes} onClick={() => setOpcoes((v) => !v)}>{opcoes ? "Fechar" : "Ajustar a conta"}</button>
       {opcoes && (
         <div className="mp2-op">
@@ -329,7 +332,7 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
             <div className="field"><label htmlFor="mp2-gasto">Gasto por mês</label><MoneyInput id="mp2-gasto" value={cfg.gasto} placeholder={String(Math.round(gastoMedio))} onChange={(v) => muda({ gasto: v })} /></div>
           </div>
           <div className="field"><label>Quanto rende ao ano</label><div className="chip-row" role="group" aria-label="Rendimento por ano">
-            {realOk && <button type="button" className={`chip sm ${cfg.taxa === "real" ? "active" : ""}`} aria-pressed={cfg.taxa === "real"} onClick={() => muda({ taxa: "real" })}>Como rendeu ({pctTxt(renda.taxaAno)})</button>}
+            {realOk && <button type="button" className={`chip sm ${cfg.taxa === "real" ? "active" : ""}`} aria-pressed={cfg.taxa === "real"} onClick={() => muda({ taxa: "real" })}>Como rendeu ({pctTxt(Math.min(MP_TETO, renda.taxaAno))})</button>}
             {MP_TAXAS.map((x) => <button key={x} type="button" className={`chip sm ${taxaAno === x && !usaReal ? "active" : ""}`} aria-pressed={taxaAno === x && !usaReal} onClick={() => muda({ taxa: x })}>{x}%</button>)}
           </div></div>
           <div className="field-hint">Em branco, o app usa os seus números. O que rendeu antes não garante o que vai render.</div>

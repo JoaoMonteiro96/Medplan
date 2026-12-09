@@ -100,7 +100,7 @@ async function ipca() {
 // segredo CRON_SEGREDO (guardado no painel, em Edge Functions). Sem esse segredo, a função aceita qualquer
 // chamada, para nada parar durante a troca.
 const CRON_SEGREDO = Deno.env.get("CRON_SEGREDO") ?? "";
-const doAgendador = (req: Request) => !CRON_SEGREDO || req.headers.get("x-sallos-cron") === CRON_SEGREDO;
+const doAgendador = (req: Request) => CRON_SEGREDO !== "" && !!CRON_SEGREDO && req.headers.get("x-sallos-cron") === CRON_SEGREDO; // sem segredo no painel, ninguém passa (09/12/2026)
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return resp("ok");
   if (!doAgendador(req)) return resp({ erro: "sem permissão" }, 401);

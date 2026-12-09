@@ -18,7 +18,7 @@ const sb = createClient(Deno.env.get("SUPABASE_URL")!, chaveAdmin(), { auth: { p
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-sallos-cron", "Content-Type": "application/json" };
 const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: cors });
 const CRON_SEGREDO = Deno.env.get("CRON_SEGREDO") ?? "";
-const doAgendador = (req: Request) => !CRON_SEGREDO || req.headers.get("x-sallos-cron") === CRON_SEGREDO;
+const doAgendador = (req: Request) => CRON_SEGREDO !== "" && !!CRON_SEGREDO && req.headers.get("x-sallos-cron") === CRON_SEGREDO; // sem segredo no painel, ninguém passa (09/12/2026)
 
 async function chaves(): Promise<{ publica: string; privada: string }> {
   const { data } = await sb.from("push_chaves").select("publica,privada").eq("id", 1).maybeSingle();

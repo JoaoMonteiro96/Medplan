@@ -1360,7 +1360,8 @@ function useJanelasVivas() {
         const alvo = document.getElementById("saidas");
         if (!alvo || prefersReducedMotion()) return;
         muts.forEach((m) => m.removedNodes.forEach((n) => {
-          if (!(n instanceof HTMLElement)) return;
+          // a própria cópia que sai (dentro de #saidas) não pode gerar outra cópia: virava um pisca-pisca sem fim (09/12/2026)
+          if (!(n instanceof HTMLElement) || m.target === alvo || alvo.contains(m.target) || n.classList.contains("saindo")) return;
           const bd = n.classList.contains("sheet-backdrop") ? n : (n.querySelector ? n.querySelector(".sheet-backdrop") : null);
           if (!bd || !bd.querySelector(".sheet") || alvo.childElementCount > 2) return;
           const c = bd.cloneNode(true); c.classList.add("saindo"); c.setAttribute("aria-hidden", "true"); c.removeAttribute("id");
@@ -3157,7 +3158,8 @@ function App() {
           if (e2) throw e2;
         }
         // apaga dados e login de uma vez; se a função falhar, apaga ao menos os dados e avisa que o login ficou
-        const r = await sb.rpc("excluir_minha_conta");
+        let r = await sb.rpc("excluir_minha_conta");
+        if (r && r.error) r = await sb.rpc("excluir_minha_conta"); // tenta de novo antes do plano B
         if (r && r.error) {
           const { error } = await sb.from("records").delete().eq("user_id", uid);
           if (error) throw error;
@@ -3170,7 +3172,7 @@ function App() {
       settersRef.current.settings({});
       [STORAGE_KEY, OWNER_KEY, SYNCED_KEY, CURSOR_KEY, "mediplan-resumo-visto", "mediplan-guia", "mediplan-guia-off"].forEach((k) => lsSet(k, null));
       try { indexedDB.deleteDatabase("mediplan-anexos"); } catch (e) {}
-      setSaidaAviso(loginFicou ? "Seus dados foram apagados, mas o login não. Entre de novo e toque em Excluir outra vez." : "Sua conta e seus dados foram excluídos.");
+      setSaidaAviso(loginFicou ? "Seus dados foram apagados, mas o login não. Entre de novo e toque em Excluir outra vez para apagar também a cópia de segurança da nuvem (ela some sozinha em 60 dias)." : "Sua conta e seus dados foram excluídos.");
       setSession(null); setAuthNeeded(true);
       avisar(loginFicou ? "Seus dados foram apagados, mas o login não. Entre de novo e toque em Excluir outra vez." : "Conta e dados excluídos");
     },
@@ -3388,7 +3390,9 @@ function App() {
   // 08/12/2026: avisos (dividendo anunciado, notícias) só dos papéis que a pessoa ainda tem; vendido tudo, para de avisar
   const provTksAgora = useMemo(() => provTks.split(",").filter((t) => t && qtdNaData(investments, t, "9999-12-31") > 0).join(","), [provTks, investments]);
   const carteiraAvisos = (contab.modoApp || "completo") !== "simples" && (notifTipos.div || notifTipos.not) ? provTksAgora : "";
-  useEffect(() => { if (!loaded) return undefined; const tm = setTimeout(() => syncLembretes(notifOn, lembretes, { tipos: notifTipos, carteira: carteiraAvisos ? carteiraAvisos.split(",") : [] }), 600); return () => clearTimeout(tm); }, [loaded, notifOn, lembretes, notifTipos, carteiraAvisos]);
+  // FII e ETF recebem "por cota" no aviso; units de ações (TAEE11, SANB11) são "por ação"
+  const cotasAvisos = useMemo(() => carteiraAvisos ? [...new Set(investments.filter((i) => i.category === "FII" || i.category === "ETF").map((i) => String(i.description || "").trim().toUpperCase()))].filter((t) => carteiraAvisos.split(",").includes(t)).join(",") : "", [carteiraAvisos, investments]);
+  useEffect(() => { if (!loaded) return undefined; const tm = setTimeout(() => syncLembretes(notifOn, lembretes, { tipos: notifTipos, carteira: carteiraAvisos ? carteiraAvisos.split(",") : [], cotas: cotasAvisos ? cotasAvisos.split(",") : [] }), 600); return () => clearTimeout(tm); }, [loaded, notifOn, lembretes, notifTipos, carteiraAvisos, cotasAvisos]);
   // "Já caiu"/"Já paguei" tocado no resumo da manhã: o aviso guarda o pedido e o app marca ao abrir, com Desfazer
   const acaoAvisoRef = useRef(null);
   acaoAvisoRef.current = (it) => {
@@ -4617,8 +4621,11 @@ function App() {
       if (r.price > 0) { cot[r.ticker] = r.price; nC++; }
       if (r.action === "criar") newInv.push(mk({ description: r.ticker, assetName: r.name || ASSET_NAME[r.ticker] || "", category: r.category, date: today, tipo: "compra", qty: r.qty, price: r.price, amount: r.qty * r.price, source: "b3pos" }));
       else if (r.action === "ajustar" && r.diff) {
-        const q = Math.abs(r.diff);
-        newInv.push(mk({ description: r.ticker, assetName: r.name || ASSET_NAME[r.ticker] || "", category: r.category, date: today, tipo: r.diff > 0 ? "compra" : "venda", qty: q, price: r.price, amount: (r.diff > 0 ? 1 : -1) * q * r.price, source: "b3pos" }));
+        // 09/12/2026: acerto de quantidade, não compra nem venda (não entra em Vendas, no imposto nem no caixa)
+        const pos = portfolio.positions.find((x) => x.isQty && x.description === r.ticker);
+        const avg = pos && pos.avg > 0 ? pos.avg : r.price;
+        const dq = Math.round(r.diff * 1e8) / 1e8;
+        newInv.push(mk({ description: r.ticker, assetName: r.name || ASSET_NAME[r.ticker] || "", category: r.category, date: today, tipo: "ajuste", qty: 0, price: Math.round(avg * 100) / 100, amount: 0, ajuste: Math.round(dq * avg * 100) / 100, qtyAj: dq, source: "b3pos" }));
       }
     });
     setInvestments((p) => [...p, ...newInv]);
@@ -4786,7 +4793,7 @@ function App() {
         .mp3-hero { background: #F0FDF4; border: 1px solid #DCFCE7; border-radius: 14px; padding: 14px 16px; } .mp3-hero small { display: block; font-size: 13px; color: var(--text-dim); } .mp3-hero > b { display: block; font-family: Manrope, Inter, sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: #15803D; line-height: 1.15; margin: 2px 0 4px; } .mp3-hero > b em { font-style: normal; font-size: 15px; font-weight: 600; color: var(--text-dim); letter-spacing: 0; } .mp3-hero > span { display: block; font-size: 12px; color: var(--text-dim); } .mp3-hero > span b { color: var(--text); font-weight: 600; }
         .mp3-sub { font-size: 13px; font-weight: 600; margin: 16px 0 8px; } .mp3-sub b { font-weight: 700; }
         .mp3-linhas { display: grid; gap: 8px; } .mp3-lin { display: grid; grid-template-columns: 78px 1fr auto; align-items: center; gap: 10px; font-size: 13px; } .mp3-rot { color: var(--text-dim); white-space: nowrap; } .mp3-lin.mp3-hj .mp3-rot { color: var(--text); font-weight: 600; } .mp3-bar { height: 12px; border-radius: 6px; background: var(--surface-3, #EEF3EE); overflow: hidden; } .mp3-bar i { display: block; height: 100%; border-radius: 6px; background: #16A34A; } .mp3-lin.mp3-hj .mp3-bar i { background: #86EFAC; } .mp3-val { min-width: 56px; text-align: right; font-weight: 700; font-size: 14px; white-space: nowrap; } .mp3-val small { font-weight: 500; font-size: 12px; color: var(--text-dim); }
-        .mp3-parar { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2, #F7F9F8); display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; } .mp3-parar > span { font-size: 13px; color: var(--text-dim); } .mp3-parar > b { font-family: Manrope, Inter, sans-serif; font-size: 18px; font-weight: 800; text-align: right; } .mp3-parar > b small { font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; color: var(--text-dim); } .mp3-parar > small { grid-column: 1 / -1; font-size: 12px; color: var(--text-dim); margin-top: 2px; } .mp3-parar.ja > b { color: #15803D; }
+        .mp3-parar { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2, #F7F9F8); display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: baseline; } .mp3-parar > span { font-size: 13px; color: var(--text-dim); } .mp3-parar > b { font-family: Manrope, Inter, sans-serif; font-size: 18px; font-weight: 800; text-align: right; } .mp3-parar > b small { font-family: Inter, sans-serif; font-size: 12px; font-weight: 500; color: var(--text-dim); } .mp3-parar > small { grid-column: 1 / -1; font-size: 12px; color: var(--text-dim); margin-top: 2px; } .mp3-parar.ja > b { color: #15803D; } .mp3-nota { margin: 12px 0 0; font-size: 12px; line-height: 1.45; color: var(--text-dim); }
         :root[data-theme="dark"] .mp3-hero { background: rgba(34,197,94,.08); border-color: rgba(34,197,94,.2); } :root[data-theme="dark"] .mp3-hero > b { color: #4ADE80; } :root[data-theme="dark"] .mp3-lin.mp3-hj .mp3-bar i { background: #166534; }
         .mp2-mais { margin-top: 12px; } .mp2-op { margin-top: 8px; display: grid; gap: 10px; } .mp2-det { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; } .mp2-det li { display: flex; justify-content: space-between; gap: 12px; color: var(--text-dim); } .mp2-det b { color: var(--text); font-weight: 600; } .mp2-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .mp2-campos .field { min-width: 0; }
         :root[data-theme="dark"] .mp2-h i, :root[data-theme="dark"] .mp2-pill { background: rgba(34,197,94,.15); color: #4ADE80; }
@@ -9124,7 +9131,7 @@ async function syncLembretes(on, items, extra = {}) {
   try {
     if (typeof caches === "undefined") return;
     const c = await caches.open(LEMBRETES_CACHE);
-    await c.put("./__lembretes.json", new Response(JSON.stringify({ on: !!on, at: Date.now(), items: on ? items : [], tipos: extra.tipos || {}, carteira: on ? extra.carteira || [] : [] }), { headers: { "Content-Type": "application/json" } }));
+    await c.put("./__lembretes.json", new Response(JSON.stringify({ on: !!on, at: Date.now(), items: on ? items : [], tipos: extra.tipos || {}, carteira: on ? extra.carteira || [] : [], cotas: on ? extra.cotas || [] : [] }), { headers: { "Content-Type": "application/json" } }));
     const reg = await swReady();
     if (!reg) return;
     if (!on) { if (reg.periodicSync) { try { await reg.periodicSync.unregister(LEMBRETES_TAG); } catch (e) {} } pushDesligar(reg); return; }
@@ -9631,7 +9638,7 @@ function BackupTab({ calendarioCard = null, semanaSeg = false, calMostra = "tudo
     <div className="day-panel" style={{ marginTop: 0 }}>
       <div className="day-panel-title"><span>Backup dos dados</span></div>
       <p style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 0 }}>
-        Baixe uma cópia dos seus dados de vez em quando. Ela serve para restaurar tudo se algo der errado, mesmo usando a nuvem.
+        Baixe uma cópia dos seus dados de vez em quando. Ela serve para restaurar os dados se algo der errado, mesmo usando a nuvem. Os arquivos das notas fiscais não vão no backup.
       </p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button className="btn btn-primary" onClick={downloadBackup}><IconDownload size={15} /> Baixar backup (.json)</button>

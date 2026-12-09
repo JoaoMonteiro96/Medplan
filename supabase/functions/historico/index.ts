@@ -68,7 +68,7 @@ const nomeDia = (dia: string) => `COTAHIST_D${dia.slice(8, 10)}${dia.slice(5, 7)
 // segredo CRON_SEGREDO (guardado no painel, em Edge Functions). Sem esse segredo, a função aceita qualquer
 // chamada, para nada parar durante a troca.
 const CRON_SEGREDO = Deno.env.get("CRON_SEGREDO") ?? "";
-const doAgendador = (req: Request) => !CRON_SEGREDO || req.headers.get("x-sallos-cron") === CRON_SEGREDO;
+const doAgendador = (req: Request) => CRON_SEGREDO !== "" && !!CRON_SEGREDO && req.headers.get("x-sallos-cron") === CRON_SEGREDO; // sem segredo no painel, ninguém passa (09/12/2026)
 // aceita só AAAA-MM e AAAA-MM-DD de 2020 até hoje
 function dataOk(v: string | null, tam: number) {
   if (!v) return false;
