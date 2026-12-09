@@ -3289,11 +3289,11 @@ function App() {
       Object.entries(porDia).forEach(([dia, l]) => {
         const tot = Math.round(l.reduce((a, x) => a + x.liquido, 0) * 100) / 100;
         const nomes = [...new Set(l.map((x) => x.ticker))];
-        items.push({ key: "prov-" + dia, vinculoId: null, forma: "div", tipoReceita: "dividendos", nome: "Dividendos", cor: "#7C3AED", tipo: "provento", auto: true, dateIso: dia,
+        items.push({ key: "prov-" + dia, vinculoId: null, forma: "div", tipoReceita: "dividendos", nome: "Dividendos", cor: "#0E5640", tipo: "provento", auto: true, dateIso: dia,
           dateLabel: fmtDatePt(dia) + " · " + (nomes.length > 3 ? nomes.slice(0, 3).join(", ") + " e +" + (nomes.length - 3) : nomes.join(", ")), gross: tot, net: tot, recebido: true, toggle: () => avisar("Os dividendos entram sozinhos. Para tirar, desligue em Investimentos › Dividendos."), removable: false, ref: { t: "provento", id: dia } });
       });
     }
-    const suf = { ...FORMA_CURTA, div: "isento", aluguel: "aluguel" };
+    const suf = { ...FORMA_CURTA, div: "dividendos", aluguel: "aluguel" };
     items.forEach((it) => { if (suf[it.forma] && !it.key.startsWith("clt-") && it.tipo !== "provento") it.dateLabel += " · " + suf[it.forma]; });
     items.forEach((it) => { if (!it.auto) it.toggle = comAviso(it.toggle, it.recebido, "rec", it.nome); });
     return items;

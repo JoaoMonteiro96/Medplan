@@ -485,7 +485,7 @@ function DvDetalhe({ x, pm = 0, onClose }) {
           {pm > 0 && <div><span>Seu preço médio</span><b className="mono">{fmtBRL(pm)}</b></div>}
         </div>
         <div className="dv-det-dy">
-          <div className="dv-det-dyh"><b>Rendimento por ano</b>{media !== null && <span>média {fechados.length} {fechados.length === 1 ? "ano" : "anos"} <b className="mono">{pct(media)}</b></span>}</div>
+          <div className="dv-det-dyh"><b>Quanto pagou por ano</b>{media !== null && <span>média {fechados.length} {fechados.length === 1 ? "ano" : "anos"} <b className="mono">{pct(media)}</b></span>}</div>
           {temPm && (
             <div className="segmented sm dv-det-base" role="tablist">
               <button type="button" role="tab" aria-selected={modo === "bolsa"} className={"seg-btn" + (modo === "bolsa" ? " active" : "")} onClick={() => setBase("bolsa")}>Preço na bolsa</button>
