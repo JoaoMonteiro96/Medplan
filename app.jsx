@@ -1360,7 +1360,8 @@ function useJanelasVivas() {
         const alvo = document.getElementById("saidas");
         if (!alvo || prefersReducedMotion()) return;
         muts.forEach((m) => m.removedNodes.forEach((n) => {
-          if (!(n instanceof HTMLElement)) return;
+          // a própria cópia que sai (dentro de #saidas) não pode gerar outra cópia: virava um pisca-pisca sem fim (09/12/2026)
+          if (!(n instanceof HTMLElement) || m.target === alvo || alvo.contains(m.target) || n.classList.contains("saindo")) return;
           const bd = n.classList.contains("sheet-backdrop") ? n : (n.querySelector ? n.querySelector(".sheet-backdrop") : null);
           if (!bd || !bd.querySelector(".sheet") || alvo.childElementCount > 2) return;
           const c = bd.cloneNode(true); c.classList.add("saindo"); c.setAttribute("aria-hidden", "true"); c.removeAttribute("id");
