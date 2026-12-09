@@ -62,6 +62,7 @@ const iso = (d) => d.toISOString().slice(0, 10);
   const alvo = await p.evaluate(() => { const r = [...document.querySelectorAll('.dv-sel .dv-arr[data-prov="PSSA3"]')].find((x) => /JCP/.test(x.innerText)).getBoundingClientRect(); return { x: r.left + 60, y: r.top + r.height / 2 }; });
   await p.touchscreen.tap(alvo.x, alvo.y); await p.waitForTimeout(800);
   const det = await p.evaluate(() => { const d = document.querySelector('#dv-detalhe'); return d ? { txt: d.innerText.replace(/\s+/g, ' '), anos: [...d.querySelectorAll('.dv-det-ano')].map((x) => x.dataset.ano) } : null; });
+  await p.evaluate(() => { const e = document.querySelector('#dv-det-seu'); if (e) e.scrollIntoView({ block: 'end' }); }); await p.waitForTimeout(200);
   await p.screenshot({ path: 'ferramentas/saida/dividendo-detalhe.png' });
   if (!det) falhas.push('tocar no dividendo não abriu o detalhe');
   else {
@@ -69,6 +70,7 @@ const iso = (d) => d.toISOString().slice(0, 10);
     if (det.anos.join(',') !== '2022,2023,2024,2025,2026') falhas.push('anos do rendimento: ' + det.anos);
     if (!/média de 4 anos: 8,2%/.test(det.txt)) falhas.push('média dos anos fechados errada: ' + det.txt);
     if (!/IR/.test(det.txt)) falhas.push('JCP sem o desconto do IR no detalhe');
+    if (!/Sobre o seu preço médio.*pagou R\$ 2,20 em 2025.*7,3% ao ano/.test(det.txt)) falhas.push('rendimento sobre o preço médio errado: ' + det.txt);
   }
   if (erros.length) falhas.push('erros: ' + erros.join(' | '));
   console.log(falhas.length ? 'FALHOU: ' + falhas.join(' ; ') : 'Tudo certo');

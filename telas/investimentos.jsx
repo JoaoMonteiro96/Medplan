@@ -447,7 +447,7 @@ async function carregarDyAnos(t) {
   if (anos) DY_CACHE[t] = out;
   return out;
 }
-function DvDetalhe({ x, onClose }) {
+function DvDetalhe({ x, pm = 0, onClose }) {
   useVoltar(true, onClose);
   const [dy, setDy] = useState(null);
   useEffect(() => { let vivo = true; carregarDyAnos(x.ticker).then((r) => { if (vivo) setDy(r); }).catch(() => vivo && setDy({ anos: [], temLogin: true })); return () => { vivo = false; }; }, [x.ticker]);
@@ -458,6 +458,9 @@ function DvDetalhe({ x, onClose }) {
   const maxDy = dy ? Math.max(0.0001, ...dy.anos.map((a) => a.dy || 0)) : 1;
   const pct = (v) => (v * 100).toFixed(1).replace(".", ",") + "%";
   const jcp = /JCP/i.test(x.tipo);
+  // rendimento sobre o preço médio da pessoa: o que o papel pagou por cota no último ano fechado ÷ o preço médio dela
+  const ultAno = fechados.length ? fechados[fechados.length - 1] : null;
+  const seu = pm > 0 && ultAno && ultAno.porAcao > 0 ? ultAno.porAcao / pm : null;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet dv-det" role="dialog" aria-modal="true" aria-label={"Dividendo de " + x.ticker} id="dv-detalhe" onClick={(e) => e.stopPropagation()}>
@@ -473,7 +476,7 @@ function DvDetalhe({ x, onClose }) {
           <div className="dv-det-tot"><span>{jcp && x.bruto > 0 ? `Você recebe (−${String(Math.round((1 - x.liquido / x.bruto) * 1000) / 10).replace(".", ",")}% de IR)` : "Você recebe"}</span><b className="mono">{fmtBRL(x.liquido)}</b></div>
         </div>
         <div className="dv-det-dy">
-          <div className="dv-det-dyh"><b>Rendimento por ano</b>{media !== null && <span>média de {fechados.length} {fechados.length === 1 ? "ano" : "anos"}: <b className="mono">{pct(media)}</b></span>}</div>
+          <div className="dv-det-dyh"><b>Rendimento por ano<small>sobre o preço na bolsa</small></b>{media !== null && <span>média de {fechados.length} {fechados.length === 1 ? "ano" : "anos"}: <b className="mono">{pct(media)}</b></span>}</div>
           {!dy && <div className="dv-vazio">Carregando…</div>}
           {dy && !dy.anos.length && <div className="dv-vazio">{dy.temLogin ? "Sem histórico de anos anteriores para este papel." : "Entre na sua conta (Configurações › Nuvem e conta) para ver o histórico."}</div>}
           {dy && dy.anos.map((a) => (
@@ -482,6 +485,9 @@ function DvDetalhe({ x, onClose }) {
               <b className="mono">{a.dy === null ? "—" : pct(a.dy)}</b></div>
           ))}
         </div>
+        {seu !== null && (
+          <div className="dv-det-seu" id="dv-det-seu"><span><b>Sobre o seu preço médio</b><small>{fmtBRL(pm)} por {un} · pagou {fmtBRL(ultAno.porAcao)} em {ultAno.ano}</small></span><b className="mono">{pct(seu)} ao ano</b></div>
+        )}
       </div>
     </div>
   );
@@ -521,7 +527,7 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
   const pctMeta = meta > 0 ? Math.min(100, (media / meta) * 100) : 0;
   const temAtivos = positions.some((p) => PROV_CATS.includes(p.category) && p.isQty);
   if (!temAtivos) return <div className="card"><div className="empty-state">Os dividendos aparecem aqui quando você tiver ações, FIIs ou ETFs da bolsa na carteira.</div></div>;
-  const detEl = det ? <DvDetalhe x={det} onClose={() => setDet(null)} /> : null;
+  const detEl = det ? <DvDetalhe x={det} pm={(() => { const p = positions.find((q) => String(q.description || "").toUpperCase() === det.ticker && q.isQty && !q.usd); return p ? Number(p.avg) || 0 : 0; })()} onClose={() => setDet(null)} /> : null;
   if (!lista.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><div className="dv-vazio">Nenhum dividendo ou rendimento desde que você começou a usar o app. Os próximos aparecem aqui assim que forem anunciados.</div>{foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}</div>;
   const salvarMeta = () => { const v = Number(String(metaTxt).replace(/\./g, "").replace(",", ".")) || 0; setMeta && setMeta(v); setEditMeta(false); };
   return (
