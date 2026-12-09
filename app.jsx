@@ -2116,32 +2116,44 @@ function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, notifOn, onL
   );
   if (!algumRecebido) return null;
   if (!notifOn && !off.lembrete && notifSuporte()) return (
-    <div className="card cv-hoje" id="convite-lembrete">
-      <div className="cv-t"><b>Quer um aviso um dia antes?</b><small>De cada conta que vence e de cada pagamento que vai cair. O aviso não mostra valores.</small></div>
-      {msg && <div className="field-hint">{msg}</div>}
-      <div className="cv-b"><button type="button" className="btn btn-primary sm" onClick={async () => { const m = await onLigarNotif(); if (m) setMsg(m); else fechar("lembrete"); }}>Ligar lembretes</button><button type="button" className="btn btn-ghost sm" onClick={() => fechar("lembrete")}>Agora não</button></div>
-    </div>
+    <ConviteLinha id="convite-lembrete" ic="sino" titulo="Aviso um dia antes" texto="Das contas e dos pagamentos, sem valores" msg={msg} fechar={() => fechar("lembrete")} rotFechar="Agora não">
+      <button type="button" className="btn btn-primary sm" onClick={async () => { const m = await onLigarNotif(); if (m) setMsg(m); else fechar("lembrete"); }}>Ligar</button>
+    </ConviteLinha>
   );
   if (!off.colega) return (
-    <div className="card cv-hoje" id="convite-colega">
-      <div className="cv-t"><b>Conhece um colega que dá plantão?</b><small>Mande o Sallos para ele pelo WhatsApp.</small></div>
-      <div className="cv-b"><a className="btn btn-primary sm" href={"https://wa.me/?text=" + encodeURIComponent(CONVITE_COLEGA)} target="_blank" rel="noopener" onClick={() => { registrarUso("_m:indicou"); fechar("colega"); }}>Mandar pelo WhatsApp</a><button type="button" className="btn btn-ghost sm" onClick={() => fechar("colega")}>Agora não</button></div>
-    </div>
+    <ConviteLinha id="convite-colega" ic="pessoa" titulo="Indique a um colega" texto="Mande o Sallos pelo WhatsApp" fechar={() => fechar("colega")} rotFechar="Agora não">
+      <a className="btn btn-primary sm" href={"https://wa.me/?text=" + encodeURIComponent(CONVITE_COLEGA)} target="_blank" rel="noopener" onClick={() => { registrarUso("_m:indicou"); fechar("colega"); }}>Mandar</a>
+    </ConviteLinha>
   );
   return null;
 }
 
 // lembrete de todo mês: atualizar a carteira (compras e aportes). Some quando entra investimento no mês ou com "Já coloquei".
-function LembreteCarteira({ investiuNoMes, onImportar }) {
+// 09/12/2026: convites da Hoje numa linha fina (ícone, título, uma frase curta, um botão e o X), um de cada vez
+const CV_IC = {
+  sino: <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />,
+  pessoa: <><circle cx="9" cy="7" r="4" /><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M19 8v6M22 11h-6" /></>,
+  carteira: <path d="M3 17l6-6 4 4 8-8M14 7h7v7" />,
+};
+function ConviteLinha({ id, ic, titulo, texto, msg, fechar, rotFechar = "Agora não", children }) {
+  return (
+    <div className="card cv-linha" id={id}>
+      <i className="cv-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{CV_IC[ic]}</svg></i>
+      <span className="cv-lt"><b>{titulo}</b><small>{msg || texto}</small></span>
+      {children}
+      <button type="button" className="cv-x" aria-label={rotFechar} title={rotFechar} onClick={fechar}><IconX size={16} /></button>
+    </div>
+  );
+}
+function LembreteCarteira({ investiuNoMes, onImportar, children = null }) {
   const mk = todayStr().slice(0, 7);
   const [feito, setFeito] = useState(() => lsGet("mediplan-lembrete-carteira") === mk);
-  if (feito || investiuNoMes) return null;
+  if (feito || investiuNoMes) return children; // um convite por vez: sem este, aparece o próximo
   const mesAnt = MONTHS_PT[(new Date().getMonth() + 11) % 12].toLowerCase();
   return (
-    <div className="card cv-hoje" id="lembrete-carteira">
-      <div className="cv-t"><b>Hora de atualizar a carteira</b><small>Coloque as compras e os aportes de {mesAnt}: importe da corretora ou da B3, ou lance à mão.</small></div>
-      <div className="cv-b"><button type="button" className="btn btn-primary sm" onClick={onImportar}>Importar agora</button><button type="button" className="btn btn-ghost sm" onClick={() => { lsSet("mediplan-lembrete-carteira", mk); setFeito(true); }}>Já coloquei</button></div>
-    </div>
+    <ConviteLinha id="lembrete-carteira" ic="carteira" titulo="Atualizar a carteira" texto={"Aportes de " + mesAnt} fechar={() => { lsSet("mediplan-lembrete-carteira", mk); setFeito(true); }} rotFechar="Já coloquei">
+      <button type="button" className="btn btn-primary sm" onClick={onImportar}>Importar</button>
+    </ConviteLinha>
   );
 }
 
@@ -4951,6 +4963,11 @@ function App() {
         .badge-pending { background: rgba(188,109,87,0.15); color: var(--brick); }
 
         .empty-state { text-align: center; color: var(--text-dim); font-size: 13px; padding: 24px 10px; }
+.vz { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 28px 16px 24px; }
+.vz-ic { width: 56px; height: 56px; border-radius: 50%; background: var(--surface-2, #F2F4F3); color: #0E5640; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+.vz > b { font-family: "Manrope", "Inter", sans-serif; font-size: 16px; font-weight: 700; color: var(--text); }
+.vz > small { font-size: 13px; color: var(--text-dim); max-width: 300px; }
+.vz-b { margin-top: 10px; }
 
         .chart-scope { display: flex; gap: 8px; margin-bottom: 16px; }
         .scope-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text-dim); padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -5343,6 +5360,17 @@ function App() {
         .drop:hover { border-color: var(--teal); } .drop b { font-size: 15px; } .drop span { font-size: 12px; color: var(--text-dim); text-align: center; }
         .tips { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-dim); background: var(--surface-2); border-radius: 10px; padding: 12px 14px; }
         .tips > b { color: var(--text); }
+details.tips { gap: 0; } details.tips > span { margin-top: 6px; }
+details.tips > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
+details.tips > summary::-webkit-details-marker { display: none; }
+details.tips > summary b { color: var(--text); font-size: 13px; font-weight: 600; }
+details.tips > summary::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--text-dim); border-bottom: 2px solid var(--text-dim); transform: rotate(45deg); margin: -4px 4px 0 8px; transition: transform .2s; }
+details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4px; }
+@media (max-width: 720px) {
+  .drop { flex-direction: row; justify-content: center; border: 1.5px solid var(--teal, #0E5640); background: var(--surface); padding: 14px 16px; gap: 10px; min-height: 52px; }
+  .drop span { display: none; }
+  .drop b { font-size: 15px; color: var(--teal, #0E5640); }
+}
         .check-line { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-dim); margin-bottom: 10px; }
         .imp-list { border-top: 1px solid var(--border); max-height: min(62vh, 640px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--teal) var(--surface-2); }
 .imp-list::-webkit-scrollbar { width: 8px; } .imp-list::-webkit-scrollbar-track { background: var(--surface-2); border-radius: 8px; } .imp-list::-webkit-scrollbar-thumb { background: var(--teal); border-radius: 8px; }
@@ -5782,7 +5810,7 @@ function App() {
         .xl-mudar { position: relative; font-size: 12px; font-weight: 600; color: var(--teal); padding: 4px 2px; cursor: pointer; } .xl-mudar select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 16px; }
         .xl-it { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--border); font-size: 13px; } .xl-it span:first-child { color: var(--text-dim); font-size: 12px; } .xl-it-d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .fat-box { display: flex; flex-direction: column; gap: 4px; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 12px; padding: 12px 14px; margin: 10px 0 12px; font-size: 13px; } .fat-box > span { color: var(--text-dim); } .fat-box input:not([type=checkbox]) { background: #fff; }
-        .choice em { font-style: normal; font-size: 11px; font-weight: 700; color: #166534; background: #DCFCE7; border-radius: 999px; padding: 1px 8px; align-self: flex-start; }
+        .choice em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--text-dim); background: none; padding: 0; align-self: flex-start; }
         #day-modo { display: flex; margin-bottom: 0; } #day-modo .seg-btn { flex: 1; }
         .pl-chips { margin-top: 8px; } .pl-chips .chip i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
         .pl-rep { border-top: 1px dashed var(--border); margin: 4px 0 12px; padding-top: 10px; } .pl-rep .escala-q:first-child { margin-top: 0; }
@@ -7109,7 +7137,7 @@ function App() {
         :root[data-theme="dark"] .xl-grp { background:var(--surface) }
         :root[data-theme="dark"] .fat-box { background:rgba(34,197,94,.12); border:1px solid rgba(34,197,94,.35) }
         :root[data-theme="dark"] .fat-box input:not([type=checkbox]) { background:var(--surface) }
-        :root[data-theme="dark"] .choice em { color:#86EFAC; background:rgba(34,197,94,.20) }
+        :root[data-theme="dark"] .choice em { color: var(--text-dim); background: none }
         :root[data-theme="dark"] .add-box input[type=text], :root[data-theme="dark"] .add-box input:not([type]) { background:var(--surface) }
         :root[data-theme="dark"] .serie-tag { color:#93C5FD; background:rgba(59,130,246,.24) }
         :root[data-theme="dark"] .segmented .seg-btn.active { background: #334155; color: #fff; }
@@ -7375,6 +7403,14 @@ function App() {
         .cx-hoje.ok .cx-h-t > span:nth-child(2) { color: var(--text-dim); }
         .cv-hoje { padding: 16px; display: grid; gap: 12px; } .cv-t b { display: block; font-family: "Manrope", "Inter", sans-serif; font-size: 16px; } .cv-t small { display: block; font-size: 13px; color: var(--text-dim); margin-top: 3px; }
         .cv-b { display: flex; gap: 8px; flex-wrap: wrap; } .cv-b .btn { text-decoration: none; }
+.cv-linha { display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 14px; }
+.cv-linha .cv-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--surface-2, #F2F4F3); color: #0E5640; }
+.cv-lt { flex: 1; min-width: 0; }
+.cv-lt b { display: block; font-family: "Manrope", "Inter", sans-serif; font-size: 14px; font-weight: 700; }
+.cv-lt small { display: block; font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-linha .btn { flex: none; text-decoration: none; }
+.cv-x { flex: none; width: 40px; height: 40px; border: 0; background: none; color: var(--text-dim); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.cv-x:hover { background: var(--surface-3); }
         .desk-extras { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 18px; align-items: start; } .desk-extras > .card { margin: 0; }
         #vd-desde { height: auto; min-height: 48px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; padding-top: 10px; padding-bottom: 10px; }
         .ir-tag { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #E3F0EA; color: #0E5640; vertical-align: middle; } .ir-tag.eu { background: #FEF3C7; color: #92400E; }
@@ -10584,8 +10620,7 @@ function DashboardTab({ olho = null, origemCaixa = null, retro = null, onRetro, 
       {ehMesAtual && hojeInfo && <ProximoPlantao p={hojeInfo.proximo} onVer={() => setActiveTab("calendario")} />}
       {ehMesAtual && hojeInfo && <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} />}
       {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
-      {ehMesAtual && !simples && <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")} />}
-      {ehMesAtual && convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />}
+      {ehMesAtual && (simples ? (convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />) : <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")}>{convite ? <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} /> : null}</LembreteCarteira>)}
       <HojeBlocos escolha={blocosHoje} setEscolha={setBlocosHoje} simples={simples} d={dBlocos} />
       {alerts.length > 0 && <Avisos alerts={alerts} />}
       <InsightsCaixa items={insights} />
@@ -10595,8 +10630,7 @@ function DashboardTab({ olho = null, origemCaixa = null, retro = null, onRetro, 
   // no computador: a caixinha do imposto e os convites, lado a lado
   const extrasDesk = (ehMesAtual && (convite || !simples)) ? (
     <div className="desk-extras">
-      {ehMesAtual && !simples && <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")} />}
-      {ehMesAtual && convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />}
+      {ehMesAtual && (simples ? (convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />) : <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")}>{convite ? <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} /> : null}</LembreteCarteira>)}
     </div>
   ) : null;
   const prevNome = MONTHS_PT[(viewMonth + 11) % 12].toLowerCase();

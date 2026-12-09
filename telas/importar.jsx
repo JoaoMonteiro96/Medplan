@@ -530,7 +530,8 @@ function ImportDicas({ source }) {
     fatura: ["Qual formato escolher", "OFX ou CSV são os mais confiáveis. O Nubank envia a fatura em CSV por e-mail.", "PDF funciona na maioria dos bancos. Confira a revisão antes de importar."],
   }[source];
   if (!T) return null;
-  return <div className="tips" id={source === "nota" ? "nota-tips" : undefined}><b>{T[0]}</b>{T.slice(1).map((t, i) => <span key={i}>{t}</span>)}</div>;
+  // 09/12/2026: fechado, para a tela ficar limpa; abre ao tocar
+  return <details className="tips" id={source === "nota" ? "nota-tips" : undefined}><summary><b>{T[0]}</b></summary>{T.slice(1).map((t, i) => <span key={i}>{t}</span>)}</details>;
 }
 
 function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitImport, importLog, undoImport, goTab, commitB3, portfolio, investments, commitPrint, fonteInicial, limparFonte, catAprendida = {}, aprenderCat }) {
@@ -811,9 +812,9 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
         <div className="card">
           <div className="card-head"><h3 className="card-title">O que você quer importar?</h3></div>
           <div className="choice-row imp3">
-            <button className={`choice ${source === "nota" ? "on" : ""}`} id="src-nota" onClick={() => setSource("nota")}><b>Nota de corretagem</b><em>Todo mês</em><span>As compras e vendas de investimentos do mês. PDF de qualquer corretora ou foto da nota.</span></button>
-            <button className={`choice ${CARTEIRA_SRC.includes(source) ? "on" : ""}`} id="src-carteira" onClick={() => setSource(CARTEIRA_SRC.includes(source) ? source : "b3")}><b>Minha carteira</b><em>Uma vez, no começo</em><span>Os investimentos que você já tem hoje, no Brasil e no exterior.</span></button>
-            <button className={`choice ${source === "fatura" ? "on" : ""}`} onClick={() => setSource("fatura")}><b>Fatura do cartão</b><em>Todo mês</em><span>Entra como uma despesa só, com os gastos separados por categoria.</span></button>
+            <button className={`choice ${source === "nota" ? "on" : ""}`} id="src-nota" onClick={() => setSource("nota")}><b>Nota de corretagem</b><em>Todo mês</em><span>Compras e vendas do mês, em PDF ou foto.</span></button>
+            <button className={`choice ${CARTEIRA_SRC.includes(source) ? "on" : ""}`} id="src-carteira" onClick={() => setSource(CARTEIRA_SRC.includes(source) ? source : "b3")}><b>Minha carteira</b><em>Uma vez, no começo</em><span>O que você já tem hoje, no Brasil e fora.</span></button>
+            <button className={`choice ${source === "fatura" ? "on" : ""}`} onClick={() => setSource("fatura")}><b>Fatura do cartão</b><em>Todo mês</em><span>Os gastos do mês, por categoria.</span></button>
           </div>
 
           {CARTEIRA_SRC.includes(source) && (<>

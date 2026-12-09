@@ -363,7 +363,7 @@ function ImpostoVendasCard({ vendas, viewYear, viewMonth }) {
 }
 
 // aba Vendas: cada venda com lucro/prejuízo, valor e %; totais do mês e do ano, separados em day trade e swing trade
-function VendasTab({ vendas = [], viewYear, viewMonth }) {
+function VendasTab({ vendas = [], viewYear, viewMonth, onNovo }) {
   const [filtro, setFiltro] = useState("todos");
   const [periodo, setPeriodo] = useState("ano");
   const mk = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
@@ -375,7 +375,7 @@ function VendasTab({ vendas = [], viewYear, viewMonth }) {
   const sinal = (v) => (v >= 0 ? "+ " : "− ");
   const pc = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2).replace(".", ",") + "%";
   const nomePer = periodo === "mes" ? MONTHS_PT[viewMonth].toLowerCase() + " de " + viewYear : periodo === "ano" ? String(viewYear) : "desde o começo";
-  if (!vendas.length) return <div className="card"><div className="card-head"><h3 className="card-title">Vendas</h3></div><div className="empty-state">Nenhuma venda ainda. Quando você lançar uma venda (Novo lançamento › Venda), o resultado aparece aqui: lucro ou prejuízo, em R$ e em %.</div></div>;
+  if (!vendas.length) return <div className="card"><div className="card-head"><h3 className="card-title">Vendas</h3></div><Vazio ic="venda" titulo="Nenhuma venda ainda" texto="Lucro ou prejuízo de cada venda aparece aqui." acao="Lançar uma venda" onAcao={onNovo} /></div>;
   return (
     <div className="vd" id="vendas">
       <div className="card vd-res">
@@ -399,6 +399,25 @@ function VendasTab({ vendas = [], viewYear, viewMonth }) {
             <span className="vd-it-r"><b className={`mono ${x.lucro >= 0 ? "up" : "down"}`}>{sinal(x.lucro)}{fm(Math.abs(x.lucro))}</b><em className={`vd-pill ${x.lucro >= 0 ? "up" : "down"}`}>{pc(x.pct)}</em></span>
           </div>); })}
       </div>
+    </div>
+  );
+}
+
+// 09/12/2026: tela vazia com desenho, uma frase e um botão (no lugar de texto solto)
+const VZ_IC = {
+  carteira: <><rect x="3" y="6" width="18" height="14" rx="3" /><path d="M16 13h2M3 10h18M7 6V4h10v2" /></>,
+  venda: <path d="M3 17l6-6 4 4 8-8M14 7h7v7" />,
+  dividendo: <><circle cx="12" cy="12" r="9" /><path d="M12 7v10M15 9.5c0-1.4-1.3-2-3-2s-3 .8-3 2 1.3 1.8 3 2.2 3 1 3 2.3-1.3 2-3 2-3-.7-3-2" /></>,
+  lista: <path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" />,
+};
+function Vazio({ ic = "carteira", titulo, texto, acao, onAcao, children }) {
+  return (
+    <div className="vz">
+      <span className="vz-ic" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{VZ_IC[ic]}</svg></span>
+      <b>{titulo}</b>
+      {texto && <small>{texto}</small>}
+      {acao && onAcao && <button type="button" className="btn btn-primary sm vz-b" onClick={onAcao}>{acao}</button>}
+      {children}
     </div>
   );
 }
@@ -504,7 +523,7 @@ function DvDetalhe({ x, pm = 0, onClose }) {
     </div>
   );
 }
-function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false, tirar, foraN = 0, voltarFora }) {
+function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false, tirar, foraN = 0, voltarFora, onNovo }) {
   const [det, setDet] = useState(null);
   const hoje = todayStr();
   const [mesSel, setMesSel] = useState(hoje.slice(0, 7));
@@ -538,9 +557,9 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
   const nomeMes = (mk, curto) => { const m = MONTHS_PT[Number(mk.slice(5, 7)) - 1] || ""; return curto ? m.slice(0, 3) : m.toLowerCase() + " de " + mk.slice(0, 4); };
   const pctMeta = meta > 0 ? Math.min(100, (media / meta) * 100) : 0;
   const temAtivos = positions.some((p) => PROV_CATS.includes(p.category) && p.isQty);
-  if (!temAtivos) return <div className="card"><div className="empty-state">Os dividendos aparecem aqui quando você tiver ações, FIIs ou ETFs da bolsa na carteira.</div></div>;
+  if (!temAtivos) return <div className="card"><Vazio ic="dividendo" titulo="Sem ações, FIIs ou ETFs" texto="Os dividendos aparecem aqui sozinhos." acao="Lançar um ativo" onAcao={onNovo} /></div>;
   const detEl = det ? <DvDetalhe x={det} pm={(() => { const p = positions.find((q) => String(q.description || "").toUpperCase() === det.ticker && q.isQty && !q.usd); return p ? Number(p.avg) || 0 : 0; })()} onClose={() => setDet(null)} /> : null;
-  if (!lista.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><div className="dv-vazio">Nenhum dividendo ou rendimento desde que você começou a usar o app. Os próximos aparecem aqui assim que forem anunciados.</div>{foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}</div>;
+  if (!lista.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><Vazio ic="dividendo" titulo="Nenhum dividendo ainda" texto="Os próximos aparecem aqui assim que forem anunciados." />{foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}</div>;
   const salvarMeta = () => { const v = Number(String(metaTxt).replace(/\./g, "").replace(",", ".")) || 0; setMeta && setMeta(v); setEditMeta(false); };
   return (
     <div className="dv dv-grid" id="dividendos">
@@ -878,6 +897,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const held0 = needsDesc && description.trim() && !(tdFam && tdVenc) ? positions.find((p) => p.category === category && p.description.toUpperCase() === description.trim().toUpperCase()) : null;
   const held = held0 && held0.usd ? { ...held0, cost: held0.costUsd, value: held0.valueUsd, cotacao: held0.cotacaoUsd } : held0;
   const emDolar = invCatMeta(category).moeda === "USD", fmtM = emDolar ? fmtUSD : fmtBRL, simb = emDolar ? "US$" : "R$";
+  const abrirNovo = () => { setShowForm(true); setTimeout(() => { try { formRef.current.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); } catch (e) {} }, 60); };
   const startTrade = (p, kind) => {
     setTipo(kind); setCategory(p.category); setScope("ativo"); setEntry(p.isQty ? "qtd" : "valor");
     setDescription(p.description); setAssetName(p.assetName || ""); setQty(""); setAmount("");
@@ -1084,7 +1104,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             )}
           </div>
 
-          {positions.length === 0 ? <div className="card"><div className="empty-state">Nenhuma posição ainda. Toque em “Novo lançamento”.</div></div> : gruposOrd.map((g, gi) => {
+          {positions.length === 0 ? <div className="card"><Vazio ic="carteira" titulo="Sua carteira está vazia" texto="Lance o que você já tem ou importe da corretora." acao="Novo lançamento" onAcao={abrirNovo} /></div> : gruposOrd.map((g, gi) => {
             const sub = g.items.reduce((a, p) => a + p.value, 0);
             const subCost = g.items.reduce((a, p) => a + p.cost, 0);
             const subProfit = sub - subCost;
@@ -1310,7 +1330,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {tab === "lancamentos" && (
         <div className="card flush">
           <div className="card-head pad"><h3 className="card-title">Histórico de lançamentos</h3><span className="card-note">{investments.length} registro(s)</span></div>
-          {investments.length === 0 ? <div className="empty-state">Nenhum lançamento ainda.</div> : (
+          {investments.length === 0 ? <Vazio ic="lista" titulo="Nenhum lançamento ainda" acao="Novo lançamento" onAcao={abrirNovo} /> : (
             <div className="table-wrap">
               <table className="tbl tbl-inv">
                 <thead><tr><th>Data</th><th>Ativo</th><th>Tipo</th><th className="num hide-sm">Qtd.</th><th className="num hide-sm">Preço</th><th className="num">Total</th><th /></tr></thead>
@@ -1337,8 +1357,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       )}
 
       {/* ---------- EVOLUÇÃO ---------- */}
-      {tab === "vendas" && <VendasTab vendas={vendasRes} viewYear={viewYear} viewMonth={viewMonth} />}
-      {tab === "dividendos" && <DividendosTab inicio={provInicio} lista={proventos} positions={positions} nosRecebimentos={provNosRec} setNosRecebimentos={setProvNosRec} meta={provMeta} setMeta={setProvMeta} tirar={tirarProvento} foraN={provForaN} voltarFora={voltarProventos} />}
+      {tab === "vendas" && <VendasTab vendas={vendasRes} viewYear={viewYear} viewMonth={viewMonth} onNovo={() => { setTipo("venda"); abrirNovo(); }} />}
+      {tab === "dividendos" && <DividendosTab inicio={provInicio} lista={proventos} positions={positions} nosRecebimentos={provNosRec} setNosRecebimentos={setProvNosRec} meta={provMeta} setMeta={setProvMeta} tirar={tirarProvento} foraN={provForaN} voltarFora={voltarProventos} onNovo={abrirNovo} />}
       {tab === "evolucao" && positions.length > 0 && <PatrimonioCard modo="comparar" cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} />}
       {tab === "evolucao" && (
         <div>

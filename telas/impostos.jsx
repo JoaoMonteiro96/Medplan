@@ -111,7 +111,7 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
     baixarCsv(`mediplan-contador-${ano ? viewYear : mk}.csv`, L);
   };
   const tag = (t, c) => <span className={`ctg ${c}`}>{t}</span>;
-  const stGuia = (g) => pagos[g.id] ? tag("pago", "ok") : g.data < hoje ? tag("vencida", "bad") : g.data === hoje ? tag("vence hoje", "bad") : tag("a pagar", "warn");
+  const stGuia = (g) => pagos[g.id] ? tag("pago", "ok") : g.data < hoje ? tag("vencida", "bad") : g.data === hoje ? tag("vence hoje", "bad") : null; // 09/12/2026: selo só quando pede atenção (vencida, vence hoje) ou paga
 
   const kpis = (
     <div className={desk ? "dkpis" : "ct-kpis"}>
