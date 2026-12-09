@@ -5326,7 +5326,7 @@ function App() {
         .step-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-3); color: var(--text-dim); font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .step-line.done .step-dot { background: var(--teal); } .step-line.done .step-title { color: var(--text-dim); text-decoration: line-through; }
         .step-main { flex: 1; min-width: 0; } .step-title { font-weight: 700; font-size: 14px; }
-        .btn.sm { min-height: 34px; padding: 6px 12px; font-size: 12px; }
+        .btn.sm { min-height: 34px; padding: 6px 12px; font-size: 12px; } @media (max-width: 720px) { .btn.sm { min-height: 40px; } }
         .note-info { background: rgba(59,130,196,0.08); border: 1px solid rgba(59,130,196,0.2); color: #2F5E8A; border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
 
         .fab { position: fixed; right: 18px; bottom: 88px; width: 54px; height: 54px; border-radius: 50%; border: none; background: var(--teal); box-shadow: 0 6px 18px rgba(22,160,107,0.45); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 45; }
@@ -8598,6 +8598,7 @@ function ExtraIncomeForm({ inicial, onSubmit, onCancel, onDelete, mesRef }) {
         {tipoReceita === "outro" && <div className="field"><label>Imposto (%), se tiver</label><input type="number" inputMode="decimal" min="0" value={taxOverride} placeholder="0" onChange={(e) => setTax(e.target.value)} /></div>}
       </div>
       {tipoReceita === "aluguel" && v > 0 && <div className="rc-res"><div><span>Aluguel</span><b className="mono">{fmtBRL(v)}</b></div><div><span>Carnê-leão estimado</span><b className="mono" style={{ color: "#B91C1C" }}>− {fmtBRL(leao)}</b></div><div className="t"><span>Fica com você</span><b className="mono">{fmtBRL(v - leao)}</b></div></div>}
+      {tipoReceita === "aluguel" && v > 0 && <div className="field-hint">Estimativa com este aluguel sozinho. Se você tem outras rendas na pessoa física, o imposto pode ser maior.</div>}
       {erro && <div className="note-bad" style={{ marginTop: 8 }}>{erro}</div>}
       <FormBtns label={inicial ? "Salvar alterações" : "Salvar receita"} onSubmit={submit} onCancel={onCancel} onDelete={onDelete} />
     </div>
@@ -11523,7 +11524,7 @@ const provChave = (x) => [x.ticker, x.dataCom, x.tipo, x.unit].join("|");
 function qtdNaData(investments, t, dia) {
   let q = 0;
   (investments || []).forEach((i) => {
-    // "já tinha antes de usar o app" (posição inicial, inclusive a importada de print): conta desde sempre, seja qual for a data do lançamento
+    // "já tinha antes de usar o app" (posição inicial, inclusive a importada de print): conta para datas com até 180 dias antes do lançamento (PROV_INICIAL_DIAS); o ajuste de quantidade (qtyAj) conta só a partir da própria data
     if (String(i.description || "").toUpperCase() === t && i.tipo === "ajuste" && i.qtyAj && i.date && i.date <= dia) { q += Number(i.qtyAj) || 0; return; }
     // 08/12/2026: a posição inicial vale só para data com até 6 meses antes do lançamento (não sabemos desde quando a pessoa
     // tem o papel; sem esse limite, dividendo com data com do ano passado aparecia como se fosse dela)
