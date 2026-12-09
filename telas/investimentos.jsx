@@ -184,8 +184,17 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   // linhas de referência em valores redondos (100 mil, 200 mil...), com o valor escrito ao lado
   const passoY = (() => { const alvo = (vmax / 1.08) / 4, p = Math.pow(10, Math.floor(Math.log10(Math.max(1, alvo)))); return [1, 2, 2.5, 5, 10].map((f) => f * p).find((x) => x >= alvo) || 10 * p; })();
   const guias = []; for (let g = passoY; g < vmax * 0.99 && guias.length < 6; g += passoY) guias.push(g);
-  const rotX = (d) => faixa === "1M" ? String(Number(d.slice(8, 10))) : (MONTHS_ABBR_PT[Number(d.slice(5, 7)) - 1] || "").slice(0, 3) + (nB > 8 ? "" : "/" + d.slice(2, 4));
-  const passo = nB > 14 ? Math.ceil(nB / 7) : nB > 8 ? 2 : 1;
+  const rotX = (d) => faixa === "1M" ? String(Number(d.slice(8, 10))) : (MONTHS_ABBR_PT[Number(d.slice(5, 7)) - 1] || "").slice(0, 3) + (nB > 8 || apertoX >= 1 ? "" : "/" + d.slice(2, 4));
+  // 09/12/2026: se os meses não cabem (tela estreita ou letra aumentada), tira o "/26" e, se ainda não couber, mostra um sim, um não
+  const [apertoX, setApertoX] = useState(0);
+  const xlRef = useRef(null);
+  useLayoutEffect(() => {
+    const e = xlRef.current; if (!e) return undefined;
+    const medir = () => { const sp = [...e.children].filter((x) => x.textContent); if (sp.length < 2) return; const larg = e.clientWidth / e.children.length; const maior = Math.max(...sp.map((x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width; })); setApertoX((a) => (a < 2 && maior > larg - 4 ? a + 1 : a)); };
+    medir(); window.addEventListener("resize", medir); return () => window.removeEventListener("resize", medir);
+  });
+  const passoBase = nB > 14 ? Math.ceil(nB / 7) : nB > 8 ? 2 : 1;
+  const passo = apertoX >= 2 && passoBase === 1 ? 2 : passoBase;
   const temPerda = buckets.some((k) => pts[k].v < custo(pts[k]) - 0.5);
   const dataTxt = (d) => { const [yy, mm, dd] = d.split("-").map(Number); return d === hoje ? "hoje" : `${dd} de ${MONTHS_ABBR_PT[mm - 1].toLowerCase()}. de ${yy}`; };
   const corCart = rent[rent.length - 1] >= 0 ? "#16A34A" : "#DC2626";
@@ -245,7 +254,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         </svg>
         {pctMode && <div className="pat-pontos" aria-hidden="true">{[{ k: "voce", cor: corCart, v: rent }, ...series].map((x) => buckets.map((k, j) => <i key={x.k + j} className={j === j0 ? "on" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: `${(YQ(x.v[k]) / H) * 170}px`, background: x.cor }} />))}</div>}
         {!comparar && ativo !== null && (() => { const x = pts[buckets[j0]]; return <div className="pat-bal" style={{ left: `${(cx(j0) / W) * 100}%`, top: Math.max(0, (Y(Math.max(x.v, custo(x))) / H) * 170 - 8) + "px" }}><b className="mono">{fmtBRL(x.v)}</b><small>{rotX(x.d)}{x.v - custo(x) >= 0.5 ? " · ganho " + curto(x.v - custo(x)) : x.v - custo(x) <= -0.5 ? " · perda " + curto(custo(x) - x.v) : ""}</small></div>; })()}
-        <div className="pat-xl" aria-hidden="true">{buckets.map((k, j) => <span key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</span>)}</div>
+        <div className="pat-xl" aria-hidden="true" ref={xlRef}>{buckets.map((k, j) => <span key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</span>)}</div>
         </div>
       </div>
       )}
@@ -523,9 +532,16 @@ function DvDetalhe({ x, pm = 0, onClose }) {
     </div>
   );
 }
-function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false, tirar, foraN = 0, voltarFora, onNovo }) {
+function DividendosTab({ inicio = "", lista: listaTodos = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false, tirar, foraN = 0, voltarFora, onNovo }) {
   const [det, setDet] = useState(null);
   const hoje = todayStr();
+  // de onde vêm os dividendos: FIIs, ações e ETFs; o filtro vale para a aba toda
+  const [origem, setOrigem] = useState("tudo");
+  const grupoDe = (c) => (c === "FII" ? "fii" : c === "ETF" ? "etf" : "acoes");
+  // meses grudados (Fold fechado, letra grande): mostra um mês sim, outro não
+  const barrasRef = useRef(null);
+  useLayoutEffect(() => { const el = barrasRef.current; if (!el) return; const ver = () => { el.classList.remove("alt"); const cols = el.querySelectorAll(".dv-col"); const aperta = [...cols].some((c) => { const sm = c.querySelector("small"); return sm && sm.getBoundingClientRect().width > c.getBoundingClientRect().width - 2; }); el.classList.toggle("alt", aperta); const lst = [...cols]; let k0 = lst.findIndex((c) => c.classList.contains("on")); if (k0 < 0) k0 = lst.length - 1; lst.forEach((c, i) => c.classList.toggle("oc", aperta && (i - k0) % 2 !== 0)); }; ver(); addEventListener("resize", ver); return () => removeEventListener("resize", ver); });
+  const lista = origem === "tudo" ? listaTodos : listaTodos.filter((x) => grupoDe(x.cat) === origem);
   const [mesSel, setMesSel] = useState(hoje.slice(0, 7));
   const [todos, setTodos] = useState(false);
   const [cmpTodos, setCmpTodos] = useState(false);
@@ -539,7 +555,13 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
   const tot12 = pagos12.reduce((a, x) => a + x.liquido, 0);
   const media = tot12 / nMeses;
   const totRec = aReceber.reduce((a, x) => a + x.liquido, 0);
-  const baseCart = positions.filter((p) => PROV_CATS.includes(p.category)).reduce((a, p) => a + p.value, 0);
+  // compilado por origem (sempre de todos, para mostrar a fatia de cada um)
+  const origens = [{ k: "fii", n: "FIIs", cor: "#0E5640" }, { k: "acoes", n: "Ações", cor: "#3B82C4" }, { k: "etf", n: "ETFs", cor: "#C58A1B" }]
+    .map((o) => { const l = listaTodos.filter((x) => grupoDe(x.cat) === o.k); return { ...o, v: l.filter((x) => x.pag <= hoje && x.pag.slice(0, 7) >= ini12).reduce((s, x) => s + x.liquido, 0), tem: l.length > 0 || positions.some((p) => p.isQty && grupoDe(p.category) === o.k && PROV_CATS.includes(p.category)) }; })
+    .filter((o) => o.tem);
+  const totOrig = origens.reduce((s, o) => s + o.v, 0);
+  const pctO = (v) => (totOrig > 0 ? (v / totOrig) * 100 : 0);
+  const baseCart = positions.filter((p) => PROV_CATS.includes(p.category) && (origem === "tudo" || grupoDe(p.category) === origem)).reduce((a, p) => a + p.value, 0);
   const rendeAno = baseCart > 0 ? ((tot12 / nMeses) * 12 / baseCart) * 100 : 0; // no ritmo dos meses de uso, por ano
   // meses: 12 para trás e até 3 para frente quando há pagamento anunciado
   const meses = [];
@@ -559,11 +581,14 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
   const temAtivos = positions.some((p) => PROV_CATS.includes(p.category) && p.isQty);
   if (!temAtivos) return <div className="card"><Vazio ic="dividendo" titulo="Sem ações, FIIs ou ETFs" texto="Os dividendos aparecem aqui sozinhos." acao="Lançar um ativo" onAcao={onNovo} /></div>;
   const detEl = det ? <DvDetalhe x={det} pm={(() => { const p = positions.find((q) => String(q.description || "").toUpperCase() === det.ticker && q.isQty && !q.usd); return p ? Number(p.avg) || 0 : 0; })()} onClose={() => setDet(null)} /> : null;
-  if (!lista.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><Vazio ic="dividendo" titulo="Nenhum dividendo ainda" texto="Os próximos aparecem aqui assim que forem anunciados." />{foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}</div>;
+  if (!listaTodos.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><Vazio ic="dividendo" titulo="Nenhum dividendo ainda" texto="Os próximos aparecem aqui assim que forem anunciados." />{foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}</div>;
   const salvarMeta = () => { const v = Number(String(metaTxt).replace(/\./g, "").replace(",", ".")) || 0; setMeta && setMeta(v); setEditMeta(false); };
   return (
     <div className="dv dv-grid" id="dividendos">
         <div className="card dv-res">
+          {origens.length > 1 && <div className="dv-orig-f" role="group" aria-label="Ver dividendos de">
+            {[{ k: "tudo", n: "Tudo" }, ...origens].map((o) => <button key={o.k} type="button" id={"dv-f-" + o.k} className={origem === o.k ? "on" : ""} aria-pressed={origem === o.k} onClick={() => { setOrigem(o.k); vibrar(4); }}>{o.n}</button>)}
+          </div>}
           <span className="dv-l">Média por mês <small>{nMeses >= 12 ? "últimos 12 meses" : nMeses === 1 ? "este mês" : `últimos ${nMeses} meses`}</small></span>
           <div className="dv-big mono">{comCentavos(fmtBRL(media))}</div>
           {meta > 0 && !editMeta && <>
@@ -578,11 +603,18 @@ function DividendosTab({ inicio = "", lista = [], positions = [], nosRecebimento
             <div><small>{aReceber.some((x) => x.estimado) ? "A receber (com estimativa)" : "A receber"}</small><b className="mono dv-rec">{fmtBRL(totRec)}</b></div>
             <div><small>Rende por ano</small><b className="mono">{rendeAno.toFixed(2).replace(".", ",")}%</b></div>
           </div>
+          {origens.length > 1 && totOrig > 0 && <div className="dv-orig" id="dv-origem">
+            <span className="dv-l">De onde veio <small>{nMeses >= 12 ? "últimos 12 meses" : "desde " + (MONTHS_ABBR_PT[Number(ini12.slice(5, 7)) - 1] || "").toLowerCase()}</small></span>
+            <div className="dv-orig-bar" aria-hidden="true">{origens.filter((o) => o.v > 0).map((o) => <i key={o.k} className={origem !== "tudo" && origem !== o.k ? "apaga" : ""} style={{ width: pctO(o.v) + "%", background: o.cor }} />)}</div>
+            {origens.map((o) => <button key={o.k} type="button" className={"dv-orig-l" + (origem === o.k ? " on" : "")} onClick={() => { setOrigem(origem === o.k ? "tudo" : o.k); vibrar(4); }}>
+              <i style={{ background: o.cor }} /><span>{o.n}</span><b className="mono">{fmtBRL(o.v)}</b><em className="mono">{Math.round(pctO(o.v))}%</em>
+            </button>)}
+          </div>}
           <label className="dv-sw"><span>Somar aos recebimentos<small>os pagos entram sozinhos em Plantões › Recebimentos e no saldo</small></span><input type="checkbox" role="switch" checked={nosRecebimentos} onChange={(e) => setNosRecebimentos && setNosRecebimentos(e.target.checked)} /><i aria-hidden="true" /></label>
         </div>
         <div className="card dv-ch">
           <div className="card-head"><h3 className="card-title">Mês a mês</h3>{carregando && <span className="card-note">atualizando…</span>}</div>
-          <div className="dv-barras" role="group" aria-label="Dividendos por mês" style={{ touchAction: "pan-y" }}
+          <div className="dv-barras" ref={barrasRef} role="group" aria-label="Dividendos por mês" style={{ touchAction: "pan-y" }}
             onPointerDown={(ev) => { escolheMes(ev); ev.currentTarget.dataset.arr = "1"; ev.currentTarget.dataset.x0 = String(ev.clientX); }} onPointerMove={(ev) => { const el = ev.currentTarget; if (el.dataset.arr === "1" && (ev.pointerType === "mouse" || el.dataset.arrasto === "1" || Math.abs(ev.clientX - Number(el.dataset.x0)) >= 10)) { el.dataset.arrasto = "1"; escolheMes(ev); } }}
             onPointerUp={(ev) => { ev.currentTarget.dataset.arr = ""; ev.currentTarget.dataset.arrasto = ""; }} onPointerCancel={(ev) => { ev.currentTarget.dataset.arr = ""; ev.currentTarget.dataset.arrasto = ""; }}>
             {meta > 0 && <div className="dv-linha-meta" style={{ bottom: `${(meta / vmax) * 100}%` }}><span>meta</span></div>}
@@ -897,6 +929,10 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const held0 = needsDesc && description.trim() && !(tdFam && tdVenc) ? positions.find((p) => p.category === category && p.description.toUpperCase() === description.trim().toUpperCase()) : null;
   const held = held0 && held0.usd ? { ...held0, cost: held0.costUsd, value: held0.valueUsd, cotacao: held0.cotacaoUsd } : held0;
   const emDolar = invCatMeta(category).moeda === "USD", fmtM = emDolar ? fmtUSD : fmtBRL, simb = emDolar ? "US$" : "R$";
+  // abas: quando não cabem (letra grande), rolam; o esmaecido na ponta mostra que há mais, e a aba escolhida vem para a vista
+  const abasRef = useRef(null);
+  const marcarRolagem = () => { const e = abasRef.current; if (!e) return; const rola = e.scrollWidth > e.clientWidth + 2; e.classList.toggle("rola", rola); e.classList.toggle("fim", rola && e.scrollLeft + e.clientWidth >= e.scrollWidth - 4); };
+  useEffect(() => { marcarRolagem(); const e = abasRef.current; const at = e && e.querySelector(".subtab.active"); if (at && e.scrollWidth > e.clientWidth + 2) { try { at.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (er) {} } window.addEventListener("resize", marcarRolagem); return () => window.removeEventListener("resize", marcarRolagem); }, [tab]);
   const abrirNovo = () => { setShowForm(true); setTimeout(() => { try { formRef.current.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); } catch (e) {} }, 60); };
   const startTrade = (p, kind) => {
     setTipo(kind); setCategory(p.category); setScope("ativo"); setEntry(p.isQty ? "qtd" : "valor");
@@ -914,7 +950,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {positions.length > 0 && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} />}
 
       <div className="subtabs-row">
-        <div className="subtabs inv-tabs" role="tablist">
+        <div className="subtabs inv-tabs" role="tablist" ref={abasRef} onScroll={marcarRolagem}>
           {[["resumo", "Resumo", "M4 13h4v7H4zM10 8h4v12h-4zM16 4h4v16h-4z"], ["ativos", "Ativos", "M4 6h16M4 12h16M4 18h10"], ["evolucao", "Evolução", "M3 17l6-6 4 4 8-8M15 7h6v6"], ["dividendos", "Dividendos", "M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"], ["vendas", "Vendas", "M3 7l6 6 4-4 8 8M21 11v6h-6"], ["lancamentos", "Lançamentos", "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"]].map(([k, l, d]) => (
             <button key={k} className={`subtab ${tab === k ? "active" : ""}`} data-aba={k} aria-pressed={tab === k} onClick={() => setTab(k)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{l}</button>
           ))}

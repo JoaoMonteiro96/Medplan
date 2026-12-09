@@ -6487,8 +6487,9 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .inv-tabs .subtab.active { background: var(--surface, #fff); color: var(--text); box-shadow: 0 1px 2px rgba(15,30,24,.08), 0 6px 16px -10px rgba(15,30,24,.35); border-bottom: 0; }
         .inv-tabs .subtab.active svg { color: #16A34A; opacity: 1; }
         :root[data-theme="dark"] .subtabs.inv-tabs { background: rgba(255,255,255,.05); } :root[data-theme="dark"] .inv-tabs .subtab.active { background: rgba(255,255,255,.1); } :root[data-theme="dark"] .inv-tabs .subtab.active svg { color: #4ADE80; }
-        @media (max-width: 560px) { .subtabs.inv-tabs { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; } .inv-tabs .subtab { flex-direction: column; justify-content: center; gap: 3px; padding: 7px 1px; font-size: 11px; letter-spacing: -0.01em; } .inv-tabs .subtab svg { width: 17px; height: 17px; } }
-        @media (max-width: 379px) { .inv-tabs .subtab { font-size: 11px; letter-spacing: -0.02em; padding: 7px 0; } .subtabs.inv-tabs { gap: 2px; padding: 3px; } }
+        /* 09/12/2026: no celular as abas cabem lado a lado e, se a letra do aparelho for maior (Fold fechado), rolam para o lado em vez de se espremer */
+        @media (max-width: 560px) { .subtabs.inv-tabs { display: flex; width: 100%; overflow-x: auto; scroll-snap-type: x proximity; overscroll-behavior-x: contain; } .inv-tabs .subtab { flex: 1 0 auto; min-width: 58px; scroll-snap-align: start; flex-direction: column; justify-content: center; gap: 3px; padding: 7px 8px; font-size: 12px; letter-spacing: -0.01em; } .inv-tabs .subtab svg { width: 17px; height: 17px; } .subtabs.inv-tabs.rola { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); } .subtabs.inv-tabs.rola.fim { -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); } }
+        @media (max-width: 379px) { .inv-tabs .subtab { padding: 7px 6px; } .subtabs.inv-tabs { gap: 2px; padding: 3px; } }
         /* aba Dividendos */
         .dv-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); } .dv .card { min-width: 0; margin: 0; }
         @media (min-width: 1000px) { .dv-grid { grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.4fr); grid-template-areas: "res ch" "gav gav"; align-items: start; } .dv-res { grid-area: res; } .dv-ch { grid-area: ch; align-self: stretch; } .dv-rk { grid-area: rk; align-self: stretch; } .dv-px { grid-area: px; align-self: stretch; } }
@@ -6498,6 +6499,16 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .dv-bar { height: 8px; border-radius: 5px; background: var(--surface-3, #E7ECEA); overflow: hidden; margin: 6px 0 4px; } .dv-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #0E5640, #16A34A); }
         .dv-link { border: 0; background: none; padding: 6px 0; color: #15803D; font: 600 14px Inter, sans-serif; cursor: pointer; }
         .dv-meta-ed { display: flex; gap: 8px; align-items: flex-end; margin: 6px 0; } .dv-meta-ed label { flex: 1; font-size: 12px; color: var(--text-dim); } .dv-meta-ed input { display: block; width: 100%; margin-top: 4px; }
+        .dv-orig-f { display: flex; gap: 4px; padding: 3px; margin: 0 0 12px; background: var(--surface-3, #EEF3EE); border-radius: 12px; }
+        .dv-orig-f button { flex: 1 1 0; min-width: 0; min-height: 36px; border: 0; background: transparent; border-radius: 9px; font: 600 13px Inter, sans-serif; color: var(--text-dim); cursor: pointer; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dv-orig-f button.on { background: var(--surface, #fff); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+        .dv-orig { margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--border); }
+        .dv-orig-bar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin: 8px 0 6px; gap: 2px; background: var(--border); }
+        .dv-orig-bar i { display: block; min-width: 3px; transition: opacity .2s; } .dv-orig-bar i.apaga { opacity: .25; }
+        .dv-orig-l { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto 3.2em; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 4px 6px; margin: 0 -6px; box-sizing: content-box; border: 0; background: transparent; border-radius: 8px; cursor: pointer; text-align: left; color: var(--text); font: 500 14px Inter, sans-serif; }
+        .dv-orig-l.on { background: var(--surface-3, #EEF3EE); }
+        .dv-orig-l > i { width: 10px; height: 10px; border-radius: 3px; } .dv-orig-l span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .dv-orig-l b { font: 700 14px Manrope, Inter, sans-serif; white-space: nowrap; } .dv-orig-l em { font: 700 14px Manrope, Inter, sans-serif; font-style: normal; text-align: right; color: var(--text-dim); }
         .dv-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
         .dv-kpis small { display: block; font-size: 12px; color: var(--text-dim); line-height: 1.25; } .dv-kpis b { display: block; font: 700 clamp(13px, 3.6vw, 15.5px) Manrope, Inter, sans-serif; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .dv-rec { color: #0E5640; } :root[data-theme="dark"] .dv-rec { color: #86EFAC; }
@@ -6508,7 +6519,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .dv-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; }
         .dv-pilha { width: 100%; max-width: 34px; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
         .dv-pilha i { display: block; width: 100%; border-radius: 6px 6px 3px 3px; min-height: 0; } .dv-pilha i.pg { background: #0E5640; } .dv-pilha i.rec { background: repeating-linear-gradient(-45deg, #CFEBDD 0 5px, #E8F5EE 5px 10px); border: 1px dashed #6FBF97; } .dv-pilha i.rec + i.pg { border-radius: 0 0 3px 3px; }
-        .dv-col small { font-size: 11px; color: var(--text-dim); white-space: nowrap; } .dv-col.hj small { color: var(--text); font-weight: 700; }
+        .dv-col small { font-size: 11px; color: var(--text-dim); white-space: nowrap; } .dv-barras.alt .dv-col.oc small { visibility: hidden; } .dv-col.hj small { color: var(--text); font-weight: 700; }
         .dv-col:not(.on) .dv-pilha { opacity: .55; } .dv-col.on small { color: #0E5640; font-weight: 700; }
         .dv-linha-meta { position: absolute; left: 0; right: 0; border-top: 1.5px dashed #F59E0B; margin-bottom: 21px; pointer-events: none; } .dv-linha-meta span { position: absolute; right: 0; top: -17px; font-size: 11px; font-weight: 700; color: #B45309; background: var(--surface, #fff); padding: 0 4px; }
         .dv-leg { display: flex; gap: 14px; font-size: 12px; color: var(--text-dim); margin: 8px 0 4px; } .dv-leg span { display: inline-flex; align-items: center; gap: 6px; } .dv-leg i { width: 10px; height: 10px; border-radius: 3px; } .dv-leg i.pg { background: #0E5640; } .dv-leg i.rec { background: #E8F5EE; border: 1px dashed #6FBF97; } :root[data-theme="dark"] .dv-pilha i.pg, :root[data-theme="dark"] .dv-leg i.pg { background: #4ADE80; } :root[data-theme="dark"] .dv-col.on small { color: #86EFAC; } :root[data-theme="dark"] .dv-pilha i.rec, :root[data-theme="dark"] .dv-leg i.rec { background: repeating-linear-gradient(-45deg, rgba(74,222,128,.18) 0 5px, rgba(74,222,128,.08) 5px 10px); border-color: rgba(134,239,172,.5); } :root[data-theme="dark"] .dv-bar i { background: linear-gradient(90deg, #16A34A, #4ADE80); }
@@ -6557,6 +6568,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         /* ================= Contas em três caixinhas (28/11/2026) ================= */
         .cx { max-width: 640px; } @media (min-width: 1100px) { .cx { max-width: none; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; margin-bottom: 14px; } .cx > .card { margin: 0; } .cx > :only-child { grid-column: 1 / -1; } .cx > .cx-det { grid-column: 1 / -1; order: 3; } }
         .cx-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+        .cx-3.cx-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cx-3.cx-2 > .cx-livre { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; } .cx-3.cx-2 > .cx-livre .cx-anel { grid-row: 1 / span 3; margin: 0; } .cx-3.cx-2 .cx-box b { white-space: nowrap; overflow: visible; }
         @media (min-width: 1100px) { .cx { align-items: stretch !important; } .cx-3 { margin: 0; gap: 12px; } .cx .cx-box { padding: 18px 16px; display: flex; flex-direction: column; } .cx .cx-box .cx-anel { width: 44px; height: 44px; margin-bottom: auto; } .cx .cx-box small { margin-top: 18px; font-size: 13px; } .cx .cx-box b { font-size: 28px; } .cx .cx-box span { font-size: 12px; } }
         .cx-box { background: var(--surface, #fff); border: 1px solid var(--hair, var(--border)); border-radius: 18px; padding: 12px 11px 12px; min-width: 0; box-shadow: var(--sombra, none); }
         .cx-anel { width: 34px; height: 34px; display: block; margin-bottom: 8px; }
@@ -9346,7 +9358,21 @@ function PinGate({ hash, bioId, onOk, onForget }) {
 }
 
 // ---- Organização financeira (modelo "caminho do dinheiro"): entra − contas − investido = livre para gastos extras ----
+// 09/12/2026: as três caixinhas de Contas ficam lado a lado; se um valor não cabe (celular estreito ou letra do aparelho
+// aumentada, como no Fold fechado), "Tenho agora" desce para uma linha própria em vez de cortar o número ("R$ 41.8…")
+function caixasCabem() {
+  const g = document.getElementById("cx-caixinhas"); if (!g) return;
+  const caixas = [...g.querySelectorAll(".cx-box")]; if (caixas.length < 3) return;
+  const st = getComputedStyle(g), gap = parseFloat(st.columnGap) || 8;
+  const pad = (b) => { const c = getComputedStyle(b); return parseFloat(c.paddingLeft) + parseFloat(c.paddingRight) + 2; };
+  // largura que cada caixa precisa (o valor e o rótulo inteiros) contra a de uma coluna com 3 lado a lado
+  const precisa = Math.max(...caixas.map((b) => Math.max(...[...b.querySelectorAll("b, small")].map((x) => x.scrollWidth)) + pad(b)));
+  const col = (g.clientWidth - 2 * gap) / 3;
+  g.classList.toggle("cx-2", precisa > col + 0.5);
+}
 function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invItems, goTab, history12 = [], chartMonths, setChartMonths, goMonth, parte = "", saldoCaixa = null, semanaSeg = false }) {
+  useLayoutEffect(() => { caixasCabem(); });
+  useEffect(() => { window.addEventListener("resize", caixasCabem); const t = setTimeout(caixasCabem, 400); return () => { window.removeEventListener("resize", caixasCabem); clearTimeout(t); }; }, []);
   const gv = useGv();
   const [prev, setPrevState] = useState(() => lsGet("mediplan-org-previstos") !== "0");
   const setPrev = (v) => { lsSet("mediplan-org-previstos", v ? "1" : "0"); setPrevState(v); };
