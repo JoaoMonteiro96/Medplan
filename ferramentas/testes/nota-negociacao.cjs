@@ -35,6 +35,9 @@ const { servidor } = require('../comum.cjs');
   });
   if (!(resumo.falta.length === 1 && resumo.falta[0].nota === 18491 && resumo.falta[0].lido === 18040)) falhas.push('resumo da nota não avisou: ' + JSON.stringify(resumo.falta));
   if (resumo.ok.length) falhas.push('resumo acusou sem motivo (página repetida): ' + JSON.stringify(resumo.ok));
+  // 08/12/2026: "Data liquidação" no meio da nota não troca a data do pregão
+  const liq = await p.evaluate(() => window.__mp.lerNotaGenerica(['Data pregão 08/12/2026', '1-BOVESPA C D2S PETR PETR4 PN 100 30,00 3.000,00 D', 'Data liquidação 10/12/2026', '1-BOVESPA C D2S VALE VALE3 ON 10 60,00 600,00 D']).rows.map((r) => r.ticker + ' ' + r.date));
+  if (liq.join(',') !== 'PETR4 2026-12-08,VALE3 2026-12-08') falhas.push('data de liquidação trocou a data do pregão: ' + liq.join(','));
   console.log(falhas.length ? 'FALHOU: ' + falhas.join(' ; ') : 'Tudo certo');
   await nav.close(); s.fechar(); process.exit(falhas.length ? 1 : 0);
 })();

@@ -1,6 +1,6 @@
 // InvestmentsTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, _sb, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal } from "../app.jsx";
+import { AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, numQtd, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, _sb, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal } from "../app.jsx";
 let BENCH_MEM = null; // índices (CDI, IPCA, Ibovespa) guardados enquanto o app está aberto
 
 function AssetInput({ value, onChange, onPick, options, placeholder, showAllOnEmpty }) {
@@ -201,7 +201,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         <div className="pat-top">
         <span className="pat-l">Patrimônio investido</span>
         <div className="pat-v mono">{comCentavos(fmtBRL(atual.v))}</div>
-        <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : (sobe ? "rendeu " : "caiu ") + { "1M": "no último mês", "6M": "nos últimos 6 meses", "1A": "no último ano", Tudo: "desde o começo" }[faixa] + ", sem contar o dinheiro novo"}</span></div>
+        <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "no último mês", "6M": "em 6 meses", "1A": "em 12 meses", Tudo: "desde o começo" }[faixa]}</span></div>
         {resumo && <div className="pat-res"><span>Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span><span>Ganho desde a compra <b className={`mono ${resumo.ganho >= 0 ? "up" : "down"}`}>{(resumo.ganho >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(resumo.ganho))} ({(resumo.pct >= 0 ? "+" : "−") + Math.abs(resumo.pct).toFixed(2).replace(".", ",")}%)</b></span></div>}
       </div>
       </>)}
@@ -449,10 +449,11 @@ async function carregarDyAnos(t) {
 }
 function DvDetalhe({ x, pm = 0, onClose }) {
   useVoltar(true, onClose);
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const [dy, setDy] = useState(null);
   const [base, setBase] = useState("bolsa"); // "bolsa": sobre o preço na bolsa · "seu": sobre o preço médio da pessoa
   useEffect(() => { let vivo = true; carregarDyAnos(x.ticker).then((r) => { if (vivo) setDy(r); }).catch(() => vivo && setDy({ anos: [], temLogin: true })); return () => { vivo = false; }; }, [x.ticker]);
-  const hoje = new Date().toISOString().slice(0, 10), fii = x.cat === "FII", un = fii ? "cota" : "ação";
+  const hoje = todayStr(), fii = x.cat === "FII", un = fii ? "cota" : "ação"; // data de Brasília (em UTC, depois das 21h já era "amanhã")
   const dataLonga = (d) => (d ? fmtDatePt(d) : "—");
   const temPm = pm > 0 && dy && dy.anos.some((a) => a.porAcao > 0);
   const modo = temPm ? base : "bolsa";
@@ -790,7 +791,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const byAsset = (isTicker && scope === "ativo") || category === "Exterior"; // exterior também por quantidade e preço médio
   const needsDesc = !isTicker || byAsset;
   const useQty = byAsset && entry === "qtd";
-  const criptoPreco = isCripto && numOf(qty) > 0 ? numOf(amount) / numOf(qty) : 0;
+  const criptoPreco = isCripto && numQtd(qty, isCripto) > 0 ? numOf(amount) / numQtd(qty, isCripto) : 0;
   const rfCat = ehRendaFixa(category);
   const tdFam = null;
   const tdOpcoes = tdFam ? tdHoje.filter((t) => t.titulo === tdFam) : [];
@@ -804,7 +805,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     return [];
   }, [category]);
   const pickCategory = (id) => { setCategory(id); if (id === "Cripto") { setDescription("BTC"); setAssetName("Bitcoin"); } else { setDescription(""); setAssetName(""); } };
-  const formTotal = useQty ? numOf(qty) * numOf(price) : numOf(amount);
+  const formTotal = useQty ? numQtd(qty, isCripto) * numOf(price) : numOf(amount);
 
   const submit = () => {
     if (formTotal <= 0) return;
@@ -813,7 +814,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     else if (isTicker) { desc = desc.toUpperCase(); name = name || ASSET_NAME[desc] || ""; }
     else if (category === "Exterior") desc = desc.toUpperCase().trim();
     if (!desc) return;
-    if (useQty && numOf(qty) <= 0) return;
+    if (useQty && numQtd(qty, isCripto) <= 0) return;
     if (rfCat && !isTicker) {
       const extra = {};
       addInvestment({ description: desc, assetName: name, category, date, tipo, qty: 0, price: 0, amount: tipo === "venda" ? -formTotal : formTotal, ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}), ...extra });
@@ -822,14 +823,14 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       return;
     }
     if (isCripto) {
-      if (numOf(qty) <= 0) return;
+      if (numQtd(qty, isCripto) <= 0) return;
       desc = desc.toUpperCase(); name = (CRIPTO_MAP[desc] || {}).n || name;
-      addInvestment({ description: desc, assetName: name, category, date, tipo, qty: numOf(qty), price: formTotal / numOf(qty), amount: tipo === "venda" ? -formTotal : formTotal, ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
+      addInvestment({ description: desc, assetName: name, category, date, tipo, qty: numQtd(qty, isCripto), price: formTotal / numQtd(qty, isCripto), amount: tipo === "venda" ? -formTotal : formTotal, ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
       if (inicial && tipo === "compra") avisar("Entrou na carteira inicial, sem contar como aporte");
       setQty(""); setPrice(""); setAmount(""); setInicial(false); setShowForm(false); setTab("ativos");
       return;
     }
-    addInvestment({ description: desc, assetName: name, category, date, tipo, qty: useQty ? numOf(qty) : 0, price: useQty ? numOf(price) : 0, amount: tipo === "venda" ? -formTotal : formTotal, ...(emDolar ? { moeda: "USD" } : {}), ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
+    addInvestment({ description: desc, assetName: name, category, date, tipo, qty: useQty ? numQtd(qty, isCripto) : 0, price: useQty ? numOf(price) : 0, amount: tipo === "venda" ? -formTotal : formTotal, ...(emDolar ? { moeda: "USD" } : {}), ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
     if (inicial && tipo === "compra") avisar("Entrou na carteira inicial, sem contar como aporte");
     setDescription(""); setAssetName(""); setQty(""); setPrice(""); setAmount(""); setInicial(false); setShowForm(false); setTab("ativos");
   };
@@ -982,7 +983,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             <div className="field"><label>Data</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           </div>
           {held && (() => {
-            const q = numOf(qty), pr = isCripto ? criptoPreco : numOf(price);
+            const q = numQtd(qty, isCripto), pr = isCripto ? criptoPreco : numOf(price);
             const buying = tipo !== "venda";
             const newQty = held.qty + q, newAvg = newQty > 0 ? (held.cost + q * pr) / newQty : 0;
             const sellQty = Math.min(q, held.qty), sellResult = (pr - held.avg) * sellQty;
@@ -1211,7 +1212,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                             <small>Corrige a carteira inicial. Não conta como aporte nem mexe no seu caixa.</small>
                           </div>
                         )}
-                        {p.isQty && ajustarQtd && qtdDraft[p.key] !== undefined && Math.abs(numOf(qtdDraft[p.key]) - p.qty) > 1e-9 && (() => { const nq = numOf(qtdDraft[p.key]), mo = p.usd ? fmtUSD : fmtBRL, av = p.usd ? p.avgUsd : p.avg, limpa = () => setQtdDraft((d) => { const n = { ...d }; delete n[p.key]; return n; }); return (
+                        {p.isQty && ajustarQtd && qtdDraft[p.key] !== undefined && Math.abs(numQtd(qtdDraft[p.key], p.category === "Cripto") - p.qty) > 1e-9 && (() => { const nq = numQtd(qtdDraft[p.key], p.category === "Cripto"), mo = p.usd ? fmtUSD : fmtBRL, av = p.usd ? p.avgUsd : p.avg, limpa = () => setQtdDraft((d) => { const n = { ...d }; delete n[p.key]; return n; }); return (
                           <div className="pm-bar" data-qtd-bar>
                             <p>{String(qtdDraft[p.key]).trim() !== "" && nq >= 0 ? <>Quantidade passa de {fmtQty(p.qty)} para <b>{fmtQty(nq)}</b>. O preço médio continua {mo(av)}; total investido fica {mo(nq * av)}.</> : "Digite a quantidade."}</p>
                             <div className="pm-btns">

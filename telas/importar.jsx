@@ -347,7 +347,7 @@ function lerNotaGenerica(lines) {
     // a Rico/XP escreve o total de cada papel ("Quantidade Total: 475"): serve para conferir a soma do que foi lido
     const qt = l.match(/Quantidade Total:?\s*([\d.]+)/i);
     if (qt) { const t0 = acharTicker(l, false); if (t0) totais[t0] = (totais[t0] || 0) + Number(qt[1].replace(/\./g, "")); return; }
-    const d = notaIso(l); if (d && /preg[aã]o|neg[oó]cio|data|opera/i.test(l)) data = d; else if (d && !data) data = d;
+    const d = notaIso(l); if (d && !/liquida/i.test(l) && /preg[aã]o|neg[oó]cio|data|opera/i.test(l)) data = d; else if (d && !data && !/liquida/i.test(l)) data = d; // 08/12/2026: "Data liquidação" não troca a data do pregão
     const tk = acharTicker(l, false); if (!tk) return;
     const ml = l.match(/(?:^|\s)(C|V|COMPRA|VENDA|COMPRAS|VENDAS)(?=\s)/i);
     const lado = !ml ? "" : /^C/i.test(ml[1]) ? "compra" : "venda";
