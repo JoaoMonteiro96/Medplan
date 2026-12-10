@@ -6255,7 +6255,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .vdia-tot { font: 800 30px Manrope, Inter, sans-serif; letter-spacing: -.02em; } .vdia-tot.up, .vdia-pct.up, .vdia-v.up b, .vdia-v.up em { color: #15803D; } .vdia-tot.down, .vdia-pct.down, .vdia-v.down b, .vdia-v.down em { color: #DC2626; }
         .vdia-pct { font: 700 14px Manrope, Inter, sans-serif; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .vdia-pct em { font: 500 13px Inter, sans-serif; font-style: normal; color: var(--text-dim); }
         .vdia-f { margin: 0 0 8px; }
-        .vdia-ord { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -2px 6px; padding: 0 2px; font: 500 12px Inter, sans-serif; color: var(--text-dim); }
+        .vdia-ord { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -2px -2px 4px; padding: 2px; font: 500 12px Inter, sans-serif; color: var(--text-dim); }
         .vdia-ord::-webkit-scrollbar { display: none; }
 .vdia-ord button { flex: 0 0 auto; white-space: nowrap; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); border-radius: 999px; padding: 5px 10px; font: 600 12px Inter, sans-serif; cursor: pointer; min-height: 30px; } .vdia-ord button.on { background: var(--text); color: var(--surface); border-color: var(--text); }
         .vdia-lista { overflow-y: auto; margin: 0 -4px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
