@@ -155,9 +155,12 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   })();
   const nB = Math.max(1, buckets.length);
   const n = comparar ? pts.length : nB;
-  const vmax = Math.max(1, ...buckets.map((k) => Math.max(pts[k].v, custo(pts[k])))) * 1.08;
+  const comValores = !comparar && nB <= 8; // 10/12/2026: valor em cima de cada barra (6M, 1A curto)
+  const vmax = Math.max(1, ...buckets.map((k) => Math.max(pts[k].v, custo(pts[k])))) * (comValores ? 1.2 : 1.08);
   const Y = (v) => pt + (H - pt - pb) * (1 - Math.max(0, v) / vmax);
-  const bw = W / nB, larg = Math.min(28, bw * 0.62);
+  const bw = W / nB, larg = Math.min(comparar ? 28 : 46, bw * (comparar ? 0.62 : 0.58));
+  // barra com cantos redondos só em cima (embaixo fica reta, apoiada na linha do zero)
+  const barraP = (x0, y0, w, y1, r = 6) => { const h = Math.max(0, y1 - y0), rr = Math.min(r, w / 2, h); return `M${x0},${y1}V${y0 + rr}Q${x0},${y0} ${x0 + rr},${y0}H${x0 + w - rr}Q${x0 + w},${y0} ${x0 + w},${y0 + rr}V${y1}Z`; };
   const cx = (j) => j * bw + bw / 2;
   // linhas (modo comparação): eixo do tempo e escala em %
   const ts = pts.map((x) => new Date(x.d + "T12:00:00").getTime()), t0 = ts[0], t1 = ts[ts.length - 1] || t0 + 1;
@@ -191,6 +194,14 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   useLayoutEffect(() => {
     const e = xlRef.current; if (!e) return undefined;
     const medir = () => { const sp = [...e.children].filter((x) => x.textContent); if (sp.length < 2) return; const larg = e.clientWidth / e.children.length; const maior = Math.max(...sp.map((x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width; })); setApertoX((a) => (a < 2 && maior > larg - 4 ? a + 1 : a)); };
+    medir(); window.addEventListener("resize", medir); return () => window.removeEventListener("resize", medir);
+  });
+  // valores em cima das barras: se encostam (Fold, letra grande), fica só o do mês atual
+  const [valAperto, setValAperto] = useState(false);
+  const valsRef = useRef(null);
+  useLayoutEffect(() => {
+    const e = valsRef.current; if (!e) return undefined;
+    const medir = () => { const rs = [...e.children].map((x) => x.getBoundingClientRect()); let ap = false; for (let k = 1; k < rs.length; k++) if (rs[k].left < rs[k - 1].right + 1) ap = true; setValAperto(ap); };
     medir(); window.addEventListener("resize", medir); return () => window.removeEventListener("resize", medir);
   });
   const passoBase = nB > 14 ? Math.ceil(nB / 7) : nB > 8 ? 2 : 1;
@@ -236,11 +247,13 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
             {buckets.map((k, j) => {
               const x = pts[k], ap = Math.max(0, custo(x)), v = Math.max(0, x.v), base = Math.min(ap, v), x0 = cx(j) - larg / 2;
               const op = (ativo === null || j === j0 ? 1 : 0.45) * (pctMode ? 0.35 : 1);
+              const yb = H - pb, yBase = Math.min(Y(base), yb - 3), temG = v > ap + 0.5, temP = v < ap - 0.5;
+              const yG = Math.min(Y(v), yBase - 3), yP = Math.min(Y(ap), yBase - 3);
               return (
-                <g key={x.d} opacity={op} data-barra={x.d}>
-                  <rect x={x0} y={Y(base)} width={larg} height={Math.max(0, H - pb - Y(base))} rx="5" className="pat-ap" />
-                  {v > ap + 0.5 && <rect x={x0} y={Y(v)} width={larg} height={Math.max(1.5, Y(ap) - Y(v))} rx="5" className="pat-ganho" />}
-                  {v < ap - 0.5 && <rect x={x0} y={Y(ap)} width={larg} height={Math.max(1.5, Y(v) - Y(ap))} rx="5" className="pat-perda" />}
+                <g key={x.d} opacity={op} data-barra={x.d} className={j === nB - 1 ? "fim" : "ant"}>
+                  {temP && <path d={barraP(x0, yP, larg, yBase + 1)} className="pat-perda" vectorEffect="non-scaling-stroke" />}
+                  {temG && <path d={barraP(x0, yG, larg, yBase + 1)} className="pat-ganho" />}
+                  <path d={barraP(x0, yBase, larg, yb, temG ? 0 : 6)} className="pat-ap" />
                 </g>
               );
             })}
@@ -253,6 +266,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
           </g>}
         </svg>
         {pctMode && <div className="pat-pontos" aria-hidden="true">{[{ k: "voce", cor: corCart, v: rent }, ...series].map((x) => buckets.map((k, j) => <i key={x.k + j} className={j === j0 ? "on" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: `${(YQ(x.v[k]) / H) * 170}px`, background: x.cor }} />))}</div>}
+        {comValores && ativo === null && <div className={"pat-vals" + (valAperto ? " aperto" : "")} aria-hidden="true" ref={valsRef}>{buckets.map((k, j) => { const x = pts[k], top = Math.max(x.v, custo(x)); return top > 0 ? <span key={k} className={j === nB - 1 ? "fim" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: Math.min((Y(top) / H) * 170, 170 - 8) - 5 + "px" }}>{curto(x.v)}</span> : null; })}</div>}
         {!comparar && ativo !== null && (() => { const x = pts[buckets[j0]]; return <div className="pat-bal" style={{ left: `${(cx(j0) / W) * 100}%`, top: Math.max(0, (Y(Math.max(x.v, custo(x))) / H) * 170 - 8) + "px" }}><b className="mono">{fmtBRL(x.v)}</b><small>{rotX(x.d)}{x.v - custo(x) >= 0.5 ? " · ganho " + curto(x.v - custo(x)) : x.v - custo(x) <= -0.5 ? " · perda " + curto(custo(x) - x.v) : ""}</small></div>; })()}
         <div className="pat-xl" aria-hidden="true" ref={xlRef}>{buckets.map((k, j) => <span key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</span>)}</div>
         </div>

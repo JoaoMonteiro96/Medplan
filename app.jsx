@@ -6597,8 +6597,15 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         /* patrimônio em barras (28/11/2026) */
         .pat-ch.pat-bars { position: relative; height: auto; margin: 14px 0 4px; }
         .pat-bars .pat-ap { fill: #0E5640; } .pat-bars .pat-ganho { fill: #6EE7B7; } .pat-bars .pat-perda { fill: #FCA5A5; }
+        .pat-bars .pat-perda { fill: #FEE2E2; stroke: #F87171; stroke-width: 1.2; stroke-dasharray: 3 2; }
+        .pat-estatico .pat-bars g.ant .pat-ap { fill: #3E7A63; } .pat-estatico .pat-bars g.ant .pat-ganho { fill: #A7EBCF; }
+        :root[data-theme="dark"] .pat-estatico .pat-bars g.ant .pat-ap { fill: #2C6E55; }
+        :root[data-theme="dark"] .pat-bars .pat-perda { fill: rgba(248,113,113,.18); }
+        .pat-vals { position: absolute; inset: 0 0 auto 0; height: 170px; pointer-events: none; }
+        .pat-vals span { position: absolute; transform: translate(-50%, -100%); font: 600 11px Manrope, sans-serif; font-variant-numeric: tabular-nums; color: var(--text-dim); white-space: nowrap; }
+        .pat-vals span.fim { color: var(--text); font-weight: 800; font-size: 12px; } .pat-vals.aperto span:not(.fim) { visibility: hidden; }
         :root[data-theme="dark"] .pat-bars .pat-ap { fill: #1F8A63; } :root[data-theme="dark"] .pat-bars .pat-ganho { fill: #6EE7B7; }
-        .pat-guia { stroke: var(--border); stroke-dasharray: 3 4; }
+        .pat-guia { stroke: var(--border); stroke-dasharray: 2 5; stroke-opacity: .8; }
         .pat-yl { position: absolute; right: 2px; top: 0; height: 170px; pointer-events: none; } .pat-yl span { position: absolute; right: 0; transform: translateY(-120%); font-size: 11px; color: var(--text-dim); white-space: nowrap; background: var(--surface, #fff); padding: 0 3px; border-radius: 4px; }
         .pat-xl { display: flex; margin-top: 0; } .pat-xl span, .pat-xl button { flex: 1; text-align: center; font-size: 11px; color: var(--text-dim); white-space: nowrap; min-width: 0; overflow: visible; }
         .pat-xl button { border: 0; background: none; padding: 8px 0 6px; font-family: inherit; cursor: pointer; min-height: 32px; } .pat-xl .on, .pat-xl .fim { color: var(--text); font-weight: 700; } .pat-xl button.on { color: #15803D; }
