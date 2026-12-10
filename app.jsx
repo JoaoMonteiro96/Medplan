@@ -6482,6 +6482,9 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .pat-fim small { flex-basis: 100%; font-size: 12px; color: var(--text-dim); font-weight: 500; }
 
         .pat-cmpch { position: relative; }
+        .pat-cmpch .pat-zero { stroke: var(--text-dim); stroke-opacity: .45; stroke-width: 1; } .pat-cmpch .pat-yl span.zero { color: var(--text); font-weight: 600; }
+        .pat-cmpch .pat-fim-pt { position: absolute; width: 9px; height: 9px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 3px var(--surface); pointer-events: none; }
+        .pat-xl.pat-xl-d { position: relative; height: 30px; display: block; } .pat-xl.pat-xl-d span { position: absolute; transform: translateX(-50%); padding: 8px 0 0; min-height: 0; width: auto; }
         .pat-fim { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; font-weight: 600; } .pat-fim span { display: inline-flex; align-items: center; gap: 5px; } .pat-fim i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; } .pat-fim b { color: var(--text); }
         .pat-xl.pat-xl-t { justify-content: space-between; } .pat-xl.pat-xl-t span { flex: 0 0 auto; text-align: left; }
         .pat-cmp-i.voce i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: 1px; }
@@ -7658,12 +7661,12 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .pat-cmp-i span { font-size: 11px; color: var(--text-dim); display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .pat-cmp-i span i { width: 9px; flex-shrink: 0; border-top: 2px dashed var(--c); }
         .pat-cmp-i b { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
-        .pat-cmp-i.voce { background: rgba(22,163,74,.08); border-color: rgba(22,163,74,.25); cursor: default; } .pat-cmp-i.voce b { color: #15803D; }
+        .pat-cmp-i.voce { background: rgba(22,163,74,.08); border-color: rgba(22,163,74,.25); cursor: default; } .pat-cmp-i.voce b { color: #15803D; } .pat-cmp-i.voce.down { background: rgba(220,38,38,.06); border-color: rgba(220,38,38,.22); } .pat-cmp-i.voce.down b { color: #DC2626; }
         .pat-cmp-i.on { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); }
         .pat-cmp-i:disabled, .pat-cmp-i.off { opacity: .5; cursor: default; }
         .pat-cmp-txt { margin-top: 10px; font-size: 13px; color: var(--text-dim); } .pat-cmp-txt b { color: var(--text); }
         @media (max-width: 380px) { .pat-cmp { grid-template-columns: repeat(2, 1fr); } }
-        :root[data-theme="dark"] .pat-cmp-i.voce b { color: #4ADE80; }
+        :root[data-theme="dark"] .pat-cmp-i.voce b { color: #4ADE80; } :root[data-theme="dark"] .pat-cmp-i.voce.down b { color: #F87171; }
         /* ================= v117 (29/11/2026): Início e Contabilidade em cartão claro (o verde escuro saiu a pedido do João) ================= */
         :root .app.app .balance-card, :root .app.app .ct-hero, :root .app.app .dhero, :root .app.app .hj-aneis {
           background: var(--surface); color: var(--text); border: 1px solid var(--hair, var(--border));

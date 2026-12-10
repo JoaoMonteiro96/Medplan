@@ -137,9 +137,11 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   if (pts.length === 1) pts = [{ ...pts[0], d: corte }, pts[0]];
   // quanto a carteira rendeu sem contar o dinheiro novo (rendimento de cada dia, encadeado) e quanto rendeu cada índice
   const custo = (x) => (x.b != null ? x.b - (x.s || 0) : x.v);
-  const rent = pts.reduce((acc, x, k) => { if (k === 0) return [0]; const a = pts[k - 1]; const r = a.v > 0 ? (x.v - (custo(x) - custo(a))) / a.v - 1 : 0; acc.push((1 + acc[k - 1] / 100) * (1 + (isFinite(r) ? r : 0)) * 100 - 100); return acc; }, []);
+  const rent = pts.reduce((acc, x, k) => { if (k === 0) return [0]; const a = pts[k - 1]; const r = a.v > 0 && !a.est ? (x.v - (custo(x) - custo(a))) / a.v - 1 : 0; acc.push((1 + acc[k - 1] / 100) * (1 + (isFinite(r) ? r : 0)) * 100 - 100); return acc; }, []);
   const idx = useMemo(() => Object.fromEntries(BENCHS.map(([k]) => [k, benchIndice(bench, k)])), [bench]);
-  const pIni = pts[0], pFim = pts[pts.length - 1];
+  // comparação: tudo começa onde começa o histórico de verdade da carteira (os meses antes dele são só estimativa)
+  const kReal0 = comparar ? Math.max(0, pts.findIndex((x) => !x.est)) : 0;
+  const pIni = pts[kReal0], pFim = pts[pts.length - 1];
   const benchPct = Object.fromEntries(BENCHS.map(([k]) => { const ix = idx[k]; if (!ix || ix.ini > addDaysIso(pIni.d, 7)) return [k, null]; return [k, (ix.em(pFim.d) / ix.em(pIni.d) - 1) * 100]; }));
   // comparação: a curva da carteira (rendimento sem contar dinheiro novo) e a de cada índice escolhido, em %
   const sel = cmp.filter((k) => benchPct[k] !== null && idx[k]);
@@ -163,12 +165,22 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const bw = W / nB, larg = Math.min(comparar ? 28 : 46, bw * (comparar ? 0.62 : 0.58));
   const cx = (j) => j * bw + bw / 2;
   // linhas (modo comparação): eixo do tempo e escala em %
-  const ts = pts.map((x) => new Date(x.d + "T12:00:00").getTime()), t0 = ts[0], t1 = ts[ts.length - 1] || t0 + 1;
+  const ts = pts.map((x) => new Date(x.d + "T12:00:00").getTime()), t0 = ts[kReal0], t1 = ts[ts.length - 1] || t0 + 1;
   const XL = (k) => ((ts[k] - t0) / Math.max(1, t1 - t0)) * W;
-  const todasP = rent.concat(...series.map((x) => x.v));
-  const pMin = Math.min(0, ...todasP), pMax = Math.max(0.5, ...todasP), pFx = Math.max(0.5, pMax - pMin);
-  const YP = (v) => pt + (H - pt - pb) * (1 - (v - pMin) / pFx) * 0.9 + (H - pt - pb) * 0.05;
-  const caminho = (vals) => vals.map((v, k) => (k ? "L" : "M") + XL(k).toFixed(1) + "," + YP(v).toFixed(1)).join(" ");
+  // 10/12/2026 (pedido do João, "pouco intuitivo"): a carteira começa onde começa o histórico de verdade (sem a reta
+  // dos meses estimados), o desenho usa um ponto por semana (sem serrilhado de um dia para o outro) e a escala em %
+  // fica em valores redondos, escritos ao lado, como no gráfico do patrimônio
+  const kDes = (() => { if (faixa === "1M") return pts.map((x, k) => k).filter((k) => k >= kReal0); const out = []; let ult = -1e15; const gap = (faixa === "6M" ? 6.5 : 13.5) * 864e5; pts.forEach((x, k) => { if (k < kReal0) return; if (k === kReal0 || k === pts.length - 1 || ts[k] - ult >= gap) { out.push(k); ult = ts[k]; } }); return out; })();
+  const kCart = kDes.filter((k) => k >= kReal0);
+  const todasP = kCart.map((k) => rent[k]).concat(...series.map((x) => kDes.map((k) => x.v[k])), [rent[rent.length - 1]]);
+  const pMin0 = Math.min(0, ...todasP), pMax0 = Math.max(0, ...todasP);
+  const passoP = (() => { const alvo = Math.max(0.5, pMax0 - pMin0) / 4, b = Math.pow(10, Math.floor(Math.log10(alvo))); return [1, 2, 2.5, 5, 10].map((f) => f * b).find((x) => x >= alvo) || 10 * b; })();
+  const pMin = Math.floor(pMin0 / passoP - 0.0001) * passoP, pMax = Math.max(pMin + passoP, Math.ceil(pMax0 / passoP + 0.0001) * passoP), pFx = pMax - pMin;
+  const YP = (v) => pt + (H - pt - pb) * (1 - (v - pMin) / pFx);
+  const guiasP = []; for (let g = pMin; g <= pMax + passoP / 1000 && guiasP.length < 9; g += passoP) guiasP.push(Math.round(g * 1000) / 1000);
+  const caminho = (vals, ks = kDes) => ks.map((k, j) => (j ? "L" : "M") + XL(k).toFixed(1) + "," + YP(vals[k]).toFixed(1)).join(" ");
+  const pctEixo = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+  const datasX = (() => { const q = 4, out = []; for (let j = 0; j < q; j++) { const t = t0 + ((t1 - t0) * (j + 0.5)) / q; const d = new Date(t); out.push({ l: ((j + 0.5) / q) * 100, t: t1 - t0 < 130 * 864e5 ? d.getDate() + " " + (MONTHS_ABBR_PT[d.getMonth()] || "").slice(0, 3).toLowerCase() : (MONTHS_ABBR_PT[d.getMonth()] || "").slice(0, 3) + "/" + String(d.getFullYear()).slice(2) }); } return out; })();
   const jAt = ativo !== null && ativo < n ? ativo : n - 1;
   const i = comparar ? Math.min(jAt, pts.length - 1) : buckets[Math.min(jAt, nB - 1)];
   const j0 = comparar ? -1 : Math.min(jAt, nB - 1);
@@ -205,7 +217,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
       {comparar ? (
         <div className="pat-top">
           <span className="pat-l">Sua carteira x índices <small className="pat-l-s">sem renda fixa e sem dividendos, antes do imposto</small></span>
-          <div className={`pat-d ${rent[i] >= 0 ? "up" : "down"}`}><b className="mono">Carteira {rotPct(rent[i])}</b><span>{ativo !== null ? "até " + dataTxt(atual.d) : { "1M": "no último mês", "6M": "nos últimos 6 meses", "1A": "no último ano", Tudo: "desde o começo" }[faixa]}</span></div>
+          <div className={`pat-d ${rent[i] >= 0 ? "up" : "down"}`}><b className="mono">Carteira {rotPct(rent[i])}</b><span>{ativo !== null ? "até " + dataTxt(atual.d) : kReal0 > 0 ? "desde " + dataTxt(pIni.d) : { "1M": "no último mês", "6M": "nos últimos 6 meses", "1A": "no último ano", Tudo: "desde o começo" }[faixa]}</span></div>
         </div>
       ) : (<>
         <div className="pat-top">
@@ -216,16 +228,20 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
       </div>
       </>)}
       {comparar ? (
-        <div className="chart-box pat-ch pat-bars pat-cmpch">
+        <div className="chart-box pat-ch pat-bars pat-cmpch com-eixo">
+          <div className="pat-yl" aria-hidden="true">{guiasP.map((g) => <span key={g} className={g === 0 ? "zero" : ""} style={{ top: (YP(g) / H) * 170 + "px" }}>{pctEixo(g)}</span>)}</div>
+          <div className="pat-plot">
           <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" style={{ display: "block" }} role="img" aria-label="Rendimento da carteira comparado aos índices">
-            <line x1="0" x2={W} y1={YP(0)} y2={YP(0)} className="pat-base" vectorEffect="non-scaling-stroke" />
+            {guiasP.map((g) => <line key={g} x1="0" x2={W} y1={YP(g)} y2={YP(g)} className={g === 0 ? "pat-zero" : "pat-guia"} vectorEffect="non-scaling-stroke" />)}
             <g className="revela" key={faixa + sel.join()}>
+              {kCart.length > 1 && <path d={caminho(rent, kCart) + `L${XL(kCart[kCart.length - 1]).toFixed(1)},${YP(0).toFixed(1)}L${XL(kCart[0]).toFixed(1)},${YP(0).toFixed(1)}Z`} fill={corCart} fillOpacity=".1" stroke="none" />}
               {series.map((x) => <path key={x.k} d={caminho(x.v)} fill="none" stroke={x.cor} strokeWidth="2" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" data-bench-linha={x.k} />)}
-              <path d={caminho(rent)} fill="none" stroke={corCart} strokeWidth="2.8" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" data-carteira-linha />
+              <path d={caminho(rent, kCart.length > 1 ? kCart : kDes)} fill="none" stroke={corCart} strokeWidth="2.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" data-carteira-linha />
             </g>
-            {ativo !== null && <line x1={XL(i)} x2={XL(i)} y1="0" y2={H} stroke="var(--text)" strokeOpacity=".25" vectorEffect="non-scaling-stroke" />}
           </svg>
-          <div className="pat-xl pat-xl-t" aria-hidden="true"><span>{dataTxt(pts[0].d)}</span><span>{ativo !== null ? dataTxt(atual.d) : "hoje"}</span></div>
+          <i className="pat-fim-pt" style={{ left: `${(XL(pts.length - 1) / W) * 100}%`, top: (YP(rent[rent.length - 1]) / H) * 170 + "px", background: corCart }} />
+          <div className="pat-xl pat-xl-d" aria-hidden="true">{datasX.map((x) => <span key={x.l} style={{ left: x.l + "%" }}>{x.t}</span>)}</div>
+          </div>
         </div>
       ) : (
       <div className={`chart-box pat-ch pat-bars com-eixo ${pctMode ? "com-curvas" : ""}`}>
@@ -264,7 +280,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
       <div className="pat-f" role="tablist">{["1M", "6M", "1A", "Tudo"].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
       {comparar && (
       <div className="pat-cmp" id="comparar-indices" aria-label="Comparar com índices">
-          <div className={`pat-cmp-i voce ${comparar ? "on" : ""}`}><span>Sua carteira</span><b className="mono">{pctTxt(comparar ? rent[i] : pct)}</b></div>
+          <div className={`pat-cmp-i voce ${(comparar ? rent[i] : pct) >= 0 ? "up" : "down"}`}><span>Sua carteira</span><b className="mono">{pctTxt(comparar ? rent[i] : pct)}</b></div>
           {BENCHS.map(([k, nome, c]) => (
             comparar ? (
               <button key={k} type="button" className={`pat-cmp-i ${cmp.includes(k) ? "on" : ""}`} aria-pressed={cmp.includes(k)} disabled={benchPct[k] === null} onClick={() => alternaCmp(k)} data-bench={k} style={{ "--c": c }}>
