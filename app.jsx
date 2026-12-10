@@ -7257,7 +7257,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .giro.grande { width: 44px; height: 44px; border-width: 4px; border-right-color: #16A34A; animation-timing-function: cubic-bezier(.5,.15,.5,.85); }
         .tela-carregando { position: relative; } .tela-carregando > .giro.grande { position: absolute; left: 50%; top: 68px; margin-left: -22px; z-index: 1; }
         .com-giro { display: inline-flex; align-items: center; gap: 8px; }
- padding: 56px 8px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; color: var(--text-dim); font: 600 14px Inter, sans-serif; animation: anl-surge .25s ease-out both .15s; }
+        .anl-roda { padding: 56px 8px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; color: var(--text-dim); font: 600 14px Inter, sans-serif; animation: anl-surge .25s ease-out both .15s; }
         .anl-roda-c { position: relative; width: 72px; height: 72px; display: grid; place-items: center; }
         .anl-roda-c > i { position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--surface-3, #EEF3EE); border-top-color: #16A34A; border-right-color: #16A34A; animation: anl-gira .8s cubic-bezier(.5,.15,.5,.85) infinite; }
         .anl-roda-c > b { font: 800 15px Manrope, Inter, sans-serif; color: var(--text); letter-spacing: -.01em; animation: anl-pulsa 1.6s ease-in-out infinite; }
