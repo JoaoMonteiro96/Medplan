@@ -1,6 +1,6 @@
 // AnaliseAtivo: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { MONTHS_ABBR_PT, diaBahia, rfGet, todayStr, fmtBRL, fmtDatePt, fmtEixo, saiuDoGrafico, useArrasto, SvgBarChart, fmtQty, comCentavos, _sb, useVoltar, FII_SEG, FII_GRUPO, anlVal, provUnicos } from "../app.jsx";
+import { MONTHS_ABBR_PT, diaBahia, rfGet, todayStr, fmtBRL, fmtDatePt, fmtEixo, saiuDoGrafico, useArrasto, SvgBarChart, fmtQty, comCentavos, DISCRETO, _sb, useVoltar, FII_SEG, FII_GRUPO, anlVal, provUnicos } from "../app.jsx";
 
 // ---- Análise completa de uma ação ou FII: preço (12 meses, B3), mínima/máxima, proventos (B3) ----
 const ANL_CACHE = {};
@@ -198,6 +198,20 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   const xy = pts.map((x, k) => [X(k), Y(x.v)]);
   const linha = xy.map((q, k) => (k ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ");
   const area = linha + ` L${W},${H} L0,${H} Z`;
+  // 10/12/2026: valores de referência ao lado (como o Google) e datas embaixo
+  const ticks = (() => {
+    if (!vs.length) return [];
+    if (vmax - vmin < 1e-9) return [vmin];
+    const bruto = (vmax - vmin) / 3, p10 = Math.pow(10, Math.floor(Math.log10(bruto))), m = bruto / p10;
+    const passo = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p10;
+    const out = []; for (let v = Math.ceil(vmin / passo - 1e-9) * passo; v <= vmax + 1e-9 && out.length < 8; v += passo) out.push(Math.round(v / passo) * passo);
+    return out.map((v) => ({ v, dec: passo >= 1 && Number.isInteger(passo) ? 0 : passo >= 0.1 && Number.isInteger(Math.round(passo * 10 * 1e6) / 1e6) ? 1 : 2 }));
+  })();
+  const tickTxt = (x) => (DISCRETO ? "••" : x.v.toFixed(x.dec).replace(".", ","));
+  const datasX = pts.length > 2 ? [0, 1, 2, 3].map((k) => Math.round((k / 3) * (pts.length - 1))).filter((k, i, a) => a.indexOf(k) === i) : [];
+  const dataX = (d) => { const [yy, mm, dd] = d.split("-").map(Number); const mes = MONTHS_ABBR_PT[mm - 1].toLowerCase(); return faixa === "1M" ? `${dd} ${mes}` : faixa === "5A" ? String(yy) : `${mes}/${String(yy).slice(2)}`; };
+  const vivo = ult && ult.vivo && cotacoes.__centralEm;
+  const horaViva = vivo ? new Date(cotacoes.__centralEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
   const ia = ativo !== null && ativo < pts.length ? ativo : pts.length - 1, sel = pts[ia];
   const dif = sel && pts[0] ? sel.v - pts[0].v : 0, difPct = pts[0] && pts[0].v > 0 ? (dif / pts[0].v) * 100 : 0, sobe = dif >= 0;
   const cor = sobe ? "#16A34A" : "#DC2626";
@@ -239,18 +253,23 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
           {!dados.fund && !dados.temLogin && <section className="card anl-vazio" data-anl="sem-login">Entre na sua conta (Configurações › Nuvem e conta) para ver os indicadores de {t}, como P/L, P/VP e rendimento.</section>}
           <section className="card pat-card anl-graf" onPointerLeave={saiuDoGrafico(() => setAtivo(null))}>
             <div className="pat-top">
-              <span className="pat-l">Preço de fechamento</span>
+              <span className="pat-l">{sel && sel.vivo ? "Preço agora" : "Preço de fechamento"}{vivo && <em className="anl-vivo"><i />atualizado às {horaViva}</em>}</span>
               <div className="pat-v mono">{comCentavos(fmtBRL(sel ? sel.v : 0))}</div>
               <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({anlPct(difPct)})</b><span>{ativo !== null && sel ? dataTxt(sel.d) : { "1M": "no último mês", "6M": "nos últimos 6 meses", "12M": "nos últimos 12 meses", "5A": serie[0] && serie[0].d > new Date(Date.now() - 1800 * 864e5).toISOString().slice(0, 10) ? "desde " + fmtDatePt(serie[0].d).slice(3) : "nos últimos 5 anos" }[faixa]}</span></div>
             </div>
-            <div className="chart-box pat-ch">
-              <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr}>
-                <defs><linearGradient id={"anl-" + faixa} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={cor} stopOpacity="0.22" /><stop offset="100%" stopColor={cor} stopOpacity="0" /></linearGradient></defs>
-                {pts.length > 0 && <line x1="0" x2={W} y1={Y(pts[0].v)} y2={Y(pts[0].v)} className="pat-base" vectorEffect="non-scaling-stroke" />}
-                <g className="revela" key={faixa}><path d={area} fill={`url(#anl-${faixa})`} /><path d={linha} fill="none" stroke={cor} strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" /></g>
-                {ativo !== null && xy[ia] && <line x1={xy[ia][0]} x2={xy[ia][0]} y1="0" y2={H} stroke="rgba(15,26,22,0.25)" vectorEffect="non-scaling-stroke" />}
-              </svg>
-              {xy[ia] && <span className="pat-pt" style={{ left: `${(xy[ia][0] / W) * 100}%`, top: `${(xy[ia][1] / H) * 170}px`, background: cor }} />}
+            <div className="chart-box pat-ch anl-ch">
+              <div className="anl-plot">
+                <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr}>
+                  <defs><linearGradient id={"anl-" + faixa} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={cor} stopOpacity="0.22" /><stop offset="100%" stopColor={cor} stopOpacity="0" /></linearGradient></defs>
+                  {ticks.map((x) => <line key={x.v} x1="0" x2={W} y1={Y(x.v)} y2={Y(x.v)} className="anl-grade" vectorEffect="non-scaling-stroke" />)}
+                  {pts.length > 0 && <line x1="0" x2={W} y1={Y(pts[0].v)} y2={Y(pts[0].v)} className="pat-base" vectorEffect="non-scaling-stroke" />}
+                  <g className="revela" key={faixa}><path d={area} fill={`url(#anl-${faixa})`} /><path d={linha} fill="none" stroke={cor} strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" /></g>
+                  {ativo !== null && xy[ia] && <line x1={xy[ia][0]} x2={xy[ia][0]} y1="0" y2={H} stroke="rgba(15,26,22,0.25)" vectorEffect="non-scaling-stroke" />}
+                </svg>
+                {xy[ia] && <span className={"pat-pt" + (vivo && ia === pts.length - 1 ? " anl-vivo-pt" : "")} style={{ left: `${(xy[ia][0] / W) * 100}%`, top: `${(xy[ia][1] / H) * 170}px`, background: cor, color: cor }} />}
+              </div>
+              <div className="anl-eixo-y" aria-hidden="true">{ticks.map((x) => <span key={x.v} className="mono" style={{ top: `${(Y(x.v) / H) * 170}px` }}>{tickTxt(x)}</span>)}</div>
+              {datasX.length > 0 && <div className="anl-eixo-x" aria-hidden="true">{datasX.map((k, i) => <span key={k} className={i === 0 ? "ini" : i === datasX.length - 1 ? "fim" : ""} style={{ left: `${(X(k) / W) * 100}%` }}>{dataX(pts[k].d)}</span>)}</div>}
             </div>
             <div className="pat-f" role="tablist">{["1M", "6M", "12M", ...(temLongo ? ["5A"] : [])].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
           </section>

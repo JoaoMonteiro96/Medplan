@@ -6228,6 +6228,22 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         @media print { .dock, .dk-scrim { display: none !important; } }
 
         /* ================= v37: investimentos por classe (modelo A) ================= */
+        .cl-tot-b { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; font: inherit; }
+        .cl-tot-ver { display: inline-flex; align-items: center; gap: 4px; margin-top: 2px; font: 600 13px Inter, sans-serif; color: #15803D; } .cl-tot-ver svg { transform: rotate(-90deg); }
+        .cl-dia-b { cursor: pointer; }
+        .vdia { max-height: 88vh; display: flex; flex-direction: column; }
+        .vdia-top { display: grid; gap: 2px; padding: 2px 2px 12px; }
+        .vdia-rot { font: 600 13px Inter, sans-serif; color: var(--text-dim); } .vdia-rot small { font-weight: 500; }
+        .vdia-tot { font: 800 30px Manrope, Inter, sans-serif; letter-spacing: -.02em; } .vdia-tot.up, .vdia-pct.up, .vdia-v.up b, .vdia-v.up em { color: #15803D; } .vdia-tot.down, .vdia-pct.down, .vdia-v.down b, .vdia-v.down em { color: #DC2626; }
+        .vdia-pct { font: 700 14px Manrope, Inter, sans-serif; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .vdia-pct em { font: 500 13px Inter, sans-serif; font-style: normal; color: var(--text-dim); }
+        .vdia-f { margin: 0 0 8px; }
+        .vdia-ord { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; font: 500 12px Inter, sans-serif; color: var(--text-dim); }
+        .vdia-ord button { border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); border-radius: 999px; padding: 5px 10px; font: 600 12px Inter, sans-serif; cursor: pointer; min-height: 30px; } .vdia-ord button.on { background: var(--text); color: var(--surface); border-color: var(--text); }
+        .vdia-lista { overflow-y: auto; margin: 0 -4px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
+        .vdia-it { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .vdia-n { min-width: 0; } .vdia-n b { display: block; font: 700 15px Manrope, Inter, sans-serif; } .vdia-n small { display: block; font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vdia-v { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; } .vdia-v b { display: block; font: 700 15px Manrope, Inter, sans-serif; white-space: nowrap; } .vdia-v em { display: inline-block; margin-top: 2px; font: 700 12px Manrope, Inter, sans-serif; font-style: normal; padding: 2px 7px; border-radius: 999px; background: rgba(21,128,61,.1); } .vdia-v.down em { background: rgba(220,38,38,.1); }
+        .vdia-fechar { margin-top: 12px; width: 100%; }
         .cl-tot { margin: 2px 0 12px; } .cl-tot b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; } .cl-tot small { display: block; font-size: 13px; margin-top: 2px; }
         .cl-var { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 6px; } .cl-var > div { min-width: 0; } .cl-var span { display: block; font-size: 12px; color: var(--text-dim); font-weight: 600; } .cl-var em { display: block; font-style: normal; font-size: 14px; font-weight: 700; white-space: nowrap; } .cl-var i { font-style: normal; font-weight: 600; }
         .cl-bar { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 12px; background: var(--surface-3); } .cl-bar i { display: block; height: 100%; }
@@ -7281,6 +7297,14 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .anl-bar i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--surface); border: 3px solid #0E5640; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
         .anl-faixa small { font-size: 12px; color: var(--text-dim); }
         .anl .pat-card { padding: 18px 18px 12px; } .anl .pat-ch { margin: 10px -18px 4px; position: relative; }
+        .anl .anl-ch { margin: 12px -6px 4px 0; display: grid; grid-template-columns: minmax(0, 1fr) 44px; height: auto; } .anl-plot { position: relative; height: 170px; } .anl-plot svg { display: block; width: 100%; height: 170px; touch-action: pan-y; }
+        .anl-grade { stroke: rgba(15,26,22,0.07); stroke-width: 1; } :root[data-theme="dark"] .anl-grade { stroke: rgba(255,255,255,0.08); }
+        .anl-eixo-y { position: relative; height: 170px; } .anl-eixo-y span { position: absolute; left: 8px; transform: translateY(-50%); font-size: 11px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
+        .anl-eixo-x { grid-column: 1; position: relative; height: 22px; } .anl-eixo-x span { position: absolute; top: 6px; transform: translateX(-50%); font-size: 11px; color: var(--text-dim); white-space: nowrap; } .anl-eixo-x span.ini { transform: none; } .anl-eixo-x span.fim { transform: translateX(-100%); }
+        .anl-vivo { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; font: 600 11px Inter, sans-serif; font-style: normal; color: #15803D; background: rgba(21,128,61,.09); padding: 2px 8px; border-radius: 999px; vertical-align: 1px; } .anl-vivo i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: anl-pisca 1.6s ease-in-out infinite; }
+        .anl-vivo-pt::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid currentColor; opacity: 0; animation: anl-onda 2s ease-out infinite; }
+        @keyframes anl-pisca { 50% { opacity: .3; } } @keyframes anl-onda { 0% { transform: scale(.5); opacity: .6; } 100% { transform: scale(1.6); opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .anl-vivo i, .anl-vivo-pt::after { animation: none; } }
         .anl-sec { font-family: "Manrope", "Inter", sans-serif; font-size: 16px; font-weight: 800; margin: 18px 2px 10px; }
         .anl-prov-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
         .anl-prov-h em { font-style: normal; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; } .anl-prov-h em.rec { background: #FEF3C7; color: #92400E; } .anl-prov-h em.pago { background: #DCFCE7; color: #166534; }

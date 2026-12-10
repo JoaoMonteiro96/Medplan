@@ -475,6 +475,47 @@ async function carregarDyAnos(t) {
   if (anos) DY_CACHE[t] = out;
   return out;
 }
+// variação do dia de cada ação, FII e ETF (toque no valor total da Carteira); acompanha as cotações a cada 5 minutos
+function VarDiaSheet({ itens = [], ant = {}, rot = "Hoje", em = "", onClose }) {
+  useVoltar(true, onClose);
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  const [filtro, setFiltro] = useState("tudo");
+  const [ordem, setOrdem] = useState("mexeu");
+  const grupo = (c) => (c === "FII" ? "fii" : c === "ETF" ? "etf" : "acoes");
+  const linhas = itens.map((p) => { const a = ant[p.description].a; const v = p.qty * (p.cotacao - a); return { p, a, v, pct: a > 0 ? (p.cotacao / a - 1) * 100 : 0, g: grupo(p.category) }; });
+  const grupos = [{ k: "tudo", n: "Tudo" }, { k: "acoes", n: "Ações" }, { k: "fii", n: "FIIs" }, { k: "etf", n: "ETFs" }].filter((o) => o.k === "tudo" || linhas.some((l) => l.g === o.k));
+  const vis = linhas.filter((l) => filtro === "tudo" || l.g === filtro).sort((a, b) => (ordem === "alta" ? b.pct - a.pct : ordem === "baixa" ? a.pct - b.pct : Math.abs(b.v) - Math.abs(a.v)));
+  const tot = vis.reduce((s, l) => s + l.v, 0), base = vis.reduce((s, l) => s + l.p.qty * l.a, 0), totPct = base > 0 ? (tot / base) * 100 : 0;
+  const sobem = vis.filter((l) => l.pct > 0.005).length, caem = vis.filter((l) => l.pct < -0.005).length;
+  const sg = (n) => (n >= 0 ? "+ " : "− ");
+  const pc = (n) => (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(2).replace(".", ",") + "%";
+  const hora = em ? new Date(em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet vdia" role="dialog" aria-modal="true" aria-label="Variação do dia" id="var-dia" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="vdia-top">
+          <span className="vdia-rot">{rot === "Hoje" ? "Variação de hoje" : "Variação do último pregão"}{hora && <small> · atualizado às {hora}</small>}</span>
+          <b className={"mono vdia-tot " + (tot >= 0 ? "up" : "down")}>{sg(tot)}{fmtBRL(Math.abs(tot))}</b>
+          <span className={"vdia-pct " + (tot >= 0 ? "up" : "down")}>{pc(totPct)}<em>{sobem} {sobem === 1 ? "subiu" : "subiram"} · {caem} {caem === 1 ? "caiu" : "caíram"}</em></span>
+        </div>
+        {grupos.length > 2 && <div className="dv-orig-f vdia-f" role="group" aria-label="Mostrar">{grupos.map((o) => <button key={o.k} type="button" className={filtro === o.k ? "on" : ""} aria-pressed={filtro === o.k} onClick={() => setFiltro(o.k)}>{o.n}</button>)}</div>}
+        <div className="vdia-ord"><span>Ordenar</span>{[["mexeu", "Mais mexeu"], ["alta", "Maior alta"], ["baixa", "Maior queda"]].map(([k, n]) => <button key={k} type="button" className={ordem === k ? "on" : ""} onClick={() => setOrdem(k)}>{n}</button>)}</div>
+        <div className="vdia-lista">
+          {vis.map((l) => (
+            <div key={l.p.id || l.p.description} className="vdia-it" data-vdia={l.p.description}>
+              <AtivoLogo t={l.p.description} cor={invCatMeta(l.p.category).color} />
+              <span className="vdia-n"><b>{l.p.description}</b><small className="mono">{fmtQty(l.p.qty)} × {fmtBRL(l.p.cotacao)}</small></span>
+              <span className={"vdia-v " + (l.v >= 0 ? "up" : "down")}><b className="mono">{sg(l.v)}{fmtBRL(Math.abs(l.v))}</b><em className="mono">{pc(l.pct)}</em></span>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="btn btn-ghost vdia-fechar" onClick={onClose}>Fechar</button>
+      </div>
+    </div>
+  );
+}
+
 function DvDetalhe({ x, pm = 0, onClose }) {
   useVoltar(true, onClose);
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
@@ -905,6 +946,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const diaBase = diaItens.reduce((a, p) => a + p.qty * antM[p.description].a, 0);
   const diaPct = diaBase > 0 ? (diaVar / diaBase) * 100 : 0;
   const diaRot = diaData === todayStr() ? "Hoje" : "Último pregão";
+  const diaBolsa = diaItens.filter((p) => ["Ações", "FII", "ETF"].includes(p.category));
+  const [verDia, setVerDia] = useState(false);
   const pctOf = (v) => (totalValue > 0 ? ((v / totalValue) * 100).toFixed(1).replace(".", ",") : "0") + "%";
 
   const classes = useMemo(() => {
@@ -1100,6 +1143,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
         </div>
       )}
 
+      {verDia && diaBolsa.length > 0 && <VarDiaSheet itens={diaBolsa} ant={antM} rot={diaRot} em={cotacoes.__centralEm} onClose={() => setVerDia(false)} />}
       {/* ---------- ATIVOS (cartões) ---------- */}
       {tab === "ativos" && (
         <div>
@@ -1113,10 +1157,10 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             </div>
             {positions.length > 0 && (
               <div className="cl-tot">
-                <b className="mono">{fmtBRL(totalValue)}</b>
+                {diaBolsa.length > 0 ? <button type="button" className="cl-tot-b" id="cl-tot-dia" onClick={() => setVerDia(true)} aria-label="Ver a variação de hoje de cada papel"><b className="mono">{fmtBRL(totalValue)}</b><span className="cl-tot-ver">Ver o dia de cada papel<IconChevronDown size={14} /></span></button> : <b className="mono">{fmtBRL(totalValue)}</b>}
                 <div className="cl-var">
                   <div data-var="total"><span>Variação total</span><em className="mono" style={{ color: profit >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(profit)} {fmtBRL(Math.abs(profit))} <i>({signPct(profitPct)})</i></em></div>
-                  {diaItens.length > 0 && <div data-var="dia"><span>{diaRot}</span><em className="mono" style={{ color: diaVar >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <i>({signPct(diaPct)})</i></em></div>}
+                  {diaItens.length > 0 && <div data-var="dia" className={diaBolsa.length ? "cl-dia-b" : ""} onClick={() => diaBolsa.length && setVerDia(true)}><span>{diaRot}</span><em className="mono" style={{ color: diaVar >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <i>({signPct(diaPct)})</i></em></div>}
                 </div>
                 <div className="cl-bar" role="img" aria-label="Divisão da carteira por classe">
                   {presentCats.map((c) => { const v = positions.filter((p) => p.category === c).reduce((a, p) => a + p.value, 0); return totalValue > 0 && v > 0 ? <i key={c} title={c + " " + pctOf(v)} style={{ width: (v / totalValue) * 100 + "%", background: invCatMeta(c).color }} /> : null; })}
