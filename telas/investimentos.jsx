@@ -569,7 +569,7 @@ function VarDiaSheet({ itens = [], ant = {}, rot = "Hoje", em = "", onClose }) {
           <span className={"vdia-pct " + (tot >= 0 ? "up" : "down")}>{pc(totPct)}<em>{sobem} {sobem === 1 ? "subiu" : "subiram"} · {caem} {caem === 1 ? "caiu" : "caíram"}</em></span>
         </div>
         {grupos.length > 2 && <div className="dv-orig-f vdia-f" role="group" aria-label="Mostrar">{grupos.map((o) => <button key={o.k} type="button" className={filtro === o.k ? "on" : ""} aria-pressed={filtro === o.k} onClick={() => setFiltro(o.k)}>{o.n}</button>)}</div>}
-        <div className="vdia-ord"><span>Ordenar</span>{[["mexeu", "Maior variação"], ["alta", "Maior alta"], ["baixa", "Maior queda"]].map(([k, n]) => <button key={k} type="button" className={ordem === k ? "on" : ""} onClick={() => setOrdem(k)}>{n}</button>)}</div>
+        <div className="vdia-ord" role="group" aria-label="Ordenar">{[["mexeu", "Maior variação"], ["alta", "Maior alta"], ["baixa", "Maior queda"]].map(([k, n]) => <button key={k} type="button" className={ordem === k ? "on" : ""} onClick={() => setOrdem(k)}>{n}</button>)}</div>
         <div className="vdia-lista">
           {vis.map((l) => (
             <div key={l.p.id || l.p.description} className="vdia-it" data-vdia={l.p.description}>
