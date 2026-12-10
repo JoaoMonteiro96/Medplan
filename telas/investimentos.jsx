@@ -1211,11 +1211,20 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             </div>
             {positions.length > 0 && (
               <div className="cl-tot">
-                {diaBolsa.length > 0 ? <button type="button" className="cl-tot-b" id="cl-tot-dia" onClick={() => setVerDia(true)} aria-label="Ver a variação de hoje de cada papel"><b className="mono">{fmtBRL(totalValue)}</b><span className="cl-tot-ver">Ver o dia de cada papel<IconChevronDown size={14} /></span></button> : <b className="mono">{fmtBRL(totalValue)}</b>}
+                <b className="mono">{fmtBRL(totalValue)}</b>
                 <div className="cl-var">
                   <div data-var="total"><span>Variação total</span><em className="mono" style={{ color: profit >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(profit)} {fmtBRL(Math.abs(profit))} <i>({signPct(profitPct)})</i></em></div>
-                  {diaItens.length > 0 && <div data-var="dia" className={diaBolsa.length ? "cl-dia-b" : ""} onClick={() => diaBolsa.length && setVerDia(true)}><span>{diaRot}</span><em className="mono" style={{ color: diaVar >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <i>({signPct(diaPct)})</i></em></div>}
+                  {diaItens.length > 0 && !diaBolsa.length && <div data-var="dia"><span>{diaRot}</span><em className="mono" style={{ color: diaVar >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <i>({signPct(diaPct)})</i></em></div>}
                 </div>
+                {diaBolsa.length > 0 && (() => {
+                  const sobe = diaBolsa.filter((p) => antM[p.description] && p.cotacao > antM[p.description].a + 1e-9).length, cai = diaBolsa.filter((p) => antM[p.description] && p.cotacao < antM[p.description].a - 1e-9).length;
+                  return (
+                    <button type="button" className={"cl-dia " + (diaVar >= 0 ? "up" : "down")} id="cl-tot-dia" data-var="dia" onClick={() => setVerDia(true)} aria-label="Ver a variação de hoje de cada papel">
+                      <span className="cl-dia-l"><small><i className="cl-dia-pt" />{diaRot}</small><b className="mono">{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <em>({signPct(diaPct)})</em></b><small>{sobe} {sobe === 1 ? "subiu" : "subiram"} · {cai} {cai === 1 ? "caiu" : "caíram"}</small></span>
+                      <span className="cl-dia-ver">Ver cada papel<IconChevronDown size={16} /></span>
+                    </button>
+                  );
+                })()}
                 <div className="cl-bar" role="img" aria-label="Divisão da carteira por classe">
                   {presentCats.map((c) => { const v = positions.filter((p) => p.category === c).reduce((a, p) => a + p.value, 0); return totalValue > 0 && v > 0 ? <i key={c} title={c + " " + pctOf(v)} style={{ width: (v / totalValue) * 100 + "%", background: invCatMeta(c).color }} /> : null; })}
                 </div>

@@ -6267,7 +6267,15 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         @media (max-width: 380px) { .vdia-sp { width: 54px; } .vdia-it { gap: 8px; } }
         @media (min-width: 721px) { .vdia-sp { width: 110px; } }
         .vdia-fechar { margin-top: 12px; width: 100%; }
-        .cl-tot { margin: 2px 0 12px; } .cl-tot b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; } .cl-tot small { display: block; font-size: 13px; margin-top: 2px; }
+        .cl-tot { margin: 2px 0 12px; }
+        .cl-dia { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin: 4px 0 14px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(21,128,61,.25); background: rgba(21,128,61,.07); cursor: pointer; font: inherit; color: inherit; text-align: left; transition: transform .12s ease; } .cl-dia:active { transform: scale(.99); }
+        .cl-dia.down { border-color: rgba(220,38,38,.25); background: rgba(220,38,38,.06); }
+        .cl-dia-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .cl-dia-l small { display: flex; align-items: center; gap: 6px; font: 600 12px Inter, sans-serif; color: var(--text-dim); }
+        .cl-dia-l b { font: 800 19px Manrope, Inter, sans-serif; letter-spacing: -.01em; white-space: nowrap; } .cl-dia-l b em { font-style: normal; font-weight: 700; font-size: 14px; } .cl-dia.up .cl-dia-l b { color: #15803D; } .cl-dia.down .cl-dia-l b { color: #DC2626; }
+        .cl-dia-pt { width: 7px; height: 7px; border-radius: 50%; background: currentColor; } .cl-dia.up .cl-dia-pt { color: #16A34A; } .cl-dia.down .cl-dia-pt { color: #DC2626; } .cl-dia-pt { animation: anl-pisca 1.6s ease-in-out infinite; }
+        .cl-dia-ver { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 9px 12px; border-radius: 999px; background: var(--text); color: var(--surface); font: 700 13px Inter, sans-serif; white-space: nowrap; } .cl-dia-ver svg { transform: rotate(-90deg); }
+        @media (max-width: 720px) { .cl-dia { flex-wrap: wrap; } .cl-dia-ver { width: 100%; justify-content: center; padding: 11px 12px; } .cl-dia-l b { white-space: normal; } .cl-dia-l b em { white-space: nowrap; } }
+        @media (prefers-reduced-motion: reduce) { .cl-dia-pt { animation: none; } } .cl-tot b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; } .cl-tot small { display: block; font-size: 13px; margin-top: 2px; }
         .cl-var { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 6px; } .cl-var > div { min-width: 0; } .cl-var span { display: block; font-size: 12px; color: var(--text-dim); font-weight: 600; } .cl-var em { display: block; font-style: normal; font-size: 14px; font-weight: 700; white-space: nowrap; } .cl-var i { font-style: normal; font-weight: 600; }
         .cl-bar { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; margin-top: 12px; background: var(--surface-3); } .cl-bar i { display: block; height: 100%; }
         .cl-card { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
