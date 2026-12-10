@@ -33,6 +33,14 @@ async function logado(req: Request) {
   if (!jwt || jwt.startsWith("sb_")) return false;
   try { const { data } = await sb.auth.getUser(jwt); return !!data?.user; } catch (_e) { return false; }
 }
+// 10/12/2026: cada preço lido no pregão também vai para cotacoes_dia (gráfico do dia de cada papel no app);
+// apaga o que tem mais de 3 dias. Se a tabela ainda não existir, só segue.
+async function guardarDia(linhas: Record<string, unknown>[]) {
+  try {
+    await sb.from("cotacoes_dia").upsert(linhas.map((l) => ({ ticker: l.ticker, em: l.atualizado, preco: l.preco })));
+    if (Math.random() < 0.05) await sb.from("cotacoes_dia").delete().lt("em", new Date(Date.now() - 3 * 864e5).toISOString());
+  } catch (_e) { /* sem a tabela */ }
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return resp("ok");
   if (!doAgendador(req) && !(await logado(req))) return resp({ erro: "sem permissão" }, 401);
@@ -59,6 +67,7 @@ Deno.serve(async (req) => {
         if (lote.includes(t) && p > 0) { linhas.push({ ticker: t, preco: Math.round(p * 100) / 100, anterior: ant > 0 ? Math.round(ant * 100) / 100 : null, atualizado: new Date().toISOString() }); feitos.push(t); }
       }
       if (linhas.length) await sb.from("cotacoes").upsert(linhas);
+      if (linhas.length && aberto) await guardarDia(linhas);
       // um código que a brapi não conhece derruba o pedido todo: busca os do lote um por um
       if (!r.ok && lote.length > 1) {
         for (const t of lote) {
@@ -66,7 +75,7 @@ Deno.serve(async (req) => {
           const r1 = await fetch("https://brapi.dev/api/quote/" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + TOKEN } });
           const x = (await r1.json().catch(() => null))?.results?.[0];
           const p = Number(x?.regularMarketPrice), ant = Number(x?.regularMarketPreviousClose);
-          if (r1.ok && p > 0) { await sb.from("cotacoes").upsert({ ticker: t, preco: Math.round(p * 100) / 100, anterior: ant > 0 ? Math.round(ant * 100) / 100 : null, atualizado: new Date().toISOString() }); feitos.push(t); }
+          if (r1.ok && p > 0) { const l1 = { ticker: t, preco: Math.round(p * 100) / 100, anterior: ant > 0 ? Math.round(ant * 100) / 100 : null, atualizado: new Date().toISOString() }; await sb.from("cotacoes").upsert(l1); if (aberto) await guardarDia([l1]); feitos.push(t); }
           else falhas.push(t);
         }
       } else lote.filter((t) => !feitos.includes(t)).forEach((t) => falhas.push(t));

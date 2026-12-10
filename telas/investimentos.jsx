@@ -1,6 +1,6 @@
 // InvestmentsTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, numQtd, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, _sb, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal } from "../app.jsx";
+import { AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, numQtd, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, _sb, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal, diaBahia, minBRT } from "../app.jsx";
 let BENCH_MEM = null; // índices (CDI, IPCA, Ibovespa) guardados enquanto o app está aberto
 
 function AssetInput({ value, onChange, onPick, options, placeholder, showAllOnEmpty }) {
@@ -476,6 +476,40 @@ async function carregarDyAnos(t) {
   return out;
 }
 // variação do dia de cada ação, FII e ETF (toque no valor total da Carteira); acompanha as cotações a cada 5 minutos
+// 10/12/2026: gráfico do dia de um papel (como nos apps de bolsa): pregão das 10h às 18h, linha tracejada no
+// fechamento de ontem, verde acima e vermelho abaixo dele
+const ID_INI = 600, ID_FIM = 1080;
+function IntraLinha({ pts = [], ant = 0, id }) {
+  const W = 100, H = 40, pad = 4;
+  const vs = pts.map((q) => q[1]).concat(ant > 0 ? [ant] : []);
+  if (!vs.length) return <span className="vdia-sp vazio" aria-hidden="true" />;
+  let lo = Math.min(...vs), hi = Math.max(...vs); if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+  const X = (m) => ((Math.max(ID_INI, Math.min(ID_FIM, m)) - ID_INI) / (ID_FIM - ID_INI)) * W;
+  const Y = (v) => pad + (H - 2 * pad) * (1 - (v - lo) / (hi - lo));
+  const yb = ant > 0 ? Y(ant) : H;
+  const xy = pts.map((q) => [X(q[0]), Y(q[1])]);
+  const linha = xy.map((q, k) => (k ? "L" : "M") + q[0].toFixed(2) + "," + q[1].toFixed(2)).join(" ");
+  const area = xy.length > 1 ? linha + ` L${xy[xy.length - 1][0].toFixed(2)},${yb.toFixed(2)} L${xy[0][0].toFixed(2)},${yb.toFixed(2)} Z` : "";
+  const fim = xy[xy.length - 1], ultimo = pts.length ? pts[pts.length - 1][1] : 0, cor = !ant || ultimo >= ant ? "#16A34A" : "#DC2626";
+  return (
+    <span className="vdia-sp" aria-hidden="true">
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+        <defs>
+          <clipPath id={id + "-c"}><rect x="0" y="0" width={W} height={yb} /></clipPath>
+          <clipPath id={id + "-b"}><rect x="0" y={yb} width={W} height={H - yb} /></clipPath>
+        </defs>
+        {ant > 0 && <line x1="0" x2={W} y1={yb} y2={yb} className="vdia-sp-base" vectorEffect="non-scaling-stroke" />}
+        {xy.length > 1 && <>
+          <g clipPath={`url(#${id}-c)`}><path d={area} fill="#16A34A" opacity=".16" /><path d={linha} fill="none" stroke="#16A34A" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" /></g>
+          <g clipPath={`url(#${id}-b)`}><path d={area} fill="#DC2626" opacity=".16" /><path d={linha} fill="none" stroke="#DC2626" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" /></g>
+        </>}
+      </svg>
+      {fim && <i style={{ left: fim[0] + "%", top: (fim[1] / H) * 100 + "%", background: cor }} />}
+    </span>
+  );
+}
+function lerIntradiaLocal(dia) { try { const g = JSON.parse(localStorage.getItem("mediplan-intradia") || "null"); return g && g.d === dia ? g.t || {} : {}; } catch (e) { return {}; } }
+
 function VarDiaSheet({ itens = [], ant = {}, rot = "Hoje", em = "", onClose }) {
   useVoltar(true, onClose);
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
@@ -490,6 +524,25 @@ function VarDiaSheet({ itens = [], ant = {}, rot = "Hoje", em = "", onClose }) {
   const sg = (n) => (n >= 0 ? "+ " : "− ");
   const pc = (n) => (n >= 0 ? "+" : "−") + Math.abs(n).toFixed(2).replace(".", ",") + "%";
   const hora = em ? new Date(em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
+  // preços do dia: os guardados no aparelho + os da central (tabela cotacoes_dia), juntos por minuto
+  const dia = em ? diaBahia(em) : todayStr();
+  const chaveT = itens.map((p) => p.description).join(",");
+  const [intra, setIntra] = useState(() => lerIntradiaLocal(dia));
+  useEffect(() => {
+    let vivo = true; const local = lerIntradiaLocal(dia); setIntra(local);
+    (async () => {
+      if (!_sb) return;
+      const desde = new Date(dia + "T09:50:00-03:00").toISOString(), ate = new Date(dia + "T18:30:00-03:00").toISOString();
+      const { data, error } = await _sb.from("cotacoes_dia").select("ticker,em,preco").in("ticker", chaveT.split(",")).gte("em", desde).lte("em", ate).order("em").limit(5000);
+      if (error || !data || !vivo) return;
+      const m = {}; Object.keys(local).forEach((t) => { m[t] = new Map(local[t]); });
+      data.forEach((r) => { const p = Number(r.preco); if (p > 0) (m[r.ticker] || (m[r.ticker] = new Map())).set(minBRT(r.em), p); });
+      const out = {}; Object.keys(m).forEach((t) => { out[t] = [...m[t].entries()].sort((a, b) => a[0] - b[0]); });
+      setIntra(out);
+    })().catch(() => {});
+    return () => { vivo = false; };
+  }, [dia, em, chaveT]);
+  const pontosDe = (l) => { const q = (intra[l.p.description] || []).slice(); const u = q[q.length - 1]; if (dia === todayStr() && l.p.cotacao > 0 && (!u || Math.abs(u[1] - l.p.cotacao) > 1e-9)) { const agora = minBRT(em || new Date().toISOString()); if (agora >= ID_INI) q.push([Math.min(agora, ID_FIM), l.p.cotacao]); } return q; };
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet vdia" role="dialog" aria-modal="true" aria-label="Variação do dia" id="var-dia" onClick={(e) => e.stopPropagation()}>
@@ -506,6 +559,7 @@ function VarDiaSheet({ itens = [], ant = {}, rot = "Hoje", em = "", onClose }) {
             <div key={l.p.id || l.p.description} className="vdia-it" data-vdia={l.p.description}>
               <AtivoLogo t={l.p.description} cor={invCatMeta(l.p.category).color} />
               <span className="vdia-n"><b>{l.p.description}</b><small className="mono">{fmtQty(l.p.qty)} × {fmtBRL(l.p.cotacao)}</small></span>
+              <IntraLinha pts={pontosDe(l)} ant={l.a} id={"vdsp-" + l.p.description} />
               <span className={"vdia-v " + (l.v >= 0 ? "up" : "down")}><b className="mono">{sg(l.v)}{fmtBRL(Math.abs(l.v))}</b><em className="mono">{pc(l.pct)}</em></span>
             </div>
           ))}

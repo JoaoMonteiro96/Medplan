@@ -847,6 +847,23 @@ const normTxt = (x) => String(x || "").toLowerCase().normalize("NFD").replace(/[
 const pad = (n) => String(n).padStart(2, "0");
 const dateStr = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const monthKeyOf = (y, m) => `${y}-${pad(m + 1)}`;
+// 10/12/2026: preço de cada papel ao longo do pregão (gráfico do dia na janela "Ver o dia de cada papel").
+// O aparelho guarda os preços que leu hoje (mediplan-intradia: { d: AAAA-MM-DD, t: { TICKER: [[minuto de Brasília, preço]] } });
+// a central também guarda (tabela cotacoes_dia), e a janela junta os dois.
+const minBRT = (iso) => { const d = new Date(new Date(iso).getTime() - 3 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
+function intradiaGuardar(rows) {
+  try {
+    let g = JSON.parse(localStorage.getItem("mediplan-intradia") || "null");
+    (rows || []).forEach((r) => {
+      const p = Number(r.preco); if (!(p > 0) || !r.atualizado) return;
+      const d = diaBahia(r.atualizado), m = minBRT(r.atualizado); if (m < 590 || m > 1130) return;
+      if (!g || g.d < d) g = { d, t: {} }; if (g.d !== d) return;
+      const l = g.t[r.ticker] || (g.t[r.ticker] = []); const u = l[l.length - 1];
+      if (!u || m > u[0]) l.push([m, p]); else if (m === u[0]) u[1] = p;
+    });
+    if (g) localStorage.setItem("mediplan-intradia", JSON.stringify(g));
+  } catch (e) { /* sem espaço: segue sem o gráfico */ }
+}
 const todayStr = () => { const t = new Date(); return dateStr(t.getFullYear(), t.getMonth(), t.getDate()); };
 let DISCRETO = false; // modo discreto: esconde os valores em reais (fica neste aparelho)
 const fmtBRL = (n) => (DISCRETO ? "R$ ••••" : (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }));
@@ -3846,6 +3863,7 @@ function App() {
     if (error) ({ data, error } = await sb.from("cotacoes").select("ticker,preco,atualizado").in("ticker", tickers));
     if (error) throw error;
     const novo = {}, ant = {}; let ultima = "";
+    intradiaGuardar(data);
     (data || []).forEach((r) => { if (Number(r.preco) > 0) { novo[r.ticker] = Number(r.preco); if (Number(r.anterior) > 0) ant[r.ticker] = { a: Number(r.anterior), d: diaBahia(r.atualizado) }; if (r.atualizado > ultima) ultima = r.atualizado; } });
     if (Object.keys(novo).length) setCotacoes((prev) => ({ ...prev, ...novo, __ANT: { ...(prev.__ANT || {}), ...ant }, __centralEm: ultima }));
     return { n: tickers.length, ok: Object.keys(novo).length, ultima, faltam: tickers.filter((t) => !novo[t]) };
@@ -6240,9 +6258,14 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .vdia-ord { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 6px; font: 500 12px Inter, sans-serif; color: var(--text-dim); }
         .vdia-ord button { border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); border-radius: 999px; padding: 5px 10px; font: 600 12px Inter, sans-serif; cursor: pointer; min-height: 30px; } .vdia-ord button.on { background: var(--text); color: var(--surface); border-color: var(--text); }
         .vdia-lista { overflow-y: auto; margin: 0 -4px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
-        .vdia-it { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+        .vdia-it { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
         .vdia-n { min-width: 0; } .vdia-n b { display: block; font: 700 15px Manrope, Inter, sans-serif; } .vdia-n small { display: block; font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .vdia-v { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; } .vdia-v b { display: block; font: 700 15px Manrope, Inter, sans-serif; white-space: nowrap; } .vdia-v em { display: inline-block; margin-top: 2px; font: 700 12px Manrope, Inter, sans-serif; font-style: normal; padding: 2px 7px; border-radius: 999px; background: rgba(21,128,61,.1); } .vdia-v.down em { background: rgba(220,38,38,.1); }
+        .vdia-sp { position: relative; display: block; width: 76px; height: 34px; } .vdia-sp svg { display: block; width: 100%; height: 100%; overflow: visible; } .vdia-sp i { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+        .vdia-v { min-width: 104px; } @media (max-width: 380px) { .vdia-v { min-width: 0; } }
+        .vdia-sp-base { stroke: var(--text-dim); stroke-width: 1; stroke-dasharray: 3 3; opacity: .55; }
+        @media (max-width: 380px) { .vdia-sp { width: 54px; } .vdia-it { gap: 8px; } }
+        @media (min-width: 721px) { .vdia-sp { width: 110px; } }
         .vdia-fechar { margin-top: 12px; width: 100%; }
         .cl-tot { margin: 2px 0 12px; } .cl-tot b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; } .cl-tot small { display: block; font-size: 13px; margin-top: 2px; }
         .cl-var { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 6px; } .cl-var > div { min-width: 0; } .cl-var span { display: block; font-size: 12px; color: var(--text-dim); font-weight: 600; } .cl-var em { display: block; font-style: normal; font-size: 14px; font-weight: 700; white-space: nowrap; } .cl-var i { font-style: normal; font-weight: 600; }
@@ -11943,7 +11966,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { AJUDA, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtInt, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtInt, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);

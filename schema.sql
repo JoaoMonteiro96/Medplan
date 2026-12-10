@@ -595,3 +595,16 @@ create table if not exists public.noticias_b3 (
   em    timestamptz not null default now()
 );
 alter table public.noticias_b3 enable row level security;
+
+-- ============ Sallos: preço de cada papel ao longo do dia (10/12/2026) ============
+-- A função cotacoes grava aqui cada preço lido no pregão (a cada 5 minutos) e apaga o que tem mais de 3 dias.
+-- O app lê para desenhar o gráfico do dia na janela "Ver o dia de cada papel".
+create table if not exists public.cotacoes_dia (
+  ticker text not null,
+  em     timestamptz not null,
+  preco  numeric not null,
+  primary key (ticker, em)
+);
+alter table public.cotacoes_dia enable row level security;
+drop policy if exists "logados leem cotacoes do dia" on public.cotacoes_dia;
+create policy "logados leem cotacoes do dia" on public.cotacoes_dia for select to authenticated using (true);
