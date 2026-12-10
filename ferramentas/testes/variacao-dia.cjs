@@ -20,7 +20,7 @@ const P = process.env.NEG ? P0.map(([t, c, q, pm, p, a]) => [t, c, q, pm, p, +(a
   const esperado = P.reduce((a, x) => a + x[2] * (x[4] - x[5]), 0);
   for (const [w, k, nome] of [[412, 1, 'celular'], [344, 1.15, 'fold'], [1440, 1, 'computador']]) {
     const ctx = await nav.newContext({ viewport: { width: w, height: w > 1000 ? 900 : 860 }, isMobile: w < 1000, hasTouch: w < 1000, deviceScaleFactor: FOTOS ? 2 : 1, locale: 'pt-BR', serviceWorkers: 'block' });
-    await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d.d)); localStorage.setItem('mediplan-intradia', JSON.stringify(d.i)); if (d.prova) localStorage.setItem('mediplan-prova-dia', d.prova); }, { d, i: INTRA, prova: process.env.PROVA || '' });
+    await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d.d)); localStorage.setItem('mediplan-intradia', JSON.stringify(d.i)); }, { d, i: INTRA });
     const p = await ctx.newPage(); const erros = []; p.on('pageerror', (e) => erros.push(e.message));
     await p.route(/^https?:\/\/(?!localhost|127)/, (r) => r.abort());
     await p.goto(s.url); await p.waitForTimeout(2200); await p.addStyleTag({ content: '#splash{display:none!important}' });
@@ -32,7 +32,7 @@ const P = process.env.NEG ? P0.map(([t, c, q, pm, p, a]) => [t, c, q, pm, p, +(a
     if (!(await p.$('#cl-tot-dia'))) { falhas.push(nome + ': valor total não é tocável'); await ctx.close(); continue; }
     await p.evaluate(() => { document.querySelector('#quotes-card').scrollIntoView(); scrollBy(0, -100); }); await p.waitForTimeout(200);
     if (FOTOS) await p.screenshot({ path: `ferramentas/saida/vd-${nome}-carteira.png` });
-    if (process.env.PROVA) await (await p.$('#quotes-card')).screenshot({ path: `ferramentas/saida/prova-${process.env.PROVA}${process.env.NEG ? '-neg' : ''}-${nome}.png` });
+    if (FOTOS) await (await p.$('#quotes-card')).screenshot({ path: `ferramentas/saida/vd-${nome}-cartao.png` });
     await p.click('#cl-tot-dia'); await p.waitForTimeout(600);
     if (k !== 1) await p.evaluate((k) => { document.querySelectorAll('#var-dia, #var-dia *').forEach((e) => { const f = parseFloat(getComputedStyle(e).fontSize); if (f && !e.style.fontSize) e.style.setProperty('font-size', (f * k).toFixed(2) + 'px', 'important'); }); }, k);
     const r = await p.evaluate(() => ({ n: document.querySelectorAll('#var-dia .vdia-it').length, tot: document.querySelector('#var-dia .vdia-tot') && document.querySelector('#var-dia .vdia-tot').innerText, larg: document.documentElement.scrollWidth > innerWidth + 1, semGraf: [...document.querySelectorAll('#var-dia .vdia-it')].filter((e) => e.querySelectorAll('.vdia-sp path').length < 2).length, corte: [...document.querySelectorAll('#var-dia .vdia-v b, #var-dia .vdia-n b')].some((e) => e.scrollWidth > e.clientWidth + 1) }));
