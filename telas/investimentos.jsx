@@ -520,7 +520,7 @@ function DvDetalhe({ x, pm = 0, onClose }) {
               <button type="button" role="tab" aria-selected={modo === "seu"} className={"seg-btn" + (modo === "seu" ? " active" : "")} onClick={() => setBase("seu")} id="dv-det-seu">Seu preço médio</button>
             </div>
           )}
-          {!dy && <div className="dv-vazio">Carregando…</div>}
+          {!dy && <div className="dv-vazio com-giro"><i className="giro" aria-hidden="true" />Buscando os anos anteriores</div>}
           {dy && !dy.anos.length && <div className="dv-vazio">{dy.temLogin ? "Sem histórico de anos anteriores para este papel." : "Entre na sua conta (Configurações › Nuvem e conta) para ver o histórico."}</div>}
           {anos.map((a) => (
             <div key={a.ano} className="dv-det-ano" data-ano={a.ano}><span>{a.ano}{a.parcial ? <small>até agora</small> : null}</span>
@@ -613,7 +613,7 @@ function DividendosTab({ inicio = "", lista: listaTodos = [], positions = [], no
           <label className="dv-sw"><span>Somar aos recebimentos<small>os pagos entram sozinhos em Plantões › Recebimentos e no saldo</small></span><input type="checkbox" role="switch" checked={nosRecebimentos} onChange={(e) => setNosRecebimentos && setNosRecebimentos(e.target.checked)} /><i aria-hidden="true" /></label>
         </div>
         <div className="card dv-ch">
-          <div className="card-head"><h3 className="card-title">Mês a mês</h3>{carregando && <span className="card-note">atualizando…</span>}</div>
+          <div className="card-head"><h3 className="card-title">Mês a mês</h3>{carregando && <span className="card-note com-giro"><i className="giro" aria-hidden="true" />atualizando</span>}</div>
           <div className="dv-barras" ref={barrasRef} role="group" aria-label="Dividendos por mês" style={{ touchAction: "pan-y" }}
             onPointerDown={(ev) => { escolheMes(ev); ev.currentTarget.dataset.arr = "1"; ev.currentTarget.dataset.x0 = String(ev.clientX); }} onPointerMove={(ev) => { const el = ev.currentTarget; if (el.dataset.arr === "1" && (ev.pointerType === "mouse" || el.dataset.arrasto === "1" || Math.abs(ev.clientX - Number(el.dataset.x0)) >= 10)) { el.dataset.arrasto = "1"; escolheMes(ev); } }}
             onPointerUp={(ev) => { ev.currentTarget.dataset.arr = ""; ev.currentTarget.dataset.arrasto = ""; }} onPointerCancel={(ev) => { ev.currentTarget.dataset.arr = ""; ev.currentTarget.dataset.arrasto = ""; }}>
@@ -667,6 +667,8 @@ function DividendosTab({ inicio = "", lista: listaTodos = [], positions = [], no
 // buscador de ações, FIIs e ETFs (lista pública da brapi, sem chave); sem internet, procura nos códigos que o app conhece
 const BUSCA_TIPO = (x) => (x.subType === "fii" ? "FII" : x.subType === "etf" || /etf/i.test(x.subType || "") ? "ETF" : x.assetType === "bdr" || x.subType === "bdr" ? "BDR" : x.assetType === "fund" ? "Fundo" : "Ação");
 
+// começa a buscar os dados assim que o dedo toca no papel (a tela da análise abre já com meio caminho andado)
+const adiantarAnalise = (t) => { import("./analise.jsx").then((m) => m.anlAdiantar && m.anlAdiantar(t)).catch(() => {}); };
 function BuscaPapel({ positions = [], onAbrir }) {
   const [q, setQ] = useState("");
   const [res, setRes] = useState(null); // null = nada buscado
@@ -696,10 +698,10 @@ function BuscaPapel({ positions = [], onAbrir }) {
       </label>
       {q.trim().length >= 2 && (
         <div className="bp-lista" role="listbox" aria-label="Resultados da busca">
-          {carregando && !res && <div className="bp-msg">Procurando…</div>}
+          {carregando && !res && <div className="bp-msg com-giro"><i className="giro" aria-hidden="true" />Procurando</div>}
           {res && !res.length && !carregando && <div className="bp-msg">Nada encontrado para "{q.trim()}". Tente o código (ex.: PETR4, HGLG11).</div>}
           {res && res.map((r) => { const m = minha(r.t); return (
-            <button key={r.t} type="button" role="option" className="bp-it" data-busca={r.t} onClick={() => abrir(r)}>
+            <button key={r.t} type="button" role="option" className="bp-it" data-busca={r.t} onPointerDown={() => adiantarAnalise(r.t)} onClick={() => abrir(r)}>
               <AtivoLogo t={r.t} cor="#0E5640" />
               <span className="bp-nome"><b>{r.t}{r.tipo && <em>{r.tipo}</em>}{m && <em className="bp-tem">Na carteira</em>}</b>{r.nome && <small>{r.nome}</small>}</span>
               {r.preco > 0 && <span className="bp-preco"><b className="mono">{fmtBRL(r.preco)}</b>{r.varia != null && <small className={r.varia >= 0 ? "up" : "down"}>{(r.varia >= 0 ? "+" : "−") + Math.abs(r.varia).toFixed(2).replace(".", ",")}%</small>}</span>}

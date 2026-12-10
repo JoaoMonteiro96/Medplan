@@ -457,7 +457,7 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
         </button>
         <input ref={ref} type="file" multiple accept={accept} style={{ display: "none" }} onChange={(e) => { ler(e.target.files); e.target.value = ""; }} />
       </>)}
-      {busy && <div className="field-hint" style={{ marginTop: 10 }} role="status">{busy}</div>}
+      {busy && <div className="field-hint com-giro" style={{ marginTop: 10 }} role="status"><i className="giro" aria-hidden="true" />{busy}</div>}
       {erro && <div className="note-bad">{erro}</div>}
       {pwd.file && <div className="form-grid" style={{ marginTop: 10 }}><div className="field"><label>Senha do PDF</label><input type="password" value={pwd.val} onChange={(e) => setPwd({ ...pwd, val: e.target.value })} autoComplete="off" /></div><div className="field" style={{ display: "flex", alignItems: "flex-end" }}><button className="btn btn-primary" onClick={() => ler([pwd.file], pwd.val)}>Abrir PDF</button></div></div>}
       {lidos.length > 0 && <div className="ci-lidos">Lido: {lidos.map((l) => l.nome).join(", ")} <button type="button" className="link-btn" onClick={() => { setLidos([]); setEdits({}); }}>limpar</button></div>}
@@ -837,7 +837,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
             <span>{source === "nota" ? "PDF da nota de qualquer corretora, ou foto da nota. Pode escolher várias de uma vez." : source === "b3" ? "Planilhas de Posição, Negociação ou Movimentação (Excel ou CSV). Pode escolher várias." : source === "cpdf" ? "PDF de posição, custódia ou extrato mensal da corretora." : source === "cplan" ? "Excel (.xlsx, .xls) ou CSV com código, quantidade e preço médio." : source === "ext" ? "PDF do extrato mensal, CSV ou print da carteira da corretora no exterior." : "PDF, CSV ou OFX da fatura, baixado do app ou site do banco."}</span>
           </button>}
           <input ref={fileRef} type="file" multiple accept={source === "nota" ? ".pdf,application/pdf,image/*" : source === "b3" ? ".xlsx,.xls,.csv" : source === "cpdf" ? ".pdf,application/pdf" : source === "cplan" ? ".xlsx,.xls,.csv,.ods,text/csv" : source === "ext" ? ".pdf,.csv,.xlsx,application/pdf,image/*" : ".ofx,.ofc,.qfx,.csv,.txt,.pdf,application/pdf,text/csv"} style={{ display: "none" }} onChange={(e) => { handleFiles(e.target.files); e.target.value = ""; }} />
-          {busy && <div className="field-hint" style={{ marginTop: 10 }}>{busy}</div>}
+          {busy && <div className="field-hint com-giro" style={{ marginTop: 10 }} role="status"><i className="giro" aria-hidden="true" />{busy}</div>}
           {error && <div className="note-bad">{error}</div>}
           {pwdFile && (
             <div className="form-grid" style={{ marginTop: 10 }}>

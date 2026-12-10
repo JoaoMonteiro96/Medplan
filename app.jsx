@@ -6,7 +6,7 @@ import * as ReactDOM from "react-dom/client";
 // telas que só baixam quando a pessoa abre (pasta telas/); enquanto baixam, aparece um espaço vazio do tamanho da tela
 // se a tela não baixar (sem internet e ainda não guardada, ou o app foi atualizado enquanto estava aberto), mostra um aviso com Atualizar
 const TelaNaoAbriu = () => <div className="tela-erro card" role="alert"><b>Não deu para abrir esta tela agora.</b><span>Confira a internet e toque em Atualizar.</span><button type="button" className="btn btn-primary sm" onClick={() => location.reload()}>Atualizar</button></div>;
-const telaDepois = (carregar) => { const T = React.lazy(() => carregar().catch(() => ({ default: TelaNaoAbriu }))); const C = (props) => <React.Suspense fallback={<div className="tela-carregando" aria-busy="true" />}><T {...props} /></React.Suspense>; C.carregar = carregar; return C; };
+const telaDepois = (carregar) => { const T = React.lazy(() => carregar().catch(() => ({ default: TelaNaoAbriu }))); const C = (props) => <React.Suspense fallback={<div className="tela-carregando" aria-busy="true" role="status" aria-label="Abrindo"><i className="giro grande" aria-hidden="true" /></div>}><T {...props} /></React.Suspense>; C.carregar = carregar; return C; };
 const ImportTab = telaDepois(() => import("./telas/importar.jsx"));
 const ContabTab = telaDepois(() => import("./telas/impostos.jsx"));
 const AnaliseAtivo = telaDepois(() => import("./telas/analise.jsx"));
@@ -2548,7 +2548,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         )}
         {mode !== "nova" && (<><label>E-mail</label><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
         {mode !== "esqueci" && (<><label>{mode === "nova" ? "Nova senha" : "Senha"}</label><input type="password" autoComplete={mode === "entrar" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={mode === "entrar" ? "" : "mínimo 6 caracteres"} /></>)}
-        <button className="auth-btn" disabled={busy} onClick={submit}>{busy ? "Aguarde…" : mode === "entrar" ? "Entrar" : mode === "criar" ? "Criar conta" : mode === "esqueci" ? "Enviar link" : "Salvar nova senha"}</button>
+        <button className="auth-btn" disabled={busy} onClick={submit}>{busy ? <span className="com-giro"><i className="giro claro" aria-hidden="true" />Aguarde</span> : mode === "entrar" ? "Entrar" : mode === "criar" ? "Criar conta" : mode === "esqueci" ? "Enviar link" : "Salvar nova senha"}</button>
         {mode === "entrar" && <button className="auth-link" onClick={() => { setMode("esqueci"); setMsg(null); }}>Esqueci minha senha</button>}
         {mode === "esqueci" && <button className="auth-link" onClick={() => { setMode("entrar"); setMsg(null); }}>Voltar para entrar</button>}
         {msg && <div className={`auth-msg ${msg.err ? "err" : ""}`}>{msg.text}</div>}
@@ -7252,6 +7252,20 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .anl-h { position: sticky; top: 0; z-index: 6; margin: 0 -16px; padding-left: 16px !important; padding-right: 16px !important; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 0 10px; background: var(--bg); }
         .anl-h > div { display: flex; flex-direction: column; min-width: 0; } .anl-h b { font-family: "Manrope", "Inter", sans-serif; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; } .anl-h span { font-size: 13px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .anl-voltar { width: 40px; height: 40px; flex: none; border-radius: 12px; border: none; background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 2px rgba(16,40,35,0.08); }
+        .giro { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 2.5px solid rgba(22,163,74,.18); border-top-color: #16A34A; animation: anl-gira .8s linear infinite; vertical-align: -3px; flex: none; }
+        .giro.claro { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+        .giro.grande { width: 44px; height: 44px; border-width: 4px; border-right-color: #16A34A; animation-timing-function: cubic-bezier(.5,.15,.5,.85); }
+        .tela-carregando { position: relative; } .tela-carregando > .giro.grande { position: absolute; left: 50%; top: 68px; margin-left: -22px; z-index: 1; }
+        .com-giro { display: inline-flex; align-items: center; gap: 8px; }
+ padding: 56px 8px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; color: var(--text-dim); font: 600 14px Inter, sans-serif; animation: anl-surge .25s ease-out both .15s; }
+        .anl-roda-c { position: relative; width: 72px; height: 72px; display: grid; place-items: center; }
+        .anl-roda-c > i { position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--surface-3, #EEF3EE); border-top-color: #16A34A; border-right-color: #16A34A; animation: anl-gira .8s cubic-bezier(.5,.15,.5,.85) infinite; }
+        .anl-roda-c > b { font: 800 15px Manrope, Inter, sans-serif; color: var(--text); letter-spacing: -.01em; animation: anl-pulsa 1.6s ease-in-out infinite; }
+        .anl-esq { width: 100%; max-width: 520px; display: grid; gap: 10px; margin-top: 18px; } .anl-esq i { display: block; height: 64px; border-radius: 16px; background: linear-gradient(90deg, var(--surface-3, #EEF3EE) 0%, var(--surface, #fff) 50%, var(--surface-3, #EEF3EE) 100%); background-size: 200% 100%; animation: anl-brilho 1.3s linear infinite; } .anl-esq i:nth-child(2) { height: 150px; } .anl-esq i:nth-child(3) { height: 90px; }
+        .anl-mini { display: flex; align-items: center; gap: 10px; color: var(--text-dim); }
+        .anl-giro { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--surface-3, #EEF3EE); border-top-color: #16A34A; animation: anl-gira .8s linear infinite; flex: none; }
+        @keyframes anl-gira { to { transform: rotate(360deg); } } @keyframes anl-pulsa { 50% { opacity: .45; } } @keyframes anl-brilho { from { background-position: 200% 0; } to { background-position: -200% 0; } } @keyframes anl-surge { from { opacity: 0; transform: translateY(4px); } }
+        @media (prefers-reduced-motion: reduce) { .anl-roda-c > i, .anl-giro { animation-duration: 2.4s; } .anl-roda-c > b, .anl-esq i { animation: none; } }
         .anl-load { padding: 40px 8px; text-align: center; color: var(--text-dim); display: flex; flex-direction: column; align-items: center; gap: 12px; }
         .anl-hero { border-radius: 20px; padding: 18px 20px; margin: 4px 0 12px; color: #fff; background: radial-gradient(120% 140% at 100% 0%, rgba(52,211,153,0.20) 0%, rgba(52,211,153,0) 46%), linear-gradient(155deg, #0E5640 0%, #0B3D2E 58%, #08291F 100%); box-shadow: 0 18px 40px -18px rgba(8,41,31,0.55); }
         .anl-hero > span { font-size: 13px; color: rgba(255,255,255,0.72); font-weight: 500; }
