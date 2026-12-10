@@ -6254,10 +6254,10 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .vdia-rot { font: 600 13px Inter, sans-serif; color: var(--text-dim); } .vdia-rot small { font-weight: 500; }
         .vdia-tot { font: 800 30px Manrope, Inter, sans-serif; letter-spacing: -.02em; } .vdia-tot.up, .vdia-pct.up, .vdia-v.up b, .vdia-v.up em { color: #15803D; } .vdia-tot.down, .vdia-pct.down, .vdia-v.down b, .vdia-v.down em { color: #DC2626; }
         .vdia-pct { font: 700 14px Manrope, Inter, sans-serif; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; } .vdia-pct em { font: 500 13px Inter, sans-serif; font-style: normal; color: var(--text-dim); }
-        .vdia-f { margin: 0 0 8px; }
-        .vdia-ord { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -2px -2px 4px; padding: 2px; font: 500 12px Inter, sans-serif; color: var(--text-dim); }
+        .vdia-f { margin: 0 0 10px; flex-shrink: 0; }
+        .vdia-ord { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: -2px -2px 8px; padding: 2px; flex-shrink: 0; min-height: 40px; font: 500 12px Inter, sans-serif; color: var(--text-dim); }
         .vdia-ord::-webkit-scrollbar { display: none; }
-.vdia-ord button { flex: 0 0 auto; white-space: nowrap; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); border-radius: 999px; padding: 5px 10px; font: 600 12px Inter, sans-serif; cursor: pointer; min-height: 30px; } .vdia-ord button.on { background: var(--text); color: var(--surface); border-color: var(--text); }
+.vdia-ord button { flex: 0 0 auto; white-space: nowrap; min-height: 34px; padding: 6px 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); border-radius: 999px; padding: 5px 10px; font: 600 12px Inter, sans-serif; cursor: pointer; min-height: 30px; } .vdia-ord button.on { background: var(--text); color: var(--surface); border-color: var(--text); }
         .vdia-lista { overflow-y: auto; margin: 0 -4px; padding: 0 4px; -webkit-overflow-scrolling: touch; }
         .vdia-it { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
         .vdia-n { min-width: 0; } .vdia-n b { display: block; font: 700 15px Manrope, Inter, sans-serif; } .vdia-n small { display: block; font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -6601,26 +6601,10 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         :root[data-theme="dark"] .pat-bars .pat-perda { fill: rgba(248,113,113,.18); }
         .pat-cols { position: absolute; left: 0; right: 0; top: 0; height: 170px; pointer-events: none; }
         .pat-cols .pc { position: absolute; top: 0; height: 170px; transition: opacity .2s; } .pat-cols .pc.apaga { opacity: .4; }
-        .pat-cols .pc-b, .pat-cols .pc-tr { position: absolute; left: 50%; transform: translateX(-50%); width: var(--bl); bottom: var(--fundo); display: flex; flex-direction: column; overflow: hidden; }
-        .pat-cols .pc-b i { display: block; flex-shrink: 0; } .pat-cols .pc-tr { display: none; }
-        .pat-cols .pc-a { background: #0E5640; } .pat-cols .pc-g { background: #34D399; } .pat-cols .pc-p { background: #F87171; }
-        .pat-cols .pc-chip { display: none; }
+.pat-cols .pc-b { position: absolute; left: 50%; transform: translateX(-50%); width: var(--bl); bottom: var(--fundo); display: flex; flex-direction: column; overflow: hidden; border-radius: 4px 4px 0 0; }
+        .pat-cols .pc-b i { display: block; flex-shrink: 0; }
+        .pat-cols .pc-a { background: #0E5640; } .pat-cols .pc-g, .pat-estatico .pat-leg i.gn { background: #22C55E; } .pat-cols .pc-p, .pat-estatico .pat-leg i.pd { background: #EF4444; }
         :root[data-theme="dark"] .pat-cols .pc-a { background: #1F8A63; }
-        /* A: trilho cinza atrás de cada barra, barras arredondadas, sem linhas */
-        .pat-v-a .pat-guia { display: none; } .pat-v-a .pat-cols .pc-tr { display: block; height: var(--trilho); background: #EDF1EF; border-radius: 999px; } :root[data-theme="dark"] .pat-v-a .pat-cols .pc-tr { background: rgba(255,255,255,.07); }
-        .pat-v-a .pat-cols .pc-b { border-radius: 999px; } .pat-v-a .pat-cols .pc-b, .pat-v-a .pat-cols .pc-tr { width: min(var(--bl), 26px); }
-        .pat-v-a .pat-cols .pc-g { background: #6EE7B7; } .pat-v-a .pat-cols .pc-p { background: #FCA5A5; }
-        /* B: como o Investidor10: barras largas, canto pouco redondo, cores fortes, linhas finas */
-        .pat-v-b .pat-cols .pc-b { border-radius: 4px 4px 0 0; }
-        .pat-v-b .pat-cols .pc-g, .pat-v-b .pat-leg i.gn { background: #22C55E; } .pat-v-b .pat-cols .pc-p, .pat-v-b .pat-leg i.pd { background: #EF4444; }
-        /* C: degradê, meses anteriores mais claros e o valor só do mês atual */
-        .pat-v-c .pat-guia { stroke-dasharray: 3 5; } .pat-v-c .pat-cols .pc-b { border-radius: 10px 10px 3px 3px; }
-        .pat-v-c .pat-cols .pc-a { background: linear-gradient(180deg, #2F8F6B, #0E5640); } .pat-v-c .pat-cols .pc:not(.fim) .pc-b { opacity: .45; }
-        .pat-v-c .pat-cols .pc-g { background: #6EE7B7; } .pat-v-c .pat-cols .pc-p { background: repeating-linear-gradient(135deg, #FECACA 0 4px, #FCA5A5 4px 8px); }
-        .pat-v-c .pat-cols .pc-chip { display: block; position: absolute; left: 50%; transform: translateX(-50%); font: 700 11px Manrope, sans-serif; font-style: normal; color: #fff; background: #0E5640; padding: 3px 7px; border-radius: 999px; white-space: nowrap; } .pat-v-c .pat-cols .pc.fim .pc-chip { left: auto; right: 2px; transform: none; }
-        .pat-vals { position: absolute; inset: 0 0 auto 0; height: 170px; pointer-events: none; }
-        .pat-vals span { position: absolute; transform: translate(-50%, -100%); font: 600 11px Manrope, sans-serif; font-variant-numeric: tabular-nums; color: var(--text-dim); white-space: nowrap; }
-        .pat-vals span.fim { color: var(--text); font-weight: 800; font-size: 12px; } .pat-vals.aperto span:not(.fim) { visibility: hidden; }
         :root[data-theme="dark"] .pat-bars .pat-ap { fill: #1F8A63; } :root[data-theme="dark"] .pat-bars .pat-ganho { fill: #6EE7B7; }
         .pat-guia { stroke: var(--border); stroke-opacity: .7; }
         .pat-yl { position: absolute; right: 2px; top: 0; height: 170px; pointer-events: none; } .pat-yl span { position: absolute; right: 0; transform: translateY(-120%); font-size: 11px; color: var(--text-dim); white-space: nowrap; background: var(--surface, #fff); padding: 0 3px; border-radius: 4px; }

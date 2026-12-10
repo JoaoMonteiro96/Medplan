@@ -155,15 +155,12 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   })();
   const nB = Math.max(1, buckets.length);
   const n = comparar ? pts.length : nB;
-  const comValores = false; // valores em cima das barras: recusado pelo João (10/12/2026, "poluído")
   const vTopo = Math.max(1, ...buckets.map((k) => Math.max(pts[k].v, custo(pts[k]))));
   // linhas de referência em valores redondos (100 mil, 200 mil...); o topo do gráfico fica numa delas, como no Investidor10
   const passoY = (() => { const alvo = vTopo / 4, p = Math.pow(10, Math.floor(Math.log10(Math.max(1, alvo)))); return [1, 2, 2.5, 5, 10].map((f) => f * p).find((x) => x >= alvo) || 10 * p; })();
   const vmax = comparar ? vTopo * 1.08 : Math.ceil((vTopo * 1.04) / passoY) * passoY;
   const Y = (v) => pt + (H - pt - pb) * (1 - Math.max(0, v) / vmax);
   const bw = W / nB, larg = Math.min(comparar ? 28 : 46, bw * (comparar ? 0.62 : 0.58));
-  // barra com cantos redondos só em cima (embaixo fica reta, apoiada na linha do zero)
-  const barraP = (x0, y0, w, y1, r = 4) => { const h = Math.max(0, y1 - y0), rr = Math.min(r, w / 2, h); return `M${x0},${y1}V${y0 + rr}Q${x0},${y0} ${x0 + rr},${y0}H${x0 + w - rr}Q${x0 + w},${y0} ${x0 + w},${y0 + rr}V${y1}Z`; };
   const cx = (j) => j * bw + bw / 2;
   // linhas (modo comparação): eixo do tempo e escala em %
   const ts = pts.map((x) => new Date(x.d + "T12:00:00").getTime()), t0 = ts[0], t1 = ts[ts.length - 1] || t0 + 1;
@@ -197,23 +194,14 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
     const medir = () => { const sp = [...e.children].filter((x) => x.textContent); if (sp.length < 2) return; const larg = e.clientWidth / e.children.length; const maior = Math.max(...sp.map((x) => { const r = document.createRange(); r.selectNodeContents(x); return r.getBoundingClientRect().width; })); setApertoX((a) => (a < 2 && maior > larg - 4 ? a + 1 : a)); };
     medir(); window.addEventListener("resize", medir); return () => window.removeEventListener("resize", medir);
   });
-  // valores em cima das barras: se encostam (Fold, letra grande), fica só o do mês atual
-  const [valAperto, setValAperto] = useState(false);
-  const valsRef = useRef(null);
-  useLayoutEffect(() => {
-    const e = valsRef.current; if (!e) return undefined;
-    const medir = () => { const rs = [...e.children].map((x) => x.getBoundingClientRect()); let ap = false; for (let k = 1; k < rs.length; k++) if (rs[k].left < rs[k - 1].right + 1) ap = true; setValAperto(ap); };
-    medir(); window.addEventListener("resize", medir); return () => window.removeEventListener("resize", medir);
-  });
   const passoBase = nB > 14 ? Math.ceil(nB / 7) : nB > 8 ? 2 : 1;
   const passo = apertoX >= 2 && passoBase === 1 ? 2 : passoBase;
   const temPerda = buckets.some((k) => pts[k].v < custo(pts[k]) - 0.5);
   const dataTxt = (d) => { const [yy, mm, dd] = d.split("-").map(Number); return d === hoje ? "hoje" : `${dd} de ${MONTHS_ABBR_PT[mm - 1].toLowerCase()}. de ${yy}`; };
   const corCart = rent[rent.length - 1] >= 0 ? "#16A34A" : "#DC2626";
   const rotPct = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1).replace(".", ",") + "%";
-  const vPat = (() => { try { return localStorage.getItem("mediplan-prova-pat") || "b"; } catch { return "b"; } })(); // prova de visual (10/12/2026)
   return (
-    <div className={`card pat-card ${comparar ? "" : "pat-estatico pat-v-" + vPat}`}>
+    <div className={`card pat-card ${comparar ? "" : "pat-estatico"}`}>
       {comparar ? (
         <div className="pat-top">
           <span className="pat-l">Sua carteira x índices <small className="pat-l-s">sem renda fixa e sem dividendos, antes do imposto</small></span>
@@ -253,23 +241,20 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
           </g>}
         </svg>
         <div className="pat-cols" aria-hidden="true" key={faixa}>{buckets.map((k, j) => {
-          // barras em HTML (10/12/2026): cantos redondos de verdade, sem esticar com a largura da tela
+          // barras em HTML (10/12/2026, opção B, estilo Investidor10): cantos redondos de verdade, sem esticar com a largura da tela
           const x = pts[k], ap = Math.max(0, custo(x)), v = Math.max(0, x.v), topo = Math.max(ap, v), base = Math.min(ap, v);
           const px = (val) => ((H - pb - Y(val)) / H) * 170, alto = Math.max(4, px(topo)), baixo = Math.min(alto, Math.max(4, px(base)));
           const temG = v > ap + 0.5, temP = v < ap - 0.5;
           return (
             <div key={x.d} className={"pc" + (j === nB - 1 ? " fim" : "") + (ativo !== null && j !== j0 ? " apaga" : "")} data-barra={x.d} style={{ left: `${(j * bw / W) * 100}%`, width: `${(bw / W) * 100}%`, "--bl": `${(larg / bw) * 100}%`, "--fundo": `${(pb / H) * 170}px`, "--trilho": `${((H - pb - pt) / H) * 170}px` }}>
-              <span className="pc-tr" />
               <span className="pc-b" style={{ height: alto + "px" }}>
                 {(temG || temP) && <i className={temG ? "pc-g" : "pc-p"} style={{ height: Math.max(2, alto - baixo) + "px" }} />}
                 <i className="pc-a" style={{ height: baixo + "px" }} />
               </span>
-              {j === nB - 1 && ativo === null && <em className="pc-chip mono" style={{ bottom: `calc(var(--fundo) + ${alto + 6}px)` }}>{curto(x.v)}</em>}
             </div>
           );
         })}</div>
         {pctMode && <div className="pat-pontos" aria-hidden="true">{[{ k: "voce", cor: corCart, v: rent }, ...series].map((x) => buckets.map((k, j) => <i key={x.k + j} className={j === j0 ? "on" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: `${(YQ(x.v[k]) / H) * 170}px`, background: x.cor }} />))}</div>}
-        {comValores && ativo === null && <div className={"pat-vals" + (valAperto ? " aperto" : "")} aria-hidden="true" ref={valsRef}>{buckets.map((k, j) => { const x = pts[k], top = Math.max(x.v, custo(x)); return top > 0 ? <span key={k} className={j === nB - 1 ? "fim" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: Math.min((Y(top) / H) * 170, 170 - 8) - 5 + "px" }}>{curto(x.v)}</span> : null; })}</div>}
         {!comparar && ativo !== null && (() => { const x = pts[buckets[j0]]; return <div className="pat-bal" style={{ left: `${(cx(j0) / W) * 100}%`, top: Math.max(0, (Y(Math.max(x.v, custo(x))) / H) * 170 - 8) + "px" }}><b className="mono">{fmtBRL(x.v)}</b><small>{rotX(x.d)}{x.v - custo(x) >= 0.5 ? " · ganho " + curto(x.v - custo(x)) : x.v - custo(x) <= -0.5 ? " · perda " + curto(custo(x) - x.v) : ""}</small></div>; })()}
         <div className="pat-xl" aria-hidden="true" ref={xlRef}>{buckets.map((k, j) => <span key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</span>)}</div>
         </div>
