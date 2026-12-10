@@ -479,8 +479,11 @@ async function carregarDyAnos(t) {
 // 10/12/2026: gráfico do dia de um papel (como nos apps de bolsa): pregão das 10h às 18h, linha tracejada no
 // fechamento de ontem, verde acima e vermelho abaixo dele
 const ID_INI = 600, ID_FIM = 1080;
-function IntraLinha({ pts = [], ant = 0, id }) {
+function IntraLinha({ pts: pts0 = [], ant = 0, id }) {
   const W = 100, H = 40, pad = 4;
+  // poucos preços guardados (app aberto só agora, central ainda sem o dia): começa às 10h no fechamento de ontem,
+  // para não virar um tracinho solto no meio do gráfico
+  const pts = pts0.length && ant > 0 && pts0[0][0] > ID_INI + 15 ? [[ID_INI, ant], ...pts0] : pts0;
   const vs = pts.map((q) => q[1]).concat(ant > 0 ? [ant] : []);
   if (!vs.length) return <span className="vdia-sp vazio" aria-hidden="true" />;
   let lo = Math.min(...vs), hi = Math.max(...vs); if (hi - lo < 1e-9) { lo -= 1; hi += 1; }

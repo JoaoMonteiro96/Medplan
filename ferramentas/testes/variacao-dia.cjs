@@ -16,7 +16,7 @@ const P = process.env.NEG ? P0.map(([t, c, q, pm, p, a]) => [t, c, q, pm, p, +(a
   const agoraM = (() => { const x = new Date(Date.now() - 3 * 3600e3); return x.getUTCHours() * 60 + x.getUTCMinutes(); })();
   const fimM = agoraM >= 610 && agoraM <= 1075 ? agoraM : 1075;
   let sem = 7; const rnd = () => { sem = (sem * 9301 + 49297) % 233280; return sem / 233280; };
-  const INTRA = { d: hoje, t: Object.fromEntries(P.map(([t, , , , p, a]) => { const l = []; const n = Math.floor((fimM - 600) / 5); let v = a; for (let k = 0; k <= n; k++) { const alvo = a + (p - a) * (k / n); v = alvo + ((v - alvo) * 0.7) + (rnd() - 0.5) * Math.abs(p - a || a * 0.004) * 0.35; l.push([600 + k * 5, +(k === n ? p : v).toFixed(2)]); } return [t, l]; })) };
+  const INTRA = { d: hoje, t: Object.fromEntries(P.map(([t, , , , p, a]) => { const l = []; const n = Math.floor((fimM - 600) / 5); let v = a; for (let k = 0; k <= n; k++) { const alvo = a + (p - a) * (k / n); v = alvo + ((v - alvo) * 0.7) + (rnd() - 0.5) * Math.abs(p - a || a * 0.004) * 0.35; l.push([600 + k * 5, +(k === n ? p : v).toFixed(2)]); } return [t, t === 'VALE3' ? l.slice(-2) : l]; })) };
   const esperado = P.reduce((a, x) => a + x[2] * (x[4] - x[5]), 0);
   for (const [w, k, nome] of [[412, 1, 'celular'], [344, 1.15, 'fold'], [1440, 1, 'computador']]) {
     const ctx = await nav.newContext({ viewport: { width: w, height: w > 1000 ? 900 : 860 }, isMobile: w < 1000, hasTouch: w < 1000, deviceScaleFactor: FOTOS ? 2 : 1, locale: 'pt-BR', serviceWorkers: 'block' });
@@ -35,11 +35,11 @@ const P = process.env.NEG ? P0.map(([t, c, q, pm, p, a]) => [t, c, q, pm, p, +(a
     if (FOTOS) await (await p.$('#quotes-card')).screenshot({ path: `ferramentas/saida/vd-${nome}-cartao.png` });
     await p.click('#cl-tot-dia'); await p.waitForTimeout(600);
     if (k !== 1) await p.evaluate((k) => { document.querySelectorAll('#var-dia, #var-dia *').forEach((e) => { const f = parseFloat(getComputedStyle(e).fontSize); if (f && !e.style.fontSize) e.style.setProperty('font-size', (f * k).toFixed(2) + 'px', 'important'); }); }, k);
-    const r = await p.evaluate(() => ({ n: document.querySelectorAll('#var-dia .vdia-it').length, tot: document.querySelector('#var-dia .vdia-tot') && document.querySelector('#var-dia .vdia-tot').innerText, larg: document.documentElement.scrollWidth > innerWidth + 1, semGraf: [...document.querySelectorAll('#var-dia .vdia-it')].filter((e) => e.querySelectorAll('.vdia-sp path').length < 2).length, corte: [...document.querySelectorAll('#var-dia .vdia-v b, #var-dia .vdia-n b')].some((e) => e.scrollWidth > e.clientWidth + 1) }));
+    const r = await p.evaluate(() => ({ n: document.querySelectorAll('#var-dia .vdia-it').length, tot: document.querySelector('#var-dia .vdia-tot') && document.querySelector('#var-dia .vdia-tot').innerText, larg: document.documentElement.scrollWidth > innerWidth + 1, vale: (() => { const e = document.querySelector('#var-dia [data-vdia="VALE3"] .vdia-sp path:last-of-type'); const d = e && e.getAttribute('d'); return d ? parseFloat(d.slice(1)) : -1; })(), semGraf: [...document.querySelectorAll('#var-dia .vdia-it')].filter((e) => e.querySelectorAll('.vdia-sp path').length < 2).length, corte: [...document.querySelectorAll('#var-dia .vdia-v b, #var-dia .vdia-n b')].some((e) => e.scrollWidth > e.clientWidth + 1) }));
     if (r.n !== P.length) falhas.push(nome + ': papéis na lista ' + r.n);
     const num = r.tot ? (r.tot.trim().startsWith('−') ? -1 : 1) * Number(r.tot.replace(/[^\d,]/g, '').replace(',', '.')) : NaN;
     if (Math.abs(num - esperado) > 0.02) falhas.push(nome + ': total do dia ' + r.tot + ' (esperado ' + esperado.toFixed(2) + ')');
-    if (r.semGraf) falhas.push(nome + ': papéis sem gráfico do dia ' + r.semGraf); if (r.larg) falhas.push(nome + ': passa da tela'); if (r.corte) falhas.push(nome + ': valor cortado');
+    if (!(r.vale >= 0 && r.vale < 2)) falhas.push(nome + ': com poucos preços o gráfico não começa às 10h (' + r.vale + ')'); if (r.semGraf) falhas.push(nome + ': papéis sem gráfico do dia ' + r.semGraf); if (r.larg) falhas.push(nome + ': passa da tela'); if (r.corte) falhas.push(nome + ': valor cortado');
     if (FOTOS) await p.screenshot({ path: `ferramentas/saida/vd-${nome}.png` });
     await p.click('#var-dia .dv-orig-f button:nth-child(3)'); await p.waitForTimeout(300);
     const fiis = await p.$$eval('#var-dia .vdia-it', (x) => x.map((e) => e.dataset.vdia));
