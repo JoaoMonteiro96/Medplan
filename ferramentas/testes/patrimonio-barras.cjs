@@ -15,9 +15,10 @@ const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
   ];
   const hist = [['2026-10-31', 495000, 492800], ['2026-11-30', 522000, 520300]].map(([dd, v, b]) => ({ d: dd, v, b, s: 0 }));
   d.cotacoes = Object.assign({}, d.cotacoes || {}, { PETR4: 30.5, HGLG11: 152.4, ITSA4: 10.6, __hist: hist });
-  for (const [w, k, nome] of [[412, 1, 'celular'], [344, 1.15, 'fold'], [1440, 1, 'computador']]) {
+  const VAR = process.env.VAR || '';
+  for (const [w, k, nome0] of [[412, 1, 'celular'], [344, 1.15, 'fold'], [1440, 1, 'computador']]) { const nome = nome0 + (VAR ? '-' + VAR : '');
     const ctx = await nav.newContext({ viewport: { width: w, height: w > 1000 ? 900 : 860 }, isMobile: w < 1000, hasTouch: w < 1000, deviceScaleFactor: FOTOS ? 2 : 1, locale: 'pt-BR', serviceWorkers: 'block' });
-    await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, d);
+    await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d.d)); if (d.v) localStorage.setItem('mediplan-prova-pat', d.v); }, { d, v: VAR });
     const p = await ctx.newPage(); const erros = []; p.on('pageerror', (e) => erros.push(e.message));
     await p.route(/^https?:\/\/(?!localhost|127)/, (r) => r.abort());
     await p.goto(s.url); await p.waitForTimeout(2200); await p.addStyleTag({ content: '#splash{display:none!important}' });
@@ -31,7 +32,7 @@ const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
       const vals = [...c.querySelectorAll('.pat-vals span')].filter((x) => getComputedStyle(x).visibility !== 'hidden').map((x) => x.getBoundingClientRect());
       let enc = 0; for (let i = 1; i < vals.length; i++) if (vals[i].left < vals[i - 1].right + 1) enc++;
       const cr = c.getBoundingClientRect(); const fora = vals.some((v) => v.left < cr.left || v.right > cr.right || v.top < cr.top);
-      return { barras: c.querySelectorAll('[data-barra]').length, vals: vals.length, enc, fora, perda: c.querySelectorAll('.pat-perda').length, larg: document.documentElement.scrollWidth > innerWidth + 1 };
+      return { barras: c.querySelectorAll('[data-barra]').length, vals: vals.length, enc, fora, perda: c.querySelectorAll('.pc-p').length, larg: document.documentElement.scrollWidth > innerWidth + 1 };
     });
     if (r.sem) falhas.push(nome + ': sem gráfico');
     else {

@@ -6599,6 +6599,25 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .pat-bars .pat-ap { fill: #0E5640; } .pat-bars .pat-ganho { fill: #6EE7B7; } .pat-bars .pat-perda { fill: #FCA5A5; }
         .pat-bars .pat-perda { fill: #FEE2E2; stroke: #F87171; stroke-width: 1.2; stroke-dasharray: 3 2; }
         :root[data-theme="dark"] .pat-bars .pat-perda { fill: rgba(248,113,113,.18); }
+        .pat-cols { position: absolute; left: 0; right: 0; top: 0; height: 170px; pointer-events: none; }
+        .pat-cols .pc { position: absolute; top: 0; height: 170px; transition: opacity .2s; } .pat-cols .pc.apaga { opacity: .4; }
+        .pat-cols .pc-b, .pat-cols .pc-tr { position: absolute; left: 50%; transform: translateX(-50%); width: var(--bl); bottom: var(--fundo); display: flex; flex-direction: column; overflow: hidden; }
+        .pat-cols .pc-b i { display: block; flex-shrink: 0; } .pat-cols .pc-tr { display: none; }
+        .pat-cols .pc-a { background: #0E5640; } .pat-cols .pc-g { background: #34D399; } .pat-cols .pc-p { background: #F87171; }
+        .pat-cols .pc-chip { display: none; }
+        :root[data-theme="dark"] .pat-cols .pc-a { background: #1F8A63; }
+        /* A: trilho cinza atrás de cada barra, barras arredondadas, sem linhas */
+        .pat-v-a .pat-guia { display: none; } .pat-v-a .pat-cols .pc-tr { display: block; height: var(--trilho); background: #EDF1EF; border-radius: 999px; } :root[data-theme="dark"] .pat-v-a .pat-cols .pc-tr { background: rgba(255,255,255,.07); }
+        .pat-v-a .pat-cols .pc-b { border-radius: 999px; } .pat-v-a .pat-cols .pc-b, .pat-v-a .pat-cols .pc-tr { width: min(var(--bl), 26px); }
+        .pat-v-a .pat-cols .pc-g { background: #6EE7B7; } .pat-v-a .pat-cols .pc-p { background: #FCA5A5; }
+        /* B: como o Investidor10: barras largas, canto pouco redondo, cores fortes, linhas finas */
+        .pat-v-b .pat-cols .pc-b { border-radius: 4px 4px 0 0; }
+        .pat-v-b .pat-cols .pc-g, .pat-v-b .pat-leg i.gn { background: #22C55E; } .pat-v-b .pat-cols .pc-p, .pat-v-b .pat-leg i.pd { background: #EF4444; }
+        /* C: degradê, meses anteriores mais claros e o valor só do mês atual */
+        .pat-v-c .pat-guia { stroke-dasharray: 3 5; } .pat-v-c .pat-cols .pc-b { border-radius: 10px 10px 3px 3px; }
+        .pat-v-c .pat-cols .pc-a { background: linear-gradient(180deg, #2F8F6B, #0E5640); } .pat-v-c .pat-cols .pc:not(.fim) .pc-b { opacity: .45; }
+        .pat-v-c .pat-cols .pc-g { background: #6EE7B7; } .pat-v-c .pat-cols .pc-p { background: repeating-linear-gradient(135deg, #FECACA 0 4px, #FCA5A5 4px 8px); }
+        .pat-v-c .pat-cols .pc-chip { display: block; position: absolute; left: 50%; transform: translateX(-50%); font: 700 11px Manrope, sans-serif; font-style: normal; color: #fff; background: #0E5640; padding: 3px 7px; border-radius: 999px; white-space: nowrap; } .pat-v-c .pat-cols .pc.fim .pc-chip { left: auto; right: 2px; transform: none; }
         .pat-vals { position: absolute; inset: 0 0 auto 0; height: 170px; pointer-events: none; }
         .pat-vals span { position: absolute; transform: translate(-50%, -100%); font: 600 11px Manrope, sans-serif; font-variant-numeric: tabular-nums; color: var(--text-dim); white-space: nowrap; }
         .pat-vals span.fim { color: var(--text); font-weight: 800; font-size: 12px; } .pat-vals.aperto span:not(.fim) { visibility: hidden; }
