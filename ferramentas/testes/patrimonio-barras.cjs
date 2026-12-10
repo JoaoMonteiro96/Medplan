@@ -35,7 +35,7 @@ const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
     });
     if (r.sem) falhas.push(nome + ': sem gráfico');
     else {
-      if (r.vals !== r.barras && !(nome === 'fold' && r.vals === 1)) falhas.push(nome + ': valores ' + r.vals + ' de ' + r.barras + ' barras');
+      if (r.vals) falhas.push(nome + ': números em cima das barras (o João não quer)');
       if (r.enc) falhas.push(nome + ': valores encostados'); if (r.fora) falhas.push(nome + ': valor fora do cartão');
       if (!r.perda) falhas.push(nome + ': perda não aparece'); if (r.larg) falhas.push(nome + ': passa da tela');
     }

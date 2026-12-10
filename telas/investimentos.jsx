@@ -155,12 +155,15 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   })();
   const nB = Math.max(1, buckets.length);
   const n = comparar ? pts.length : nB;
-  const comValores = !comparar && nB <= 8; // 10/12/2026: valor em cima de cada barra (6M, 1A curto)
-  const vmax = Math.max(1, ...buckets.map((k) => Math.max(pts[k].v, custo(pts[k])))) * (comValores ? 1.2 : 1.08);
+  const comValores = false; // valores em cima das barras: recusado pelo João (10/12/2026, "poluído")
+  const vTopo = Math.max(1, ...buckets.map((k) => Math.max(pts[k].v, custo(pts[k]))));
+  // linhas de referência em valores redondos (100 mil, 200 mil...); o topo do gráfico fica numa delas, como no Investidor10
+  const passoY = (() => { const alvo = vTopo / 4, p = Math.pow(10, Math.floor(Math.log10(Math.max(1, alvo)))); return [1, 2, 2.5, 5, 10].map((f) => f * p).find((x) => x >= alvo) || 10 * p; })();
+  const vmax = comparar ? vTopo * 1.08 : Math.ceil((vTopo * 1.04) / passoY) * passoY;
   const Y = (v) => pt + (H - pt - pb) * (1 - Math.max(0, v) / vmax);
   const bw = W / nB, larg = Math.min(comparar ? 28 : 46, bw * (comparar ? 0.62 : 0.58));
   // barra com cantos redondos só em cima (embaixo fica reta, apoiada na linha do zero)
-  const barraP = (x0, y0, w, y1, r = 6) => { const h = Math.max(0, y1 - y0), rr = Math.min(r, w / 2, h); return `M${x0},${y1}V${y0 + rr}Q${x0},${y0} ${x0 + rr},${y0}H${x0 + w - rr}Q${x0 + w},${y0} ${x0 + w},${y0 + rr}V${y1}Z`; };
+  const barraP = (x0, y0, w, y1, r = 4) => { const h = Math.max(0, y1 - y0), rr = Math.min(r, w / 2, h); return `M${x0},${y1}V${y0 + rr}Q${x0},${y0} ${x0 + rr},${y0}H${x0 + w - rr}Q${x0 + w},${y0} ${x0 + w},${y0 + rr}V${y1}Z`; };
   const cx = (j) => j * bw + bw / 2;
   // linhas (modo comparação): eixo do tempo e escala em %
   const ts = pts.map((x) => new Date(x.d + "T12:00:00").getTime()), t0 = ts[0], t1 = ts[ts.length - 1] || t0 + 1;
@@ -184,9 +187,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const YQ = (v) => pt + 6 + (H - pt - pb - 12) * (1 - (v - qMin) / qFx);
   const curvaB = (vals) => buckets.map((k, j) => (j ? "L" : "M") + cx(j).toFixed(1) + "," + YQ(vals[k]).toFixed(1)).join(" ");
   const curto = (v) => DISCRETO ? "••" : v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " mi" : v >= 1e3 ? Math.round(v / 1e3) + " mil" : String(Math.round(v));
-  // linhas de referência em valores redondos (100 mil, 200 mil...), com o valor escrito ao lado
-  const passoY = (() => { const alvo = (vmax / 1.08) / 4, p = Math.pow(10, Math.floor(Math.log10(Math.max(1, alvo)))); return [1, 2, 2.5, 5, 10].map((f) => f * p).find((x) => x >= alvo) || 10 * p; })();
-  const guias = []; for (let g = passoY; g < vmax * 0.99 && guias.length < 6; g += passoY) guias.push(g);
+  const guias = []; for (let g = passoY; g <= vmax * 1.001 && guias.length < 6; g += passoY) guias.push(g);
   const rotX = (d) => faixa === "1M" ? String(Number(d.slice(8, 10))) : (MONTHS_ABBR_PT[Number(d.slice(5, 7)) - 1] || "").slice(0, 3) + (nB > 8 || apertoX >= 1 ? "" : "/" + d.slice(2, 4));
   // 09/12/2026: se os meses não cabem (tela estreita ou letra aumentada), tira o "/26" e, se ainda não couber, mostra um sim, um não
   const [apertoX, setApertoX] = useState(0);
@@ -253,7 +254,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
                 <g key={x.d} opacity={op} data-barra={x.d} className={j === nB - 1 ? "fim" : "ant"}>
                   {temP && <path d={barraP(x0, yP, larg, yBase + 1)} className="pat-perda" vectorEffect="non-scaling-stroke" />}
                   {temG && <path d={barraP(x0, yG, larg, yBase + 1)} className="pat-ganho" />}
-                  <path d={barraP(x0, yBase, larg, yb, temG ? 0 : 6)} className="pat-ap" />
+                  <path d={barraP(x0, yBase, larg, yb, temG ? 0 : 4)} className="pat-ap" />
                 </g>
               );
             })}
