@@ -510,6 +510,46 @@ function IntraLinha({ pts = [], ant = 0, id }) {
 }
 function lerIntradiaLocal(dia) { try { const g = JSON.parse(localStorage.getItem("mediplan-intradia") || "null"); return g && g.d === dia ? g.t || {} : {}; } catch (e) { return {}; } }
 
+// 10/12/2026: "Hoje" da Carteira, que abre o dia de cada papel. PROVA: três jeitos (mediplan-prova-dia = a | b | c) para o João escolher.
+function serieCarteira(itens, ant, intra) {
+  const ms = new Set(); itens.forEach((p) => (intra[p.description] || []).forEach((q) => ms.add(q[0])));
+  const lista = [...ms].sort((a, b) => a - b); if (!lista.length) return { pts: [], base: 0 };
+  const base = itens.reduce((a, p) => a + p.qty * ant[p.description].a, 0);
+  const idx = {}; const ult = {};
+  const pts = lista.map((m) => { let tot = 0; itens.forEach((p) => { const l = intra[p.description] || []; let k = idx[p.description] || 0; while (k < l.length && l[k][0] <= m) { ult[p.description] = l[k][1]; k++; } idx[p.description] = k; tot += p.qty * (ult[p.description] != null ? ult[p.description] : ant[p.description].a); }); return [m, tot]; });
+  return { pts, base };
+}
+function DiaCarteira({ itens, ant, rot, v, pct, em, abrir, sgn, signPct }) {
+  const variante = (() => { try { return localStorage.getItem("mediplan-prova-dia") || "a"; } catch (e) { return "a"; } })();
+  const sobe = itens.filter((p) => ant[p.description] && p.cotacao > ant[p.description].a + 1e-9).length, cai = itens.filter((p) => ant[p.description] && p.cotacao < ant[p.description].a - 1e-9).length;
+  const dia = em ? diaBahia(em) : todayStr();
+  const { pts, base } = useMemo(() => serieCarteira(itens, ant, lerIntradiaLocal(dia)), [itens, ant, dia, em]);
+  const up = v >= 0, cls = up ? "up" : "down";
+  const valor = <>{sgn(v)} {fmtBRL(Math.abs(v))}</>;
+  const sobeCai = `${sobe} ${sobe === 1 ? "subiu" : "subiram"} · ${cai} ${cai === 1 ? "caiu" : "caíram"}`;
+  if (variante === "b") return (
+    <button type="button" className={"cd-b " + cls} id="cl-tot-dia" data-var="dia" onClick={abrir} aria-label="Ver a variação de hoje de cada papel">
+      <span className="cd-b-l"><small><i className="cl-dia-pt" />{rot}</small><b className="mono">{valor}</b><em className="mono">{signPct(pct)}</em></span>
+      <IntraLinha pts={pts} ant={base} id="cd-b-sp" />
+      <span className="cd-b-ir"><IconChevronDown size={18} /></span>
+    </button>
+  );
+  if (variante === "c") return (
+    <button type="button" className="cd-c" id="cl-tot-dia" data-var="dia" onClick={abrir} aria-label="Ver a variação de hoje de cada papel">
+      <span className="cd-c-logos">{itens.slice(0, 4).map((p) => <AtivoLogo key={p.description} t={p.description} cor={invCatMeta(p.category).color} />)}{itens.length > 4 && <i>+{itens.length - 4}</i>}</span>
+      <span className="cd-c-t"><b>Ver o dia de cada papel</b><small>{sobeCai}</small></span>
+      <span className="cd-c-ir"><IconChevronDown size={18} /></span>
+    </button>
+  );
+  return (
+    <button type="button" className={"cd-a " + cls} id="cl-tot-dia" data-var="dia" onClick={abrir} aria-label="Ver a variação de hoje de cada papel">
+      <span className="cd-a-top"><small><i className="cl-dia-pt" />{rot}</small><span className="cd-a-ver">Ver cada papel<IconChevronDown size={14} /></span></span>
+      <span className="cd-a-meio"><span className="cd-a-v"><b className="mono">{valor}</b><em className="mono">{signPct(pct)}</em></span><IntraLinha pts={pts} ant={base} id="cd-a-sp" /></span>
+      <small className="cd-a-sc">{sobeCai}</small>
+    </button>
+  );
+}
+
 function VarDiaSheet({ itens = [], ant = {}, rot = "Hoje", em = "", onClose }) {
   useVoltar(true, onClose);
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
@@ -1000,6 +1040,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const diaBase = diaItens.reduce((a, p) => a + p.qty * antM[p.description].a, 0);
   const diaPct = diaBase > 0 ? (diaVar / diaBase) * 100 : 0;
   const diaRot = diaData === todayStr() ? "Hoje" : "Último pregão";
+  const provaDia = (() => { try { return localStorage.getItem("mediplan-prova-dia") || "a"; } catch (e) { return "a"; } })();
   const diaBolsa = diaItens.filter((p) => ["Ações", "FII", "ETF"].includes(p.category));
   const [verDia, setVerDia] = useState(false);
   const pctOf = (v) => (totalValue > 0 ? ((v / totalValue) * 100).toFixed(1).replace(".", ",") : "0") + "%";
@@ -1214,17 +1255,9 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                 <b className="mono">{fmtBRL(totalValue)}</b>
                 <div className="cl-var">
                   <div data-var="total"><span>Variação total</span><em className="mono" style={{ color: profit >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(profit)} {fmtBRL(Math.abs(profit))} <i>({signPct(profitPct)})</i></em></div>
-                  {diaItens.length > 0 && !diaBolsa.length && <div data-var="dia"><span>{diaRot}</span><em className="mono" style={{ color: diaVar >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <i>({signPct(diaPct)})</i></em></div>}
+                  {diaItens.length > 0 && (!diaBolsa.length || provaDia === "c") && <div data-var={diaBolsa.length ? "dia-txt" : "dia"}><span>{diaRot}</span><em className="mono" style={{ color: diaVar >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <i>({signPct(diaPct)})</i></em></div>}
                 </div>
-                {diaBolsa.length > 0 && (() => {
-                  const sobe = diaBolsa.filter((p) => antM[p.description] && p.cotacao > antM[p.description].a + 1e-9).length, cai = diaBolsa.filter((p) => antM[p.description] && p.cotacao < antM[p.description].a - 1e-9).length;
-                  return (
-                    <button type="button" className={"cl-dia " + (diaVar >= 0 ? "up" : "down")} id="cl-tot-dia" data-var="dia" onClick={() => setVerDia(true)} aria-label="Ver a variação de hoje de cada papel">
-                      <span className="cl-dia-l"><small><i className="cl-dia-pt" />{diaRot}</small><b className="mono">{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <em>({signPct(diaPct)})</em></b><small>{sobe} {sobe === 1 ? "subiu" : "subiram"} · {cai} {cai === 1 ? "caiu" : "caíram"}</small></span>
-                      <span className="cl-dia-ver">Ver cada papel<IconChevronDown size={16} /></span>
-                    </button>
-                  );
-                })()}
+                {diaBolsa.length > 0 && <DiaCarteira itens={diaBolsa} ant={antM} rot={diaRot} v={diaVar} pct={diaPct} em={cotacoes.__centralEm} abrir={() => setVerDia(true)} sgn={sgn} signPct={signPct} />}
                 <div className="cl-bar" role="img" aria-label="Divisão da carteira por classe">
                   {presentCats.map((c) => { const v = positions.filter((p) => p.category === c).reduce((a, p) => a + p.value, 0); return totalValue > 0 && v > 0 ? <i key={c} title={c + " " + pctOf(v)} style={{ width: (v / totalValue) * 100 + "%", background: invCatMeta(c).color }} /> : null; })}
                 </div>
