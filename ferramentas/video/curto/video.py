@@ -16,8 +16,9 @@ def fonte(nome, s): return ImageFont.truetype(os.path.join(FONTES, nome), s)
 MAN = lambda s, p=800: fonte(f'manrope-latin-{p}-normal.woff2', s)
 INT = lambda s, p=400: fonte(f'inter-latin-{p}-normal.woff2', s)
 
-INK = (7, 20, 16); BG1 = (10, 30, 24); BG2 = (14, 52, 40); VERDE = (52, 211, 153); VERDE2 = (34, 197, 94)
-TXT = (240, 246, 243); DIM = (160, 186, 175); BRANCO = (255, 255, 255)
+# 11/12/2026: mesmo visual da página de apresentação (papel claro, texto escuro, verde só nos detalhes)
+PAPEL = (247, 246, 242); INK = PAPEL; VERDE = (14, 86, 64); VERDE2 = (34, 197, 94); LINHA = (211, 208, 198)
+TXT = (22, 32, 28); DIM = (94, 106, 101); BRANCO = (255, 255, 255)
 
 def ease(x): x = max(0.0, min(1.0, x)); return x * x * x * (x * (x * 6 - 15) + 10)
 def back(x):  # passa um pouco e volta (entrada com mola)
@@ -45,10 +46,7 @@ def brilho():
     g = g.filter(ImageFilter.GaussianBlur(140)); im = Image.new('RGBA', (900, 900), VERDE + (0,)); im.putalpha(g); return im
 
 def fundo(tg):
-    cv = fundo_base().copy(); b = brilho()
-    x = 1100 + 220 * math.sin(tg * 0.35); y = -200 + 160 * math.cos(tg * 0.27)
-    cv.paste(b, (int(x), int(y)), b)
-    return cv
+    return Image.new('RGB', (W, H), PAPEL)
 
 def alfa(im, a):
     if a >= 0.999: return im
@@ -106,16 +104,13 @@ def mistura(fn, ests, t, dur=0.3):
 # ---------- aparelhos ----------
 def celular(cv, cx, cy, h, conteudo, a=1.0, rot=0.0):
     """desenha o celular centrado em (cx, cy) com altura h; devolve a área do app (x, y, escala css->tela)"""
-    sw = h * 780 / (1688 + 88); bz = h * 0.016; w = sw + 2 * bz; hh = h + 2 * bz
+    sw = h * 780 / (1688 + 88); bz = 2; w = sw + 2 * bz; hh = h + 2 * bz
     x, y = cx - w / 2, cy - hh / 2
     lay = Image.new('RGBA', (int(w) + 4, int(hh) + 4), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
-    d.rounded_rectangle((0, 0, w, hh), radius=int(h * 0.075), fill=(54, 62, 59, 255))
-    d.rounded_rectangle((2, 2, w - 2, hh - 2), radius=int(h * 0.073), fill=(6, 8, 8, 255))
+    d.rounded_rectangle((0, 0, w, hh), radius=int(h * 0.062), fill=LINHA + (255,))
     tw, th = int(sw), int(h); scr = conteudo.resize((tw, th), Image.BICUBIC)
     lay.paste(scr, (int(bz), int(bz)), mascara(tw, th, int(h * 0.06)))
-    iw, ih = h * 0.12, h * 0.034
-    d.rounded_rectangle((w / 2 - iw / 2, bz + h * 0.013, w / 2 + iw / 2, bz + h * 0.013 + ih), radius=int(ih / 2), fill=(0, 0, 0, 255))
-    sh, pad = sombra(int(w), int(hh), int(h * 0.075), 36, 170)
+    sh, pad = sombra(int(w), int(hh), int(h * 0.062), 40, 60)
     cola(cv, sh, (x - pad, y - pad + 18), a)
     if rot: lay = lay.rotate(rot, resample=Image.BICUBIC, expand=False)
     cola(cv, lay, (x, y), a)
@@ -125,14 +120,14 @@ def celular(cv, cx, cy, h, conteudo, a=1.0, rot=0.0):
 def janela(cv, x, y, w, conteudo, a=1.0):
     h = w * 900 / 1440 + 40
     lay = Image.new('RGBA', (int(w) + 2, int(h) + 2), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
-    d.rounded_rectangle((0, 0, w, h), radius=14, fill=(232, 236, 234, 255))
+    d.rounded_rectangle((0, 0, w, h), radius=14, fill=(236, 234, 228, 255), outline=LINHA + (255,), width=2)
     for i, c in enumerate([(255, 95, 87), (254, 188, 46), (40, 200, 64)]):
         cx = 22 + i * 20; d.ellipse((cx - 6, 14, cx + 6, 26), fill=c + (255,))
     uw = 320; d.rounded_rectangle((w / 2 - uw / 2, 8, w / 2 + uw / 2, 32), radius=8, fill=(255, 255, 255, 255))
     d.text((w / 2, 20), 'sallos.com.br', font=INT(14, 500), fill=(90, 104, 98, 255), anchor='mm')
     tw, th = int(w), int(w * 900 / 1440); scr = conteudo.convert('RGB').resize((tw, th), Image.BICUBIC)
     m = mascara(tw, th + 20, 14).crop((0, 20, tw, th + 20)); lay.paste(scr, (0, 40), m)
-    sh, pad = sombra(int(w), int(h), 14, 34, 150); cola(cv, sh, (x - pad, y - pad + 14), a); cola(cv, lay, (x, y), a)
+    sh, pad = sombra(int(w), int(h), 14, 40, 60); cola(cv, sh, (x - pad, y - pad + 14), a); cola(cv, lay, (x, y), a)
     return (x, y + 40, tw / 1440)
 
 def toque(cv, area, xy_css, k):
@@ -170,20 +165,18 @@ def texto(cv, t, x, yc, kicker, titulo, corpo, larg=640, ts=76, saida=None, alin
     """kicker verde, título palavra por palavra, corpo em seguida"""
     ft = MAN(ts); lt = quebra(titulo, ft, larg); fb = INT(30); lb = quebra(corpo, fb, larg) if corpo else []
     hk, ht, hb = 44, len(lt) * int(ts * 1.08), len(lb) * 44
-    y = yc - (hk + 18 + ht + 30 + hb) / 2
+    y = yc - (hk + 18 + ht + 40 + hb) / 2
     fora = 1 - ease((t - saida) / 0.35) if saida is not None else 1
     def x_de(w): return x if alinha == 'esq' else x - w / 2
     if kicker:
-        k = ease((t - 0.15) / 0.5); im = rotulo(kicker.upper(), 'man', 24, VERDE, 800)
+        k = ease((t - 0.15) / 0.5); im = rotulo(kicker, 'int', 30, VERDE, 600)
         cola(cv, im, (x_de(im.width), y + (1 - k) * 20), k * fora)
     y += hk + 18; n = 0
     for i, l in enumerate(lt):
         xx = 0; ws = l.split(' '); lw = ft.getlength(l)
-        for w_ in ws:
-            k = back((t - 0.3 - n * 0.07) / 0.55); im = rotulo(w_, 'man', ts, TXT)
-            cola(cv, im, (x_de(lw) + xx, y + i * int(ts * 1.08) + (1 - k) * 46), min(1, max(0, (t - 0.3 - n * 0.07) / 0.3)) * fora)
-            xx += ft.getlength(w_ + ' '); n += 1
-    y += ht + 30
+        k = ease((t - 0.3 - i * 0.12) / 0.6); im = rotulo(l, 'man', ts, TXT)
+        cola(cv, im, (x_de(lw), y + i * int(ts * 1.08) + (1 - k) * 18), k * fora); n += 2
+    y += ht + 40
     for i, l in enumerate(lb):
         k = ease((t - 0.55 - n * 0.07 - i * 0.08) / 0.6); im = rotulo(l, 'int', 30, DIM, 400)
         cola(cv, im, (x_de(im.width), y + i * 44 + (1 - k) * 24), k * fora)
@@ -199,9 +192,9 @@ def logo():
     return Image.open(os.path.join(B, 'sallos-512.png')).convert('RGBA')
 
 def marca(cv, cx, cy, s, a, k):
-    f = MAN(int(118 * s)); partes = [('Sa', TXT), ('ll', VERDE), ('os', TXT)]
+    f = MAN(int(118 * s)); partes = [('Sallos', TXT)]
     tw = sum(f.getlength(p) for p, _ in partes); L = int(128 * s); gap = 30 * s; x0 = cx - (L + gap + tw) / 2
-    kk = back(k); Ls = max(1, int(L * (0.6 + 0.4 * kk)))
+    kk = ease(k); Ls = max(1, int(L * (0.6 + 0.4 * kk)))
     cola(cv, logo().resize((Ls, Ls), Image.LANCZOS), (x0 + (L - Ls) / 2, cy - Ls / 2), a * min(1, k * 2))
     lay = Image.new('RGBA', (int(tw) + 20, int(170 * s)), (0, 0, 0, 0)); d = ImageDraw.Draw(lay); xx = 0
     for p, c in partes: d.text((xx, lay.height / 2), p, font=f, fill=c + (255,), anchor='lm'); xx += f.getlength(p)
@@ -245,7 +238,7 @@ def quadro(i, t):
     if tp in ('cel', 'desk'): return cena_app(cv, cn, t)
     if tp == 'abertura':
         k = (t - 0.2) / 0.9; marca(cv, 960, 470, 1.0, 1, k)
-        texto(cv, t - 1.0, 960, 650, None, 'As finanças do médico, no automático.', None, larg=1500, ts=48, alinha='centro')
+        texto(cv, t - 1.0, 960, 650, None, 'O dinheiro dos seus plantões, sem planilha.', None, larg=1500, ts=52, alinha='centro')
         return cv
     if tp == 'gancho':
         frases = cn['frases']; passo = dur / len(frases)
@@ -253,50 +246,77 @@ def quadro(i, t):
             t0 = j * passo
             if t0 - 0.05 <= t <= t0 + passo + 0.05:
                 kin = back((t - t0) / 0.45); kout = ease((t - t0 - passo + 0.3) / 0.3)
-                ft = MAN(96 if j < len(frases) - 1 else 104); im = rotulo(f, 'man', ft.size, VERDE if j == len(frases) - 1 else TXT)
-                sc = 0.86 + 0.14 * kin; im2 = im.resize((max(1, int(im.width * sc)), max(1, int(im.height * sc))), Image.BICUBIC)
-                cola(cv, im2, (960 - im2.width / 2 - kout * 120, 540 - im2.height / 2), min(1, (t - t0) / 0.25) * (1 - kout))
+                a = ease((t - t0) / 0.45) * (1 - kout); dy = (1 - ease((t - t0) / 0.6)) * 16
+                if isinstance(f, tuple):  # (dia, frase): o mês de quem dá plantão
+                    dia, fr = f; n1 = rotulo('dia', 'int', 34, DIM, 600); n2 = rotulo(dia, 'man', 150, TXT); im = rotulo(fr, 'man', 64, TXT)
+                    x0 = 960 - (n2.width + 70 + im.width) / 2
+                    cola(cv, n1, (x0 + 6, 390 + dy), a); cola(cv, n2, (x0, 430 + dy), a)
+                    cola(cv, im, (x0 + n2.width + 70, 540 - im.height / 2 + 14 + dy), a)
+                else:
+                    im = rotulo(f, 'man', 76, VERDE); cola(cv, im, (960 - im.width / 2, 540 - im.height / 2 + dy), a)
+        return cv
+    if tp == 'fluxo':
+        texto(cv, t, 960, 110, None, cn['titulo'], None, larg=1700, ts=60, alinha='centro')
+        linhas = cn['linhas']; x0, w = 420, 1080; y0 = 290; lh = 76; d = ImageDraw.Draw(cv)
+        a = ease((t - 0.3) / 0.5)
+        if a > 0:
+            cab = Image.new('RGBA', (w, 50), (0, 0, 0, 0)); dc = ImageDraw.Draw(cab)
+            dc.text((w / 2 - 70, 25), 'Entra', font=INT(26, 600), fill=DIM + (255,), anchor='rm'); dc.text((w / 2, 25), 'dia', font=INT(26, 600), fill=DIM + (255,), anchor='mm'); dc.text((w / 2 + 70, 25), 'Sai', font=INT(26, 600), fill=DIM + (255,), anchor='lm')
+            cola(cv, cab, (x0, y0 - 50), a)
+        atraso = ease((t - cn['t_atraso']) / 0.5)
+        for j, (dia, en, ev, sa, sv, at) in enumerate(linhas):
+            a = ease((t - 0.6 - j * 0.32) / 0.45)
+            if a <= 0: continue
+            lay = Image.new('RGBA', (w, lh), (0, 0, 0, 0)); dl = ImageDraw.Draw(lay)
+            if at and atraso > 0: dl.rectangle((0, 0, w, lh), fill=(255, 247, 230, int(255 * atraso)))
+            dl.line((0, 0, w, 0), fill=LINHA + (255,), width=2)
+            dl.text((w / 2, lh / 2), dia, font=MAN(40), fill=TXT + (255,), anchor='mm')
+            if en:
+                cor = tuple(int(c0 + (c1 - c0) * (atraso if at else 0)) for c0, c1 in zip((21, 128, 61), (180, 83, 9)))
+                dl.text((w / 2 - 70, lh / 2 - 15), en, font=INT(26, 500), fill=TXT + (255,), anchor='rm')
+                dl.text((w / 2 - 70, lh / 2 + 18), '+ ' + ev, font=MAN(28), fill=cor + (255,), anchor='rm')
+                if at and atraso > 0:
+                    tw = INT(26, 600).getlength('Atrasou'); dl.text((w / 2 - 70 - max(INT(26, 500).getlength(en), MAN(28).getlength('+ ' + ev)) - 30, lh / 2), 'Atrasou', font=INT(26, 600), fill=(180, 83, 9, int(255 * atraso)), anchor='rm')
+            if sa:
+                dl.text((w / 2 + 70, lh / 2 - 15), sa, font=INT(26, 500), fill=TXT + (255,), anchor='lm')
+                dl.text((w / 2 + 70, lh / 2 + 18), '− ' + sv, font=MAN(28), fill=TXT + (255,), anchor='lm')
+            cola(cv, lay, (x0, y0 + j * lh + (1 - a) * 10), a)
+        yr = y0 + len(linhas) * lh + 24
+        for j, (rot, val) in enumerate(cn['resumo']):
+            a = ease((t - cn['t_resumo'] - j * 0.35) / 0.5)
+            if a <= 0: continue
+            cw = w / 3; lay = Image.new('RGBA', (int(cw), 110), (0, 0, 0, 0)); dl = ImageDraw.Draw(lay)
+            dl.line((0, 0, cw, 0), fill=TXT + (255,), width=3)
+            dl.text((0, 20), rot, font=INT(26, 500), fill=DIM + (255,)); dl.text((0, 56), val, font=MAN(44), fill=TXT + (255,))
+            cola(cv, lay, (x0 + j * cw + (12 if j else 0), yr + (1 - a) * 10), a)
+        a = ease((t - cn['t_cobrar']) / 0.5)
+        if a > 0:
+            im = rotulo(cn['cobrar'], 'man', 34, (180, 83, 9)); cola(cv, im, (960 - im.width / 2, yr + 140 + (1 - a) * 10), a)
         return cv
     if tp == 'tecnologia':
-        texto(cv, t, 960, 190, cn['texto'][0], cn['texto'][1], None, larg=1600, ts=68, alinha='centro')
-        itens = cn['itens']; cols = 3; bw, bh, gx, gy = 500, 190, 36, 34; x0 = 960 - (cols * bw + (cols - 1) * gx) / 2; y0 = 370
-        for j, (ic, tit, sub) in enumerate(itens):
-            k = back((t - 0.9 - j * 0.28) / 0.6); a = min(1, max(0, (t - 0.9 - j * 0.28) / 0.3))
+        texto(cv, t, 360, 200, None, cn['texto'][1], None, larg=1300, ts=68)
+        itens = cn['itens']; y0 = 330; lh = 112; d = ImageDraw.Draw(cv)
+        for j, (tit, sub) in enumerate(itens):
+            a = ease((t - 0.8 - j * 0.35) / 0.5)
             if a <= 0: continue
-            x = x0 + (j % cols) * (bw + gx); y = y0 + (j // cols) * (bh + gy) + (1 - k) * 60
-            lay = Image.new('RGBA', (bw, bh), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
-            d.rounded_rectangle((0, 0, bw - 1, bh - 1), radius=26, fill=(16, 44, 35, 235), outline=(40, 90, 70, 255), width=2)
-            lay.paste(icone(ic), (28, 28), icone(ic))
-            d.text((28, 118), tit, font=MAN(32), fill=TXT + (255,)); d.text((28, 158), sub, font=INT(22), fill=DIM + (255,))
-            cola(cv, lay, (x, y), a)
+            y = y0 + j * lh + (1 - a) * 14
+            lay = Image.new('RGBA', (1200, lh), (0, 0, 0, 0)); dl = ImageDraw.Draw(lay)
+            dl.line((0, 0, 1200, 0), fill=LINHA + (255,), width=2)
+            dl.text((0, 30), tit, font=MAN(40, 800), fill=TXT + (255,)); dl.text((560, 38), sub, font=INT(32), fill=DIM + (255,))
+            cola(cv, lay, (360, y), a)
         return cv
     if tp == 'planos':
-        texto(cv, t, 960, 170, cn['texto'][0], cn['texto'][1], None, larg=1600, ts=68, alinha='centro')
-        k = back((t - 0.8) / 0.5); a = min(1, max(0, (t - 0.8) / 0.3))
-        pilula(cv, 960, 300 + (1 - k) * 30, '7 dias grátis para testar', a, s=30)
-        cards = [('Mensal', 'R$ 29,90', 'por mês', 'Cancele quando quiser', False), ('Anual', 'R$ 299', 'por ano', 'Sai por R$ 24,92 por mês', True)]
-        cw, ch = 520, 360
-        for j, (nome, preco, per, obs, dest) in enumerate(cards):
-            k = back((t - 1.3 - j * 0.3) / 0.6); a = min(1, max(0, (t - 1.3 - j * 0.3) / 0.3))
-            if a <= 0: continue
-            x = 960 - cw - 24 + j * (cw + 48); y = 450 + (1 - k) * 70
-            lay = Image.new('RGBA', (cw, ch), (0, 0, 0, 0)); d = ImageDraw.Draw(lay)
-            d.rounded_rectangle((0, 0, cw - 1, ch - 1), radius=30, fill=(250, 252, 251, 255) if dest else (16, 44, 35, 240), outline=VERDE + (255,) if dest else (40, 90, 70, 255), width=3)
-            c1 = (12, 40, 30) if dest else TXT; c2 = (80, 110, 98) if dest else DIM
-            d.text((40, 44), nome, font=MAN(34), fill=c1 + (255,))
-            if dest:
-                tag = '2 meses de graça'; f = MAN(22); tw_ = f.getlength(tag) + 36
-                d.rounded_rectangle((cw - 40 - tw_, 44, cw - 40, 86), radius=21, fill=(220, 252, 231, 255)); d.text((cw - 40 - tw_ / 2, 65), tag, font=f, fill=(21, 128, 61, 255), anchor='mm')
-            d.text((40, 120), preco, font=MAN(84), fill=((21, 128, 61) if dest else TXT) + (255,))
-            d.text((40, 222), per, font=INT(28), fill=c2 + (255,)); d.text((40, 284), obs, font=INT(26, 500), fill=c1 + (255,))
-            cola(cv, lay, (x, y), a)
-        k = ease((t - 2.4) / 0.6); im = rotulo('Pagamento pelo Mercado Pago · Pix ou cartão', 'int', 28, DIM, 500); cola(cv, im, (960 - im.width / 2, 860 + (1 - k) * 20), k)
+        texto(cv, t, 960, 250, None, cn['texto'][1], None, larg=1600, ts=68, alinha='centro')
+        k = ease((t - 0.8) / 0.6); im = rotulo('R$ 29,90', 'man', 150, TXT); im2 = rotulo('por mês', 'int', 40, DIM, 600)
+        x0 = 960 - (im.width + 20 + im2.width) / 2; cola(cv, im, (x0, 380 + (1 - k) * 16), k); cola(cv, im2, (x0 + im.width + 20, 380 + 108 + (1 - k) * 16), k)
+        k = ease((t - 1.5) / 0.6); im = rotulo('ou R$ 299 por ano, que sai por R$ 24,92 por mês', 'int', 36, TXT, 500); cola(cv, im, (960 - im.width / 2, 620 + (1 - k) * 14), k)
+        k = ease((t - 2.2) / 0.6); im = rotulo('7 dias grátis, sem cartão · Pix ou cartão pelo Mercado Pago · cancele quando quiser', 'int', 30, VERDE, 600); cola(cv, im, (960 - im.width / 2, 720 + (1 - k) * 14), k)
         return cv
     if tp == 'fim':
         k = (t - 0.1) / 0.9; marca(cv, 960, 360, 0.8, 1, k)
-        texto(cv, t - 0.6, 960, 545, None, 'Comece hoje. 7 dias grátis.', None, larg=1600, ts=72, alinha='centro')
-        k = back((t - 1.4) / 0.5); pilula(cv, 960, 680 + (1 - k) * 30, 'sallos.com.br', min(1, max(0, (t - 1.4) / 0.3)), s=40)
-        k = ease((t - 2.0) / 0.6); im = rotulo('Funciona no navegador do celular e do computador. Sem baixar nada.', 'int', 28, DIM, 400); cola(cv, im, (960 - im.width / 2, 840 + (1 - k) * 20), k)
+        texto(cv, t - 0.6, 960, 545, None, 'Comece pelo próximo plantão.', None, larg=1600, ts=76, alinha='centro')
+        k = ease((t - 1.4) / 0.6); im = rotulo('sallos.com.br', 'man', 56, VERDE); cola(cv, im, (960 - im.width / 2, 660 + (1 - k) * 14), k)
+        k = ease((t - 2.0) / 0.6); im = rotulo('App no celular e site no computador. 7 dias grátis.', 'int', 32, DIM, 500); cola(cv, im, (960 - im.width / 2, 770 + (1 - k) * 14), k)
         return cv
     return cv
 

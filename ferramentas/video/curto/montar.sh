@@ -12,7 +12,7 @@ for cn in CENAS:
 json.dump(cl, open('cliques.json', 'w')); open('duracao.txt', 'w').write(str(round(t, 2))); print('duração', round(t, 2), 's')
 PY
 DUR=$(cat duracao.txt)
-SALLOS_BPM=112 python3 ../musica.py "$DUR" "$(cat cliques.json)" musica.wav
+SALLOS_BPM=96 python3 ../musica.py "$DUR" "$(cat cliques.json)" musica.wav
 ls parts/*.mp4 | sort | sed "s#^#file '#; s#\$#'#" > lista.txt
 ffmpeg -y -loglevel error -f concat -safe 0 -i lista.txt -c copy video.mp4
 ffmpeg -y -loglevel error -i video.mp4 -i musica.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart Sallos-curto.mp4

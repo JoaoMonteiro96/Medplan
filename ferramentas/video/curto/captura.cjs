@@ -15,6 +15,11 @@ const CSS = '#splash{display:none!important} .aviso{display:none!important} *{sc
       localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [seed, extra]);
     const p = await ctx.newPage(); p.on('pageerror', (e) => console.log('ERRO', e.message));
     await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+    // dividendos de exemplo (sem chamar a internet): FII todo mês, ações e ETF a cada 3 meses
+    await p.route('**/functions/v1/proventos**', (r) => { const t = new URL(r.request().url()).searchParams.get('t') || ''; const fii = /11$/.test(t); const h = new Date(); const out = [];
+      for (let k = -1; k < 12; k++) { if (!fii && k % 3) continue; const dc = new Date(h.getFullYear(), h.getMonth() - k, 8); const pg = new Date(dc.getTime() + 10 * 864e5);
+        out.push({ data_com: dc.toISOString().slice(0, 10), pagamento: pg.toISOString().slice(0, 10), valor: fii ? 1.1 : 0.42, tipo: fii ? 'RENDIMENTO' : 'DIVIDENDO', ref: '' }); }
+      r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ nome: t, proventos: out }) }); });
     await p.goto(s.url); await p.waitForTimeout(2800); await p.addStyleTag({ content: CSS }); await p.waitForTimeout(300); return p;
   };
   const shot = async (p, n, o = {}) => { await p.waitForTimeout(500); await p.screenshot({ path: path.join(O, n + '.jpg'), type: 'jpeg', quality: 90, ...o }); console.log('ok', n); };
