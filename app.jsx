@@ -1749,8 +1749,43 @@ const TITULO_CURTO = { inicio: "Hoje", calendario: "Plantões", faturamento: "Pl
 const DOCK_GRUPOS = [["inicio", "Hoje", ["inicio"]], ["calendario", "Plantões", ["calendario", "faturamento"]], null, ["despesas", "Contas", ["despesas", "organizacao"]]];
 const DOCK_MAIS = ["investimentos", "metas", "contabilidade", "importar"]; // Ajustes só pela engrenagem; "Vale a pena?" também fica aqui
 const DOCK_NOMES = { investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Contabilidade", importar: "Importar", backup: "Ajustes" };
+/* iPhone (11/12/2026): no Safari e em alguns navegadores dentro de apps, a parte de baixo da tela
+   fica atrás da barra do navegador e a barra do Sallos aparecia cortada. Mede quanto da tela "fixa"
+   fica escondido embaixo (comparando com a parte visível, visualViewport) e sobe a barra esse tanto. */
+function useFundoVisivel() {
+  useEffect(() => {
+    const vv = window.visualViewport; if (!vv) return;
+    const raiz = document.documentElement;
+    const sonda = document.createElement("div");
+    sonda.style.cssText = "position:fixed;left:0;right:0;top:0;bottom:0;visibility:hidden;pointer-events:none;z-index:-1";
+    document.body.appendChild(sonda);
+    let ult = -1, rq = 0;
+    const medir = () => {
+      rq = 0;
+      const ativo = document.activeElement; const digitando = ativo && /^(INPUT|TEXTAREA|SELECT)$/.test(ativo.tagName);
+      let gap = Math.round(sonda.getBoundingClientRect().bottom - (vv.offsetTop + vv.height));
+      if (!(gap > 0) || gap > 140 || digitando || vv.scale > 1.05) gap = 0;
+      if (gap !== ult) { ult = gap; raiz.style.setProperty("--fundo-vv", gap + "px"); }
+    };
+    const pedir = () => { if (!rq) rq = requestAnimationFrame(medir); };
+    medir();
+    const t = [setTimeout(medir, 400), setTimeout(medir, 1500)];
+    vv.addEventListener("resize", pedir); vv.addEventListener("scroll", pedir);
+    window.addEventListener("resize", pedir); window.addEventListener("orientationchange", pedir); window.addEventListener("focusout", pedir);
+    document.addEventListener("visibilitychange", pedir);
+    return () => {
+      t.forEach(clearTimeout); if (rq) cancelAnimationFrame(rq);
+      vv.removeEventListener("resize", pedir); vv.removeEventListener("scroll", pedir);
+      window.removeEventListener("resize", pedir); window.removeEventListener("orientationchange", pedir); window.removeEventListener("focusout", pedir);
+      document.removeEventListener("visibilitychange", pedir);
+      sonda.remove(); raiz.style.removeProperty("--fundo-vv");
+    };
+  }, []);
+}
+
 function Dock({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, semMais = false }) {
   const [mais, setMais] = useState(false);
+  useFundoVisivel();
   useVoltar(mais, () => setMais(false));
   useEffect(() => {
     if (!mais) return;
@@ -5411,7 +5446,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         @media (max-width: 720px) { .choice-row { grid-template-columns: 1fr; } .imp-row { padding: 12px 14px; } .imp-actions { padding: 12px 14px; } }
         @media (min-width: 721px) { .imp-actions { bottom: 0; } }
         /* 08/12/2026: no celular (inclusive o Fold aberto) a lista não rola por dentro: abre inteira e rola com a página; Cancelar/Importar ficam presos acima da barra de baixo */
-        @media (max-width: 1080px) { .card.flush.imp-card { overflow: clip; } .imp-list { max-height: none; overflow: visible; } .imp-actions { bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 -6px 14px rgba(38,53,50,.06); } }
+        @media (max-width: 1080px) { .card.flush.imp-card { overflow: clip; } .imp-list { max-height: none; overflow: visible; } .imp-actions { bottom: calc(72px + env(safe-area-inset-bottom) + var(--fundo-vv, 0px)); z-index: 5; box-shadow: 0 -6px 14px rgba(38,53,50,.06); } }
         .footnote { max-width: 1020px; margin: 24px auto 0; font-size: 12px; color: var(--text-dim); text-align: center; line-height: 1.5; }
 
         /* ================= v7: visual limpo de app financeiro ================= */
@@ -6709,8 +6744,9 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
           .dk-novo { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 18px; border: none; background: linear-gradient(160deg, #22C55E, #15803D); box-shadow: 0 10px 22px -8px rgba(22,163,74,.75); display: grid; place-items: center; cursor: pointer; margin: 0 2px; transition: transform .15s; }
           .dk-novo:active { transform: scale(.92); } .dk-novo:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
           .fab2 { display: none !important; }
-          .dk-sheet { bottom: calc(92px + env(safe-area-inset-bottom)); }
-          .main { padding-bottom: 118px; }
+          .dk-sheet { bottom: calc(92px + env(safe-area-inset-bottom) + var(--fundo-vv, 0px)); }
+          .dock.v2 { bottom: calc(14px + env(safe-area-inset-bottom) + var(--fundo-vv, 0px)); }
+          .main { padding-bottom: calc(118px + var(--fundo-vv, 0px)); }
           :root[data-theme="dark"] .dock.v2 .dk-btn { color: #94A3B8; } :root[data-theme="dark"] .dock.v2 .dk-btn.on { color: #34D399; } :root[data-theme="dark"] .dock.v2 .dk-btn.on .dk-ic { background: rgba(52,211,153,.16); }
         }
         /* alternar telas do mesmo grupo */
@@ -7492,7 +7528,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         :root[data-theme="dark"] .app .cal-cell.today .cal-day-num { background: #34D399; color: #062118; }
         :root[data-theme="dark"] .app .cal-cell.selected { box-shadow: 0 0 0 2px #34D399; }
         /* aviso com desfazer */
-        .aviso { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 9500; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px);
+        .aviso { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom) + var(--fundo-vv, 0px)); transform: translateX(-50%); z-index: 9500; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px);
           background: rgba(15,26,22,0.94); color: #fff; border-radius: 16px; padding: 10px 10px 10px 12px; box-shadow: 0 16px 36px -12px rgba(0,0,0,0.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
           animation: avisoIn .42s var(--ease) both; font-size: 14px; }
         @media (min-width: 1100px) { .aviso { bottom: 28px; } }
