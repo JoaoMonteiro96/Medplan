@@ -79,7 +79,7 @@ inclui = "\n".join(f'            <li>{e(i)}</li>' for i in INCLUI)
 faq = "\n".join(f'        <details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for (q, r) in FAQ)
 
 tpl = open(sys.argv[1], encoding="utf-8").read()
-for k, v in {"<!--FLUXO-->": fluxo, "<!--BLOCOS-->": blocos, "<!--TAMBEM-->": tambem, "<!--INCLUI-->": inclui, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
+for k, v in {"<!--BLOCOS-->": blocos, "<!--TAMBEM-->": tambem, "<!--INCLUI-->": inclui, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 open(sys.argv[2], "w", encoding="utf-8").write(tpl)
