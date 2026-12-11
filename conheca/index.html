@@ -283,6 +283,86 @@
   @media (max-width: 820px) { .fim { padding: 72px 0 80px; } .fim .btn { width: 100%; } }
   footer { border-top: 1px solid var(--line); padding: 28px 0 40px; font-size: 14px; color: var(--dim); }
   footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
+
+  /* ===== Acabamento "premium" (11/12/2026): referência nos grandes sites financeiros.
+     Títulos mais finos e maiores, fundo branco com faixas cinza-esverdeadas, telas em
+     moldura de aparelho e de navegador sobre um "palco", botões em pílula, rótulos pequenos. */
+  :root { --paper: #FFFFFF; --faixa: #F4F7F5; --ink: #0F1A15; --dim: #5B6862; --line: #E6EAE7; --line-2: #D8DEDA; --verde: #0F5B43; --verde-esc: #0A2E22; }
+  body { font-size: 17px; letter-spacing: -0.005em; }
+  h1, h2, h3, .sec-titulo, .fim h2, .abre h1 { font-family: Inter, system-ui, sans-serif; font-weight: 600; letter-spacing: -0.045em; }
+  .abre h1 { font-size: clamp(42px, 5.6vw, 72px); line-height: 1.0; font-weight: 600; }
+  .abre h1 em { color: var(--verde); }
+  .sec-titulo { font-size: clamp(32px, 4.2vw, 52px); line-height: 1.04; }
+  .sec-lead { font-size: clamp(17px, 1.5vw, 19px); color: var(--dim); }
+  .eti { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; color: var(--verde); margin-bottom: 18px; }
+  .eti::before { content: ""; width: 18px; height: 1.5px; background: currentColor; }
+  .marca { font-family: Inter, sans-serif; font-weight: 700; letter-spacing: -0.04em; }
+  .menu { font-size: 14.5px; gap: 30px; }
+  .btn { border-radius: 999px; font-weight: 600; letter-spacing: -0.01em; }
+  .btn-cheio { background: var(--verde-esc); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(10,46,34,.25), 0 8px 20px -10px rgba(10,46,34,.55); }
+  .btn-cheio:hover { background: #0D3A2B; }
+  .btn-cheio::after { content: "→"; margin-left: 10px; transition: transform .2s var(--ease); }
+  .btn-cheio:hover::after { transform: translateX(3px); }
+  .topo .btn-cheio::after { content: none; }
+  .link { text-decoration: none; border-bottom: 1px solid var(--line-2); padding-bottom: 2px; }
+  .abre .quem { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--verde); background: var(--faixa); border: 1px solid var(--line); padding: 6px 12px 6px 10px; border-radius: 999px; margin-bottom: 26px; }
+  .abre .quem::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #22A05A; box-shadow: 0 0 0 3px #D9EFE2; }
+  .resumo { gap: 10px; margin-top: 30px; }
+  .resumo li { font-size: 17px; color: #2B3631; }
+  .resumo svg { background: none; padding: 0; width: 20px; height: 20px; color: var(--verde); }
+  .abre { padding: 64px 0 88px; background: linear-gradient(180deg, #fff 0%, var(--faixa) 100%); }
+  .demo::before { background: radial-gradient(circle at 45% 45%, #DCEFE4, rgba(232,243,237,.6) 55%, transparent 72%); }
+  /* faixa de confiança */
+  .confia { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; }
+  .confia .wrap { display: flex; justify-content: space-between; gap: 12px 28px; flex-wrap: wrap; padding-top: 20px; padding-bottom: 20px; font-size: 14px; color: var(--dim); }
+  .confia span { display: inline-flex; align-items: center; gap: 9px; }
+  .confia svg { width: 17px; height: 17px; color: var(--verde); flex-shrink: 0; }
+  @media (max-width: 820px) { .confia .wrap { display: grid; grid-template-columns: 1fr 1fr; font-size: 13px; } }
+  hr.linha { display: none; }
+  section { padding: 112px 0; }
+  .alt { background: var(--faixa); }
+  @media (max-width: 820px) { section { padding: 72px 0; } }
+  /* moldura de aparelho */
+  .foto-cel { border: 8px solid #101714; border-radius: 40px; background: #101714; box-shadow: 0 0 0 1px #2B3430, 0 50px 80px -40px rgba(15,26,21,.45), 0 18px 30px -18px rgba(15,26,21,.3); }
+  .foto-cel img { border-radius: 32px; }
+  .telas .foto-cel { border-width: 6px; border-radius: 30px; }
+  .telas .foto-cel img { border-radius: 24px; }
+  .demo .foto-cel { border-width: 5px; border-radius: 26px; box-shadow: 0 0 0 1px #2B3430, 0 30px 50px -20px rgba(15,26,21,.45); }
+  .demo .foto-cel img { border-radius: 21px; }
+  @media (max-width: 820px) { .demo .foto-cel { border-width: 4px; border-radius: 18px; } .demo .foto-cel img { border-radius: 14px; } }
+  /* moldura de navegador */
+  .pc, .cal-pc { position: relative; padding-top: 30px; border: 1px solid var(--line-2); border-radius: 14px; background: #F1F3F2; box-shadow: 0 1px 2px rgba(15,26,21,.06), 0 40px 80px -48px rgba(15,26,21,.4); }
+  .pc::before, .cal-pc::before { content: ""; position: absolute; left: 14px; top: 11px; width: 8px; height: 8px; border-radius: 50%; background: #D5DAD7; box-shadow: 14px 0 0 #D5DAD7, 28px 0 0 #D5DAD7; }
+  .pc img, .cal-pc img { border-top: 1px solid var(--line); background: #fff; }
+  .demo .pc { padding-top: 22px; } .demo .pc::before { top: 8px; width: 6px; height: 6px; box-shadow: 10px 0 0 #D5DAD7, 20px 0 0 #D5DAD7; left: 10px; }
+  /* palco: a tela sobre um fundo próprio */
+  .palco { margin-top: 44px; padding: clamp(18px, 4vw, 56px); border-radius: 28px; background: linear-gradient(160deg, #E9F3EE 0%, #F3F7F5 60%, #EEF2F0 100%); border: 1px solid var(--line); }
+  .palco .cal-pc { margin-top: 0; }
+  .alt .palco { background: linear-gradient(160deg, #FFFFFF 0%, #F8FAF9 100%); }
+  .palco.cel { display: grid; place-items: center; padding-top: 48px; padding-bottom: 48px; }
+  .gastos .palco { margin-top: 0; }
+  /* números e listas */
+  .fx-pts { margin-top: 48px; gap: 0; border-top: 1px solid var(--line-2); }
+  .fx-pts > div { padding: 24px 28px 0 0; }
+  .fx-pts > div + div { padding-left: 28px; border-left: 1px solid var(--line); }
+  .fx-pts b { font-family: Inter, sans-serif; font-weight: 600; font-size: 19px; letter-spacing: -0.02em; }
+  @media (max-width: 820px) { .fx-pts > div { padding: 18px 10px 0 0; } .fx-pts > div + div { padding-left: 10px; } .fx-pts b { font-size: 15px; } }
+  .um-app li, .gastos li { font-size: 16.5px; }
+  .um-app li::before, .gastos li::before { width: 6px; height: 6px; top: 22px; }
+  .um-app .antes { border-radius: 16px; }
+  .telas figcaption b, .dois figcaption b { font-family: Inter, sans-serif; font-weight: 600; letter-spacing: -0.025em; }
+  .telas figcaption b { font-size: 17.5px; }
+  .tambem b { font-weight: 500; }
+  .quem-fez { background: #fff; color: var(--ink); padding: 104px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .quem-fez p.grande { font-family: Inter, sans-serif; font-weight: 500; letter-spacing: -0.035em; font-size: clamp(28px, 3.6vw, 44px); line-height: 1.15; }
+  .quem-fez p.miudo { color: var(--dim); }
+  .preco { border-radius: 22px; box-shadow: 0 40px 80px -56px rgba(15,26,21,.35); }
+  .preco .valor { font-family: Inter, sans-serif; font-weight: 600; letter-spacing: -0.05em; font-size: 56px; }
+  .video-moldura { border-radius: 22px; box-shadow: 0 40px 80px -48px rgba(15,26,21,.45); }
+  summary { font-weight: 500; font-size: 17.5px; }
+  .fim { background: var(--faixa); border-top: 1px solid var(--line); }
+  .fim h2 { font-size: clamp(36px, 5vw, 64px); }
+  footer { background: var(--faixa); }
 </style>
 </head>
 <body>
@@ -330,13 +410,20 @@
     </div>
   </div>
 
-  <hr class="linha" />
+
+  <div class="confia"><div class="wrap">
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M11 18h2"/></svg> Seus dados ficam no seu aparelho</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Nuvem opcional, só sua</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a14 14 0 0 1 18 0"/><path d="M6.5 12.5a9 9 0 0 1 11 0"/><path d="M12 17h.01"/><path d="M3 3l18 18"/></svg> Funciona sem internet</span>
+    <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg> Exporte ou apague quando quiser</span>
+  </div></div>
 
   <section id="dias">
     <div class="wrap">
+      <p class="eti rv">Recebimentos e contas</p>
       <h2 class="sec-titulo rv">Cada hospital paga num dia. Cada conta vence em outro.</h2>
       <p class="sec-lead rv">O que entrou, o que saiu e o que vem nos próximos dias.</p>
-      <div class="cal-pc rv"><img src="img/pc-entra-sai.jpg" alt="O dinheiro do mês semana a semana e os próximos lançamentos, com o que entra e o que sai em cada data (dados de exemplo)" width="2352" height="1256" loading="lazy" /></div>
+      <div class="palco rv"><div class="cal-pc"><img src="img/pc-entra-sai.jpg" alt="O dinheiro do mês semana a semana e os próximos lançamentos, com o que entra e o que sai em cada data (dados de exemplo)" width="2352" height="1256" loading="lazy" /></div></div>
       <div class="fx-pts">
         <div class="rv"><b>O mês fecha?</b><span>Você sabe antes de a conta vencer.</span></div>
         <div class="rv"><b>Atrasou?</b><span>O app avisa na hora.</span></div>
@@ -346,10 +433,11 @@
   </section>
 
 
-  <section id="gastos" style="padding-top: 0">
+  <section id="gastos" class="alt">
     <div class="wrap gastos">
       <div>
-        <h2 class="sec-titulo rv">Para onde vai o cartão de crédito</h2>
+        <p class="eti rv">Gastos</p>
+      <h2 class="sec-titulo rv">Para onde vai o cartão de crédito</h2>
         <p class="sec-lead rv">Importe a fatura: cada compra vai para a sua categoria.</p>
         <ul class="rv">
           <li>Mercado, restaurantes, viagens, transporte...</li>
@@ -357,14 +445,15 @@
           <li>O app aprende as lojas que você usa</li>
         </ul>
       </div>
-      <div class="cal-pc rv"><img src="img/pc-cartao.jpg" alt="Fatura do cartão aberta, com os gastos separados por categoria (dados de exemplo)" loading="lazy" /></div>
+      <div class="palco rv"><div class="cal-pc"><img src="img/pc-cartao.jpg" alt="Fatura do cartão aberta, com os gastos separados por categoria (dados de exemplo)" loading="lazy" /></div></div>
     </div>
   </section>
 
   <hr class="linha" />
 
-  <section id="como" style="padding-top: 72px; padding-bottom: 40px">
+  <section id="como">
     <div class="wrap">
+      <p class="eti rv">No celular</p>
       <h2 class="sec-titulo rv">No celular, o dia a dia</h2>
       <div class="telas">
         <figure class="rv"><div class="foto-cel"><img src="img/n-recebimentos.jpg" alt="Recebimentos do mês separados por hospital (dados de exemplo)" loading="lazy" width="390" height="844" /></div><figcaption><b>Quanto cada hospital ainda te deve</b><span>Atrasou? Um toque em Cobrar.</span></figcaption></figure>
@@ -376,10 +465,11 @@
   </section>
 
 
-  <section id="investimentos" style="padding-top: 40px">
+  <section id="investimentos" class="alt">
     <div class="wrap um-app">
       <div>
-        <h2 class="sec-titulo rv">Ganha, paga e investe. Tudo no mesmo app.</h2>
+        <p class="eti rv">Investimentos</p>
+      <h2 class="sec-titulo rv">Ganha, paga e investe. Tudo no mesmo app.</h2>
         <p class="sec-lead rv">Sem um app para as contas e outro para a carteira.</p>
         <div class="antes rv"><div><small>Antes</small><p>Banco + planilha + app da carteira</p></div><div><small>Com o Sallos</small><p>Um app só</p></div></div>
         <ul class="rv">
@@ -389,12 +479,13 @@
           <li>Importe as notas de corretagem e a carteira. Ou lance à mão.</li>
         </ul>
       </div>
-      <div class="rv"><div class="foto-cel"><img src="img/n-dia.jpg" alt="Variação de hoje: quanto cada papel subiu ou caiu no dia, com o gráfico do dia (dados de exemplo)" loading="lazy" width="390" height="844" /></div><p class="legenda"><b>Ao vivo:</b> quanto cada papel subiu ou caiu hoje.</p></div>
+      <div class="rv"><div class="palco cel"><div class="foto-cel"><img src="img/n-dia.jpg" alt="Variação de hoje: quanto cada papel subiu ou caiu no dia, com o gráfico do dia (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div><p class="legenda"><b>Ao vivo:</b> quanto cada papel subiu ou caiu hoje.</p></div>
     </div>
   </section>
 
-  <section style="padding-top: 40px">
+  <section>
     <div class="wrap">
+      <p class="eti rv">Celular e computador</p>
       <h2 class="sec-titulo rv">O app e o site, com os mesmos dados</h2>
       <div class="dois">
         <figure class="rv"><div class="foto-cel"><img src="img/n-agenda.jpg" alt="Calendário de plantões no app (dados de exemplo)" width="390" height="844" loading="lazy" /></div><figcaption><small>App no celular</small><b>Para o dia a dia</b><span>Lance o plantão, marque o que caiu e o que pagou.</span></figcaption></figure>
@@ -420,6 +511,7 @@
 
   <section id="video">
     <div class="wrap">
+      <p class="eti rv">Vídeo</p>
       <h2 class="sec-titulo rv">Veja o Sallos em 2 minutos</h2>
             <div class="video-moldura rv">
         <video controls preload="none" playsinline poster="img/video-capa.jpg">
@@ -429,8 +521,9 @@
     </div>
   </section>
 
-  <section id="preco" style="padding-top: 0">
+  <section id="preco" class="alt">
     <div class="wrap">
+      <p class="eti rv">Preço</p>
       <h2 class="sec-titulo rv">Um preço, tudo incluído</h2>
       <div class="preco rv">
         <div>
@@ -454,7 +547,7 @@
     </div>
   </section>
 
-  <section id="perguntas" style="padding-top: 0">
+  <section id="perguntas">
     <div class="wrap estreito">
       <h2 class="sec-titulo rv">Perguntas</h2>
       <div class="faq">
