@@ -9,6 +9,7 @@
 <meta property="og:description" content="Quanto cada hospital ainda te deve, quanto separar para o imposto e o que sobrou no mês." />
 <meta property="og:image" content="https://sallos.com.br/conheca/img/pc-inicio.jpg" />
 <meta name="theme-color" content="#F7F6F2" />
+<meta name="color-scheme" content="only light" />
 <link rel="icon" type="image/png" sizes="32x32" href="../sallos-32.png" />
 <link rel="apple-touch-icon" href="../sallos-180.png" />
 <link rel="preload" href="../fontes/manrope-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin />
@@ -26,7 +27,6 @@
     --ink: #16201C; --dim: #5E6A65; --paper: #F7F6F2; --card: #FFFFFF; --line: #E2E0D8; --line-2: #D3D0C6;
     --ease: cubic-bezier(.22,1,.36,1);
   }
-  @media (prefers-color-scheme: dark) { :root { --verde: #6FCFA3; --verde-esc: #8FDDB8; --verde-claro: #16261F; --ink: #ECEFEA; --dim: #A1ABA6; --paper: #101513; --card: #161C1A; --line: #262E2A; --line-2: #333C37; color-scheme: dark; } }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; scroll-padding-top: 76px; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 18px/1.65 Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
@@ -41,7 +41,6 @@
   .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 12px; font-weight: 600; font-size: 16.5px; text-decoration: none; white-space: nowrap; transition: background .2s, transform .2s var(--ease); }
   .btn-cheio { background: var(--verde-esc); color: #fff; }
   .btn-cheio:hover { background: var(--verde); transform: translateY(-1px); }
-  @media (prefers-color-scheme: dark) { .btn-cheio { background: #6FCFA3; color: #0B1F17; } .btn-cheio:hover { background: #8FDDB8; } }
   .link { font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 5px; text-decoration-color: var(--line-2); }
   .link:hover { text-decoration-color: currentColor; }
 
@@ -62,24 +61,32 @@
   .topo .btn { min-height: 42px; padding: 0 18px; font-size: 15px; }
   @media (max-width: 820px) { .menu { display: none; } .topo .btn { margin-left: auto; } }
 
-  /* abertura */
-  .abre { padding: 64px 0 40px; }
-  .abre .wrap { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 56px; align-items: center; }
-  .abre .quem { font-size: 15.5px; color: var(--dim); margin-bottom: 18px; }
-  .abre h1 { font-size: clamp(38px, 5.6vw, 64px); font-weight: 800; }
-  .abre .sub { font-size: clamp(18px, 1.7vw, 20.5px); color: var(--dim); margin-top: 22px; max-width: 34em; }
-  .abre .sub b { color: var(--ink); font-weight: 600; }
+  /* abertura (11/12/2026): resumão com computador e celular, como o João gostava */
+  .abre { padding: 56px 0 72px; }
+  .abre .wrap { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 56px; align-items: center; }
+  .abre .quem { font-size: 15.5px; font-weight: 600; color: var(--verde); margin-bottom: 16px; }
+  .abre h1 { font-size: clamp(38px, 5vw, 60px); font-weight: 800; line-height: 1.05; }
+  .abre h1 em { font-style: normal; color: var(--verde); }
+  .resumo { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 12px; }
+  .resumo li { display: flex; align-items: flex-start; gap: 12px; font-size: 18px; line-height: 1.4; }
+  .resumo svg { flex-shrink: 0; width: 22px; height: 22px; padding: 3px; margin-top: 1px; border-radius: 50%; background: var(--verde-claro); color: var(--verde); }
   .abre .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px; margin-top: 32px; }
   .abre .miudo { margin-top: 16px; font-size: 14.5px; color: var(--dim); }
+  .demo { position: relative; padding-bottom: 40px; }
+  .demo .pc { margin: 0; width: 92%; border-radius: 14px; }
+  .demo .foto-cel { position: absolute; right: 0; bottom: 0; width: 30%; max-width: 200px; border-radius: 22px; box-shadow: 0 24px 50px -24px rgba(22,32,28,.45); }
+  @media (max-width: 820px) {
+    .abre { padding: 32px 0 48px; }
+    .abre .wrap { grid-template-columns: 1fr; gap: 36px; }
+    .abre .acoes .btn { width: 100%; }
+    .resumo li { font-size: 16.5px; }
+    .demo .pc { width: 88%; }
+    .demo .foto-cel { width: 34%; border-radius: 14px; }
+  }
   .foto-cel { width: 100%; max-width: 330px; margin: 0 auto; border-radius: 30px; overflow: hidden; border: 1px solid var(--line-2); background: var(--card); box-shadow: 0 30px 60px -36px rgba(22,32,28,.35); }
   .foto-cel img { width: 100%; aspect-ratio: 390 / 844; object-fit: cover; object-position: top; }
   .legenda { font-size: 13.5px; color: var(--dim); text-align: center; margin-top: 14px; }
-  @media (max-width: 820px) {
-    .abre { padding: 36px 0 24px; }
-    .abre .wrap { grid-template-columns: 1fr; gap: 40px; }
-    .abre .acoes .btn { width: 100%; }
-    .foto-cel { max-width: 290px; }
-  }
+  @media (max-width: 820px) { .foto-cel { max-width: 290px; } }
 
   section { padding: 96px 0; }
   .sec-titulo { font-size: clamp(30px, 3.8vw, 44px); font-weight: 800; }
@@ -131,9 +138,7 @@
   .fx-e { text-align: right; } .fx-e, .fx-s { min-width: 0; font-size: 16px; line-height: 1.35; }
   .fx-e b, .fx-s b { display: block; font-family: Manrope, sans-serif; font-size: 18px; font-variant-numeric: tabular-nums; }
   .fx-e b { color: #15803D; } .fx-s b { color: var(--ink); }
-  @media (prefers-color-scheme: dark) { .fx-e b { color: #6FCFA3; } }
   .fx-l.atraso { background: #FFF7E6; }
-  @media (prefers-color-scheme: dark) { .fx-l.atraso { background: #2A2213; } }
   .fx-l.atraso .fx-e b { color: #B45309; }
   .fx-tag { display: inline-block; margin-top: 4px; font-size: 13px; font-weight: 600; color: #B45309; }
   .fx-res { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line-2); background: var(--paper); }
@@ -270,18 +275,23 @@
   <div class="abre">
     <div class="wrap">
       <div>
-        <p class="quem">Para médicos que dão plantão</p>
-        <h1>Quanto os hospitais ainda te devem?</h1>
-        <p class="sub">Plantões, contas, imposto e investimentos <b>num app só</b>, no seu celular. Sem planilha.</p>
+        <p class="quem">Feito por médico, para quem dá plantão</p>
+        <h1>O dinheiro dos seus plantões, <em>organizado.</em></h1>
+        <ul class="resumo">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Quanto cada hospital paga e quando cai</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>As contas do mês, sem esquecer nenhuma</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Quanto separar para o imposto</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Seus investimentos, com cotação e dividendos</span></li>
+        </ul>
         <div class="acoes">
           <a class="btn btn-cheio" href="/">Testar 7 dias grátis</a>
-          <a class="link" href="#video">Ver em 2 minutos</a>
+          <a class="link" href="#video">Ver o vídeo</a>
         </div>
         <p class="miudo">Sem cartão. App no celular e site no computador.</p>
       </div>
-      <div>
-        <div class="foto-cel"><img src="img/n-hoje.jpg" alt="Tela Hoje do Sallos: saldo em caixa, o que caiu, as contas pagas e o próximo plantão (dados de exemplo)" width="390" height="844" fetchpriority="high" /></div>
-        <p class="legenda">A tela Hoje, com dados de exemplo.</p>
+      <div class="demo">
+        <div class="pc"><img src="img/pc-inicio.jpg" alt="Sallos no computador (dados de exemplo)" width="1440" height="900" fetchpriority="high" /></div>
+        <div class="foto-cel"><img src="img/n-hoje.jpg" alt="Sallos no celular, tela Hoje (dados de exemplo)" width="390" height="844" /></div>
       </div>
     </div>
   </div>
