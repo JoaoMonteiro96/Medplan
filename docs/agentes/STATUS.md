@@ -29,3 +29,9 @@ Atualizado em 26/11/2026. Quem mantém: orquestrador (ou a conversa principal), 
 - Canal de contato e ajuda (as páginas de Privacidade e Termos ainda dizem "será publicado em breve").
 - Instagram do Sallos (o João vai criar).
 - App nas lojas (App Store, Google Play).
+
+## Rodada de 12/12/2026: diagnóstico antes de vender
+
+Dezesseis especialistas, só leitura (nada alterado no app). Relatórios em `docs/*/rodada-2026-12-12.md`, `docs/frontend/experiencia-2026-12-12.md`, `docs/tipografia/premium-2026-12-12.md` e `docs/design/movimento-2026-12-12.md`. Segurança e negócio ficaram em `privado/` (fora do Git). O João recebeu duas páginas privadas: o diagnóstico e a apresentação para a equipe.
+
+Resumo: app sólido (47 de 49 testes, celular rápido, banco fechado). O que impede a venda está em volta: cobrança, empresa e contato nos textos legais, advogado, atendimento. Aguardando o João decidir a ordem e a direção visual (A, B ou C).
