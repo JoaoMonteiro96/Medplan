@@ -22,7 +22,7 @@ BLOCOS = [
  ("Recebimentos", "Quanto cada hospital ainda te deve", "Atrasou? Um toque em Cobrar.", "", "img/n-recebimentos.jpg", "Recebimentos do mês separados por hospital (dados de exemplo)"),
  ("Contas", "Quanto você tem e quanto vai pagar", "As contas da semana, com Paguei em um toque.", "", "img/n-contas.jpg", "Tela Contas com a semana e a lista de contas (dados de exemplo)"),
  ("Impostos", "Quanto separar para o imposto", "Em reais, e as guias com o vencimento.", "", "img/n-impostos.jpg", "Tela de impostos com o valor do mês e as guias (dados de exemplo)"),
- ("Metas", "Quando posso dar menos plantões?", "O que seus investimentos rendem, contado em plantões.", "", "img/n-menos.jpg", "Cartão Quando posso dar menos plantões (dados de exemplo)"),
+ ("Metas", "Quando posso dar menos plantões?", "Uma simulação: o rendimento estimado, contado em plantões.", "", "img/n-menos.jpg", "Cartão Quando posso dar menos plantões (dados de exemplo)"),
 ]
 
 # O mês em dias: (dia, entra, valor, sai, valor, atrasou?). Dados de exemplo.
@@ -57,8 +57,8 @@ INCLUI = [
 FAQ = [
  ("Quanto custa?", "Os primeiros 7 dias são grátis, sem cartão. Depois, R$ 29,90 por mês ou R$ 299 por ano (sai por R$ 24,92 por mês). O pagamento é pelo Mercado Pago, com Pix ou cartão."),
  ("Posso cancelar quando quiser?", "Pode. Não tem fidelidade nem multa. Se cancelar, seus dados continuam seus: dá para exportar ou excluir tudo."),
- ("Substitui o meu contador?", "Não. O Sallos organiza seus números e estima os impostos para você não ter surpresa. Ele também gera um relatório para mandar ao contador."),
- ("Preciso entender de contabilidade?", "Não. Você lança o que recebe e o que paga, e o app mostra quanto separar para o imposto, em reais."),
+ ("Substitui o meu contador?", "Não. O Sallos organiza seus números e estima os impostos para você ter uma ideia do que separar. Confirme com seu contador. Ele também gera um relatório para mandar ao contador."),
+ ("Preciso entender de contabilidade?", "Não. Você lança o que recebe e o que paga, e o app mostra uma estimativa de quanto separar para o imposto, em reais."),
  ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no navegador e coloque na tela inicial. Ele funciona como um aplicativo, inclusive sem internet."),
  ("Meus dados ficam seguros?", "A conexão é protegida e cada conta só enxerga os próprios dados. Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. Dá para exportar ou excluir tudo quando quiser."),
  ("O Sallos indica investimentos?", "Não. Ele organiza o que você já tem e mostra os números. As decisões são suas."),

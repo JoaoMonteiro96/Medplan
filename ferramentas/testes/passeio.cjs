@@ -67,7 +67,7 @@ const achados = [];
       // 4. investimento
       etapa = 'investimento'; await maisAba('Investimentos'); await confere(); await foto('08-invest');
       const i0 = (await dados()).investments.length;
-      await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && !x.classList.contains('dsb-new') && x.textContent.trim() === 'Novo lançamento'); if (b) b.click(); }); await p.waitForTimeout(500);
+      await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && !x.classList.contains('dsb-new') && /^Novo (lançamento|investimento)$/.test(x.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(500);
       await tocar('^Ações$', '.chip, button');
       await p.evaluate(() => { const i = [...document.querySelectorAll('.form-grid input')].find((x) => x.offsetParent && x.type !== 'number' && x.type !== 'date' && !x.closest('#inv-pm')); if (i) i.focus(); });
       await p.keyboard.type('WEGE3'); await p.keyboard.press('Escape');

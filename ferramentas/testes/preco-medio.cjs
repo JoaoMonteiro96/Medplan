@@ -15,7 +15,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   await p.click('button[aria-label="Mais seções"]'); await p.waitForTimeout(300);
   await p.evaluate(() => document.querySelector('.dk-item[data-tab="investimentos"]').click()); await p.waitForTimeout(900);
   const lancar = async (cat, cod, qtd, pm, foto) => {
-    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim() === 'Novo lançamento'); b.click(); }); await p.waitForTimeout(400);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Novo (lançamento|investimento)$/.test(x.textContent.trim())); b.click(); }); await p.waitForTimeout(400);
     await p.evaluate(() => { const c = document.querySelector('#inv-inicial input'); if (c && !c.checked) c.click(); });
     await p.evaluate((cat) => { const b = [...document.querySelectorAll('.chip')].find((x) => x.offsetParent && x.textContent.trim() === cat); b.click(); }, cat); await p.waitForTimeout(300);
     const ativo = await p.$('.form-grid input:not([type]), .form-grid input[type="text"], .form-grid input[placeholder*="ex"]');

@@ -56,4 +56,17 @@ console.log(`app.js + abertura: ${["app.js", ...jaNaAbertura].map(kb).reduce((a,
 const troca = (arq, re, novo) => { const s = readFileSync(arq, "utf8"); if (!re.test(s)) throw new Error("não achei a versão em " + arq); writeFileSync(arq, s.replace(re, novo)); };
 troca("index.html", /app\.js\?v=\d+/, "app.js?v=" + versao);
 troca("service-worker.js", /mediplan-\d+/, "mediplan-" + versao);
+// proteção da página (CSP): só roda script do próprio app; os 2 scripts de dentro do index.html entram pela impressão digital deles
+{
+  const { createHash } = await import("node:crypto");
+  let h = readFileSync("index.html", "utf8");
+  const digitais = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => "'sha256-" + createHash("sha256").update(m[1]).digest("base64") + "'");
+  const csp = ["default-src 'self'", "script-src 'self' 'wasm-unsafe-eval' " + digitais.join(" "), "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob: https://*.supabase.co", "font-src 'self' data:",
+    "connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://brapi.dev https://economia.awesomeapi.com.br https://olinda.bcb.gov.br https://api.coingecko.com",
+    "worker-src 'self' blob:", "frame-src 'self' blob:", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "manifest-src 'self'"].join("; ");
+  h = h.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>\n?/g, "");
+  if (!/<meta charset="[^"]*"\s*\/?>\n?/i.test(h)) throw new Error("index.html precisa de <meta charset>");
+  h = h.replace(/(<meta charset="[^"]*"\s*\/?>\n?)/i, `$1<meta http-equiv="Content-Security-Policy" content="${csp}" />\n`);
+  writeFileSync("index.html", h);
+}
 console.log("Pronto. Versão " + versao);

@@ -22,3 +22,7 @@ ferramentas/video/curto/cliques.json
 ferramentas/video/curto/duracao.txt
 ferramentas/video/curto/lista.txt
 ferramentas/video/curto/pontos.json
+
+# segredos nunca entram no repositório
+.env
+.env.*

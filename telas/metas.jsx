@@ -291,7 +291,7 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
       <div className="mp2-h"><i aria-hidden="true"><ProIc n="calculo" size={20} /></i><b>Quando posso dar menos plantões?</b></div>
       {plantao > 0 ? (
         <div className="mp3-hero">
-          <small>Hoje, seus investimentos já pagam</small>
+          <small>Hoje, o rendimento estimado equivale a</small>
           <b className="mono">{mpPlantTxt(hoje)}<em> por mês</em></b>
         </div>
       ) : (
@@ -314,8 +314,8 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
       </>}
       {gasto > 0 && (
         <div className={`mp3-parar ${parar === 0 ? "ja" : ""}`}>
-          <span>Parar de vez</span>
-          <b>{parar === 0 ? "Já pode" : pararData ? <>em {pararData.ano}<small> · {pararData.anos < 1 ? "menos de 1 ano" : `${pararData.anos} ${pararData.anos === 1 ? "ano" : "anos"}`}</small></> : "—"}</b>
+          <span>Rendimento cobre as contas</span>
+          <b>{parar === 0 ? "Já cobre, nesta simulação" : pararData ? <>em {pararData.ano}<small> · se nada mudar</small></> : "—"}</b>
         </div>
       )}
       <p className="mp3-nota">Simulação, antes do imposto e da inflação. Não é recomendação.</p>

@@ -608,3 +608,101 @@ create table if not exists public.cotacoes_dia (
 alter table public.cotacoes_dia enable row level security;
 drop policy if exists "logados leem cotacoes do dia" on public.cotacoes_dia;
 create policy "logados leem cotacoes do dia" on public.cotacoes_dia for select to authenticated using (true);
+
+-- =====================================================================
+-- Proteções de 12/12/2026 (diagnóstico antes de vender). Pode rodar o bloco
+-- inteiro mais de uma vez. Nada aqui muda o que o app mostra.
+-- =====================================================================
+
+-- 1) Códigos que a brapi recusou: a função "cotacoes" não tenta de novo por 7 dias
+--    (ninguém gasta a cota paga com código inventado). Só a função lê e grava.
+create table if not exists public.cotacoes_recusados (
+  ticker text primary key,
+  em     timestamptz not null default now()
+);
+alter table public.cotacoes_recusados enable row level security;
+revoke all on public.cotacoes_recusados from anon, authenticated;
+
+-- 2) Cada conta pode pedir cotação de até 300 papéis; o que passar disso é ignorado em silêncio.
+create or replace function public.limitar_pedidos() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.cotacoes_pedidos where user_id = new.user_id and ticker = new.ticker) then return new; end if;
+  if (select count(*) from public.cotacoes_pedidos where user_id = new.user_id) >= 300 then return null; end if;
+  return new;
+end $$;
+drop trigger if exists cotacoes_pedidos_limite on public.cotacoes_pedidos;
+create trigger cotacoes_pedidos_limite before insert on public.cotacoes_pedidos
+for each row execute function public.limitar_pedidos();
+-- pedidos que ninguém renova há 60 dias saem
+select cron.unschedule(jobname) from cron.job where jobname = 'sallos-pedidos-limpar';
+select cron.schedule('sallos-pedidos-limpar', '40 6 * * 0',
+  $$ delete from public.cotacoes_pedidos where visto_em < now() - interval '60 days';
+     delete from public.cotacoes_recusados where em < now() - interval '30 days' $$);
+
+-- 3) Tamanho por conta na nuvem: cada item até 1 MB e até 60.000 itens por conta
+--    (um uso normal de vários anos fica muito abaixo disso).
+create or replace function public.limitar_records() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if octet_length(new.data::text) > 1048576 then raise exception 'item grande demais'; end if;
+  if tg_op = 'INSERT' and (select count(*) from public.records where user_id = new.user_id) >= 60000 then raise exception 'limite de itens da conta'; end if;
+  return new;
+end $$;
+drop trigger if exists records_limite on public.records;
+create trigger records_limite before insert or update on public.records
+for each row execute function public.limitar_records();
+
+-- 4) Histórico (rede de segurança de 60 dias): quando a única coisa que mudou na linha de
+--    configurações foi a cotação dos papéis, guarda no máximo uma versão por dia
+--    (antes guardava uma a cada 5 minutos e o banco enchia). Qualquer outra mudança
+--    continua guardando a versão anterior na hora, como antes.
+create or replace function public.guardar_historico() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' or old.data is distinct from new.data or old.deleted is distinct from new.deleted then
+    if tg_op = 'UPDATE' and old.collection = 'settings'
+       and old.deleted is not distinct from new.deleted
+       and (old.data - 'cotacoes') is not distinct from (new.data - 'cotacoes')
+       and exists (select 1 from public.records_hist h
+                    where h.user_id = old.user_id and h.collection = old.collection and h.id = old.id
+                      and h.guardado_em > now() - interval '24 hours') then
+      return new;
+    end if;
+    insert into public.records_hist (user_id, collection, id, data, deleted, updated_at)
+    values (old.user_id, old.collection, old.id, old.data, old.deleted, old.updated_at);
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end $$;
+create index if not exists records_hist_guardado_idx on public.records_hist (guardado_em);
+-- a limpeza diária também tira o histórico de contas que já não existem (LGPD)
+select cron.unschedule(jobname) from cron.job where jobname = 'sallos-hist-limpar';
+select cron.schedule('sallos-hist-limpar', '30 6 * * *',
+  $$ delete from public.records_hist where guardado_em < now() - interval '60 days';
+     delete from public.records_hist h where not exists (select 1 from auth.users u where u.id = h.user_id) $$);
+
+-- 5) Contagem anônima de uso: guarda só os últimos 400 dias
+select cron.unschedule(jobname) from cron.job where jobname = 'sallos-uso-limpar';
+select cron.schedule('sallos-uso-limpar', '50 6 * * 0', $$ delete from public.uso_telas where dia < current_date - 400 $$);
+
+-- 6) Pasta das notas fiscais: o servidor recusa arquivo acima de 10 MB e o que não for PDF ou foto
+update storage.buckets
+   set file_size_limit = 10485760,
+       allowed_mime_types = array['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif']
+ where id = 'notas';
+
+-- 7) Funções internas de gatilho: ninguém chama pela internet
+revoke execute on function public.guardar_historico() from public, anon, authenticated;
+revoke execute on function public.limitar_pedidos() from public, anon, authenticated;
+revoke execute on function public.limitar_records() from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'set_updated_at') then
+    revoke execute on function public.set_updated_at() from public, anon, authenticated;
+  end if;
+end $$;
+
+-- 8) Resumo de uso: hoje responde a qualquer visitante porque o segredo "sallos_relatorio"
+--    não existe no Vault. Para fechar: Supabase > Project Settings > Vault > New secret,
+--    nome sallos_relatorio, com uma senha longa escolhida por você (a mesma que o relatório
+--    automático usa no cabeçalho x-relatorio-key). Não há SQL para isso: é você quem digita.

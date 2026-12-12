@@ -2,9 +2,10 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 import { MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias } from "../app.jsx";
 
+const ANO_TABELAS = 2026; // ano das tabelas de imposto do app (INSS, IR, Simples, presumido). Ao atualizar as tabelas, mude aqui.
 // ================= Contabilidade (aba opcional): agenda de impostos, caixinha, notas e o ano =================
 function baixarCsv(nome, linhas) {
-  const esc = (v) => { const t = String(v === undefined || v === null ? "" : v); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const esc = (v) => { let t = String(v === undefined || v === null ? "" : v); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(t)) t = "'" + t; /* texto que começa como fórmula não roda na planilha de quem abre */ return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
   const num = (v) => (typeof v === "number" ? v.toFixed(2).replace(".", ",") : v);
   const csv = "﻿" + linhas.map((l) => l.map((c) => esc(num(c))).join(";")).join("\n");
   try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); } catch (e) {}
@@ -240,6 +241,7 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
       <div className="ct-ir-res">
         <div className="kv-line"><span>Imposto do ano</span><b className="mono">{fmtBRL(irr.devido)}</b></div>
         <div className="kv-line"><span>Declaração mais vantajosa</span><b>{irr.usaSimp ? "Simplificada" : "Completa"}</b></div>
+        {rend > 600000 && <div className="field-hint" id="ir-minimo">Renda acima de R$ 600 mil no ano tem imposto mínimo, que o app não calcula. Confirme com seu contador.</div>}
         <div className={`ct-ir-box ${saldoIr >= 0 ? "ok" : "bad"}`}><small>Declaração de {viewYear + 1}</small><b className="mono">{rend <= 0 ? "Preencha quanto você recebeu" : Math.abs(saldoIr) < 0.5 ? "Nada a pagar nem a receber" : (saldoIr >= 0 ? "Você recebe de volta " : "Você ainda paga ") + fmtBRL(Math.abs(saldoIr))}</b></div>
       </div>
     </div>
@@ -300,14 +302,20 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
   const calcSub = contab.modo === "contab" ? (contab.regime === "presumido" ? "Lucro Presumido" : "Simples Nacional") + " · calculado pelo app" : "porcentagem fixa de " + (Number(taxRateGeral) || 0).toLocaleString("pt-BR") + "%";
   const proxGuia = guias.filter((x) => !pagos[x.id]).sort((x, y) => String(x.data).localeCompare(String(y.data)))[0];
   const nPagas = guias.filter((x) => pagos[x.id]).length;
+  // 12/12/2026: a porcentagem do imposto vem de um faturamento digitado; se o mês real fugir mais de 20% dele, avisa e oferece trocar
+  const difFat = contab.modo === "contab" && numOf(contab.receitaMes) > 0 && app.mesBruto > 0 && Math.abs(app.mesBruto - numOf(contab.receitaMes)) / numOf(contab.receitaMes) > 0.2;
   const heroCt = (
     <div className="ct-hero" id="ct-resumo">
-      <span className="ct-hero-l">Guias para pagar em {mes}</span>
-      <b className="mono ct-hero-v">{comCentavos(fmtBRL(totGuias))}</b>
+      {viewYear > ANO_TABELAS && <span className="ct-hero-ano" id="ct-ano-tabela">Conta feita com as tabelas de {ANO_TABELAS}. As de {viewYear} ainda não entraram no app.</span>}
+      {difFat && <span className="ct-hero-ano" id="ct-dif-fat">A conta usa {fmtBRL(numOf(contab.receitaMes))} por mês; {app.mesLabel} tem {fmtBRL(app.mesBruto)}. <button type="button" className="link-btn" onClick={() => set("receitaMes", String(Math.round(app.mesBruto * 100) / 100))}>Usar {fmtBRL(app.mesBruto)}</button></span>}
+      <div className={`ct-hero-2 ${alvo > 0.004 ? "dois" : ""}`}>
+        <div><span className="ct-hero-l">Guias para pagar em {mes}</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(totGuias))}</b></div>
+        {alvo > 0.004 && <div id="ct-separar"><span className="ct-hero-l">Separar do que recebeu</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(Math.max(0, alvo - guardado)))}</b></div>}
+      </div>
       <span className="ct-hero-s">{(() => { if (guias.length === 0) return "nada a pagar neste mês"; if (nPagas === guias.length) return "tudo pago"; const venc = guias.filter((x) => !pagos[x.id] && x.data < hoje).length; if (venc) return `${venc} ${venc === 1 ? "guia vencida" : "guias vencidas"}: pague logo`; return `${guias.length - nPagas} ${guias.length - nPagas === 1 ? "guia a pagar" : "guias a pagar"} · próxima vence ${fmtDatePt(proxGuia.data).slice(0, 5)}`; })()}</span>
       {alvo > 0.004 && (
         <div className="ct-hero-cx">
-          <div className="ct-hero-cx-t"><span>Separado do que recebeu</span><b className="mono">{fmtBRL(guardado)} <small>de {fmtBRL(alvo)}</small></b></div>
+          <div className="ct-hero-cx-t"><span>Já separou</span><b className="mono">{fmtBRL(guardado)} <small>de {fmtBRL(alvo)}</small></b></div>
           <div className="ct-hero-bar"><i style={{ width: Math.min(100, (guardado / alvo) * 100) + "%" }} /></div>
         </div>
       )}
@@ -400,7 +408,7 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
   );
   const col = (r, nome, id) => (
     <div className={`cmp-col ${menor === id ? "best" : ""} ${(id === "simples") === isS ? "sel" : ""}`} data-regime={id}>
-      <div className="cmp-head"><b>{nome}</b>{menor === id && dif >= 0.01 ? <span className="badge badge-paid" style={{ cursor: "default" }}>menor carga</span> : null}</div>
+      <div className="cmp-head"><b>{nome}</b>{menor === id && dif >= 0.01 ? <span className="badge badge-paid" style={{ cursor: "default" }}>menor nesta simulação</span> : null}</div>
       <div className="kv-line"><span>Tributos da empresa</span><b className="mono">{fmtBRL(r.empresa)}</b></div>
       <div className="kv-line"><span>Descontos do sócio</span><b className="mono">{fmtBRL(r.socio)}</b></div>
       <div className="kv-line total"><span>Total no mês</span><b className="mono">{fmtBRL(r.total)}</b></div>
@@ -417,7 +425,7 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
       </div>
       {!usaContab ? (
         <>
-          <p className="regime-desc">Você informa uma porcentagem única, e o app desconta esse valor de cada plantão e vínculo sem alíquota própria.</p>
+          <p className="regime-desc">Você informa uma porcentagem única, e o app desconta esse valor de cada plantão e cargo sem imposto próprio.</p>
           <div className="field" style={{ maxWidth: 260 }}>
             <label htmlFor="ct-fixa">Imposto sobre o que você recebe (%)</label>
             <input id="ct-fixa" type="number" inputMode="decimal" step="0.1" min="0" max="100" value={taxRateGeral} onChange={(e) => setTaxRateGeral(e.target.value === "" ? "" : Math.min(100, Math.max(0, Number(e.target.value))))} />
@@ -484,7 +492,7 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
             <div className="ct-leg">
               {partes.map((x) => <div key={x[0]}><span><i style={{ background: x[2] }} />{x[0]}</span><b className="mono">{fmtBRL(x[1])}</b></div>)}
             </div>
-            <div className="quote-msg ok" role="status" style={{ margin: "14px 0 0" }}>O app passou a usar {pct(res.carga)} como imposto dos seus plantões e vínculos.</div>
+            <div className="quote-msg ok" role="status" style={{ margin: "14px 0 0" }}>O app passou a usar {pct(res.carga)} como imposto dos seus plantões e cargos.</div>
           </div>
 
           {p.proLabore <= 0 && <div className="note-warn">Informe o pró-labore. Sócio que trabalha na empresa precisa retirar pelo menos um salário mínimo ({fmtBRL(SALARIO_MINIMO_2026)}).</div>}
@@ -529,7 +537,7 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
                   <ol className="ct-steps">
                     <li>
                       <b>Fator R: {pct(simples.fatorR * 100)}</b>
-                      <span className="mono">{fmtBRL(simples.folha12)} de folha em 12 meses ÷ {fmtBRL(simples.rbt12)} de faturamento</span>
+                      <span className="mono">{fmtBRL(simples.folha12)} de folha em 12 meses ÷ {fmtBRL(simples.rbt12)} de faturamento{numOf(contab.rbt12) > 0 ? "" : " (supondo todo mês igual a este)"}</span>
                       <div className="fr-track"><i style={{ width: `${Math.min(100, (simples.fatorR / 0.5) * 100)}%`, background: simples.fatorR >= FATOR_R_MIN ? "var(--teal)" : "var(--gold)" }} /><em style={{ left: "56%" }}>28%</em></div>
                       <span>{simples.fatorR >= FATOR_R_MIN ? "Com 28% ou mais, serviços médicos são tributados pelo Anexo III, de alíquotas menores." : "Abaixo de 28%, serviços médicos são tributados pelo Anexo V, de alíquotas maiores."}</span>
                     </li>

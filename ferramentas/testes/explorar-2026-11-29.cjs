@@ -110,7 +110,7 @@ const cortado = (p) => p.evaluate(() => [...document.querySelectorAll('.mono, [c
     });
     await passo('novo lançamento Exterior', async () => {
       await p.locator('button', { hasText: /^\s*Lançamentos\s*$/ }).first().click(); await p.waitForTimeout(400);
-      await p.locator('button', { hasText: /^Novo lançamento$/ }).first().click(); await p.waitForTimeout(500);
+      await p.locator('button', { hasText: /^Novo (lançamento|investimento)$/ }).first().click(); await p.waitForTimeout(500);
       await p.locator('.chip', { hasText: /^Exterior$/ }).click(); await p.waitForTimeout(300);
       await foto('ext-form');
       console.log('   campos:', await p.evaluate(() => [...document.querySelectorAll('.card input, .card .seg-btn')].filter((x) => x.offsetParent).map((x) => (x.placeholder || x.textContent || x.type).trim().slice(0, 25)).join(' | ')));

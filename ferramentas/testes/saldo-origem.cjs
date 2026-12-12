@@ -25,7 +25,7 @@ const OUT = path.join(__dirname, '..', 'saida');
     const r = await p.evaluate(() => {
       const c = document.querySelector('#saldo-conta'); if (!c) return null;
       const num = (t) => { const n = Number(t.replace(/[^\d,]/g, '').replace(',', '.')); return /−/.test(t) ? -n : n; };
-      const linhas = [...c.querySelectorAll('.hj-cl')].map((l) => ({ g: l.dataset.orig, t: l.innerText.replace(/\s+/g, ' '), v: num(l.querySelector('.hj-cv').textContent) }));
+      const linhas = [...c.querySelectorAll('.hj-cl[data-orig]')].map((l) => ({ g: l.dataset.orig, t: l.innerText.replace(/\s+/g, ' '), v: num(l.querySelector('.hj-cv').textContent) }));
       const tot = num(c.querySelector('.hj-ctot b').textContent);
       const corte = [...c.querySelectorAll('.hj-cv, .hj-ch b, .hj-ctot b')].some((b) => b.getBoundingClientRect().height > 26);
       return { linhas, tot, top: (c.querySelector('.hj-ctop') || {}).innerText || '', corte, txt: c.innerText };

@@ -1,11 +1,11 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612120743";
+const CACHE_NAME = "mediplan-202612121228";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
-const LIBS_JA = ["./libs/supabase-2.45.4.js", "./libs/pdf-3.11.174.min.js", "./libs/pdf-3.11.174.worker.min.js", "./libs/xlsx-0.18.5.full.min.js", "./libs/jspdf-2.5.1.min.js"];
-const FONTES = ["inter-latin-400", "inter-latin-500", "inter-latin-600", "inter-latin-700", "inter-latin-800", "manrope-latin-500", "manrope-latin-600", "manrope-latin-700", "manrope-latin-800"].map((f) => "./fontes/" + f + "-normal.woff2");
+const LIBS_JA = ["./libs/supabase-2.45.4.js", "./libs/pdf-3.11.174.min.js", "./libs/pdf-3.11.174.worker.min.js", "./libs/xlsx-0.18.5.full.min.js", "./libs/xlsx-leitor.js", "./libs/jspdf-2.5.1.min.js"];
+const FONTES = ["inter-latin-400", "inter-latin-500", "inter-latin-600", "inter-latin-700", "manrope-latin-500", "manrope-latin-600", "manrope-latin-700", "manrope-latin-800"].map((f) => "./fontes/" + f + "-normal.woff2");
 const ASSETS = ["./index.html", "./manifest.json", "./sallos-192.png", "./sallos-512.png", "./sallos-180.png", "./sallos-32.png", "./sallos-badge.png", ...FONTES];
 const versaoDe = (html) => { const m = /app\.js\?v=(\d+)/.exec(html || ""); return m ? m[1] : ""; };
 // pedaços do app (js/): a página lista todos; o nome de cada um muda quando o conteúdo muda
@@ -236,7 +236,7 @@ async function checarCarteira(now) {
 }
 async function mostrarCarteira(lista) {
   for (const n of lista) {
-    const externo = /^https:\/\//.test(n.url);
+    const externo = /^https:\/\/(www\.rad\.cvm\.gov\.br|fnet\.bmfbovespa\.com\.br)\//.test(n.url || ""); // só documento oficial (CVM ou B3)
     await self.registration.showNotification(n.titulo, { body: n.corpo, icon: "sallos-192.png", badge: "sallos-badge.png", tag: n.tag, timestamp: Date.now(), data: { url: externo ? n.url : self.registration.scope + (n.url || ""), externo } });
   }
   return lista.length;
@@ -302,7 +302,7 @@ self.addEventListener("periodicsync", (e) => { if (e.tag === "mediplan-lembretes
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const d = e.notification.data || {}, url = d.url || self.registration.scope;
-  if (d.externo) { e.waitUntil(self.clients.openWindow(url)); return; } // notícia: abre o documento oficial
+  if (d.externo && /^https:\/\/(www\.rad\.cvm\.gov\.br|fnet\.bmfbovespa\.com\.br)\//.test(url)) { e.waitUntil(self.clients.openWindow(url)); return; } // notícia: abre o documento oficial
   const atalho = url.indexOf("?atalho=") > -1 ? url : "";
   const guardar = e.action === "feito" && d.acao ? remRead("./__acoes.json", []).then((l) => remWrite("./__acoes.json", (Array.isArray(l) ? l : []).concat([{ ...d.acao, em: Date.now() }]))) : Promise.resolve();
   e.waitUntil(guardar.then(() => self.clients.matchAll({ type: "window", includeUncontrolled: true })).then((cs) => {

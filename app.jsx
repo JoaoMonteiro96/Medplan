@@ -17,6 +17,7 @@ const GoalsTab = telaDepois(() => import("./telas/metas.jsx"));
 const TELAS_DEPOIS = [ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab];
 
 const STORAGE_KEY = "mediplan-data-v2";
+const ESTRAGADO_KEY = "mediplan-data-estragado"; // cópia do texto que não abriu (12/12/2026)
 // as fontes Manrope e Inter ficam no próprio app (pasta fontes/, carregadas pelo index.html)
 const GOLD = "#F59E0B";
 const TEAL = "#16A34A";
@@ -749,7 +750,7 @@ async function loadPdfJs() {
 
 async function pdfToLines(buf, password) {
   const lib = await loadPdfJs();
-  const doc = await lib.getDocument({ data: new Uint8Array(buf), password: password || undefined }).promise;
+  const doc = await lib.getDocument({ data: new Uint8Array(buf), password: password || undefined, isEvalSupported: false }).promise;
   const lines = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
@@ -776,18 +777,22 @@ async function readTextSmart(file) {
 }
 
 
-const XLSX_URL = "libs/xlsx-0.18.5.full.min.js";
-async function loadXlsx() {
-  if (window.XLSX) return window.XLSX;
-  await new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = XLSX_URL; sc.onload = res; sc.onerror = () => rej(new Error("Não consegui carregar o leitor de Excel. Verifique a internet e tente de novo.")); document.head.appendChild(sc); });
-  return window.XLSX;
+// A planilha é lida num Web Worker (libs/xlsx-leitor.js), separado da página, com limite de 40 s.
+const XLSX_LEITOR = "libs/xlsx-leitor.js";
+function lerPlanilha(buf) {
+  return new Promise((res, rej) => {
+    let w; const falha = (m) => { try { w && w.terminate(); } catch (e) {} rej(new Error(m)); };
+    try { w = new Worker(libUrl(XLSX_LEITOR)); } catch (e) { return falha("Não consegui carregar o leitor de Excel. Verifique a internet e tente de novo."); }
+    const t = setTimeout(() => falha("Não consegui ler esta planilha. Salve como CSV e tente de novo."), 40000);
+    w.onmessage = (e) => { clearTimeout(t); try { w.terminate(); } catch (er) {} e.data && e.data.ok ? res(e.data.abas || []) : rej(new Error("Não consegui ler esta planilha. Salve como CSV e tente de novo.")); };
+    w.onerror = () => { clearTimeout(t); falha("Não consegui carregar o leitor de Excel. Verifique a internet e tente de novo."); };
+    w.postMessage(buf, [buf]);
+  });
 }
 async function fileToTables(file) {
   const ext = (file.name.split(".").pop() || "").toLowerCase();
   if (ext === "xlsx" || ext === "xls") {
-    const X = await loadXlsx();
-    const wb = X.read(new Uint8Array(await file.arrayBuffer()), { type: "array" });
-    return wb.SheetNames.map((n) => ({ name: n, rows: X.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: "" }) }));
+    return lerPlanilha(await file.arrayBuffer());
   }
   const txt = await readTextSmart(file);
   const lines = txt.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
@@ -1307,15 +1312,15 @@ const initialsOf = (d) => { const w = String(d || "").replace(/[^\p{L}\p{N} ]/gu
 
 
 const PAGE_TITLES = {
-  inicio: ["Início", "Resumo do seu mês"],
+  inicio: ["Hoje", "Resumo do seu mês"],
   organizacao: ["Organização", "Quanto entrou, quanto falta pagar e quanto sobra"],
-  faturamento: ["Faturamento", "Receitas por vínculo, impostos e recebimentos"],
-  calendario: ["Calendário de plantões", "Lance plantões e horas trabalhadas"],
-  despesas: ["Despesas", "Contas fixas e gastos do mês"],
+  faturamento: ["Recebimentos", "Receitas por hospital, impostos e recebimentos"],
+  calendario: ["Plantões", "Lance plantões e horas trabalhadas"],
+  despesas: ["Contas", "Contas fixas e gastos do mês"],
   investimentos: ["Investimentos", "Carteira, distribuição e rentabilidade"],
   metas: ["Metas", "Teto de gastos e seus objetivos"],
   visao: ["Relatórios", "Comparativos e ganho por hora"],
-  contabilidade: ["Contabilidade", "Impostos, notas e imposto de renda"],
+  contabilidade: ["Impostos", "Impostos, notas e imposto de renda"],
   backup: ["Configurações", "Conta, nuvem, tributação e backup"],
   importar: ["Importar", "Notas de corretagem, carteira e fatura do cartão"],
 };
@@ -1333,6 +1338,13 @@ const avisar = (msg, desfazer, opc = {}) => { try { window.dispatchEvent(new Cus
 const vibraLigado = () => { try { return localStorage.getItem("mediplan-vibrar-off") !== "1"; } catch (e) { return true; } };
 const vibrar = (ms = 8) => { try { vibraLigado() && navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 // marca/desmarca e avisa; com silencioso=true não mostra aviso (usado no "Recebi todos")
+// confirmação com movimento (12/12/2026): marca a linha/cartão, espera a animação e só então muda o dado
+function comSaida(e, seletor, classe, fn, ms = 380) {
+  const b = e && e.currentTarget, alvo = b && b.closest(seletor);
+  if (!alvo || prefersReducedMotion() || alvo.classList.contains(classe)) { if (!alvo || !alvo.classList.contains(classe)) fn(); return; }
+  alvo.classList.add(classe); if (b.classList.contains("xl-check")) b.classList.add("on", "pop");
+  setTimeout(fn, ms);
+}
 function comAviso(fn, feito, tipo, nome) {
   return (silencioso) => {
     fn(); if (silencioso === true) return;
@@ -1369,6 +1381,36 @@ function Aviso() {
 }
 // janelas de baixo (dez/2026): ao fechar, uma cópia da janela desce e some (a janela de verdade já saiu da tela);
 // e dá para fechar arrastando a alça para baixo. Vale para todas as janelas, sem mexer em cada uma.
+// foco do teclado nas janelas (12/12/2026): ao abrir, o foco entra na janela; Tab não sai dela; ao fechar, volta para o botão que abriu
+function useFocoJanelas() {
+  useEffect(() => {
+    if (typeof MutationObserver === "undefined") return;
+    const SEL = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+    const topo = () => { const l = [...document.querySelectorAll('[role="dialog"][aria-modal="true"]')].filter((d) => !d.closest("#saidas") && d.offsetParent !== null); return l[l.length - 1] || null; };
+    let atual = null, antes = null, marcado = 0;
+    const ver = () => {
+      marcado = 0; const d = topo();
+      if (d === atual) return;
+      if (d && !atual) antes = document.activeElement;
+      if (d) { if (!d.contains(document.activeElement)) { if (!d.hasAttribute("tabindex")) d.setAttribute("tabindex", "-1"); try { d.focus({ preventScroll: true }); } catch (e) {} } }
+      else if (antes && document.contains(antes) && antes !== document.body) { try { antes.focus({ preventScroll: true }); } catch (e) {} antes = null; }
+      atual = d;
+    };
+    const mo = new MutationObserver(() => { if (!marcado) marcado = requestAnimationFrame(ver); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    const tecla = (e) => {
+      if (e.key !== "Tab") return; const d = topo(); if (!d) return;
+      const f = [...d.querySelectorAll(SEL)].filter((x) => x.offsetParent !== null);
+      if (!f.length) { e.preventDefault(); return; }
+      const pri = f[0], ult = f[f.length - 1], a = document.activeElement;
+      if (!d.contains(a)) { e.preventDefault(); pri.focus(); }
+      else if (e.shiftKey && (a === pri || a === d)) { e.preventDefault(); ult.focus(); }
+      else if (!e.shiftKey && a === ult) { e.preventDefault(); pri.focus(); }
+    };
+    document.addEventListener("keydown", tecla, true);
+    return () => { mo.disconnect(); document.removeEventListener("keydown", tecla, true); if (marcado) cancelAnimationFrame(marcado); };
+  }, []);
+}
 function useJanelasVivas() {
   useEffect(() => {
     let mo = null;
@@ -1444,7 +1486,7 @@ function CountUp({ value, format = fmtBRL, duration = 650 }) {
 }
 
 // Barra de páginas no topo, com rolagem lateral e indicador que desliza até a página ativa
-const NAV_LABELS = { organizacao: "Organização", inicio: "Início", faturamento: "Faturamento", calendario: "Calendário", despesas: "Despesas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Contabilidade", importar: "Importar", backup: "Configurações" };
+const NAV_LABELS = { organizacao: "Contas", inicio: "Hoje", faturamento: "Recebimentos", calendario: "Plantões", despesas: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 function NavStrip({ items, active, onPick }) {
   const wrap = useRef(null);
   const [ind, setInd] = useState(null);
@@ -1494,11 +1536,26 @@ async function anexoParaNuvem(blob, meta) {
   const { error } = await c.sb.storage.from(ANEXO_BUCKET).upload(path, blob, { contentType: meta.tipo || "application/octet-stream", upsert: true });
   return error ? null : path;
 }
+// descobre o tipo pelo começo do arquivo (não pelo nome nem pelo que o arquivo diz ser): só PDF e imagem comum
+async function tipoAnexo(blob) {
+  try {
+    const b = new Uint8Array(await blob.slice(0, 16).arrayBuffer()), h = (i, ...v) => v.every((x, k) => b[i + k] === x);
+    if (h(0, 0x25, 0x50, 0x44, 0x46)) return "application/pdf";
+    if (h(0, 0xFF, 0xD8, 0xFF)) return "image/jpeg";
+    if (h(0, 0x89, 0x50, 0x4E, 0x47)) return "image/png";
+    if (h(0, 0x52, 0x49, 0x46, 0x46) && h(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp";
+    if (h(0, 0x47, 0x49, 0x46, 0x38)) return "image/gif";
+    if (h(4, 0x66, 0x74, 0x79, 0x70)) return "image/heic";
+  } catch (e) {}
+  return "";
+}
 async function salvarAnexo(file) {
   if (!file) throw new Error("Nenhum arquivo.");
   if (file.size > ANEXO_MAX) throw new Error("O arquivo passa de 10 MB. Tire uma foto menor ou salve o PDF reduzido.");
   const id = uid();
-  const meta = { id, nome: file.name || "nota", tipo: file.type || "", tamanho: file.size, data: todayStr() };
+  const tipoReal = await tipoAnexo(file);
+  if (!tipoReal) throw new Error("Anexe um PDF ou uma foto (JPG, PNG, WEBP ou HEIC).");
+  const meta = { id, nome: file.name || "nota", tipo: tipoReal, tamanho: file.size, data: todayStr() };
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   // guarda uma cópia de verdade do arquivo (no Android, guardar o "File" pode virar só um atalho que some)
   let blob;
@@ -1515,7 +1572,7 @@ async function abrirAnexo(a) {
   try {
     let url = null;
     // primeiro a cópia deste aparelho; se não houver, a da nuvem
-    try { const blob = await idbOp("readonly", (st) => st.get(a.id)); if (blob && blob.size) url = URL.createObjectURL(blob); } catch (e) {}
+    try { const blob = await idbOp("readonly", (st) => st.get(a.id)); if (blob && blob.size) { const t = await tipoAnexo(blob); if (t) url = URL.createObjectURL(new Blob([blob], { type: t })); } } catch (e) {}
     if (!url && a.path) { const c = await sbComSessao(); if (c) { const { data, error } = await c.sb.storage.from(ANEXO_BUCKET).createSignedUrl(a.path, 600); if (!error && data) url = data.signedUrl; } }
     if (!url) {
       if (w) w.close();
@@ -1745,10 +1802,10 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo }) {
 // barra de ações suspensa (celular): 5 seções + "Mais", que abre as outras numa folha
 // barra de baixo do celular: Hoje, Plantões, +, Contas e Mais
 const SECAO_TOPO = { inicio: "Dia a dia", faturamento: "Dia a dia", calendario: "Dia a dia", despesas: "Dia a dia", organizacao: "Dia a dia", investimentos: "Patrimônio", metas: "Patrimônio", contabilidade: "Ferramentas", importar: "Ferramentas", visao: "Ferramentas", backup: "Sua conta" };
-const TITULO_CURTO = { inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Ajustes" };
+const TITULO_CURTO = { inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 const DOCK_GRUPOS = [["inicio", "Hoje", ["inicio"]], ["calendario", "Plantões", ["calendario", "faturamento"]], null, ["despesas", "Contas", ["despesas", "organizacao"]]];
 const DOCK_MAIS = ["investimentos", "metas", "contabilidade", "importar"]; // Ajustes só pela engrenagem; "Vale a pena?" também fica aqui
-const DOCK_NOMES = { investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Contabilidade", importar: "Importar", backup: "Ajustes" };
+const DOCK_NOMES = { investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 /* iPhone (11/12/2026): no Safari e em alguns navegadores dentro de apps, a parte de baixo da tela
    fica atrás da barra do navegador e a barra do Sallos aparecia cortada. Mede quanto da tela "fixa"
    fica escondido embaixo (comparando com a parte visível, visualViewport) e sobe a barra esse tanto. */
@@ -1872,7 +1929,8 @@ const IconSol = (p) => <Ico {...p}><circle cx="12" cy="12" r="4"/><line x1="12" 
 const AJUDA_CATS = [["comecar", "Começar"], ["plantoes", "Plantões"], ["receber", "Recebimentos"], ["contas", "Contas"], ["impostos", "Impostos"], ["invest", "Investimentos"], ["div", "Dividendos"], ["avisos", "Avisos"], ["conta", "Nuvem e conta"]];
 const AJUDA = [
   { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair ou você pagar uma conta, a Hoje pergunta em Para confirmar: toque em Sim.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
-  { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, contabilidade (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
+  { c: "comecar", q: "O que o Sallos é e o que não é?", p: ["O Sallos organiza: plantões, recebimentos, contas, impostos e investimentos num lugar só.", "Não é contador: os impostos são estimativas. Confirme com seu contador antes de pagar ou declarar.", "Não é corretora nem consultoria: mostra números, não diz o que comprar ou vender.", "Simulações (metas, menos plantões, rendimento por ano) não são previsão: o passado não garante o futuro.", "Cotações e dividendos vêm da bolsa e de serviços de fora, e podem atrasar. Confira na sua corretora.", "O app não movimenta dinheiro nem entra na sua conta do banco."] },
+  { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, impostos (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
   { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em Saldo em caixa (no computador, em De onde vem o saldo?) para ver a conta: o que sobrou dos meses anteriores e o que entrou e saiu neste mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
   { c: "plantoes", q: "Como lanço um plantão?", p: ["No calendário, toque no dia. Em Lançar neste dia, toque no hospital (se o dia já tem plantão, toque antes em Lançar mais neste dia): pronto, já entra com o valor e o turno do último.", "Para outro valor ou turno, toque em Outro: escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Se o plantão se repete, abra Mais opções ou escolha Fixo, se repete."], ir: "calendario" },
@@ -1884,9 +1942,9 @@ const AJUDA = [
   { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["No calendário, toque no dia.", "Toque em Outro (ou em Lançar mais neste dia e depois Outro) e escolha Evento.", "Digite o nome e, se quiser, a hora.", "O evento aparece em roxo. Toque nele para mudar ou apagar."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
-  { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, exterior, cripto) e o código.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
+  { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo investimento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, exterior, cripto) e o código.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
-  { c: "invest", q: "Como lanço cripto ou ações dos Estados Unidos?", m: "completo", p: ["Em Investimentos, toque em Novo lançamento e escolha Compra.", "Cripto (Bitcoin ou Ethereum): digite a quantidade e quanto pagou em reais. A cotação atualiza sozinha.", "Exterior: digite a quantidade e o preço médio em dólar. O app guarda o dólar do dia de cada compra e mostra quanto o dólar fez você ganhar ou perder."], ir: "investimentos" },
+  { c: "invest", q: "Como lanço cripto ou ações dos Estados Unidos?", m: "completo", p: ["Em Investimentos, toque em Novo investimento e escolha Compra.", "Cripto (Bitcoin ou Ethereum): digite a quantidade e quanto pagou em reais. A cotação atualiza sozinha.", "Exterior: digite a quantidade e o preço médio em dólar. O app guarda o dólar do dia de cada compra e mostra quanto o dólar fez você ganhar ou perder."], ir: "investimentos" },
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
   { c: "invest", q: "O que mostra o gráfico do patrimônio?", m: "completo", p: ["Em Investimentos, o cartão do topo mostra uma barra por mês.", "A parte verde-escura é o que você aplicou. Em cima, verde-claro é o ganho e vermelho é a perda daquele mês.", "Os valores ficam ao lado. No computador, clique numa barra para ver o valor do mês.", "Use 1M, 6M, 1A e Tudo para mudar o período."], ir: "investimentos" },
   { c: "invest", q: "Como comparo minha carteira com o CDI, o IPCA e o Ibovespa?", m: "completo", p: ["Abra Investimentos › Evolução.", "A linha verde é quanto a sua carteira rendeu, sem contar o dinheiro novo que você colocou.", "Toque em CDI, IPCA ou Ibovespa para colocar a linha deles no mesmo gráfico (dá para ver vários juntos).", "A escala em % fica ao lado e as datas embaixo. Tudo começa no primeiro dia em que o app guardou a sua carteira."], ir: "investimentos" },
@@ -1895,7 +1953,7 @@ const AJUDA = [
   { c: "invest", q: "Como mudo a ordem dos papéis na lista?", m: "completo", p: ["Em Investimentos › Ativos, abra a classe (Ações, FIIs...).", "Em Ordenar por, escolha Maior patrimônio, Maior valorização, Maior desvalorização ou Mais ações/cotas.", "Cada classe guarda a sua ordem."], ir: "investimentos" },
   { c: "invest", q: "Como mostro o rendimento da renda fixa (Tesouro, CDB)?", m: "completo", p: ["Em Investimentos › Ativos, toque no título.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app: o app lê saldo, rendimento e vencimento de todos os títulos de uma vez.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
-  { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", m: "completo", p: ["Lance a venda em Investimentos › Novo lançamento › Venda, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], ir: "investimentos" },
+  { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", m: "completo", p: ["Lance a venda em Investimentos › Novo investimento › Venda, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], ir: "investimentos" },
   { c: "invest", q: "Preciso pagar imposto sobre as vendas de ações?", m: "completo", p: ["Em Investimentos › Vendas, veja o quadro Imposto das vendas do mês.", "Ações em swing trade: se as vendas de ações do mês somam até R$ 20 mil, o lucro é isento; passou, paga 15% do lucro.", "Day trade paga 20%; FII paga 20%; ETF paga 15%, sem isenção. Prejuízo de um mês abate o lucro dos meses seguintes.", "O app mostra o valor do DARF (código 6015) e a data limite: último dia útil do mês seguinte. Confira com seu contador."], ir: "investimentos" },
   { c: "invest", q: "Apaguei um lançamento sem querer. E agora?", m: "completo", p: ["Antes de apagar, o app pergunta se você tem certeza.", "Se apagou, toque em Desfazer no aviso que aparece embaixo da tela, logo em seguida."], ir: "investimentos" },
   { c: "invest", q: "Quando posso dar menos plantões?", m: "completo", p: ["Abra Metas (no celular, pelo Mais).", "O cartão do topo mostra quantos plantões por mês o rendimento dos seus investimentos já paga hoje.", "Embaixo, quantos plantões a menos você pode dar em 1, 3, 5 e 10 anos, se continuar investindo como nos últimos meses, e o ano em que o rendimento paga todas as suas contas.", "Toque em Ajustar a conta para mudar o patrimônio, quanto investe, o valor do plantão, os plantões por mês, o gasto e o rendimento por ano.", "É uma simulação com os seus números: não promete rendimento."], ir: "metas" },
@@ -2349,7 +2407,7 @@ function MonthPicker({ year, setYear, viewYear, viewMonth, statsOf, onPick, onCl
   const short = (v) => (Math.abs(v) >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : Math.round(v).toLocaleString("pt-BR"));
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="sheet mp-sheet" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Escolher o mês" className="sheet mp-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="mp-head">
           <button className="mp-arrow" onClick={() => setYear(year - 1)} aria-label="Ano anterior"><IconChevronLeft size={18} /></button>
@@ -2393,17 +2451,17 @@ const IconMore = (p) => <Ico {...p}><circle cx="5" cy="12" r="1.6" fill="current
 const IconGear = (p) => <Ico {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></Ico>;
 const IconScale = (p) => <Ico {...p}><path d="M12 3v18"/><path d="M5 21h14"/><path d="M3 7h18"/><path d="M6 7 3 14a3.5 3.5 0 0 0 6 0Z"/><path d="M18 7l-3 7a3.5 3.5 0 0 0 6 0Z"/></Ico>;
 const NAV_MAIN = [
-  { id: "inicio", short: "Início", long: "Início", icon: IconHome },
-  { id: "faturamento", short: "Receitas", long: "Faturamento", icon: IconReceipt },
-  { id: "calendario", short: "Agenda", long: "Calendário", icon: IconCalendar },
-  { id: "despesas", short: "Despesas", long: "Despesas", icon: IconWallet },
+  { id: "inicio", short: "Hoje", long: "Hoje", icon: IconHome },
+  { id: "faturamento", short: "Receber", long: "Recebimentos", icon: IconReceipt },
+  { id: "calendario", short: "Agenda", long: "Plantões", icon: IconCalendar },
+  { id: "despesas", short: "Contas", long: "Contas", icon: IconWallet },
   { id: "investimentos", short: "Investir", long: "Investimentos", icon: IconTrending },
   { id: "organizacao", short: "Organizar", long: "Organização", icon: IconScale },
 ];
 const NAV_MORE = [
   { id: "metas", short: "Metas", long: "Metas", icon: IconTarget },
   { id: "visao", short: "Relatórios", long: "Relatórios", icon: IconPie },
-  { id: "contabilidade", short: "Contábil", long: "Contabilidade", icon: IconCalc },
+  { id: "contabilidade", short: "Impostos", long: "Impostos", icon: IconCalc },
   { id: "importar", short: "Importar", long: "Importar", icon: IconUpload },
   { id: "backup", short: "Ajustes", long: "Configurações", icon: IconDownload },
 ];
@@ -2546,7 +2604,7 @@ const authMsg = (e) => {
   if (/invalid login/i.test(m)) return "E-mail ou senha incorretos.";
   if (/not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
   if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem conta. Use “Entrar”.";
-  if (/password should be|at least/i.test(m)) return "A senha precisa ter pelo menos 6 caracteres.";
+  if (/password should be|at least/i.test(m)) return "A senha precisa ter pelo menos 8 caracteres.";
   if (/rate limit|too many/i.test(m)) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
   if (/failed to fetch|network|internet/i.test(m)) return "Sem conexão com a internet.";
   return m || "Algo deu errado. Tente de novo.";
@@ -2554,40 +2612,52 @@ const authMsg = (e) => {
 
 const AUTH_CSS = `
   body { margin: 0; }
-  .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #F6F7F9; padding: 20px; font-family: 'Inter', system-ui, sans-serif; color: #0F172A; }
-  .auth-card { width: 100%; max-width: 400px; background: #fff; border: 1px solid #E7EBF0; border-radius: 20px; padding: 28px 24px; box-shadow: 0 10px 30px rgba(15,23,42,0.06); }
-  .auth-logo { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -0.03em; margin-bottom: 6px; }
-  .auth-logo span { width: 36px; height: 36px; border-radius: 10px; background: #34D399; display: inline-flex; align-items: center; justify-content: center; }
-  .auth-sub { color: #64748B; font-size: 14px; margin: 0 0 20px; }
-  .auth-tabs { display: flex; background: #F1F5F9; border-radius: 10px; padding: 3px; margin-bottom: 16px; }
-  .auth-tabs button { flex: 1; border: none; background: none; padding: 9px; border-radius: 8px; font-weight: 600; font-size: 14px; color: #475569; cursor: pointer; font-family: inherit; }
-  .auth-tabs button.on { background: #fff; color: #0F172A; box-shadow: 0 1px 2px rgba(15,23,42,0.12); }
-  .auth-card label { display: block; font-size: 13px; color: #475569; font-weight: 500; margin: 12px 0 5px; }
-  .auth-card input { width: 100%; box-sizing: border-box; border: 1px solid #E7EBF0; border-radius: 10px; padding: 11px 12px; font-size: 15px; font-family: inherit; }
-  .auth-card input:focus { outline: none; border-color: #16A34A; }
-  .auth-btn { width: 100%; margin-top: 18px; height: 46px; border: none; border-radius: 10px; background: #16A34A; color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; font-family: inherit; }
+  .auth-wrap { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #F4F7F5; padding: 20px; font-family: 'Inter', system-ui, sans-serif; color: #0F172A; color-scheme: light; }
+  .auth-card { width: 100%; max-width: 400px; background: #fff; border: 1px solid rgba(15,30,24,.08); border-radius: 20px; padding: 32px 24px 24px; box-shadow: 0 1px 2px rgba(15,30,24,.05); }
+  .auth-logo { display: flex; flex-direction: column; align-items: center; gap: 12px; font-family: 'Manrope', 'Inter', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: -0.03em; margin-bottom: 6px; }
+  .auth-logo .brand-nm { font-family: 'Manrope Marca', 'Manrope', sans-serif; font-weight: 800; } .auth-logo .brand-nm span { color: #15803D; }
+  .auth-logo > span:first-child { width: 48px; height: 48px; border-radius: 14px; background: #34D399; display: inline-flex; align-items: center; justify-content: center; }
+  .auth-sub { color: #566377; font-size: 14px; margin: 0 0 22px; text-align: center; line-height: 1.45; }
+  .auth-tabs { display: flex; background: #F1F5F9; border-radius: 14px; padding: 4px; margin-bottom: 18px; }
+  .auth-tabs button { flex: 1; border: none; background: none; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: 14px; color: #475569; cursor: pointer; font-family: inherit; }
+  .auth-tabs button.on { background: #fff; color: #0F172A; box-shadow: 0 1px 2px rgba(15,30,24,.1); }
+  .auth-card label { display: block; font-size: 12px; color: #566377; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin: 14px 0 6px; }
+  .auth-card input:not([type=checkbox]) { width: 100%; box-sizing: border-box; height: 48px; border: 1px solid #D5DCE3; border-radius: 12px; padding: 0 14px; font-size: 16px; font-family: inherit; background: #fff; color: #0F172A; color-scheme: light; }
+  .auth-card input:not([type=checkbox]):focus { outline: 2px solid #15803D; outline-offset: 1px; border-color: #15803D; }
+  .auth-btn { width: 100%; margin-top: 20px; height: 48px; border: none; border-radius: 14px; background: #15803D; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; font-family: inherit; }
   .auth-btn:disabled { opacity: .6; }
-  .auth-link { background: none; border: none; color: #15803D; font-weight: 600; font-size: 14px; cursor: pointer; padding: 10px 0 0; font-family: inherit; }
-  .auth-msg { margin-top: 14px; font-size: 14px; padding: 10px 12px; border-radius: 10px; background: #F0FDF4; color: #166534; }
+  .auth-link { background: none; border: none; color: #15803D; font-weight: 600; font-size: 14px; cursor: pointer; padding: 0; min-height: 44px; font-family: inherit; }
+  .auth-card > .auth-link { display: block; margin: 4px auto 0; }
+  .auth-msg { margin-top: 14px; font-size: 14px; padding: 10px 12px; border-radius: 12px; background: #F0FDF4; color: #166534; }
   .auth-msg.err { background: #FEF2F2; color: #B91C1C; }
-  .auth-legal { margin-top: 12px; font-size: 12px; color: #94A3B8; line-height: 1.5; } .auth-legal a { color: #64748B; margin-right: 12px; }
-  .auth-foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid #E7EBF0; font-size: 12px; color: #94A3B8; }
+  .auth-aceite { display: flex !important; align-items: flex-start; gap: 10px; margin: 16px 0 0 !important; font-size: 14px !important; line-height: 1.45; color: #334155 !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; cursor: pointer; }
+  .auth-aceite input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: #15803D; }
+  .auth-aceite a, .auth-legal a { color: #15803D; font-weight: 600; }
+  .auth-legal { margin-top: 12px; font-size: 14px; color: #566377; line-height: 1.5; text-align: center; } .auth-legal a { display: inline-block; padding: 10px 8px; }
+  .auth-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(15,30,24,.08); font-size: 14px; color: #566377; text-align: center; }
+  .auth-foot .auth-link { display: block; margin: 0 auto; }
 `;
 
+// versão dos Termos e da Política que a pessoa aceitou ao criar a conta (fica em mediplan-aceite, com a data)
+const TERMOS_VERSAO = "2026-12-12";
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const [mode, setMode] = useState(recovery ? "nova" : "entrar");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(aviso ? { text: aviso, err: false } : null);
+  const [aceite, setAceite] = useState(false);
   const run = async (fn) => { setBusy(true); setMsg(null); try { await fn(await getSupabase(cfg)); } catch (e) { setMsg({ err: true, text: authMsg(e) }); } finally { setBusy(false); } };
   const back = window.location.origin + window.location.pathname;
   const submit = () => {
-    if (mode === "nova") return run(async (sb) => { if (pw.length < 6) throw new Error("at least"); const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw error; setMsg({ text: "Senha alterada." }); onRecovered && onRecovered(); });
+    if (mode === "nova") return run(async (sb) => { if (pw.length < 8) throw new Error("at least"); const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw error; setMsg({ text: "Senha alterada." }); onRecovered && onRecovered(); });
     if (!email) return setMsg({ err: true, text: "Digite seu e-mail." });
     if (mode === "esqueci") return run(async (sb) => { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back }); if (error) throw error; setMsg({ text: "Enviamos um link para criar uma nova senha. Abra o e-mail neste aparelho." }); });
     if (!pw) return setMsg({ err: true, text: "Digite sua senha." });
+    if (mode === "criar" && !aceite) return setMsg({ err: true, text: "Marque que você leu e concorda com os Termos e a Política de privacidade." });
     if (mode === "criar") return run(async (sb) => {
+      if (pw.length < 8) throw new Error("at least");
+      try { localStorage.setItem("mediplan-aceite", JSON.stringify({ em: new Date().toISOString(), versao: TERMOS_VERSAO })); } catch (e) {}
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: back } });
       if (error) throw error;
       if (!data.session) setMsg({ text: "Conta criada. Enviamos um link de confirmação para o seu e-mail. Depois de confirmar, volte aqui e entre." });
@@ -2606,14 +2676,14 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
             <button className={mode === "criar" ? "on" : ""} onClick={() => { setMode("criar"); setMsg(null); }}>Criar conta</button>
           </div>
         )}
-        {mode !== "nova" && (<><label>E-mail</label><input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
-        {mode !== "esqueci" && (<><label>{mode === "nova" ? "Nova senha" : "Senha"}</label><input type="password" autoComplete={mode === "entrar" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={mode === "entrar" ? "" : "mínimo 6 caracteres"} /></>)}
+        {mode !== "nova" && (<><label htmlFor="auth-email">E-mail</label><input id="auth-email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
+        {mode !== "esqueci" && (<><label htmlFor="auth-senha">{mode === "nova" ? "Nova senha" : "Senha"}</label><input id="auth-senha" type="password" autoComplete={mode === "entrar" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={mode === "entrar" ? "" : "mínimo 8 caracteres"} /></>)}
+        {mode === "criar" && <label className="auth-aceite" htmlFor="auth-aceite"><input id="auth-aceite" type="checkbox" checked={aceite} onChange={(e) => { setAceite(e.target.checked); setMsg(null); }} /><span>Li e concordo com os <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de privacidade</a>.</span></label>}
         <button className="auth-btn" disabled={busy} onClick={submit}>{busy ? <span className="com-giro"><i className="giro claro" aria-hidden="true" />Aguarde</span> : mode === "entrar" ? "Entrar" : mode === "criar" ? "Criar conta" : mode === "esqueci" ? "Enviar link" : "Salvar nova senha"}</button>
         {mode === "entrar" && <button className="auth-link" onClick={() => { setMode("esqueci"); setMsg(null); }}>Esqueci minha senha</button>}
         {mode === "esqueci" && <button className="auth-link" onClick={() => { setMode("entrar"); setMsg(null); }}>Voltar para entrar</button>}
         {msg && <div className={`auth-msg ${msg.err ? "err" : ""}`}>{msg.text}</div>}
-        {mode !== "nova" && <div className="auth-foot">Prefere não usar conta agora? <button className="auth-link" style={{ padding: 0 }} onClick={onSkip}>Usar só neste aparelho</button></div>}
-        {mode === "criar" && <div className="auth-legal">Ao criar a conta, você concorda com os <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de privacidade</a>.</div>}
+        {mode !== "nova" && <div className="auth-foot">Prefere não usar conta agora? <button className="auth-link" onClick={onSkip}>Usar só neste aparelho</button></div>}
         {mode === "entrar" && <div className="auth-legal"><a href="/privacidade/" target="_blank" rel="noopener">Privacidade</a> <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a></div>}
       </div>
     </div>
@@ -2686,6 +2756,7 @@ function ajustarKpis() {
 }
 function App() {
   useJanelasVivas();
+  useFocoJanelas();
   useEffect(() => {
     let t = null; const agenda = () => { clearTimeout(t); t = setTimeout(ajustarKpis, 120); };
     const mo = new MutationObserver(agenda); mo.observe(document.body, { subtree: true, childList: true, characterData: true });
@@ -2713,6 +2784,7 @@ function App() {
   const [taxRateGeral, setTaxRateGeral] = useState(27.5);
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [estragado, setEstragado] = useState(false);
   const fileInputRef = useRef(null);
 
   const now = new Date();
@@ -2782,7 +2854,16 @@ function App() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const d = JSON.parse(raw);
+        let d = null;
+        // 12/12/2026: gravação estragada no aparelho não é mais apagada em silêncio: fica uma cópia e a pessoa é avisada
+        try { d = JSON.parse(raw); } catch (e) { d = null; }
+        const lista = (k) => d[k] === undefined || Array.isArray(d[k]);
+        if (!d || typeof d !== "object" || Array.isArray(d) || !["vinculos", "shifts", "presencas", "expenses", "recurringExpenses", "investments", "goals", "oneOffIncomes", "extraRecurringIncomes"].every(lista)) {
+          try { localStorage.setItem(ESTRAGADO_KEY, JSON.stringify({ em: new Date().toISOString(), txt: raw })); } catch (e) {}
+          setEstragado(true);
+          return;
+        }
+        if (d.contab && (typeof d.contab !== "object" || Array.isArray(d.contab))) d.contab = {};
         setVinculos(d.vinculos || []);
         setShifts(d.shifts || []);
         setPresencas(d.presencas || []);
@@ -2840,6 +2921,22 @@ function App() {
     const t = setTimeout(() => gravarAparelho(dadosAgora, true), 400);
     return () => clearTimeout(t);
   }, [vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab, loaded, salvarJa]);
+  // 12/12/2026: não deu para gravar (aparelho sem espaço): avisa onde a pessoa estiver, com "Tentar de novo" (antes só aparecia em Configurações)
+  useEffect(() => {
+    if (!saveError) return;
+    avisar("Sem espaço no aparelho. As últimas mudanças não foram salvas.", () => setSalvarJa((n) => n + 1), { acao: "Tentar de novo", fixo: true });
+  }, [saveError]);
+  // a gravação deste aparelho não abriu: a cópia fica guardada e pode ser baixada (quem tem conta recebe os dados de volta da nuvem)
+  useEffect(() => {
+    if (!estragado) return;
+    avisar("Os dados deste aparelho não abriram. Guardamos uma cópia.", () => {
+      try {
+        const c = JSON.parse(localStorage.getItem(ESTRAGADO_KEY) || "{}");
+        const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([c.txt || ""], { type: "application/json" })); a.download = "sallos-copia-" + todayStr() + ".json";
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+      } catch (e) {}
+    }, { acao: "Baixar cópia", fixo: true });
+  }, [estragado]);
   // app indo para o fundo ou fechando: grava os dados na hora (a marca da nuvem só depois que a tela mostrar o que baixou)
   useEffect(() => {
     const ja = () => { if (dadosAgoraRef.current) gravarAparelho(dadosAgoraRef.current); };
@@ -3320,7 +3417,7 @@ function App() {
     shifts.filter((s) => inMonth(payDateOf(s), y, m)).forEach((s) => {
       const v = vinculoMap[s.vinculoId];
       const delayed = payDateOf(s) !== s.date;
-      items.push({ key: "shift-" + s.id, vinculoId: s.vinculoId, forma: formaDe(v), nome: v ? v.nome : "(vínculo removido)", cor: v ? v.cor : GOLD,
+      items.push({ key: "shift-" + s.id, vinculoId: s.vinculoId, forma: formaDe(v), nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : GOLD,
         tipo: "plantao", dateIso: payDateOf(s), dateLabel: delayed ? `plantão ${fmtDatePt(s.date).slice(0, 5)} · paga em ${fmtDatePt(payDateOf(s))}` : fmtDatePt(s.date), gross: Number(s.gross || 0), net: liquidoVinc(v, s.gross),
         recebido: !!s.recebido, toggle: () => toggleShiftReceived(s.id), removable: true, remove: () => removeShift(s.id), ref: { t: "shift", id: s.id } });
     });
@@ -3565,6 +3662,8 @@ function App() {
     let m = viewMonth + delta, y = viewYear;
     if (m < 0) { m = 11; y -= 1; } if (m > 11) { m = 0; y += 1; }
     setViewMonth(m); setViewYear(y); setSelectedDay(null);
+    // troca de mês com direção (12/12/2026): o conteúdo entra do lado para onde a pessoa foi
+    try { const pg = document.querySelector(".app .page"); if (pg && !prefersReducedMotion()) { pg.classList.remove("mes-vai", "mes-volta"); void pg.offsetWidth; pg.classList.add(delta > 0 ? "mes-vai" : "mes-volta"); setTimeout(() => pg.classList.remove("mes-vai", "mes-volta"), 300); } } catch (e) {}
   };
 
   const addVinculo = (data) => {
@@ -3704,6 +3803,11 @@ function App() {
     else setVinculos((prev) => [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? tx : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
     const serie = fixo ? fixo.id : datas.length > 1 ? uid() : null, base = baseDado || uid();
     setShifts((prev) => [...prev, ...datas.map((date, n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
+    if (!baseDado) avisar(datas.length > 1 ? `${datas.length} plantões lançados · ${nome}` : `Plantão lançado · ${nome}`, () => {
+      setShifts((prev) => prev.filter((x) => !String(x.id).startsWith(base + "-")));
+      if (!ja) setVinculos((prev) => prev.filter((v) => v.id !== vid));
+      else if (fixo) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, fixos: (v.fixos || []).filter((f) => f.id !== fixo.id) } : v)));
+    });
     return vid;
   };
   const removeShiftSerie = (serie, desde) => {
@@ -3777,7 +3881,7 @@ function App() {
       if (ult && ult.at === at && agora - ult.t < 3000) return; // a mesma abertura chegou por dois caminhos
       if (at === "plantao") setQuickOpen("plantao"); else if (at === "contas") { setQuickOpen(false); goTab("despesas"); }
       else if (at === "dividendos") { setQuickOpen(false); setInvAbaPedida({ aba: "dividendos", n: Date.now() }); goTab("investimentos"); }
-      registrarUso("_atalho:" + at);
+      if (at === "plantao" || at === "contas" || at === "dividendos") registrarUso("_atalho:" + at);
       if (!endereco || u.href === location.href) { const q = new URLSearchParams(location.search); q.delete("atalho"); history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash); }
     } catch (err) {}
   };
@@ -4034,7 +4138,7 @@ function App() {
   // Rentabilidade do trabalho pelo mês trabalhado: só entra na conta por hora a receita que tem horas lançadas
   const workStats = (y, m) => {
     const mk = monthKeyOf(y, m), by = {}, dias = new Set();
-    const slot = (id, v) => (by[id] = by[id] || { id, nome: v ? v.nome : "(vínculo removido)", cor: v ? v.cor : SLATE, net: 0, hours: 0, turnos: 0 });
+    const slot = (id, v) => (by[id] = by[id] || { id, nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : SLATE, net: 0, hours: 0, turnos: 0 });
     let semHoras = 0, semHorasNet = 0;
     shifts.forEach((s) => {
       if (!inMonth(s.date, y, m)) return;
@@ -4175,6 +4279,12 @@ function App() {
       nLocais: hosp.length, mesPl: mesPl && mesPl.plantoes > 0 ? mesPl : null, mesNet: mesNet && mesNet.net > 0 ? mesNet : null, mediaMes: entrou / (ate + 1), patFim, cresceu: patIni > 0 && patFim > 0 ? patFim - patIni : null };
   })();
   const fecharRetro = () => { if (retro) { lsSet("mediplan-retro-visto", String(retro.ano)); setRetroVisto(String(retro.ano)); } };
+  // recebimentos de meses anteriores que ainda não caíram (até 6 meses para trás): não podem sumir quando o mês vira
+  const atrasadosAnt = (() => {
+    const t = new Date(), ini = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-01`, out = [], visto = new Set();
+    for (let k = 6; k >= 1; k--) { const d = new Date(t.getFullYear(), t.getMonth() - k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso < ini && !visto.has(i.key)) { visto.add(i.key); out.push(i); } }); }
+    return out;
+  })();
   const hojeInfo = (() => {
     const t = new Date(), ty = t.getFullYear(), tm = t.getMonth(), hoje = todayStr(), amanha = addDaysIso(hoje, 1);
     const ehMesAtual = ty === viewYear && tm === viewMonth;
@@ -4182,7 +4292,8 @@ function App() {
     const incCur = ehMesAtual ? monthIncomeItems : buildIncomeItems(ty, tm), expCur = ehMesAtual ? monthExpenseItems : buildExpenseItems(ty, tm);
     // do mês passado, só o que ficou para trás há pouco tempo (o resto já aparece nos avisos)
     const recente = addDaysIso(hoje, -10);
-    const inc = incCur.concat(buildIncomeItems(py, pm).filter((i) => !i.recebido && i.dateIso >= recente)), exp = expCur.concat(buildExpenseItems(py, pm).filter((e) => !e.paid && e.dateIso >= recente));
+    const jaTem = new Set(incCur.map((i) => i.key));
+    const inc = incCur.concat(atrasadosAnt.filter((i) => !jaTem.has(i.key))), exp = expCur.concat(buildExpenseItems(py, pm).filter((e) => !e.paid && e.dateIso >= recente));
     const dm = (iso) => fmtDatePt(iso).slice(0, 5);
     const dias = (iso) => Math.round((new Date(hoje + "T12:00:00") - new Date(iso + "T12:00:00")) / 86400000);
     const rotDia = (iso) => { const d = dias(iso); return d === 0 ? "Hoje" : d === 1 ? "Ontem" : d === -1 ? "Amanhã" : (new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long" }).replace(/^./, (c) => c.toUpperCase()) + ", " + dm(iso)); };
@@ -4454,7 +4565,7 @@ function App() {
   const leftover = scopedNet - scopedExpensesTotal - scopedInvested;
 
   const downloadBackup = () => {
-    const data = JSON.stringify({ vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab }, null, 2);
+    const data = JSON.stringify({ vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken: "" /* o token da pessoa não vai no arquivo */, oneOffIncomes, importedKeys, importLog, limits, contab }, null, 2);
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = `mediplan-backup-${todayStr()}.json`;
@@ -4586,7 +4697,7 @@ function App() {
     if (late.length) {
       const tot = late.reduce((a, i) => a + i.net, 0);
       const names = [...new Set(late.map((i) => `${i.nome} (${i.mon})`))].slice(0, 3).join(", ");
-      list.push({ id: "atraso", tone: "bad", title: `${fmtBRL(tot)} de meses anteriores sem recebimento`, text: `Ainda não marcados como recebidos: ${names}${late.length > 3 ? " e outros" : ""}. Se já caiu na conta, marque como recebido em Faturamento.` });
+      list.push({ id: "atraso", tone: "bad", title: `${fmtBRL(tot)} de meses anteriores sem recebimento`, text: `Ainda não marcados como recebidos: ${names}${late.length > 3 ? " e outros" : ""}. Se já caiu na conta, marque como recebido em Recebimentos.` });
     }
 
     // 8. concentração da renda
@@ -7567,7 +7678,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .aviso-ok { width: 26px; height: 26px; border-radius: 50%; background: #16A34A; display: grid; place-items: center; flex-shrink: 0; animation: okPop .5s var(--ease) .05s both; }
         .aviso-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
         .aviso button { border: none; background: rgba(255,255,255,0.12); color: #6EE7B7; font: inherit; font-weight: 700; border-radius: 10px; padding: 7px 12px; cursor: pointer; flex-shrink: 0; }
-        @keyframes avisoIn { from { opacity: 0; transform: translate(-50%, 16px) scale(.96); } }
+        @keyframes avisoIn { from { opacity: 0; transform: translate(-50%, 16px); } }
         @keyframes okPop { 0% { transform: scale(0); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
         .app .conf-ok:active, .app .badge:active { transform: scale(0.94); }
         /* tema escuro com a mesma linguagem: preto esverdeado e destaques em verde */
@@ -7728,7 +7839,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         :root .app.app .balance-card .delta { background: var(--surface-3); } :root .app.app .balance-card .delta.good { color: #15803D; } :root .app.app .balance-card .delta.bad { color: #B91C1C; }
         :root .app.app .balance-card .bc-imp, :root .app.app .dhero .bc-imp { background: var(--surface-2); color: var(--text); } :root .app.app .balance-card .bc-imp b, :root .app.app .dhero .bc-imp b { color: var(--text); } :root .app.app .balance-card .bc-imp svg, :root .app.app .dhero .bc-imp svg { color: #B45309; }
         /* Contabilidade */
-        :root .app.app .ct-hero-l, :root .app.app .ct-hero-s { color: var(--text-dim); } :root .app.app .ct-hero-v { color: var(--text); }
+        :root .app.app .ct-hero-l, :root .app.app .ct-hero-s { color: var(--text-dim); } :root .app.app .ct-hero-ano { display: block; font-size: 13px; line-height: 1.4; color: #92400E; background: #FEF3C7; border-radius: 10px; padding: 8px 10px; margin-bottom: 10px; } .ct-hero-ano .link-btn { padding: 0; font-size: 13px; } .dv-det-nota { margin-top: 10px; font-size: 12px; color: var(--text-dim); } :root .app.app .ct-hero-v { color: var(--text); }
         :root .app.app .ct-hero-cx { background: var(--surface-2); border: 1px solid var(--hair, var(--border)); }
         :root .app.app .ct-hero-cx-t { color: var(--text-dim); } :root .app.app .ct-hero-cx-t b { color: var(--text); } :root .app.app .ct-hero-cx-t small { color: var(--text-dim); }
         :root .app.app .ct-hero-bar { background: var(--surface-3); } :root .app.app .ct-hero-bar i { background: #16A34A; }
@@ -8205,6 +8316,115 @@ button.hj-lin{cursor:pointer}
 .bp-linha{display:flex;gap:8px;align-items:center;margin-bottom:12px}.bp-linha>.busca-papel{flex:1;min-width:0;margin:0}.app .card.busca-papel{padding:3px 14px}.bp-linha .olho-btn{width:46px;height:46px}
 @media (min-width:1100px){.bp-linha .olho-btn{display:none}}
 :root .app.app .hj-aneis,:root .app.app .dhero,:root .app .cx-box{border-radius:20px}
+/* ===== B-INI: régua única (12/12/2026, direção B) ===== */
+:root{--sombra:0 1px 2px rgba(15,30,24,.05);--sombra-janela:0 12px 32px -16px rgba(15,30,24,.22);--hair:rgba(15,30,24,.08);--verde:#15803D;--verde-t:#15803D;--d1:120ms;--d2:240ms;--d3:420ms;--sai:cubic-bezier(.4,0,1,1);--mola:cubic-bezier(.34,1.3,.64,1)}
+:root:not([data-theme="dark"]){--text-dim:#566377}
+:root[data-theme="dark"]{--hair:rgba(255,255,255,.09);--verde-t:#34D399;--sombra:0 1px 2px rgba(0,0,0,.3)}
+/* superfícies: uma borda fina e uma sombra mínima */
+:root .app .card,:root .app .kpi,:root .app.app .hj-aneis,:root .app .cx-box:not(.cx-livre),:root .app.app .ct-hero,:root .app.app .dhero,:root .app .cfg-group,:root .app .anl-card{box-shadow:var(--sombra);border:1px solid var(--hair)}
+:root .app .cx-box.cx-livre{box-shadow:var(--sombra)}
+/* botões: um verde só, canto 14, sem brilho */
+:root .app .btn{border-radius:14px}
+:root .app .btn-primary,:root .app .hj-bt.v,:root .app .dsb-new,:root .app .sb-new,:root .app .conf-ok,:root .app .cx-pag.ok,.auth-btn{background:var(--verde);color:#fff;box-shadow:none}
+:root .app .btn-primary:hover,:root .app .dsb-new:hover{background:#166534}
+:root .app .dk-novo{background:var(--verde);box-shadow:var(--sombra-janela);border-radius:18px}
+:root .app .link-btn,:root .app .dk-btn,:root .app .seg-btn,:root .app .subtab{font-family:inherit}
+:root .app .link-btn{color:var(--verde-t);font-weight:600}
+/* rótulos pequenos em caixa alta */
+:root .app .tb-kick{color:var(--verde-t);font-weight:600;letter-spacing:.06em}
+:root .app .hj-saldo-bt small,:root .app .kpi-label,:root .app .cx-box>small,:root .app .cx-box .cx-rot,:root .app.app .ct-hero-l,:root .app .hj-bl>small,:root .app .rot-b{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim)}
+:root .app .hj-saldo-bt small .hj-deonde{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600;color:var(--verde-t);margin-left:auto}
+:root .app .hj-saldo-bt small svg{color:var(--verde-t)}
+:root .app .hj-saldo-bt{width:100%}:root .app .hj-saldo-bt small{display:flex;width:100%}
+/* valores */
+:root .app #hoje-novo .hj-saldo b{font-size:40px;font-weight:600;letter-spacing:-.035em;line-height:1.1;margin-top:4px;display:block}
+@media (max-width:360px){:root .app #hoje-novo .hj-saldo b{font-size:34px}}
+:root .app .hj-ola h2{font-weight:700;font-size:28px;letter-spacing:-.03em}:root .app .hj-ola small{font-size:12px;font-weight:500;color:var(--text-dim)}
+:root .app .kpi-value{font-size:20px;font-weight:700}
+:root .app .cx-box b.mono{font-size:20px;font-weight:700;letter-spacing:-.02em}
+@media (max-width:360px){:root .app .cx-box b.mono{font-size:17px}}
+/* Hoje: convites e retrospectiva numa linha fina, sem cartão */
+:root .app #hoje-novo .rt-ban,:root .app #hoje-novo .cv-linha{background:none;border:0;border-top:1px solid var(--hair);box-shadow:none;border-radius:0;margin:0;padding:8px 0 8px 2px;min-height:56px}
+:root .app #hoje-novo .rt-ban+.cv-linha{margin-top:0}
+:root .app #hoje-novo .rt-ban .rt-ban-n{width:40px;height:40px;font-size:12px;border-radius:12px}
+:root .app #hoje-novo .rt-ban b{font-size:14px;font-weight:600}:root .app #hoje-novo .cv-linha b{font-weight:600}
+:root .app #hoje-novo .hj-blocos{margin-top:16px}
+/* Agenda: os três números numa faixa só */
+@media (max-width:720px){:root .app .kpi-row.three{gap:0;background:var(--surface);border:1px solid var(--hair);border-radius:20px;box-shadow:var(--sombra);overflow:hidden}
+:root .app .kpi-row.three>.kpi{border:0;border-radius:0;box-shadow:none;background:none}:root .app .kpi-row.three>.kpi+.kpi{border-left:1px solid var(--hair)}}
+/* Contas: lista sem caixa dentro do cartão */
+:root .app #exp-list.xl{border:0;border-radius:0;background:none;margin:0 -2px}
+/* Impostos: sem caixa dentro do cartão */
+:root .app.app .ct-hero-cx{background:none;border:0;padding:12px 0 0;border-top:1px solid var(--hair);border-radius:0}
+/* Configurações: ícones numa cor só */
+:root .app .cfg-row>i{background:#EEF3EF!important;color:#0B3D2E!important}
+:root .app .cfg-row.perigo>i,:root .app .cfg-row[data-cfg="apagar"]>i{background:#FEF2F2!important;color:#B91C1C!important}
+:root[data-theme="dark"] .app .cfg-row>i{background:rgba(52,211,153,.12)!important;color:#6EE7B7!important}
+:root .app .cfg-av{width:56px;height:56px;background:var(--surface-3);color:var(--text-dim)}
+:root .app .cfg-head h2{font-size:20px;color:var(--text)}
+/* Investimentos: abas só com texto */
+@media (max-width:720px){:root .app .inv-tabs .subtab svg{display:none}:root .app .inv-tabs .subtab{padding:9px 13px}}
+:root .app .inv-tabs .subtab.active{box-shadow:none;border:1px solid var(--hair)}
+/* topo e engrenagem */
+:root .app .tb-gear.on,:root .app .tb-gear.on:hover{background:var(--text);color:var(--surface);border-color:var(--text)}
+@media (hover:none){:root .app .tb-gear:not(.on):hover,:root .app .tb-ajuda:hover{background:var(--surface)}}
+:root .app .month-pill .mp-open::after,:root .app .olho-btn::after{content:"";position:absolute;inset:-7px 0}
+:root .app .olho-btn{position:relative}
+/* movimento e toque */
+@media (prefers-reduced-motion:no-preference){
+:root .app .btn,:root .app .hj-bt,:root .app .cx-box,:root .app .hj-lin,:root .app .hj-bl,:root .app .cfg-row,:root .app .dk-novo,:root .app .dk-btn,:root .app .seg-btn,:root .app .subtab,:root .app .chip,:root .app .cx-dias>button,:root .app .olho-btn,:root .app .tb-gear,:root .app .tb-ajuda,.auth-btn{transition:transform var(--d3) var(--mola),background-color var(--d1) ease,color var(--d1) ease,border-color var(--d1) ease,opacity var(--d1) ease}
+:root .app .btn:active,:root .app .hj-bt:active,:root .app .dk-novo:active,:root .app .seg-btn:active,:root .app .subtab:active,:root .app .chip:active,:root .app .cx-dias>button:active,:root .app .olho-btn:active,:root .app .tb-gear:active,:root .app .tb-ajuda:active,.auth-btn:active{transform:scale(.96);transition-duration:80ms}
+:root .app .cx-box:active,:root .app button.hj-lin:active,:root .app button.hj-bl:active,:root .app .cfg-row:active{transform:scale(.985);transition-duration:80ms}
+}
+/* Investimentos */
+:root .app .pat-d.zero b{color:var(--text-dim)}:root .app .pat-l{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim)}
+/* marca */
+.brand-nm{font-family:"Manrope Marca",Manrope,Inter,sans-serif;font-weight:800}.auth-logo .brand-nm span{color:#15803D}
+/* Contas: "Tenho agora" */
+:root .app .cx-box.cx-livre>small{color:rgba(220,245,235,.78)}
+.cx-so{display:none;font-style:normal}.cx-2 .cx-livre .cx-so{display:inline}
+/* conta do saldo: fim do mês */
+.hj-fim{margin-top:10px;padding-top:6px;border-top:1px dashed var(--hair)}.hj-fim .hj-ctot{border-top:0;margin-top:0;padding-top:4px}
+/* Impostos: dois números lado a lado */
+.ct-hero-2{display:flex;gap:16px;align-items:flex-end}.ct-hero-2>div{flex:1;min-width:0}.ct-hero-2.dois .ct-hero-v{font-size:24px}.ct-hero-2>div+div{border-left:1px solid var(--hair);padding-left:16px}
+:root .app .ct-hero-v{font-weight:700}
+@media (max-width:370px){.ct-hero-2.dois .ct-hero-v{font-size:20px}.ct-hero-2{gap:10px}.ct-hero-2>div+div{padding-left:10px}}
+/* Agenda: rótulos curtos */
+:root .app .kpi-row.three .kpi-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.03em}:root .app .kpi-row.three>.kpi{padding:14px 12px}
+/* Investimentos: rolar até as abas e o formulário */
+.subtabs-row,#desp-form{scroll-margin-top:72px}
+/* guia de abertura: botões sempre à vista */
+.bv .bv-acoes{position:sticky;bottom:0;z-index:3;background:var(--bv-fundo,var(--surface));padding-bottom:max(12px,env(safe-area-inset-bottom));margin-left:-4px;margin-right:-4px;padding-left:4px;padding-right:4px;box-shadow:0 28px 0 var(--bv-fundo,var(--surface))}
+/* foco nas janelas */
+[role="dialog"]:focus{outline:none}
+/* Início do computador: sem caixa dentro de caixa */
+:root .app .fs-p:not(.sob){background:none;border-color:transparent;padding-left:4px;padding-right:4px;box-shadow:0 28px 0 var(--bv-fundo,var(--surface))}
+:root .app .fs-div{border:0;padding:0}:root .app .fs-div .fs-p{background:none}
+/* computador */
+@media (min-width:1000px){
+:root .app .cfg:has(>.cfg-head){max-width:960px;display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}
+:root .app .cfg:has(>.cfg-head)>.cfg-head{grid-column:1/-1}
+:root .app .mp3-linhas{max-width:720px}
+}
+/* movimento */
+@media (prefers-reduced-motion:no-preference){
+.hj-arco{animation:hjDesenha .7s var(--sai) both}
+.xl-check.pop{animation:chkPop .42s var(--mola)}.xl-check.pop::before{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(45deg) translate(-1px,-1px);animation:chkRisca .24s var(--sai) 60ms both}
+.xl-row.xl-indo{animation:linhaSai .2s var(--sai) .22s forwards}
+.hj-conf .hj-perg{animation:cartaoEntra .24s var(--ease) both}
+.hj-conf .hj-perg.hj-saiu{animation:cartaoSai .18s var(--sai) forwards}
+.page.mes-vai>.panel{animation:mesVai .24s var(--ease)}.page.mes-volta>.panel{animation:mesVolta .24s var(--ease)}
+.aviso{animation-duration:.42s;animation-timing-function:var(--mola)}
+}
+@keyframes hjDesenha{from{stroke-dashoffset:var(--c)}}
+@keyframes chkPop{40%{transform:scale(1.14)}}@keyframes chkRisca{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
+@keyframes linhaSai{to{opacity:0;transform:translateX(12px)}}
+@keyframes cartaoSai{to{opacity:0;transform:translateX(-24px)}}@keyframes cartaoEntra{from{opacity:0;transform:translateY(8px)}}
+@keyframes mesVai{from{opacity:.35;transform:translateX(12px)}}@keyframes mesVolta{from{opacity:.35;transform:translateX(-12px)}}
+@keyframes fundoSai{to{background-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}}
+.saindo:has(.sheet){animation:fundoSai .24s ease forwards!important}
+@media (prefers-reduced-motion:reduce){.giro,.spin{animation-duration:2.4s!important}}
+/* ===== B-FIM ===== */
 `}</style>
 
       <div className="main">
@@ -8266,7 +8486,7 @@ button.hj-lin{cursor:pointer}
           />
         )}
         {activeTab === "faturamento" && (
-          <FaturamentoTab onCobrar={setCobrarId} onApagarPlantoes={setApagarPlId} onAdd={() => setQuickOpen(true)} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
+          <FaturamentoTab atrasadosAnt={viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? atrasadosAnt : []} onCobrar={setCobrarId} onApagarPlantoes={setApagarPlId} onAdd={() => setQuickOpen(true)} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
             expanded={expanded} toggleSection={toggleSection} viewMonth={viewMonth} monthKey={monthKey}
             monthIncomeItems={monthIncomeItems}
             totalGross={totalGross} totalNet={totalNet}
@@ -8519,7 +8739,6 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
     if (!local.trim()) { setErro("Diga onde é o plantão."); return; }
     if (!(Number(valor) > 0)) { setErro("Informe o valor do plantão."); return; }
     if (!(horas > 0)) { setErro("Informe a duração do plantão."); return; }
-    if (forma === "pj" && String(taxa).trim() === "") { setErro("Informe o imposto da sua empresa."); return; }
     if (!datas.length) { setErro(modo === "um" ? "Escolha a data." : "Escolha os dias da semana."); return; }
     onSave({ local, gross: Number(valor), hours: horas, prazoDias: prazo, datas, taxa: tx, forma, periodo, fixo: modo === "fixo" ? { ...cfg, id: uid(), gross: Number(valor), hours: horas, prazo, ate: datas[datas.length - 1], ...(periodo ? { periodo } : {}) } : null });
   };
@@ -8557,7 +8776,7 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
         <span><b>Mais opções</b><small>{FORMAS.find((f) => f[0] === forma)[1]}{forma === "pj" && taxa !== "" ? ` · imposto ${taxa}%` : ""} · {prazo > 0 ? `recebe em ${prazo} dias` : "recebe no dia"}</small></span><IconChevronDown size={17} /></button>}
       {(!localExiste || maisOp) && <>
         <FormaPicker value={forma} onChange={setForma} />
-        {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : null}</label>}
+        {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : <small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small>}</label>}
         {forma === "socio" && <SocioImposto value={taxaSocio} onChange={(v) => { setTaxaSocio(v); setErro(""); }} />}
         <div className="field"><label>Quando paga</label><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} /></div>
       </>}
@@ -8579,7 +8798,7 @@ function QuickCargoFixo({ onClose, onSave, monthKey }) {
   const [escolhido, setEscolhido] = useState("");
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div role="dialog" aria-modal="true" className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: "90vh", overflowY: "auto" }}>
+      <div role="dialog" aria-modal="true" aria-label="Cargo fixo" className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: "90vh", overflowY: "auto" }}>
         <div className="sheet-handle" />
         <div className="sheet-title">Novo cargo fixo</div>
         <p className="add-sub">Escolha o tipo ou digite um nome. O salário do mês entra sozinho e a escala aparece no calendário.</p>
@@ -8688,7 +8907,7 @@ function irMensal(base) {
 }
 // tipos de receita: o app já sabe como fica o imposto de cada um
 const REC_REPETE = [
-  ["aluguel", "Aluguel", "Aluguel recebido no seu CPF paga imposto pelo carnê-leão. O app calcula e lembra todo mês na Contabilidade."],
+  ["aluguel", "Aluguel", "Aluguel recebido no seu CPF paga imposto pelo carnê-leão. O app calcula e lembra todo mês em Impostos."],
   ["dividendos", "Dividendos", "Isentos até R$ 50 mil por mês da mesma empresa. Acima disso, 10% ficam retidos na fonte (regra de 2026)."],
   ["prolabore", "Pró-labore", "Informe o valor que cai na conta. INSS e imposto já vêm descontados."],
   ["outro", "Outra", "Se tiver imposto a descontar, informe a porcentagem."],
@@ -8867,10 +9086,9 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
 
   const [erroV, setErroV] = useState("");
   const submit = () => {
-    if (!String(nome).trim()) { setErroV("Dê um nome para o vínculo."); return; }
+    if (!String(nome).trim()) { setErroV("Dê um nome para o hospital."); return; }
     if (tipo === "mensal" && !(Number(valorMensal) > 0)) { setErroV("Informe o valor que você recebe por mês."); return; }
     const tx = Number(String(taxOverride).replace(",", "."));
-    if (forma === "pj" && (String(taxOverride).trim() === "" || !(tx >= 0))) { setErroV("Informe o imposto da sua empresa. Se não souber, use o valor sugerido."); return; }
     const txS = Number(String(taxSocio).replace(",", ".")) || 0;
     if (forma === "socio" && (txS < 0 || txS >= 100)) { setErroV("O imposto pago pela empresa precisa ficar entre 0 e 99%."); return; }
     setErroV("");
@@ -8918,7 +9136,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
   return (
     <div className="mini-form">
       <div className="form-grid">
-        <div className="field"><label>Nome do vínculo</label><input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Hospital São Lucas, UTI Municipal..." /></div>
+        <div className="field"><label>Nome do hospital ou serviço</label><input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Ex: Hospital São Lucas, UTI Municipal..." /></div>
         <div className="field color-field"><label>Cor</label><div className="color-input-wrap"><input type="color" value={cor} onChange={(e) => setCor(e.target.value)} /></div></div>
         {!fixo && !inicial && <div className="field"><label>Tipo</label>
           <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
@@ -8927,7 +9145,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
           </select>
         </div>}
         <FormaPicker value={forma} onChange={(f) => { setForma(f); setErroV(""); }} />
-        {forma === "pj" && <div className="field"><label>Imposto da sua empresa (%)</label><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="Ex.: 15,5" />{taxaPadrao ? <div className="field-hint">Sugerido pela Contabilidade: {String(taxaPadrao).replace(".", ",")}%. Se o contador passou outro número, troque.</div> : null}</div>}
+        {forma === "pj" && <div className="field"><label>Imposto da sua empresa (%)</label><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="Ex.: 15,5" />{taxaPadrao ? <div className="field-hint">Sugerido pela tela Impostos: {String(taxaPadrao).replace(".", ",")}%. Se o contador passou outro número, troque.</div> : null}</div>}
         {forma === "socio" && <SocioImposto value={taxSocio} onChange={(v) => { setTaxSocio(v); setErroV(""); }} />}
         {tipo === "mensal" && (
           <>
@@ -8956,12 +9174,13 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
       {erroV && <div className="note-bad" style={{ marginTop: 8 }}>{erroV}</div>}
       {inicial
         ? <FormBtns label="Salvar alterações" onSubmit={submit} onCancel={onCancel} onDelete={onDelete} />
-        : <button className="btn btn-primary" onClick={submit}><IconPlus size={15} /> {fixo ? "Salvar cargo fixo" : "Salvar vínculo"}</button>}
+        : <button className="btn btn-primary" onClick={submit}><IconPlus size={15} /> {fixo ? "Salvar cargo fixo" : "Salvar hospital"}</button>}
     </div>
   );
 }
 
 function FaturamentoTab({
+  atrasadosAnt = [],
   expanded, toggleSection, viewMonth, monthKey, monthIncomeItems, totalGross, totalNet,
   vinculos, addVinculo, removeVinculo, updateVinculoTax, updateVinculoPrazo, updateVinculoEscala, extraRecurringIncomes, addExtraRecurringIncome, removeExtraRecurringIncome, updateExtraPrazo,
   shifts = [], oneOffIncomes = [], updateVinculo, updateExtra, updateShift, updateOneOff, addOneOff, onAdd, taxaPadrao,
@@ -8988,7 +9207,7 @@ function FaturamentoTab({
   const extraNoMes = new Set(monthIncomeItems.filter((i) => i.ref && i.ref.t === "extra").map((i) => i.ref.id));
   const outros = [...vinculos.filter((v) => !vincNoMes.has(v.id)).map((v) => ({ k: "v-" + v.id, nome: v.nome, cor: v.cor, sub: v.tipo === "mensal" ? "cargo fixo" : "local de plantão", ed: () => editorVinculo(v) })),
     ...extraRecurringIncomes.filter((e) => !extraNoMes.has(e.id)).map((e) => ({ k: "e-" + e.id, nome: e.description, cor: SLATE, sub: "receita recorrente", ed: () => editorExtra(e) }))];
-  const gavetas = outros.length ? [["outros", `Outros vínculos e receitas (${outros.length})`]] : [];
+  const gavetas = outros.length ? [["outros", `Outros hospitais e receitas (${outros.length})`]] : [];
   const sorted = [...monthIncomeItems].sort((a, b) => a.tipo === b.tipo ? 0 : (a.tipo === "plantao" ? -1 : 1));
   // "05/11 · qui" (e "paga em 05/12" quando o pagamento é depois)
   const rotuloPlantao = (it) => {
@@ -9016,7 +9235,7 @@ function FaturamentoTab({
   // o que já devia ter caído e ainda não foi marcado: um toque para confirmar
   const [verTodosConf, setVerTodosConf] = useState(false);
   const hojeIso = todayStr();
-  const aConfirmar = monthIncomeItems.filter((i) => !i.recebido).sort((a, b) => String(a.dateIso || "").localeCompare(String(b.dateIso || "")));
+  const aConfirmar = (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).concat(monthIncomeItems.filter((i) => !i.recebido)).sort((a, b) => String(a.dateIso || "").localeCompare(String(b.dateIso || "")));
   const confirmar = aConfirmar.length > 0 && (
     <div className="card conf-card" id="fat-confirmar">
       <div className="conf-head"><div><h3 className="card-title">Caiu na conta?</h3><span className="card-note">{(() => { const at = aConfirmar.filter((i) => String(i.dateIso || "") < hojeIso).length; const tot = aConfirmar.length === 1 ? "1 a receber" : aConfirmar.length + " a receber"; return at ? `${tot}, ${at} com a data já passada` : `${tot} em ${MONTHS_PT[viewMonth].toLowerCase()}`; })()}</span></div>
@@ -9147,7 +9366,7 @@ function FaturamentoTab({
             <h3 className="card-title">Receita por hospital</h3>
             <div className="segmented sm"><button className={`seg-btn ${gainScope === "mensal" ? "active" : ""}`} onClick={() => setGainScope("mensal")}>Mês</button><button className={`seg-btn ${gainScope === "anual" ? "active" : ""}`} onClick={() => setGainScope("anual")}>Ano</button></div>
           </div>
-          {donutData.length === 0 ? <div className="empty-state">Cadastre um vínculo e lance plantões para ver a distribuição.</div> : <InteractiveDonut data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
+          {donutData.length === 0 ? <div className="empty-state">Cadastre um hospital e lance plantões para ver a distribuição.</div> : <InteractiveDonut data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
         </div>
 
       )}
@@ -9161,7 +9380,7 @@ function FaturamentoTab({
             <h3 className="card-title">Receita por hospital</h3>
             <div className="segmented sm"><button className={`seg-btn ${gainScope === "mensal" ? "active" : ""}`} onClick={() => setGainScope("mensal")}>Mês</button><button className={`seg-btn ${gainScope === "anual" ? "active" : ""}`} onClick={() => setGainScope("anual")}>Ano</button></div>
           </div>
-          {donutData.length === 0 ? <div className="empty-state">Cadastre um vínculo e lance plantões para ver a distribuição.</div> : <InteractiveDonut data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
+          {donutData.length === 0 ? <div className="empty-state">Cadastre um hospital e lance plantões para ver a distribuição.</div> : <InteractiveDonut data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
         </div>
 
         <div className="card">
@@ -9178,7 +9397,7 @@ function FaturamentoTab({
             <SvgAreaChart data={history12} height={220} color={TEAL} valueKey="value" onOpen={(d) => goMonth(d.y, d.m)} />
           </DGv>
           <DGv id="fat-hora" icon={<IconCalendar size={18} />} tone="#DB2777" title="Ganho por hora" sub="pelo mês trabalhado" val="">{workCard}</DGv>
-          <DGv id="fat-imp" icon={<IconCalc size={18} />} tone="#2563EB" title="Impostos por vínculo" sub={totalGross > 0 ? `${((totalGross - totalNet) / totalGross * 100).toFixed(1).replace(".", ",")}% da receita bruta` : "sem receita no mês"} val={fmtBRL(totalGross - totalNet)}>
+          <DGv id="fat-imp" icon={<IconCalc size={18} />} tone="#2563EB" title="Impostos por hospital" sub={totalGross > 0 ? `${((totalGross - totalNet) / totalGross * 100).toFixed(1).replace(".", ",")}% da receita bruta` : "sem receita no mês"} val={fmtBRL(totalGross - totalNet)}>
             <div className="dprox">{Object.values(monthIncomeItems.reduce((m, it) => { const k = it.nome; m[k] = m[k] || { nome: k, cor: it.cor, imp: 0, bruto: 0 }; m[k].imp += it.gross - it.net; m[k].bruto += it.gross; return m; }, {})).sort((a, b) => b.imp - a.imp).map((x) => (
               <div key={x.nome}><span><b><span className="legend-dot" style={{ background: x.cor, marginRight: 8 }} />{x.nome}</b><small>{x.bruto > 0 ? ((x.imp / x.bruto) * 100).toFixed(1).replace(".", ",") + "% do bruto" : ""}</small></span><b className="mono">{fmtBRL(x.imp)}</b></div>
             ))}</div>
@@ -9200,7 +9419,7 @@ const WIPE_GROUPS = [
   { id: "fixas", label: "Despesas fixas", cols: ["recurringExpenses"] },
   { id: "investimentos", label: "Investimentos", cols: ["investments"] },
   { id: "metas", label: "Metas", cols: ["goals"] },
-  { id: "vinculos", label: "Vínculos", hint: "também apaga plantões e presenças", cols: ["vinculos"] },
+  { id: "vinculos", label: "Hospitais e cargos", hint: "também apaga plantões e presenças", cols: ["vinculos"] },
 ];
 
 function WipeDataCard({ data, onWipe, undo, onUndo, onDismissUndo, downloadBackup }) {
@@ -9664,7 +9883,7 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
       <div className="cx-3" id="cx-caixinhas">
         {caixa("recebi", "", totRec > 0 ? recebido / totRec : 0, "#16A34A", "#DCFCE7", rel > 0 ? "Vai receber" : "Recebi", semC(rel > 0 ? totRec : recebido), rel > 0 ? "previsto" : totRec > 0 ? Math.round((recebido / totRec) * 100) + "% do mês" : "nada lançado")}
         {caixa("contas", "", totContas > 0 ? pagas / totContas : 1, "#F59E0B", "#FEF3C7", rel > 0 ? "Contas" : "Paguei", semC(rel > 0 ? totContas : pagas), rel > 0 ? "previstas" : aPagar > 0.005 ? "faltam " + semC(aPagar) : totContas > 0 ? "tudo pago" : "nenhuma conta")}
-        {caixa("livre", `cx-livre ${tenho < 0 ? "neg" : ""}`, recebido > 0 ? Math.max(0, tenho) / Math.max(recebido, 1) : 0, "#6EE7B7", "rgba(255,255,255,0.15)", rel > 0 ? "Vai sobrar" : rel < 0 ? (tenho < 0 ? "Faltou" : "Sobrou") : "Tenho agora", (tenho < 0 ? "− " : "") + semC(Math.abs(tenho)), rel !== 0 ? "no mês" : aPagar > 0.005 ? "depois das contas: " + (depois < 0 ? "− " : "") + semC(Math.abs(depois)) : "para gastar ou juntar")}
+        {caixa("livre", `cx-livre ${tenho < 0 ? "neg" : ""}`, recebido > 0 ? Math.max(0, tenho) / Math.max(recebido, 1) : 0, "#6EE7B7", "rgba(255,255,255,0.15)", rel > 0 ? "Vai sobrar" : rel < 0 ? (tenho < 0 ? "Faltou" : "Sobrou") : <>Tenho agora<i className="cx-so"> em {MONTHS_PT[viewMonth].toLowerCase()}</i></>, (tenho < 0 ? "− " : "") + semC(Math.abs(tenho)), rel !== 0 ? "no mês" : aPagar > 0.005 ? "depois das contas: " + (depois < 0 ? "− " : "") + semC(Math.abs(depois)) : "para gastar ou juntar")}
       </div>
     );
     const linha = (rot, v, cls = "") => <div className={`cx-dl ${cls}`}><span>{rot}</span><b className="mono">{v}</b></div>;
@@ -9688,7 +9907,7 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
           {vaiSair.slice(0, 4).map((it) => <div key={it.key} className="cx-dli"><span>{it.description}<small>{dm(it.dateIso)}</small></span><b className="mono">{fmtBRL(it.amount)}</b></div>)}
         </>}
         {cxAberta === "livre" && <>
-          <h3 className="oa-h">{rel === 0 ? "Quanto tenho agora" : "A conta do mês"}</h3>
+          <h3 className="oa-h">{rel === 0 ? `Quanto tenho agora, só de ${MONTHS_PT[viewMonth].toLowerCase()}` : "A conta do mês"}</h3>
           {linha(rel > 0 ? "Entra no mês" : "Já caiu", fmtBRL(rel > 0 ? totRec : recebido), "in")}
           {linha(rel > 0 ? "− Contas do mês" : "− Já paguei", fmtBRL(rel > 0 ? totContas : pagas))}
           {inv > 0 && linha("− Investi", fmtBRL(inv))}
@@ -9697,7 +9916,9 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
             {linha("− Contas que ainda faltam", fmtBRL(aPagar))}
             {linha(depois < 0 ? "= Falta para pagar tudo" : "= Depois das contas", (depois < 0 ? "− " : "") + fmtBRL(Math.abs(depois)), "tot " + (depois < 0 ? "neg" : ""))}
           </>}
-          {rel === 0 && saldoCaixa !== null && Math.abs(saldoCaixa - tenho) >= 1 && <div className="cx-dnota">Somando o que sobrou dos meses anteriores, você tem <b className="mono">{fmtBRL(saldoCaixa)}</b> em caixa.</div>}
+          {rel === 0 && aReceber > 0.005 && linha("+ Ainda vai cair", fmtBRL(aReceber), "in")}
+          {rel === 0 && (aReceber > 0.005 || aPagar > 0.005) && linha(`= Sobra de ${MONTHS_PT[viewMonth].toLowerCase()} no fim do mês`, (depois + aReceber < 0 ? "− " : "") + fmtBRL(Math.abs(depois + aReceber)), "tot " + (depois + aReceber < 0 ? "neg" : ""))}
+          {rel === 0 && saldoCaixa !== null && Math.abs(saldoCaixa - tenho) >= 1 && <div className="cx-dnota" id="cx-caixa-total">Com o que sobrou dos meses anteriores, seu saldo em caixa é <b className="mono">{fmtBRL(saldoCaixa)}</b> (o mesmo número da tela Hoje).</div>}
         </>}
       </div>
     );
@@ -9830,11 +10051,11 @@ function BackupTab({ calendarioCard = null, semanaSeg = false, calMostra = "tudo
     <div className="day-panel" style={{ marginTop: 0 }}>
       <div className="day-panel-title"><span>Imposto padrão</span></div>
       <div className="tax-box" style={{ marginBottom: 0 }}>
-        <span className="tax-box-label">Tributação geral (usada quando um vínculo não tem taxa própria)</span>
+        <span className="tax-box-label">Tributação geral (usada quando um hospital não tem taxa própria)</span>
         <input id="cfg-tax" type="number" inputMode="decimal" value={taxRateGeral} onChange={(e) => setTaxRateGeral(e.target.value)} step="0.1" disabled={!!contabAuto} />
         <span className="tax-box-label">%</span>
       </div>
-      {contabAuto && <div className="field-hint">Calculada pela aba Contabilidade. Para digitar uma porcentagem, escolha “Porcentagem fixa” lá.</div>}
+      {contabAuto && <div className="field-hint">Calculada pela tela Impostos. Para digitar uma porcentagem, escolha “Porcentagem fixa” lá.</div>}
     </div>
   );
   const backup = (
@@ -9853,7 +10074,7 @@ function BackupTab({ calendarioCard = null, semanaSeg = false, calMostra = "tudo
   );
   const abaContab = (
     <div className="day-panel" style={{ marginTop: 0 }}>
-      <div className="day-panel-title"><span>Aba Contabilidade</span></div>
+      <div className="day-panel-title"><span>Tela Impostos</span></div>
       <p style={{ fontSize: 14, color: "var(--text-dim)", marginTop: 0 }}>A aba é opcional. Ela mostra a agenda de impostos, a caixinha do imposto, as notas emitidas e a estimativa do imposto de renda. Quem não tem empresa ou deixa tudo com o contador pode escondê-la.</p>
       <button type="button" className={`btn ${contabAba ? "btn-ghost" : "btn-primary"}`} id="cfg-contab-aba" onClick={() => setContabAba && setContabAba(!contabAba)}>{contabAba ? "Esconder a aba" : "Mostrar a aba"}</button>
       <div className="field-hint">A tributação padrão continua em “Imposto padrão”, mesmo com a aba escondida.</div>
@@ -9900,8 +10121,8 @@ function BackupTab({ calendarioCard = null, semanaSeg = false, calMostra = "tudo
         {row("lembretes", "#F59E0B", ic(<><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7" /><path d="M10 20a2 2 0 0 0 4 0" /></>), "Lembretes no celular", resumo.notifOn ? "Ligados" : "Desligados")}
       </div>
       <div className="cfg-group">
-        {modo !== "simples" && row("contababa", "#0F766E", ic(<><rect x="5" y="3" width="14" height="18" rx="2" /><line x1="8.5" y1="8" x2="15.5" y2="8" /><line x1="8.5" y1="13" x2="15.5" y2="13" /></>), "Aba Contabilidade", contabAba ? "Aparecendo" : "Escondida")}
-        {row("imposto", "#14B8A6", ic(<><line x1="19" y1="5" x2="5" y2="19" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></>), "Imposto padrão", contabAuto ? "Calculado pela Contabilidade" : (Number(taxRateGeral) || 0).toLocaleString("pt-BR") + "%")}
+        {modo !== "simples" && row("contababa", "#0F766E", ic(<><rect x="5" y="3" width="14" height="18" rx="2" /><line x1="8.5" y1="8" x2="15.5" y2="8" /><line x1="8.5" y1="13" x2="15.5" y2="13" /></>), "Tela Impostos", contabAba ? "Aparecendo" : "Escondida")}
+        {row("imposto", "#14B8A6", ic(<><line x1="19" y1="5" x2="5" y2="19" /><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /></>), "Imposto padrão", contabAuto ? "Calculado pela tela Impostos" : (Number(taxRateGeral) || 0).toLocaleString("pt-BR") + "%")}
         {modo !== "simples" && row("carteira", "#22C55E", ic(<><polyline points="3 17 9 11 13 15 21 7" /><polyline points="15 7 21 7 21 13" /></>), "Posição inicial da carteira", "O que você já tinha investido")}
         {row("backup", "#3B82F6", ic(<><path d="M12 4v11" /><polyline points="7 10 12 15 17 10" /><path d="M5 20h14" /></>), "Backup dos dados", "Baixar ou restaurar uma cópia")}
         {row("apagar", "#EF4444", ic(<><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 13h10l1-13" /></>), "Apagar dados", "Limpar lançamentos deste aparelho")}
@@ -10068,7 +10289,7 @@ function contabGuias(contab, y, m, prevGross, prevTax) {
     }
     if (v(["fgts"]) > 0) g.push({ id: "fgts", nome: "FGTS dos funcionários", dia: 20, valor: v(["fgts"]) });
   } else if (prevTax > 0.004) {
-    g.push({ id: "impostos", nome: "Impostos do mês anterior", dia: 20, valor: prevTax, sub: "estimativa pela tributação dos seus vínculos", estimado: true });
+    g.push({ id: "impostos", nome: "Impostos do mês anterior", dia: 20, valor: prevTax, sub: "estimativa pelo imposto dos seus plantões", estimado: true });
   }
   if (contab.pagamento === "boleto") {
     const total = g.reduce((a, x) => a + x.valor, 0) + contador;
@@ -10363,7 +10584,7 @@ function Avisos({ alerts: todos = [] }) {
   if (!alerts.length) return null;
   const n = (l) => alerts.filter((a) => a.level === l).length;
   const pior = n("danger") ? "danger" : n("warning") ? "warning" : "info";
-  const partes = [n("danger") && `${n("danger")} ${n("danger") === 1 ? "urgente" : "urgentes"}`, n("warning") && `${n("warning")} perto do prazo`, n("info") && `${n("info")} para conferir`].filter(Boolean);
+  const partes = [n("danger") && `${n("danger")} ${n("danger") === 1 ? "urgente" : "urgentes"}`, n("warning") && `${n("warning")} ${n("warning") === 1 ? "conta vencendo" : "contas vencendo"}`, n("info") && `${n("info")} para conferir`].filter(Boolean);
   return (
     <div className="avisos">
       <button type="button" className={`avisos-h alert-${pior}`} aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
@@ -10380,7 +10601,7 @@ function InsightsCaixa({ items = [] }) {
   return (
     <div className="avisos ins-caixa" id="insights-caixa">
       <button type="button" className="avisos-h alert-info" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
-        <span className="al-dot" /><b>{items.length} {items.length === 1 ? "insight" : "insights"}</b><span className="avisos-sub">{items[0].title}</span>
+        <span className="al-dot" /><b>{items.length} {items.length === 1 ? "dica do mês" : "dicas do mês"}</b><span className="avisos-sub">{items[0].title}</span>
         <IconChevronDown size={16} />
       </button>
       {aberto && <div className="ins-lista"><InsightList items={items} /></div>}
@@ -10439,6 +10660,11 @@ function SaldoConta({ conta, saldo, simples }) {
         </div>
       ))}
       <div className="hj-ctot"><span>Saldo em caixa</span><b className="mono">{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(saldo))}</b></div>
+      {(conta.entra > 0.005 || conta.sai > 0.005) && <div className="hj-fim" id="saldo-fim">
+        {conta.entra > 0.005 && <div className="hj-cl in"><span className="hj-cr"><span>Ainda vai entrar em {conta.mes}</span></span><b className="mono hj-cv">+ {fmtBRL(conta.entra)}</b></div>}
+        {conta.sai > 0.005 && <div className="hj-cl out"><span className="hj-cr"><span>Ainda vai sair em {conta.mes}</span></span><b className="mono hj-cv">− {fmtBRL(conta.sai)}</b></div>}
+        <div className="hj-ctot"><span>No fim do mês</span><b className="mono">{saldo + conta.entra - conta.sai < 0 ? "− " : ""}{fmtBRL(Math.abs(saldo + conta.entra - conta.sai))}</b></div>
+      </div>}
       {conta.desde && <small className="hj-conta-n">Desde {conta.desde}</small>}
     </div>
   );
@@ -10466,14 +10692,14 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
   const R = [58, 41, 24];
   return (
     <section className="hj-aneis" id="hoje-aneis" aria-label="Seu mês em três anéis">
-      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><button type="button" className="hj-saldo-bt" aria-expanded={verConta} disabled={!conta} onClick={() => setVerConta(!verConta)}><small>{saldoTit}{conta && <em className="hj-deonde">{verConta ? "Fechar" : "De onde vem?"}</em>}{conta && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: verConta ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}>{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(saldo))).replace(/,00$/, "")}</b></button></div>}
+      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><button type="button" className="hj-saldo-bt" aria-expanded={verConta} disabled={!conta} onClick={() => setVerConta(!verConta)}><small>{saldoTit}{conta && <em className="hj-deonde">{verConta ? "Fechar" : "De onde vem?"}</em>}{conta && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: verConta ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}><CountUp value={Math.round(saldo)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b></button></div>}
       {saldo !== null && conta && verConta && <SaldoConta conta={conta} saldo={saldo} simples={simples} />}
       <div className="hj-aneis-c">
       <svg className="hj-aneis-svg" viewBox="0 0 132 132" aria-hidden="true">
         <g fill="none" strokeLinecap="round" strokeWidth="13" transform="rotate(-90 66 66)">
           {aneis.map((x, i) => { const c = 2 * Math.PI * R[i]; return (
             <g key={x.k} className={sel && sel !== x.k ? "hj-apag" : ""} onClick={() => setSel(sel === x.k ? null : x.k)} style={{ cursor: "pointer" }}><circle className="hj-trilho" cx="66" cy="66" r={R[i]} />
-              {x.p > 0.004 && <circle className="hj-arco" cx="66" cy="66" r={R[i]} stroke={x.cor} strokeDasharray={c.toFixed(1)} strokeDashoffset={(c * (1 - x.p)).toFixed(1)} />}
+              {x.p > 0.004 && <circle className="hj-arco" cx="66" cy="66" r={R[i]} stroke={x.cor} strokeDasharray={c.toFixed(1)} strokeDashoffset={(c * (1 - x.p)).toFixed(1)} style={{ "--c": c.toFixed(1), animationDelay: i * 80 + "ms" }} />}
               <circle cx="66" cy="66" r={R[i]} stroke="transparent" strokeWidth="17" style={{ pointerEvents: "stroke" }} /></g>
           ); })}
         </g>
@@ -10481,7 +10707,7 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
       </svg>
       <div className="hj-aneis-leg">
         {aneis.map((x) => (
-          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} />{x.nome}</span><b className="mono">{x.v < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(x.v))).replace(/,00$/, "")}</b>{sel === x.k && x.sub && <em>{x.sub}</em>}</button>
+          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} />{x.nome}</span><b className="mono"><CountUp value={Math.round(x.v)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b>{sel === x.k && x.sub && <em>{x.sub}</em>}</button>
         ))}
       </div>
       </div>
@@ -10515,9 +10741,9 @@ function ParaConfirmar({ itens = [], pagar, onCobrar }) {
   const pergunta = (x) => { const rec = x.tipo === "receber"; return (
     <div className="card hj-lin hj-perg" key={x.key}>
       <span className="hj-av" style={{ background: rec ? (x.cor || "#16A34A") : "#475569" }}>{rec ? iniciais(x.titulo) : <IconArrowOut size={18} color="#fff" />}</span>
-      <span className="hj-lin-t"><b>{rec ? (x.late ? "Já caiu na conta?" : "Caiu na conta?") : "Pagou esta conta?"}</b><small className={x.late ? "late" : ""}>{fmtCurto(x.valor)} · {x.titulo}</small></span>
+      <span className="hj-lin-t"><b>{rec ? (x.late ? "Já caiu na conta?" : "Caiu na conta?") : "Pagou esta conta?"}</b><small className={x.late ? "late" : ""}>{fmtCurto(x.valor)} · {x.titulo}{rec && x.late && x.sub ? " · " + String(x.sub).replace("devia ter caído em", "desde") : ""}</small></span>
       {rec && x.late && x.vinculoId && onCobrar && <button type="button" className="hj-bt c sm" onClick={() => onCobrar(x.vinculoId)}>Cobrar</button>}
-      <button type="button" className="hj-bt v sm" aria-label={rec ? `Sim, ${x.titulo} caiu na conta` : `Sim, paguei ${x.titulo}`} onClick={x.fazer}>Sim</button>
+      <button type="button" className="hj-bt v sm" aria-label={rec ? `Sim, ${x.titulo} caiu na conta` : `Sim, paguei ${x.titulo}`} onClick={(ev) => comSaida(ev, ".hj-perg", "hj-saiu", x.fazer, 200)}>Sim</button>
     </div>); };
   if (!todos) return (
     <section className="hj-conf" id="hoje-card">
@@ -10775,7 +11001,7 @@ function DashboardTab({ olho = null, origemCaixa = null, retro = null, onRetro, 
     const rec = aneisMes.recebido || 0, pag = aneisMes.pagas || 0, inv = aneisMes.investido || 0; // no Simples também: o saldo em caixa desconta o investido, então a conta mostra a linha quando houver
     const ini = inicioUso || "", mk = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}`;
     const ant = new Date(viewYear, viewMonth - 1, 1);
-    return { rec, pag, inv, antes: saldoRealizado - (rec - pag - inv), por: origemCaixa, mes: MONTHS_PT[viewMonth].toLowerCase(), mesAnt: MONTHS_PT[ant.getMonth()].toLowerCase(),
+    return { rec, pag, inv, entra: Math.max(0, (aneisMes.previsto || 0) - rec), sai: Math.max(0, (aneisMes.contas || 0) - pag), antes: saldoRealizado - (rec - pag - inv), por: origemCaixa, mes: MONTHS_PT[viewMonth].toLowerCase(), mesAnt: MONTHS_PT[ant.getMonth()].toLowerCase(),
       desde: ini && ini < mk ? MONTHS_PT[Number(ini.slice(5, 7)) - 1].toLowerCase() + " de " + ini.slice(0, 4) : "" };
   })();
   const hojeNovo = (
@@ -11163,7 +11389,6 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
     if (!String(local).trim()) { setErro(plLocais.length ? "Escolha o hospital." : "Digite onde foi o plantão."); return; }
     if (!(Number(gross) > 0)) { setErro("Informe o valor do plantão."); return; }
     const txN = Number(String(taxa).replace(",", "."));
-    if (localNovo && formaN === "pj" && (String(taxa).trim() === "" || !(txN >= 0))) { setErro("Informe o imposto da sua empresa. Use 0 se não tiver."); return; }
     addPlantao({ local, gross, hours: hours || 12, prazoDias, datas, taxa: String(taxa).trim() === "" ? (localNovo && formaN !== "pj" ? 0 : undefined) : txN, periodo, ...(localNovo ? { forma: formaN } : {}) });
     setGross(""); setHours(""); setPeriodo(""); setErro(""); setRep("nao");
     setAddAberto(false); setSelectedDay(null); // salvou: fecha o cadastro e volta ao calendário
@@ -11180,8 +11405,8 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
     <>
       <div className={`kpi-row ${desk ? "" : "three"}`}>
         <Kpi label="Plantões" value={nPlantoes} />
-        <Kpi label="Horas no mês" value={totHoras.toFixed(0) + "h"} />
-        <Kpi label="Dias trabalhados" value={Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length} />
+        <Kpi label="Horas" value={totHoras.toFixed(0) + "h"} />
+        <Kpi label="Dias" value={Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length} />
         {desk && (calMostra === "plantoes"
           ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoDeVinc(vinculoMap[e.vinculoId], e.gross, netOf), 0))} sub="o que você recebe, já sem o imposto" />
           : <Kpi label="Sobra do mês" value={fmtBRL(Object.values(fluxoDia).reduce((a, f) => a + f.entra - f.sai, 0))} sub="o que entra menos as contas" />)}
@@ -11229,7 +11454,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
       )}
 
       {selectedDay && (
-        <div className="sheet-backdrop" onClick={() => setSelectedDay(null)}><div role="dialog" aria-modal="true" className="sheet tall" onClick={(e) => e.stopPropagation()}><div className="sheet-handle" />
+        <div className="sheet-backdrop" onClick={() => setSelectedDay(null)}><div role="dialog" aria-modal="true" aria-label="Dia do calendário" className="sheet tall" onClick={(e) => e.stopPropagation()}><div className="sheet-handle" />
         <div className="day-panel flat">
           <div className="day-panel-title dia-tit"><span>{(() => { const dt = new Date(viewYear, viewMonth, selectedDay); const s2 = dt.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); return s2.charAt(0).toUpperCase() + s2.slice(1); })()}</span>
             <button className="btn-icon" aria-label="Fechar" onClick={() => setSelectedDay(null)}><IconX size={16} /></button></div>
@@ -11414,7 +11639,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                     <label className="plf-campo"><span className="plf-l">Valor</span><MoneyInput id="pl-valor" value={gross} onChange={(v) => { setGross(v); setErro(""); }} /></label>
                   </div>
                   {localNovo && <FormaPicker value={formaN} onChange={(f) => { setFormaN(f); setErro(""); }} />}
-                  {localNovo && formaN === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="Ex.: 15,5" /></label>}
+                  {localNovo && formaN === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="Ex.: 15,5" /><small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small></label>}
                   <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} id="pl-mais" aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)}>
                     <span><b>Mais opções</b><small>{prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe todo dia ${-prazoDias}` : "recebe no dia"} · {rep === "nao" ? "só este dia" : rep === "mes" ? "1 vez por mês" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
                   </button>
@@ -11482,6 +11707,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
   const gv = useGv();
   const [showForm, setShowForm] = useState(false);
   useEffect(() => { if (openSignal) setShowForm(true); }, [openSignal]);
+  useEffect(() => { if (!showForm) return; const t = setTimeout(() => { try { const el = document.getElementById("desp-form"); if (el) { el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); const c = el.querySelector("input:not([type=hidden]), select"); if (c && window.innerWidth > 720) c.focus({ preventScroll: true }); } } catch (e) {} }, 80); return () => clearTimeout(t); }, [showForm, openSignal]);
   const [mode, setMode] = useState("recorrente");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -11578,7 +11804,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
                   const di = dueInfo(e.dateIso, today, e.paid), dm = e.dateIso.slice(8, 10) + "/" + e.dateIso.slice(5, 7);
                   const linha = (
                     <div key={e.key} className={`xl-row ${e.paid ? "is-paid" : ""}`} data-exp={e.description}>
-                      <button type="button" className={`xl-check ${e.paid ? "on" : ""}`} aria-pressed={e.paid} aria-label={e.paid ? `Desmarcar ${e.description} como paga` : `Marcar ${e.description} como paga`} onClick={() => { try { localStorage.setItem("mediplan-dica-pagar", "1"); } catch {} e.toggle(); }}>
+                      <button type="button" className={`xl-check ${e.paid ? "on" : ""}`} aria-pressed={e.paid} aria-label={e.paid ? `Desmarcar ${e.description} como paga` : `Marcar ${e.description} como paga`} onClick={(ev) => { try { localStorage.setItem("mediplan-dica-pagar", "1"); } catch {} if (e.paid) e.toggle(); else comSaida(ev, ".xl-row", "xl-indo", e.toggle); }}>
                         {e.paid && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>}
                       </button>
                       <span className="xl-date mono">{dm}</span>
@@ -11642,7 +11868,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
       </div>
       {(() => { const conteudo = (
       <div className="grid-2">
-        <div className="card">
+        <div className="card" id="desp-form">
           <div className="card-head" style={!showForm ? { display: "none" } : null}><h3 className="card-title">Nova despesa</h3>{showForm && <button className="btn-icon" onClick={() => setShowForm(false)}><IconX size={16} /></button>}</div>
           {!showForm ? (
             <div>

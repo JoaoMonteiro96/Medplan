@@ -223,7 +223,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         <div className="pat-top">
         <span className="pat-l">Patrimônio investido</span>
         <div className="pat-v mono">{comCentavos(fmtBRL(atual.v))}</div>
-        <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "no último mês", "6M": "em 6 meses", "1A": "em 12 meses", Tudo: "desde o começo" }[faixa]}</span></div>
+        <div className={`pat-d ${Math.abs(pct) < 0.05 ? "zero" : sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+" : "−") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "de variação no último mês", "6M": "de variação em 6 meses", "1A": "de variação em 12 meses", Tudo: "de variação desde o começo" }[faixa]}</span></div>
         {resumo && <div className="pat-res"><span>Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span><span>Ganho desde a compra <b className={`mono ${resumo.ganho >= 0 ? "up" : "down"}`}>{(resumo.ganho >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(resumo.ganho))} ({(resumo.pct >= 0 ? "+" : "−") + Math.abs(resumo.pct).toFixed(2).replace(".", ",")}%)</b></span></div>}
       </div>
       </>)}
@@ -630,7 +630,7 @@ function DvDetalhe({ x, pm = 0, onClose }) {
         <div className="dv-det-h"><AtivoLogo t={x.ticker} cor={invCatMeta(x.cat).color} /><span><b>{x.ticker}</b><small>{x.tipo.replace(" (estimado)", "")}{x.estimado ? " · estimado" : ""}</small></span>
           <button type="button" className="dv-det-x" aria-label="Fechar" onClick={onClose}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button></div>
         <div className="dv-det-hero">
-          <span className="dv-det-rot">{caiu ? "Você recebeu" : "Você vai receber"}</span>
+          <span className="dv-det-rot">{x.estimado ? "Estimativa pelo último pagamento" : caiu ? "Você recebeu" : "Você vai receber"}</span>
           <b className="mono">{fmtBRL(x.liquido)}</b>
           <span className={"dv-det-quando" + (caiu ? " ok" : "")}>{x.semData ? "Pagamento a definir" : (caiu ? "Caiu em " : "Cai em ") + dataLonga(x.pag)}</span>
           {jcp && <small>{fmtBRL(x.bruto)} bruto · −{ir}% de IR</small>}
@@ -656,6 +656,7 @@ function DvDetalhe({ x, pm = 0, onClose }) {
               <span className="dv-det-bar"><i style={{ width: Math.max(2, ((a.v || 0) / maxV) * 100) + "%" }} className={a.parcial ? "parc" : ""} /></span>
               <b className="mono">{a.v === null ? "—" : pct(a.v)}</b></div>
           ))}
+          {anos.length > 0 && <div className="dv-det-nota">Antes do imposto. O que pagou antes não garante o que vai pagar.</div>}
         </div>
       </div>
     </div>
@@ -1085,17 +1086,17 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       <div className="subtabs-row">
         <div className="subtabs inv-tabs" role="tablist" ref={abasRef} onScroll={marcarRolagem}>
           {[["resumo", "Resumo", "M4 13h4v7H4zM10 8h4v12h-4zM16 4h4v16h-4z"], ["ativos", "Ativos", "M4 6h16M4 12h16M4 18h10"], ["evolucao", "Evolução", "M3 17l6-6 4 4 8-8M15 7h6v6"], ["dividendos", "Dividendos", "M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"], ["vendas", "Vendas", "M3 7l6 6 4-4 8 8M21 11v6h-6"], ["lancamentos", "Lançamentos", "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"]].map(([k, l, d]) => (
-            <button key={k} className={`subtab ${tab === k ? "active" : ""}`} data-aba={k} aria-pressed={tab === k} onClick={() => setTab(k)}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{l}</button>
+            <button key={k} className={`subtab ${tab === k ? "active" : ""}`} data-aba={k} aria-pressed={tab === k} onClick={(e) => { setTab(k); const el = e.currentTarget.closest(".subtabs-row") || e.currentTarget.parentNode; if (window.innerWidth < 721) setTimeout(() => { try { el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); } catch (er) {} }, 60); }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{l}</button>
           ))}
         </div>
         <div className="inv-acoes">
-          <button className="btn btn-primary" onClick={() => setShowForm((v) => !v)}>{showForm ? "Fechar" : "Novo lançamento"}</button>
+          <button className="btn btn-primary" id="inv-novo" onClick={() => { if (showForm) setShowForm(false); else abrirNovo(); }}>{showForm ? "Fechar" : "Novo investimento"}</button>
         </div>
       </div>
 
       {showForm && (
         <div className="card" ref={formRef}>
-          <div className="card-head"><h3 className="card-title">Novo lançamento</h3></div>
+          <div className="card-head"><h3 className="card-title">Novo investimento</h3></div>
           <div className="tipo-toggle">
             <button className={`tipo-btn buy ${tipo === "compra" ? "active" : ""}`} onClick={() => setTipo("compra")}>Compra / aporte</button>
             <button className={`tipo-btn sell ${tipo === "venda" ? "active" : ""}`} onClick={() => setTipo("venda")}>Venda / resgate</button>
@@ -1275,7 +1276,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             )}
           </div>
 
-          {positions.length === 0 ? <div className="card"><Vazio ic="carteira" titulo="Sua carteira está vazia" texto="Lance o que você já tem ou importe da corretora." acao="Novo lançamento" onAcao={abrirNovo} /></div> : gruposOrd.map((g, gi) => {
+          {positions.length === 0 ? <div className="card"><Vazio ic="carteira" titulo="Sua carteira está vazia" texto="Lance o que você já tem ou importe da corretora." acao="Novo investimento" onAcao={abrirNovo} /></div> : gruposOrd.map((g, gi) => {
             const sub = g.items.reduce((a, p) => a + p.value, 0);
             const subCost = g.items.reduce((a, p) => a + p.cost, 0);
             const subProfit = sub - subCost;
@@ -1501,7 +1502,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {tab === "lancamentos" && (
         <div className="card flush">
           <div className="card-head pad"><h3 className="card-title">Histórico de lançamentos</h3><span className="card-note">{investments.length} registro(s)</span></div>
-          {investments.length === 0 ? <Vazio ic="lista" titulo="Nenhum lançamento ainda" acao="Novo lançamento" onAcao={abrirNovo} /> : (
+          {investments.length === 0 ? <Vazio ic="lista" titulo="Nenhum lançamento ainda" acao="Novo investimento" onAcao={abrirNovo} /> : (
             <div className="table-wrap">
               <table className="tbl tbl-inv">
                 <thead><tr><th>Data</th><th>Ativo</th><th>Tipo</th><th className="num hide-sm">Qtd.</th><th className="num hide-sm">Preço</th><th className="num">Total</th><th /></tr></thead>

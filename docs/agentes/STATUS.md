@@ -35,3 +35,7 @@ Atualizado em 26/11/2026. Quem mantém: orquestrador (ou a conversa principal), 
 Dezesseis especialistas, só leitura (nada alterado no app). Relatórios em `docs/*/rodada-2026-12-12.md`, `docs/frontend/experiencia-2026-12-12.md`, `docs/tipografia/premium-2026-12-12.md` e `docs/design/movimento-2026-12-12.md`. Segurança e negócio ficaram em `privado/` (fora do Git). O João recebeu duas páginas privadas: o diagnóstico e a apresentação para a equipe.
 
 Resumo: app sólido (47 de 49 testes, celular rápido, banco fechado). O que impede a venda está em volta: cobrança, empresa e contato nos textos legais, advogado, atendimento. Aguardando o João decidir a ordem e a direção visual (A, B ou C).
+
+### 12/12/2026 (tarde): correções do diagnóstico, aguardando o ok do João
+- Feito no ramo de trabalho (não publicado): direção visual B, movimento e toque, pontos que confundiam, acabamento (tela de entrar, engrenagem, guia, foco nas janelas), proteção dos dados do aparelho, segurança do app e da montagem, textos de finanças, Política e Termos novos. Resumo em `CLAUDE.md` (itens de 12/12/2026).
+- Depende do João: ver as fotos e dar o ok; rodar o SQL e publicar 4 funções no Supabase; contato e responsável da Política; advogado; decisão sobre a abertura curta e as regras de devolução.

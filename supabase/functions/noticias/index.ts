@@ -12,7 +12,9 @@ function chaveAdmin(): string {
   return "";
 }
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, chaveAdmin(), { auth: { persistSession: false } });
-const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Content-Type": "application/json" };
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-sallos-cron", "Content-Type": "application/json" };
+const CRON_SEGREDO = Deno.env.get("CRON_SEGREDO") ?? "";
+const doAgendador = (req: Request) => CRON_SEGREDO !== "" && req.headers.get("x-sallos-cron") === CRON_SEGREDO;
 const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: cors });
 const b64 = (o: unknown) => btoa(JSON.stringify(o));
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
@@ -27,17 +29,17 @@ type Noticia = { id: string; em: string; tipo: string; titulo: string; url: stri
 const TEMAS: [RegExp, string, boolean?][] = [
   [/amortiza[çc][aã]o/i, "Amortização de cotas"],
   [/distribui[çc][aã]o de (rendimentos|dividendos)|juros sobre (o )?capital pr[oó]prio|pagamento de (rendimentos|dividendos|proventos)|remunera[çc][aã]o (extraordin[aá]ria )?aos acionistas/i, "Pagamento de rendimentos"],
-  [/(elei[çc][aã]o|ren[uú]ncia|nomea[çc][aã]o|substitui[çc][aã]o|sa[ií]da|novo|nova)\b.{0,60}\b(diretor[a]?[ -]presidente|presidente|ceo|diretor[a]? financeir|cfo|diretoria)/i, "Troca na diretoria"],
-  [/(substitui[çc][aã]o|ren[uú]ncia|troca|novo|nova)\b.{0,50}\b(gestor[a]?|administrador[a]?)\b/i, "Troca de gestor ou administrador"],
+  [/(elei[çc][aã]o|ren[uú]ncia|nomea[çc][aã]o|substitui[çc][aã]o|sa[ií]da|novo|nova)\b.{0,60}\b(diretor[a]?[ -]presidente|presidente|ceo|diretor[a]? financeir|cfo|diretoria)/i, "Diretoria"],
+  [/(substitui[çc][aã]o|ren[uú]ncia|troca|novo|nova)\b.{0,50}\b(gestor[a]?|administrador[a]?)\b/i, "Gestor ou administrador"],
   [/incorpora[çc][aã]o|fus[aã]o|cis[aã]o/i, "Fusão ou incorporação"],
-  [/liquida[çc][aã]o (antecipada|do fundo|da classe)/i, "Fundo vai ser encerrado"],
+  [/liquida[çc][aã]o (antecipada|do fundo|da classe)/i, "Liquidação do fundo"],
   [/encerramento d[ae] (oferta|distribui)/i, "Fim da oferta de cotas"],
-  [/(emiss[aã]o|oferta p[uú]blica|direito de prefer[eê]ncia|subscri[çc][aã]o).{0,40}(cotas|a[çc][oõ]es)/i, "Nova emissão de cotas"],
+  [/(emiss[aã]o|oferta p[uú]blica|direito de prefer[eê]ncia|subscri[çc][aã]o).{0,40}(cotas|a[çc][oõ]es)/i, "Emissão de cotas"],
   [/recompra/i, "Recompra de ações"],
   [/desdobramento|grupamento/i, "Desdobramento ou grupamento"],
   [/aliena[çc][aã]o d[eo]s? (im[oó]ve|ativo|participa|conjunto|galp|loja|edif)|venda d[eo]s? (im[oó]ve|ativo|participa)|compromisso de venda/i, "Venda de imóvel ou ativo"],
   [/aquisi[çc][aã]o d[eo]s? (im[oó]ve|ativo|participa|galp|loja|edif)|compra d[eo]s? (im[oó]ve|ativo|participa)/i, "Compra de imóvel ou ativo"],
-  [/inadimpl|desocupa[çc][aã]o|rescis[aã]o.{0,30}loca/i, "Problema com inquilino"],
+  [/inadimpl|desocupa[çc][aã]o|rescis[aã]o.{0,30}loca/i, "Ocupação e inadimplência", true], // 12/12/2026: nome neutro e "fraco": o texto pode dizer "sem inadimplência"
   [/formador de mercado/i, "Formador de mercado"],
   [/\brating\b/i, "Nota de crédito (rating)"],
   [/proje[çc][oõ]es|guidance/i, "Projeções"],
@@ -65,7 +67,9 @@ async function assuntoFnet(url: string): Promise<string | null> {
   try {
     const r = await fetch("https://fnet.bmfbovespa.com.br/fnet/publico/exibirDocumento?id=" + id, { signal: AbortSignal.timeout(6000), headers: { "User-Agent": "Mozilla/5.0" } });
     if (!r.ok) return null;
+    if (Number(r.headers.get("content-length") || 0) > 6 * 1024 * 1024) return ""; // documento grande demais: fica sem assunto
     const b = new Uint8Array(await r.arrayBuffer());
+    if (b.length > 6 * 1024 * 1024) return "";
     if (String.fromCharCode(...b.slice(0, 4)) !== "%PDF") return ""; // documento sem visualização pública
     const pdf = await getDocumentProxy(b);
     const { text } = await extractText(pdf, { mergePages: true });
@@ -120,13 +124,22 @@ Deno.serve(async (req) => {
   const tks = [...new Set((u.searchParams.get("t") || "").toUpperCase().split(",").map((t) => t.replace(/[^A-Z0-9]/g, "")).filter((t) => /^[A-Z]{4}\d{1,2}$/.test(t)))].slice(0, 30);
   if (!tks.length) return resp({ erro: "informe ?t=PETR4,HGLG11" }, 400);
   // diagnóstico: busca direto na B3, sem guardar, e diz quanto tempo levou
-  if (u.searchParams.get("diag") === "1") { const t0 = Date.now(); let l: Noticia[] | null = null, erro = ""; try { l = await daB3(tks[0].slice(0, 4)); } catch (e) { erro = String(e); } return resp({ b3: ultimo, ms: Date.now() - t0, itens: l ? l.length : null, erro }); }
+  if (u.searchParams.get("diag") === "1" && doAgendador(req)) { // 12/12/2026: só com o segredo das tarefas const t0 = Date.now(); let l: Noticia[] | null = null, erro = ""; try { l = await daB3(tks[0].slice(0, 4)); } catch (e) { erro = String(e); } return resp({ b3: ultimo, ms: Date.now() - t0, itens: l ? l.length : null, erro }); }
   const raizes = [...new Set(tks.map((t) => t.slice(0, 4)))];
   const { data: guardados } = await sb.from("noticias_b3").select("raiz,dados,em").in("raiz", raizes);
   const porRaiz: Record<string, Noticia[]> = {};
   const velhos: string[] = [];
   for (const g of guardados || []) { porRaiz[g.raiz] = g.dados || []; if (Date.now() - new Date(g.em).getTime() > 2 * 3600e3) velhos.push(g.raiz); }
-  const faltam = raizes.filter((r) => !porRaiz[r]).concat(velhos);
+  // 12/12/2026: raiz que nunca foi guardada só vai à B3 se algum papel dela existe de verdade (histórico de preços ou cotações);
+  // assim ninguém gasta o limite por hora com código inventado
+  const nuncaVistas = raizes.filter((r) => !porRaiz[r]);
+  const reais = new Set<string>();
+  if (nuncaVistas.length) {
+    const cods = tks.filter((t) => nuncaVistas.includes(t.slice(0, 4)));
+    const [{ data: h1 }, { data: h2 }] = await Promise.all([sb.from("precos_hist").select("ticker").in("ticker", cods).order("data", { ascending: false }).limit(200), sb.from("cotacoes").select("ticker").in("ticker", cods)]);
+    [...(h1 ?? []), ...(h2 ?? [])].forEach((x) => reais.add(String(x.ticker).slice(0, 4)));
+  }
+  const faltam = nuncaVistas.filter((r) => reais.has(r)).concat(velhos);
   // limite de buscas novas na B3: no máximo 300 por hora (o resto recebe o que já está guardado)
   const { count } = await sb.from("noticias_b3").select("raiz", { count: "exact", head: true }).gte("em", new Date(Date.now() - 3600e3).toISOString());
   let folga = Math.max(0, 300 - (count ?? 0));
