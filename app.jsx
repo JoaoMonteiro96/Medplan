@@ -2841,6 +2841,12 @@ function App() {
     setActiveTab(id);
     try { window.scrollTo({ top: 0 }); } catch (e) {}
   };
+  // celular: quando o nome grande da tela some debaixo da barra de cima, a barra mostra o nome no lugar da marca (classe "rolou")
+  useEffect(() => {
+    const ver = () => { const el = document.querySelector(".app .topwrap"); if (!el) return; const r = (window.scrollY || 0) > 44; if (el.classList.contains("rolou") !== r) el.classList.toggle("rolou", r); };
+    ver(); window.addEventListener("scroll", ver, { passive: true });
+    return () => window.removeEventListener("scroll", ver);
+  }, [activeTab]);
   const [chartMonths, setChartMonths] = useState(12);
   const [quickOpen, setQuickOpen] = useState(false);
   const [valeAberto, setValeAberto] = useState(false);
@@ -8489,12 +8495,15 @@ button.hj-lin{cursor:pointer}
 :root .app.app .topbar2 .tb-ajuda,:root .app.app .topbar2 .tb-gear{border:0;background:none;box-shadow:none}
 :root .app.app .topbar2 .tb-ajuda.on,:root .app.app .topbar2 .tb-gear.on{background:rgba(255,255,255,.16)}
 :root .app.app .topbar2 .tb-logo,:root .app.app .topbar2 .tb-logo svg{width:30px;height:30px;border-radius:9px}
-:root .app.app .hj-ola{position:relative;z-index:0;padding-top:8px}
-:root .app.app .hj-ola::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:-60px;bottom:-64px;background:linear-gradient(180deg,#0B3D2E,#0E5640);border-radius:0 0 28px 28px}
-:root .app.app .hj-ola~*{position:relative;z-index:1}
+:root .app.app .hj-ola{padding-top:8px}
 :root .app.app .hj-ola h2{color:#fff}
 :root .app.app .hj-ola small{color:rgba(255,255,255,.72)}
 :root .app.app .hj-ola .olho-btn{background:rgba(255,255,255,.12);border:0;color:#fff;box-shadow:none}
+}
+@media (min-width:721px) and (max-width:1099px){
+:root .app.app .hj-ola{position:relative;z-index:0}
+:root .app.app .hj-ola::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:-60px;bottom:-64px;background:linear-gradient(180deg,#0B3D2E,#0E5640);border-radius:0 0 28px 28px}
+:root .app.app .hj-ola~*{position:relative;z-index:1}
 }
 @media print{:root .app.app .hj-ola::before{display:none}:root .app.app .hj-ola h2{color:#000}}
 .pl-cob{font:inherit;font-size:12.5px;font-weight:600;color:#B45309;background:#FEF3C7;border:1px solid #FCD34D;border-radius:999px;padding:5px 12px;min-height:34px;cursor:pointer;white-space:nowrap}
@@ -8520,6 +8529,45 @@ button.hj-lin{cursor:pointer}
 :root .app .card-head.pad.pl-cab{padding-left:0;padding-right:0}
 :root .app .pat-l.pat-l-tit{font-family:Manrope,sans-serif;font-size:16px;font-weight:600;text-transform:none;letter-spacing:-.01em;color:var(--text)}
 :root .app .pat-l.pat-l-tit .pat-l-s{font-family:Inter,sans-serif;font-size:12.5px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text-dim)}
+/* ===== nome da tela grande no verde (12/12/2026, ideia 3 escolhida pelo João): celular e Fold, até 720 px ===== */
+.tb-marca,.tb-selo,.pg-zona,.pg-tit{display:none}
+@media (max-width:720px){
+:root .app.app .topbar2 .tb-left{gap:9px}
+:root .app.app .topbar2 .tb-logo{display:flex!important;position:relative;overflow:visible;flex-shrink:0}
+:root .app.app .topbar2 .tb-selo{display:block;position:absolute;right:-4px;top:-4px;width:11px;height:11px;border-radius:50%;box-sizing:border-box;border:2px solid #0B3D2E;background:#94A3B8}
+:root .app.app .topbar2 .tb-selo.synced{background:#22C55E}
+:root .app.app .topbar2 .tb-selo.saving,:root .app.app .topbar2 .tb-selo.loading{background:#FBBF24}
+:root .app.app .topbar2 .tb-selo.offline,:root .app.app .topbar2 .tb-selo.auth{background:#F87171}
+:root .app.app .topbar2 .tb-title .cloud-dot{display:none}
+:root .app.app .topbar2 .tb-nome{display:grid;grid-template-columns:minmax(0,1fr);align-items:center;min-width:0}
+:root .app.app .topbar2 .tb-marca,:root .app.app .topbar2 .tb-title{grid-area:1 / 1;min-width:0;transition:opacity .18s var(--ease),transform .24s var(--ease)}
+:root .app.app .topbar2 .tb-marca{display:block;font:800 19px/1 "Manrope Marca",Manrope,sans-serif;letter-spacing:-.02em;color:#fff;white-space:nowrap}
+:root .app.app .topbar2 .tb-marca span{color:#34D399}
+:root .app.app .topbar2 .tb-title{font-size:18px;font-weight:700;line-height:1.1;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transform:translateY(7px)}
+:root .app.app .topwrap.rolou .tb-marca{opacity:0;transform:translateY(-7px)}
+:root .app.app .topwrap.rolou .tb-title{opacity:1;transform:none}
+:root .app.app .page>.pg-zona{--zh:142px;display:block;height:var(--zh);margin:-50px calc(50% - 50vw) calc(50px - var(--zh));background:linear-gradient(180deg,#0B3D2E,#0E5640);border-radius:0 0 28px 28px;transition:height .3s var(--ease),margin-bottom .3s var(--ease)}
+:root .app.app .page>.pg-zona.hoje{--zh:196px}
+:root .app.app .pg>.pg-tit{display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;min-height:58px;padding:4px 2px 14px;margin:0 0 4px}
+:root .app.app .pg-tit h2{margin:0;min-width:0;font:700 28px/1.1 Manrope,sans-serif;letter-spacing:-.03em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root .app.app .pg-tit .olho-btn{flex:none;width:40px;height:40px;background:rgba(255,255,255,.12);border:0;color:#fff;box-shadow:none}
+:root .app.app .pg-tit .olho-btn[aria-pressed="true"]{background:rgba(255,255,255,.22)}
+:root .app.app .pg .olho-pag{display:none!important}
+:root .app.app .bp-linha .olho-btn{display:none}
+:root .app.app .pg-tit+.grp-seg,:root .app.app .pg-tit~.ct>.grp-seg:first-child{background:var(--surface);box-shadow:0 6px 18px -10px rgba(15,23,42,.35)}
+}
+@media (max-width:380px){
+:root .app.app .topbar2{gap:8px}
+:root .app.app .topbar2 .tb-right{gap:4px}
+:root .app.app .topbar2 .month-pill{padding:2px}
+:root .app.app .topbar2 .month-pill .mp-open{min-width:34px!important;padding:0 2px!important}
+:root .app.app .topbar2 .month-pill button:not(.mp-open){width:26px!important}
+:root .app.app .topbar2 .tb-ajuda,:root .app.app .topbar2 .tb-gear{width:32px;min-width:32px}
+:root .app.app .topbar2 .tb-logo,:root .app.app .topbar2 .tb-logo svg{width:28px;height:28px}
+:root .app.app .topbar2 .tb-title.longa{font-size:15px!important}
+}
+@media (prefers-reduced-motion:reduce){:root .app.app .topbar2 .tb-marca,:root .app.app .topbar2 .tb-title,:root .app.app .page>.pg-zona{transition:none}}
+@media print{:root .app.app .page>.pg-zona{display:none}:root .app.app .pg-tit h2{color:#000}}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -8527,11 +8575,12 @@ button.hj-lin{cursor:pointer}
       <div className="topwrap">
         <header className="topbar2">
           <div className="tb-left">
-            <div className="tb-logo"><IconLogo size={28} /></div>
+            <div className="tb-logo"><IconLogo size={28} /><span className={`tb-selo ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></div>
             {(() => { const n = NAV_ALL.find((t) => t.id === activeTab); const Ic = activeTab === "backup" ? IconGear : n ? n.icon : IconHome; return <span className="tb-pg" aria-hidden="true"><Ic size={20} /></span>; })()}
-            <div>
+            <div className="tb-nome">
+              <span className="tb-marca" aria-hidden="true">Sa<span>ll</span>os</span>
               <span className="tb-kick">{SECAO_TOPO[activeTab] || ""}</span>
-              <h1 className="tb-title"><span className="tb-t-longo">{(PAGE_TITLES[activeTab] || [""])[0]}</span><span className="tb-t-curto">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</span><span className={`cloud-dot ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></h1>
+              <h1 className={`tb-title${(TITULO_CURTO[activeTab] || "").length > 10 ? " longa" : ""}`}><span className="tb-t-longo">{(PAGE_TITLES[activeTab] || [""])[0]}</span><span className="tb-t-curto">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</span><span className={`cloud-dot ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></h1>
               <p className="tb-sub">{(PAGE_TITLES[activeTab] || ["", ""])[1]}</p>
             </div>
           </div>
@@ -8553,7 +8602,9 @@ button.hj-lin{cursor:pointer}
       <DSide active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={() => setValeAberto(true)} ocultar={ocultasNav} onAjuda={() => setAjudaAberta(true)} nuvem={cloud.status} nuvemTxt={cloudLabel} />
 
       <div className="page">
+      <div className={`pg-zona${activeTab === "inicio" ? " hoje" : ""}`} aria-hidden="true" />
       <div key={activeTab} className={`panel pg pg-${navDir}`}>
+        {activeTab !== "inicio" && <div className="pg-tit"><h2 aria-hidden="true">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</h2>{["calendario", "faturamento", "despesas", "organizacao", "metas", "contabilidade", "investimentos"].includes(activeTab) && <EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />}</div>}
         {!desk && (activeTab === "calendario" || activeTab === "faturamento") && <GrupoSeg itens={[["calendario", "Agenda"], ["faturamento", "Recebimentos"]]} ativo={activeTab} onPick={goTab} />}
         {["inicio", "calendario", "despesas", "organizacao", "metas", "contabilidade"].includes(activeTab) && <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />}
 
