@@ -21,9 +21,24 @@ const { servidor, abrirApp, irPara } = require('../comum.cjs');
   // primeira conta
   await irPara(p, 'despesas');
   await p.click('button[aria-label="Novo lançamento"]'); await p.waitForTimeout(600);
-  await p.click('text=Despesa'); await p.waitForTimeout(500);
-  const campos = await p.evaluate(() => [...document.querySelectorAll('input,button,select')].filter((b) => b.offsetParent).map((b) => b.tagName[0] + '#' + (b.id || '') + '|' + (b.placeholder || b.textContent.trim().slice(0, 25))));
-  console.log('campos:', JSON.stringify(campos.slice(-16)));
+  await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Despesa.*Conta fixa/.test(x.textContent)); b && b.click(); }); await p.waitForTimeout(600);
+  await p.click('text=Só este mês'); await p.fill('input[placeholder^="Ex: Aluguel"]', 'Luz'); await p.fill('input[placeholder="0,00"]', '20000');
+  await p.click('text=Energia'); await p.click('text=Salvar despesa'); await p.waitForTimeout(900);
+  d = await dados();
+  const nd = (d.expenses || []).length + (d.recurringExpenses || []).length;
+  if (nd !== 1) falhas.push('conta não salvou (' + nd + ')');
+  else { const e = (d.expenses || [])[0] || (d.recurringExpenses || [])[0]; if (e.amount !== 200) falhas.push('valor da conta ' + e.amount); }
+  // marcar o plantão como recebido: Plantões > Recebimentos
+  await irPara(p, 'calendario');
+  await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim() === 'Recebimentos'); b && b.click(); }); await p.waitForTimeout(700);
+  const ok = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Recebi\b/.test(x.textContent.trim())); if (b) { b.click(); return true; } return false; });
+  if (!ok) falhas.push('não achei o botão Recebi em Recebimentos');
+  await p.waitForTimeout(900);
+  d = await dados();
+  if (ok && !(d.shifts[0] && d.shifts[0].recebido)) falhas.push('plantão não ficou recebido');
+  // recarrega: continua tudo lá
+  await p.reload(); await p.waitForTimeout(2000);
+  const d2 = await dados(); if (!d2 || d2.shifts.length !== 1) falhas.push('dados sumiram após recarregar');
   await nav.close(); s.fechar();
   console.log('erros de página:', erros, 'console:', cons.filter((c) => !/Failed to load resource|ERR_FAILED/.test(c)));
   console.log(falhas.length ? 'FALHAS: ' + falhas.join(' | ') : 'Tudo certo');
