@@ -2176,7 +2176,7 @@ function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, notifOn, onL
   );
   if (!algumRecebido) return null;
   if (!notifOn && !off.lembrete && notifSuporte()) return (
-    <ConviteLinha id="convite-lembrete" ic="sino" titulo="Aviso um dia antes" texto="Das contas e dos pagamentos, sem valores" msg={msg} fechar={() => fechar("lembrete")} rotFechar="Agora não">
+    <ConviteLinha id="convite-lembrete" ic="sino" titulo="Avisar no celular" texto="Um dia antes, sem valores" msg={msg} fechar={() => fechar("lembrete")} rotFechar="Agora não">
       <button type="button" className="btn btn-primary sm" onClick={async () => { const m = await onLigarNotif(); if (m) setMsg(m); else fechar("lembrete"); }}>Ligar</button>
     </ConviteLinha>
   );
@@ -2225,7 +2225,7 @@ function RetroBanner({ r, onAbrir, onFechar }) {
   if (!r) return null;
   return (
     <div className="card rt-ban" id="retro-banner">
-      <button type="button" className="rt-ban-b" onClick={onAbrir}><span className="rt-ban-n mono">{r.ano}</span><span><b>Seu {r.ano} no Sallos</b><small>{r.plantoes > 0 ? `${r.plantoes} plantões, ${Math.round(r.horas)} horas. Veja seu ano em números` : "Veja seu ano em números"}</small></span><IconChevronRight size={18} /></button>
+      <button type="button" className="rt-ban-b" onClick={onAbrir}><span className="rt-ban-n mono">{r.ano}</span><span><b>Seu {r.ano} no Sallos</b><small>{r.plantoes > 0 ? `${r.plantoes} plantões em ${r.ano}` : "Seu ano em números"}</small></span><IconChevronRight size={18} /></button>
       <button type="button" className="rm-x" aria-label="Fechar a retrospectiva" onClick={onFechar}><IconX size={16} /></button>
     </div>
   );
@@ -5756,7 +5756,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .wr-side span { display: block; font-size: 12px; color: var(--text-dim); } .wr-side b { display: block; font-size: 16px; font-weight: 700; margin: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wr-side small { display: block; font-size: 12px; color: var(--text-dim); }
         .wr-sub { font-size: 12px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; margin: 18px 0 8px; }
         .wr-vin { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 6px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
-        .wr-vn b { display: block; font-size: 14px; } .wr-vn small, .wr-vr small { display: block; font-size: 12px; color: var(--text-dim); } .wr-vr { text-align: right; } .wr-vr b { font-size: 15px; }
+        .wr-vn b { display: block; font-size: 14px; } .wr-vn small, .wr-vr small { display: block; font-size: 12px; color: var(--text-dim); } .wr-vr { text-align: right; } .wr-vr b { font-size: 15px; } .wr-melhor { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: #DCFCE7; color: #15803D; font-style: normal; font-size: 11px; font-weight: 600; vertical-align: 1px; }
         .wr-vbar { grid-column: 1 / -1; height: 6px; }
         .wr-hist { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; align-items: end; }
         .wr-col { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; padding: 4px 0; cursor: pointer; font-family: inherit; color: var(--text-dim); min-width: 0; border-radius: 10px; }
@@ -9007,7 +9007,7 @@ function FaturamentoTab({
   const aConfirmar = monthIncomeItems.filter((i) => !i.recebido).sort((a, b) => String(a.dateIso || "").localeCompare(String(b.dateIso || "")));
   const confirmar = aConfirmar.length > 0 && (
     <div className="card conf-card" id="fat-confirmar">
-      <div className="conf-head"><div><h3 className="card-title">Confirme o que caiu na conta</h3><span className="card-note">{(() => { const at = aConfirmar.filter((i) => String(i.dateIso || "") < hojeIso).length; const tot = aConfirmar.length === 1 ? "1 a receber" : aConfirmar.length + " a receber"; return at ? `${tot}, ${at} com a data já passada` : `${tot} em ${MONTHS_PT[viewMonth].toLowerCase()}`; })()}</span></div>
+      <div className="conf-head"><div><h3 className="card-title">Caiu na conta?</h3><span className="card-note">{(() => { const at = aConfirmar.filter((i) => String(i.dateIso || "") < hojeIso).length; const tot = aConfirmar.length === 1 ? "1 a receber" : aConfirmar.length + " a receber"; return at ? `${tot}, ${at} com a data já passada` : `${tot} em ${MONTHS_PT[viewMonth].toLowerCase()}`; })()}</span></div>
         {aConfirmar.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos" onClick={() => { const lista = [...aConfirmar]; lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
       <div className="conf-list">
         {(verTodosConf ? aConfirmar : aConfirmar.slice(0, 5)).map((it) => (
@@ -9132,7 +9132,7 @@ function FaturamentoTab({
       {desk && !simples && (
         <div className="card">
           <div className="card-head">
-            <h3 className="card-title">Receita por vínculo</h3>
+            <h3 className="card-title">Receita por hospital</h3>
             <div className="segmented sm"><button className={`seg-btn ${gainScope === "mensal" ? "active" : ""}`} onClick={() => setGainScope("mensal")}>Mês</button><button className={`seg-btn ${gainScope === "anual" ? "active" : ""}`} onClick={() => setGainScope("anual")}>Ano</button></div>
           </div>
           {donutData.length === 0 ? <div className="empty-state">Cadastre um vínculo e lance plantões para ver a distribuição.</div> : <InteractiveDonut data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
@@ -9146,7 +9146,7 @@ function FaturamentoTab({
       <div className="grid-2">
         <div className="card">
           <div className="card-head">
-            <h3 className="card-title">Receita por vínculo</h3>
+            <h3 className="card-title">Receita por hospital</h3>
             <div className="segmented sm"><button className={`seg-btn ${gainScope === "mensal" ? "active" : ""}`} onClick={() => setGainScope("mensal")}>Mês</button><button className={`seg-btn ${gainScope === "anual" ? "active" : ""}`} onClick={() => setGainScope("anual")}>Ano</button></div>
           </div>
           {donutData.length === 0 ? <div className="empty-state">Cadastre um vínculo e lance plantões para ver a distribuição.</div> : <InteractiveDonut data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
@@ -9705,7 +9705,7 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
         <div className="card cx-sem" id="cx-semana">
           <div className="cx-sem-h"><h3 className="oa-h">{diaSel ? "Contas de " + nomeDia : "Esta semana"}</h3>{diaSel && <button type="button" className="cx-sem-x" onClick={() => setDiaSel(null)}>Ver a semana</button>}</div>
           <div className="cx-dias" role="group" aria-label="Dias da semana">{dias.map((iso, k) => <button type="button" key={iso} data-dia={iso} aria-pressed={diaSel === iso} className={`${iso === hojeIso ? "hj" : ""} ${diaSel === iso ? "sel" : ""}`} onClick={() => setDiaSel(diaSel === iso ? null : iso)}><span>{NOMES[k]}</span><b>{Number(iso.slice(8, 10))}</b><em className={pontoDe(iso)} /></button>)}</div>
-          {lista2.length === 0 && <div className="cx-vazio">{diaSel ? "Nenhuma conta neste dia." : prox ? <>Nenhuma conta até {semanaSeg ? "domingo" : "sábado"}. Próxima: <b>{prox.description}</b>, dia {dm(prox.dateIso)} · <b className="mono">{fmtBRL(prox.amount)}</b></> : "Nenhuma conta para pagar neste mês."}</div>}
+          {lista2.length === 0 && <div className="cx-vazio">{diaSel ? "Nenhuma conta neste dia." : prox ? <>Próxima: <b>{prox.description}</b> · {dm(prox.dateIso)} · <b className="mono">{fmtBRL(prox.amount)}</b></> : "Nenhuma conta para pagar neste mês."}</div>}
           {lista2.map((it) => { const st = subPag(it.dateIso); return (
             <div key={it.key} className={`cx-li ${it.paid ? "paga" : ""}`} data-semana={it.description}>
               <span className="cx-li-n"><b>{it.description}</b><small className={!it.paid && st.late ? "late" : ""}>{it.paid ? "paga" : st.late && st.t !== "vence hoje" ? "venceu dia " + Number(it.dateIso.slice(8, 10)) : st.t}</small></span>
@@ -10090,8 +10090,8 @@ function WorkRateCard({ cur, prev, history, monthName, prevName, compact, onCale
   return (
     <div className="card work-card" id={compact ? "work-card-home" : "work-card"}>
       <div className="card-head">
-        <h3 className="card-title">Rentabilidade do trabalho</h3>
-        {compact && <button className="link-btn" onClick={onDetails}>ver por vínculo</button>}
+        <h3 className="card-title">Quanto você ganha por hora</h3>
+        {compact && <button className="link-btn" onClick={onDetails}>ver por hospital</button>}
       </div>
       {cur.hours <= 0 ? (
         <div className="empty-state" style={{ padding: "6px 0 2px" }}>
@@ -10108,17 +10108,17 @@ function WorkRateCard({ cur, prev, history, monthName, prevName, compact, onCale
             </div>
             <div className="wr-side">
               <div><span>Horas trabalhadas</span><b className="mono">{fmtHoras(cur.hours)}</b><small>{prev.hours > 0 ? (dH === 0 ? "igual ao mês anterior" : `${dH > 0 ? "+" : "−"}${fmtHoras(Math.abs(dH))} que em ${prevName.toLowerCase()}`) : `em ${cur.dias} ${cur.dias === 1 ? "dia" : "dias"}`}</small></div>
-              <div><span>Recebido por esse trabalho</span><b className="mono">{fmtBRL(cur.net)}</b><small>líquido, {cur.turnos} {cur.turnos === 1 ? "lançamento" : "lançamentos"}</small></div>
-              <div><span>Média de {history.length} meses</span><b className="mono">{mesesComHoras > 1 ? fmtBRL(media) : "—"}</b><small>{mesesComHoras > 1 ? (cur.hourly >= media ? "este mês ficou acima" : "este mês ficou abaixo") : "precisa de mais meses"}</small></div>
+              <div><span>Recebido por esse trabalho</span><b className="mono">{fmtBRL(cur.net)}</b></div>
+              <div><span>Média de {history.length} meses</span><b className="mono">{mesesComHoras > 1 ? fmtBRL(media) : "—"}</b></div>
             </div>
           </div>
           {!compact && (
             <>
-              <div className="wr-sub">Por vínculo</div>
+              <div className="wr-sub">Por hospital</div>
               {cur.byVinculo.map((v, i) => (
                 <div key={v.id} className="wr-vin">
                   <span className="legend-dot" style={{ background: v.cor }} />
-                  <div className="wr-vn"><b>{v.nome}</b><small>{fmtHoras(v.hours)} · {fmtBRL(v.net)} líquidos{i === 0 && cur.byVinculo.length > 1 ? " · melhor valor por hora" : ""}</small></div>
+                  <div className="wr-vn"><b>{v.nome}</b><small>{fmtHoras(v.hours)} · {fmtBRL(v.net)}{i === 0 && cur.byVinculo.length > 1 ? <em className="wr-melhor">melhor</em> : null}</small></div>
                   <div className="wr-vr"><b className="mono">{fmtBRL(v.hourly)}</b><small>por hora</small></div>
                   <div className="progress-track wr-vbar"><div className="progress-fill" style={{ width: `${(v.hourly / maxVin) * 100}%`, background: v.cor }} /></div>
                 </div>
@@ -10866,7 +10866,7 @@ function DashboardTab({ olho = null, origemCaixa = null, retro = null, onRetro, 
             <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 6 }}><RangeTabs value={chartMonths} onChange={setChartMonths} /></div>
             <SvgDualBarChart data={history12} height={230} onOpen={(d) => goMonth(d.y, d.m)} />
           </DGv>
-          <DGv id="ini-vinc" icon={<IconReceipt size={18} />} tone="#2563EB" title="Receita por vínculo" sub={vincData.length ? `${vincData[0].nome} é o maior` : "sem receitas"} val={vincData.length + " fonte" + (vincData.length === 1 ? "" : "s")}>
+          <DGv id="ini-vinc" icon={<IconReceipt size={18} />} tone="#2563EB" title="Receita por hospital" sub={vincData.length ? `${vincData[0].nome} é o maior` : "sem receitas"} val={vincData.length + " fonte" + (vincData.length === 1 ? "" : "s")}>
             {vincData.length === 0 ? <div className="empty-state">Nenhuma receita ainda.</div> : <InteractiveDonut data={vincData.map((h) => ({ nome: h.nome, value: h.value, cor: h.cor }))} size={170} stroke={22} centerLabel="mês" />}
           </DGv>
           <DGv id="ini-hora" icon={<IconCalendar size={18} />} tone="#DB2777" title="Ganho por hora e trabalho" sub={`${monthShiftsCount} plantões · ${workCur.dias} dias trabalhados`} val={workCur.hourly > 0 ? fmtBRL(workCur.hourly) + "/h" : "—"}>{workCard}</DGv>
@@ -11628,10 +11628,10 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
       {(() => { const conteudo = (
       <div className="grid-2">
         <div className="card">
-          <div className="card-head" style={desk && !showForm ? { display: "none" } : null}><h3 className="card-title">{showForm ? "Nova despesa" : "Adicionar despesa"}</h3>{showForm && <button className="btn-icon" onClick={() => setShowForm(false)}><IconX size={16} /></button>}</div>
+          <div className="card-head" style={!showForm ? { display: "none" } : null}><h3 className="card-title">Nova despesa</h3>{showForm && <button className="btn-icon" onClick={() => setShowForm(false)}><IconX size={16} /></button>}</div>
           {!showForm ? (
             <div>
-              <button className="btn btn-primary" onClick={() => setShowForm(true)}><IconPlus size={16} color="#fff" /> Nova despesa</button>
+              <button className="btn btn-primary" style={desk ? null : { width: "100%" }} onClick={() => setShowForm(true)}><IconPlus size={16} color="#fff" /> Nova despesa</button>
             </div>
           ) : (
             <div>

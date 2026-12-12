@@ -39,8 +39,8 @@ function TetoGastos({ monthExpenseItems = [], limits = {}, setLimit, viewYear, v
         <div>
           <div className="tt-big"><b className="mono">{fmtBRL(total)}</b><span className="mono">de {fmtBRL(lim)}</span></div>
           <div className="tt-bar"><i style={{ width: Math.min(100, pct * 100) + "%", background: cor }} /></div>
-          <div className="tt-sub">{Math.round(pct * 100)}% usado · {falta >= 0
-            ? <>faltam <b>{fmtBRL(falta)}</b>{diasRest > 0 && falta > 0 ? <>, cerca de {fmtBRL(falta / diasRest)} por dia</> : null}</>
+          <div className="tt-sub">{falta >= 0
+            ? (diasRest > 0 && falta > 0 ? <>Pode gastar <b>{fmtBRL(Math.floor(falta / diasRest)).replace(/,00$/, "")}</b> por dia até o fim do mês</> : <>Faltam <b>{fmtBRL(falta)}</b></>)
             : <>passou <b className="tt-neg">{fmtBRL(-falta)}</b> do teto</>}</div>
           
         </div>
@@ -293,13 +293,12 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
         <div className="mp3-hero">
           <small>Hoje, seus investimentos já pagam</small>
           <b className="mono">{mpPlantTxt(hoje)}<em> por mês</em></b>
-          <span>Rendem <b className="mono">{brl0(rendeHoje)}</b> por mês ({pctTxt(taxaAno)} ao ano) · plantão de <b className="mono">{brl0(plantao)}</b></span>
         </div>
       ) : (
         <div className="mp3-hero"><small>Hoje, seus investimentos rendem</small><b className="mono">{brl0(rendeHoje)}<em> por mês</em></b><span>{pctTxt(taxaAno)} ao ano</span></div>
       )}
       {plantao > 0 && <>
-        <div className="mp3-sub">Quantos plantões a menos você pode dar{aporte > 0 ? <>, investindo <b className="mono">{brl0(aporte)}</b> por mês</> : ""}</div>
+        <div className="mp3-sub">Plantões a menos{aporte > 0 ? <>, investindo <b className="mono">{brl0(aporte)}</b>/mês</> : ""}</div>
         <div className="mp3-linhas" role="list">
           {linhas.map((l) => {
             const tudo = qtd > 0 && l.n >= qtd;
@@ -315,12 +314,11 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
       </>}
       {gasto > 0 && (
         <div className={`mp3-parar ${parar === 0 ? "ja" : ""}`}>
-          <span>Rendimento paga suas contas</span>
+          <span>Parar de vez</span>
           <b>{parar === 0 ? "Já pode" : pararData ? <>em {pararData.ano}<small> · {pararData.anos < 1 ? "menos de 1 ano" : `${pararData.anos} ${pararData.anos === 1 ? "ano" : "anos"}`}</small></> : "—"}</b>
-          <small>contas de <span className="mono">{brl0(gasto)}</span> por mês, nesta simulação</small>
         </div>
       )}
-      <p className="mp3-nota">Simulação com os seus números. Rendimento antes do imposto e sem descontar a inflação. Não é promessa nem recomendação.</p>
+      <p className="mp3-nota">Simulação, antes do imposto e da inflação. Não é recomendação.</p>
       <button type="button" className="link-btn mp2-mais" aria-expanded={opcoes} onClick={() => setOpcoes((v) => !v)}>{opcoes ? "Fechar" : "Ajustar a conta"}</button>
       {opcoes && (
         <div className="mp2-op">
@@ -404,7 +402,7 @@ function GoalsTab({ menosPlantoes = null, onVale = null, valoresPlantao = [], go
           <div key={g.id} className={`card mt-meta ${ab ? "open" : ""}`}>
             <button type="button" className="mt-row" aria-expanded={ab} onClick={() => { setAberta(ab ? null : g.id); setEditando(null); }}>
               <Ring pct={pct} size={48} stroke={6} color={g.cor}><b style={{ fontSize: 11 }}>{pct.toFixed(0)}%</b></Ring>
-              <span className="mt-txt"><b>{g.nome}</b><small><span className="mono">{fmtBRL(atual)}</span> de <span className="mono">{fmtBRL(g.valorAlvo)}</span> · {quando(g, atual)}</small></span>
+              <span className="mt-txt"><b>{g.nome}</b><small>{atual >= g.valorAlvo ? "Meta alcançada" : <>Faltam <span className="mono">{fmtBRL(g.valorAlvo - atual).replace(/,\d\d$/, "")}</span> · {quando(g, atual).replace("alcança em ", "")}</>}</small></span>
               <span className="mt-chev" aria-hidden="true">›</span>
             </button>
             {ab && (
