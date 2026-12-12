@@ -15,6 +15,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   const dados = () => p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')));
   await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(600);
   await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === '3'); c.click(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b) b.click(); }); await p.waitForTimeout(250);
   const cargo = await p.evaluate(() => { const b = document.querySelector('[data-rapido-cargo]'); return b ? b.getAttribute('data-rapido-cargo') : null; });
   if (!cargo) { falhas.push('sem atalho de cargo fixo no dia'); }
   else {

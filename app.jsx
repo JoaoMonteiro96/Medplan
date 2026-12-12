@@ -3512,8 +3512,8 @@ function App() {
   // dinheiro por dia do mês em tela: o que entra (líquido) e o que sai, para colorir o calendário
   const fluxoDia = {};
   const fluxoAdd = (iso, item) => { const d = Number(String(iso).slice(8, 10)); if (!d) return; const f = (fluxoDia[d] = fluxoDia[d] || { entra: 0, sai: 0, itens: [] }); if (item.in) f.entra += item.v; else f.sai += item.v; f.itens.push(item); };
-  monthIncomeItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.nome, v: Number(it.net) || 0, in: true, ok: !!it.recebido, tipo: it.tipo }));
-  monthExpenseItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.description, v: Number(it.amount) || 0, in: false, ok: !!it.paid }));
+  monthIncomeItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.nome, v: Number(it.net) || 0, in: true, ok: !!it.recebido, tipo: it.tipo, fazer: it.toggle }));
+  monthExpenseItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.description, v: Number(it.amount) || 0, in: false, ok: !!it.paid, fazer: it.toggle }));
   const monthInvestments = investments.filter((i) => !i.posicaoInicial && inMonth(i.date, viewYear, viewMonth));
   // o que aparece no calendário (Configurações › Calendário): "tudo" (plantões, pagamentos e contas) ou "plantoes" (só plantões)
   const calMostra = contab && contab.calMostra === "plantoes" ? "plantoes" : "tudo";
@@ -7883,8 +7883,18 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
           .app .tb-left > div { position: relative; } .app .tb-title .cloud-dot { position: absolute; left: -11px; top: 3px; margin: 0; width: 7px; height: 7px; }
         }
         /* calendário (29/11/2026): lançar plantão com um toque e apagar pela lixeira */
-        .dia-rap { margin-bottom: 14px; }
-        .dia-rap-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .dia-rap { margin: 4px 0 8px; }
+        .dia-rap .dia-sec { padding: 0 0 8px; }
+        #dia-rapido .dia-rap-b { width: auto; flex: 0 1 auto; max-width: 100%; padding: 9px 14px 9px 11px; border-radius: 999px; gap: 7px; }
+        #dia-rapido .dia-rap-b > svg { color: #16A34A; flex-shrink: 0; }
+        #dia-rapido .dia-rap-b b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #dia-rapido .dia-rap-b small { font-size: 12px; color: var(--text-dim); font-weight: 600; }
+        #dia-rapido .dia-rap-b.outro { border-style: dashed; }
+        .dia-lancar-mais { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 12px; border: 1px dashed var(--border); border-radius: 14px; background: transparent; color: #15803D; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; margin: 2px 0 8px; }
+        .dia-vazio { color: var(--text-dim); font-size: 14px; padding: 6px 2px 14px; }
+        .dia-st { font-size: 12px; color: var(--text-dim); }
+        .dia-it.ok .dia-n b { color: var(--text-dim); }
+        .dia-rap-l { display: flex; flex-wrap: wrap; gap: 8px; }
         .dia-rap-b { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
         .dia-rap-b:hover { border-color: #16A34A; background: rgba(22,163,74,0.05); }
         .dia-rap-b > i { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
@@ -11088,10 +11098,11 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const feriasMes = ferias.filter((f) => f.fim >= iniMes && f.ini <= fimMes);
   const [diaAberto, setDiaAberto] = useState(null); // lançamento com detalhes abertos
   const [addAberto, setAddAberto] = useState(false);
+  const [lancarAb, setLancarAb] = useState(false); // dia com trabalho: atalhos de lançar ficam atrás de um botão
   useVoltar(!!selectedDay, () => setSelectedDay(null));
   useVoltar(addAberto, () => setAddAberto(false));
   const abrirAoTrocar = useRef(null); // plantão clicado no calendário do computador: abre já na edição
-  useEffect(() => { setDiaAberto(abrirAoTrocar.current || null); abrirAoTrocar.current = null; setAddAberto(false); }, [selectedDay]);
+  useEffect(() => { setDiaAberto(abrirAoTrocar.current || null); abrirAoTrocar.current = null; setAddAberto(false); setLancarAb(false); }, [selectedDay]);
   const fxMax = Object.values(fluxoDia).reduce((a, f) => Math.max(a, Math.abs(f.entra - f.sai)), 0);
   const fxClasse = (day) => { const f = fluxoDia[day]; if (!f || !fxMax) return ""; const net = f.entra - f.sai; if (Math.abs(net) < 0.005) return ""; const r = Math.abs(net) / fxMax; return (net > 0 ? "fx-in" : "fx-out") + (r < 0.34 ? 1 : r < 0.67 ? 2 : 3); };
   const fxSel = selectedDay ? fluxoDia[selectedDay] : null;
@@ -11221,52 +11232,9 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
         <div className="sheet-backdrop" onClick={() => setSelectedDay(null)}><div role="dialog" aria-modal="true" className="sheet tall" onClick={(e) => e.stopPropagation()}><div className="sheet-handle" />
         <div className="day-panel flat">
           <div className="day-panel-title dia-tit"><span>{(() => { const dt = new Date(viewYear, viewMonth, selectedDay); const s2 = dt.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); return s2.charAt(0).toUpperCase() + s2.slice(1); })()}</span>
-            {fxSel && <b className={`dia-tot mono ${fxSel.entra - fxSel.sai >= 0 ? "in" : "out"}`}>{fxSel.entra - fxSel.sai >= 0 ? "+ " : "− "}{fmtBRL(Math.abs(fxSel.entra - fxSel.sai))}</b>}
             <button className="btn-icon" aria-label="Fechar" onClick={() => setSelectedDay(null)}><IconX size={16} /></button></div>
 
-          {(rapidos.length > 0 || cargosDia.length > 0) && !addAberto && (
-            <div className="dia-rap" id="dia-rapido">
-              <div className="dia-sec">Lançar neste dia</div>
-              <div className="dia-rap-l">
-                {cargosDia.filter((c) => !dayEntries.some((e) => e.vinculoId === c.v.id && !e.off)).map((c) => <button key={c.v.id} type="button" className="dia-rap-b cargo" data-rapido-cargo={c.v.nome} onClick={() => lancarCargo(c)}>
-                  <i style={{ background: c.v.cor }} /><span><b>{c.v.nome}</b><small>cargo fixo · {fmtHoras(c.horas)}</small></span><IconPlus size={16} />
-                </button>)}
-                {rapidos.map((r) => <button key={r.v.id} type="button" className="dia-rap-b" data-rapido={r.v.nome} onClick={() => lancarRapido(r, diaIso)}>
-                  <i style={{ background: r.v.cor }} /><span><b>{r.v.nome}</b><small>{r.periodo ? r.periodo + " · " : ""}{fmtHoras(r.hours)} · {fmtBRL(r.gross)}</small></span><IconPlus size={16} />
-                </button>)}
-                <button type="button" className="dia-rap-b outro" onClick={() => setAddAberto(true)}><span><b>Outro plantão</b><small>outro hospital, valor ou turno</small></span><IconPlus size={16} /></button>
-              </div>
-            </div>
-          )}
-          {!fxSel && dayEntries.length === 0 && evDoDia(diaIso).length === 0 && <div className="empty-state">Nada neste dia.</div>}
-
-          {evDoDia(diaIso).length > 0 && (
-            <div className="dia-lista" id="dia-eventos">
-              <div className="dia-sec">Eventos</div>
-              {evDoDia(diaIso).map((ev) => (
-                <div key={ev.id} className="dia-it ev">
-                  <button type="button" className="dia-row" onClick={() => abrirEvento(ev)} aria-label={"Editar " + ev.titulo}>
-                    <i className="dia-dot ev" />
-                    <span className="dia-n"><b>{ev.titulo}</b><small>{[ev.hora, ev.nota].filter(Boolean).join(" · ") || "dia todo"}</small></span>
-                  </button>
-                  <button className="btn-icon" aria-label={"Apagar " + ev.titulo} onClick={() => onApagarEvento(ev.id)}><IconTrash size={15} /></button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {fxSel && fxSel.itens.length > 0 && (
-            <div className="dia-lista">
-              <div className="dia-sec">Dinheiro</div>
-              {fxSel.itens.map((it) => (
-                <div key={it.k} className="dia-it">
-                  <i className={`dia-dot ${it.in ? "in" : "out"}`} />
-                  <span className="dia-n"><b>{it.nome}</b><small>{it.in ? (it.ok ? "recebido" : "a receber") : (it.ok ? "pago" : "a pagar")}</small></span>
-                  <b className={`dia-v mono ${it.in ? "in" : ""}`}>{it.in ? "+ " : "− "}{fmtBRL(it.v)}</b>
-                </div>
-              ))}
-            </div>
-          )}
+          {!fxSel && dayEntries.length === 0 && evDoDia(diaIso).length === 0 && <div className="dia-vazio">Nada neste dia.</div>}
 
           {dayEntries.length > 0 && (
             <div className="dia-lista">
@@ -11282,7 +11250,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                         <i className="dia-dot" style={{ background: cor }} />
                         <span className="dia-n"><b>{nome}</b><small>{e.periodo ? e.periodo + " · " : ""}{fmtHoras(e.hours || 0)} · cai {fmtDatePt(payDateOf(e)).slice(0, 5)}</small></span>
                       </button>
-                      <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className="btn-icon dia-lixo" aria-label={"Apagar plantão no " + nome} data-lixo-plantao={e.id} onClick={() => apagarRapido(e)}><IconTrash size={15} /></button><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>
+                      <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>
                       {aberto && (
                         <div className="dia-det">
                           {ajustarPlantao ? (
@@ -11308,7 +11276,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                               <div className="pl-todos-bts"><button type="button" className="btn btn-ghost sm" onClick={() => setDiaAberto(null)}>Só este</button><button type="button" className="btn btn-primary sm" data-todos={e.vinculoId} onClick={() => { aplicarATodos(e.id); setDiaAberto(null); }}>Daqui em diante ({n + 1})</button></div>
                             </div>) : null; })()}
                           {e.serie && (() => { const n = (shifts || []).filter((x) => x.serie === e.serie && x.date > e.date).length; return n > 0 ? <div className="stub-row"><span className="k">Plantão que se repete</span><button type="button" className="link-btn" data-serie-del onClick={() => removeShiftSerie(e.serie, e.date)}>Apagar este e os {n} seguintes</button></div> : null; })()}
-                          <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} onClick={() => removeShift(e.id)}><IconTrash size={15} /> Apagar este plantão</button></div>
+                          <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} data-lixo-plantao={e.id} onClick={() => { setDiaAberto(null); apagarRapido(e); }}><IconTrash size={15} /> Apagar este plantão</button></div>
                         </div>
                       )}
                     </div>
@@ -11355,7 +11323,51 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
             </div>
           )}
 
-          {!addAberto && <button type="button" className="btn btn-ghost dia-add-btn" id="day-add-abrir" onClick={() => setAddAberto(true)}><IconPlus size={15} /> Adicionar neste dia</button>}
+          {(() => { const din = fxSel ? fxSel.itens.filter((it) => !dayEntries.some((e) => e._kind === "plantao" && it.k === "shift-" + e.id)) : []; return din.length > 0 && (
+            <div className="dia-lista" id="dia-dinheiro">
+              <div className="dia-sec">Dinheiro</div>
+              {din.map((it) => (
+                <div key={it.k} className={`dia-it ${it.ok ? "ok" : ""}`} data-dia-dinheiro={it.nome}>
+                  <i className={`dia-dot ${it.in ? "in" : "out"}`} />
+                  <span className="dia-n"><b>{it.in && (it.tipo === "plantao" || it.tipo === "mensal") ? "Pagamento " : ""}{it.nome}</b><small className="mono">{it.in ? "+ " : "− "}{fmtBRL(it.v)}</small></span>
+                  {it.tipo === "provento" || typeof it.fazer !== "function"
+                    ? <span className="dia-st">{it.in ? (it.ok ? "recebido" : "a receber") : (it.ok ? "pago" : "a pagar")}</span>
+                    : <button type="button" className={`dia-chk ${it.ok ? "on" : ""}`} aria-pressed={it.ok} data-dia-acao={it.k} onClick={() => { it.fazer(); if (!it.ok) avisar(`${it.nome}: ${it.in ? "recebido" : "paga"}`, it.fazer); }}><IconCheck size={14} />{it.in ? (it.ok ? "Recebido" : "Recebi") : (it.ok ? "Paga" : "Paguei")}</button>}
+                </div>
+              ))}
+            </div>
+          ); })()}
+
+          {evDoDia(diaIso).length > 0 && (
+            <div className="dia-lista" id="dia-eventos">
+              <div className="dia-sec">Eventos</div>
+              {evDoDia(diaIso).map((ev) => (
+                <div key={ev.id} className="dia-it ev">
+                  <button type="button" className="dia-row" onClick={() => abrirEvento(ev)} aria-label={"Editar " + ev.titulo}>
+                    <i className="dia-dot ev" />
+                    <span className="dia-n"><b>{ev.titulo}</b><small>{[ev.hora, ev.nota].filter(Boolean).join(" · ") || "dia todo"}</small></span>
+                  </button>
+                  <button className="btn-icon" aria-label={"Apagar " + ev.titulo} onClick={() => onApagarEvento(ev.id)}><IconTrash size={15} /></button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {!addAberto && dayEntries.length > 0 && !lancarAb && <button type="button" className="dia-lancar-mais" id="dia-lancar-mais" onClick={() => setLancarAb(true)}><IconPlus size={15} />Lançar mais neste dia</button>}
+          {!addAberto && (dayEntries.length === 0 || lancarAb) && (
+            <div className="dia-rap" id="dia-rapido">
+              <div className="dia-sec">Lançar neste dia</div>
+              <div className="dia-rap-l">
+                {cargosDia.filter((c) => !dayEntries.some((e) => e.vinculoId === c.v.id && !e.off)).map((c) => <button key={c.v.id} type="button" className="dia-rap-b cargo" data-rapido-cargo={c.v.nome} title={"Cargo fixo · " + fmtHoras(c.horas)} onClick={() => lancarCargo(c)}>
+                  <IconPlus size={14} /><i style={{ background: c.v.cor }} /><b>{c.v.nome}</b>
+                </button>)}
+                {rapidos.map((r) => <button key={r.v.id} type="button" className="dia-rap-b" data-rapido={r.v.nome} title={(r.periodo ? r.periodo + " · " : "") + fmtHoras(r.hours) + " · " + fmtBRL(r.gross)} onClick={() => lancarRapido(r, diaIso)}>
+                  <IconPlus size={14} /><i style={{ background: r.v.cor }} /><b>{r.v.nome}</b>{r.periodo && <small>{r.periodo}</small>}
+                </button>)}
+                <button type="button" className="dia-rap-b outro" id="day-add-abrir" onClick={() => setAddAberto(true)}><IconPlus size={14} /><b>{rapidos.length || cargosDia.length ? "Outro" : "Plantão, cargo ou evento"}</b></button>
+              </div>
+            </div>
+          )}
           {addAberto && <div className="add-box" id="day-add">
             <div className="add-head"><b>Adicionar neste dia</b></div>
             <div className="segmented" id="day-modo" role="tablist">

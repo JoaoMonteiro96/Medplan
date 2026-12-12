@@ -43,6 +43,7 @@ const prox = (iso, dia) => { const [y, m] = iso.split('-').map(Number); const t 
   await p.addStyleTag({ content: '#splash{display:none!important} *,*::before,*::after{animation:none!important;transition:none!important}' });
   await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(600);
   await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === '3'); c.click(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b) b.click(); }); await p.waitForTimeout(250);
   await p.evaluate(() => document.querySelector('.dia-rap-b.outro').click()); await p.waitForTimeout(500);
   await p.click('#pl-mais'); await p.waitForTimeout(200);
   await p.click('[data-prazo-fixo]'); await p.waitForTimeout(200);

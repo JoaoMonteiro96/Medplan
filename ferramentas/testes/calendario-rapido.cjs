@@ -16,6 +16,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   const qtd = () => p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.length);
   // um dia sem plantão (o dia 3 dos dados de teste)
   await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === '3'); if (c) c.click(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b) b.click(); }); await p.waitForTimeout(250);
   const temAtalho = await p.evaluate(() => document.querySelectorAll('#dia-rapido .dia-rap-b[data-rapido]').length);
   if (!temAtalho) { ok = false; console.log('sem atalhos no dia'); }
   await p.screenshot({ path: path.join(OUT, 'calendario-rapido-1.png') });
@@ -25,6 +26,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   if (depois !== antes + 1) { ok = false; console.log('não lançou', antes, depois); }
   await p.screenshot({ path: path.join(OUT, 'calendario-rapido-2.png') });
   // apaga pela lixeira e desfaz
+  await p.click('.dia-it.pl .dia-row'); await p.waitForTimeout(400);
   await p.click('[data-lixo-plantao]'); await p.waitForTimeout(1200);
   const apagou = await qtd();
   if (apagou !== antes) { ok = false; console.log('não apagou', apagou); }
