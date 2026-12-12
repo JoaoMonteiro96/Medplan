@@ -1,5 +1,6 @@
 // Fotos do computador para a página de apresentação (dados fictícios):
 //   conheca/img/pc-entra-sai.jpg  "O dinheiro do mês, semana a semana" + "Próximos lançamentos" (Início)
+//   conheca/img/cel-entra-sai.jpg e cel-cartao.jpg: as mesmas duas, tiradas numa tela estreita, para quem abre a página no celular
 //   conheca/img/pc-cartao.jpg     Despesas com a fatura do cartão aberta, gastos separados por categoria
 // Uso: node ferramentas/paginas/capturar-pc.cjs
 const path = require('path'); const { chromium } = require('playwright');
@@ -24,5 +25,19 @@ const ITENS = [['PAO DE ACUCAR', 612.4, 'mercado'], ['CARREFOUR', 488.9, 'mercad
   await p.evaluate(() => document.querySelectorAll('[data-fat-open]').length);
   const c = await caixa('Todas as contas');
   if (c) await foto('pc-cartao.jpg', c); else console.log('faltou Despesas');
+  // semana a semana sozinho, numa janela menor (a letra fica maior na foto do celular)
+  await p.evaluate(() => [...document.querySelectorAll('.dsb-i')].find((x) => x.offsetParent && /Hoje|Início/.test(x.textContent)).click()); await p.setViewportSize({ width: 1200, height: 1000 }); await p.waitForTimeout(1200);
+  const a3 = await caixa('semana a semana'); console.log('largura do quadro', a3 && Math.round(a3.w)); if (a3) await foto('cel-entra-sai.jpg', a3);
+  // versões para o celular: tela estreita, letra legível
+  const ctx2 = await nav.newContext({ viewport: { width: 430, height: 900 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });
+  await ctx2.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); const mk = new Date().toISOString().slice(0, 7);
+    Object.entries({ 'mediplan-cloud-skip': '1', 'mediplan-uso-off': '1', 'mediplan-guia': 'antigo', 'mediplan-tema': 'claro', 'mediplan-convite-lembrete': '1', 'mediplan-convite-colega': '1', 'mediplan-lembrete-carteira': mk, 'mediplan-retro-visto': '2026' }).forEach(([k, v]) => localStorage.setItem(k, v)); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, d);
+  const q = await ctx2.newPage(); await q.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await q.goto(s.url); await q.waitForTimeout(2600); await q.addStyleTag({ content: '#splash{display:none!important} .aviso{display:none!important} .dock{display:none!important} *{animation:none!important;transition:none!important}' });
+  const caixa2 = (re) => q.evaluate((r) => { const c = [...document.querySelectorAll('.card, .day-panel')].filter((c) => c.offsetParent && new RegExp(r).test((c.querySelector('h3, .card-title, .day-panel-title') || {}).textContent || ''))[0]; if (!c) return null; const b = c.getBoundingClientRect(); return { x: b.left, y: b.top + scrollY, w: b.width, h: b.height }; }, re);
+  const foto2 = async (nome, a) => { await q.screenshot({ path: path.join(IMG, nome), type: 'jpeg', quality: 88, fullPage: true, clip: { x: Math.max(0, a.x - 8), y: a.y - 6, width: Math.min(430, a.w + 16), height: a.h + 14 } }); console.log('ok', nome); };
+  await q.evaluate(() => { const b = [...document.querySelectorAll('.dock .dk-btn')].find((x) => /Contas/.test(x.textContent)); if (b) b.click(); }); await q.waitForTimeout(1500);
+  await q.evaluate(() => { const b = document.querySelector('[data-fat-open]'); b && b.click(); }); await q.waitForTimeout(600);
+  const c2 = await caixa2('Todas as contas'); if (c2) await foto2('cel-cartao.jpg', c2); else console.log('celular: sem Todas as contas');
   await nav.close(); process.exit(0);
 })();
