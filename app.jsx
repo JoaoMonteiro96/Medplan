@@ -8497,6 +8497,12 @@ button.hj-lin{cursor:pointer}
 :root .app.app .hj-ola .olho-btn{background:rgba(255,255,255,.12);border:0;color:#fff;box-shadow:none}
 }
 @media print{:root .app.app .hj-ola::before{display:none}:root .app.app .hj-ola h2{color:#000}}
+.pl-cob{grid-column:2;justify-self:start;font:inherit;font-size:12.5px;font-weight:600;color:#B45309;background:#FEF3C7;border:1px solid #FCD34D;border-radius:999px;padding:5px 12px;min-height:32px;cursor:pointer;margin-top:4px}
+:root[data-theme="dark"] .pl-cob{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#FBBF24}
+.card-head:has(.pl-todos-bt){justify-content:flex-start;flex-wrap:wrap;row-gap:6px}
+.card-head .pl-todos-bt{margin-left:auto;flex-shrink:0}
+@media (max-width:720px){.pl-it .pl-cob{grid-row:3}}
+@media (min-width:721px){.pl-it .pl-cob{grid-row:2}}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -9376,7 +9382,11 @@ function FaturamentoTab({
   const soPl = gruposPl.every((g) => g.plantoes > 0), soCargo = gruposPl.every((g) => g.plantoes === 0);
   const diaPl = (it) => { const m = String(it.dateLabel || "").match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?/); return m ? `${m[3] || String(it.dateIso || "").slice(0, 4)}-${m[2]}-${m[1]}` : String(it.dateIso || ""); };
   const grupoPlSel = gruposPl.find((g) => g.key === filtroPl) || null;
-  const linhasPl = (grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g }))).sort((a, b) => diaPl(a.it).localeCompare(diaPl(b.it)));
+  // uma lista só (12/12/2026): o que falta receber vem primeiro (atrasados de meses anteriores no topo), depois os recebidos; "Caiu na conta?" ficou só na Hoje
+  const antPl = grupoPlSel ? [] : (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).map((it) => ({ it, g: { nome: String(it.nome || "").split(" · ")[0], cor: it.cor }, ant: true }));
+  const linhasPl = antPl.concat((grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g })))).sort((a, b) => (a.it.recebido ? 1 : 0) - (b.it.recebido ? 1 : 0) || (a.it.recebido ? diaPl(a.it).localeCompare(diaPl(b.it)) : String(a.it.dateIso || "").localeCompare(String(b.it.dateIso || ""))));
+  const pendPl = linhasPl.filter((x) => !x.it.recebido);
+  const atrasadoPl = (it) => !it.recebido && String(it.dateIso || "") < hojeIso;
   const listaPlantoes = gruposPl.length > 0 && (
     <div className="pl-bloco" id="fat-plantoes">
       {gruposPl.length > 1 && (
@@ -9386,11 +9396,12 @@ function FaturamentoTab({
         </div>
       )}
       <div className="pl-lista">
-        {(verPl ? linhasPl : linhasPl.slice(0, 8)).map(({ it, g }) => (
+        {(verPl ? linhasPl : linhasPl.slice(0, Math.max(8, pendPl.length))).map(({ it, g, ant }) => (
           <React.Fragment key={it.key}>
-            <div className={`pl-it ${editKey === it.key ? "aberta" : ""}`} data-grupo={g.nome}>
+            <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""}`} data-grupo={g.nome}>
               <span className="legend-dot" style={{ background: it.cor }} />
-              <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{(() => { if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{rotuloCurto(it)}{String(it.dateIso || "") < hojeIso && !it.recebido ? <em className="conf-atr"> · atrasado</em> : null}</small></>; const r = rotuloPlantao(it), i = r.indexOf(" · paga em "); return <><b>{i > 0 ? r.slice(0, i) : r}</b><small>{g.nome}{i > 0 ? r.slice(i) : ""}</small></>; })()}</button>
+              <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{(() => { const atr = atrasadoPl(it) ? <em className="conf-atr"> · atrasado</em> : null; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const r = rotuloPlantao(it), i = r.indexOf(" · paga em "); return <><b>{i > 0 ? r.slice(0, i) : r}</b><small>{g.nome}{i > 0 ? r.slice(i) : ""}{atr}</small></>; })()}</button>
+              {onCobrar && it.vinculoId && atrasadoPl(it) && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
               <b className="mono pl-v">{fmtBRL(it.net)}</b>
               {it.recebido
                 ? <button type="button" className="pl-ok" onClick={it.toggle} aria-label={"Desmarcar " + it.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>
@@ -9400,7 +9411,7 @@ function FaturamentoTab({
           </React.Fragment>
         ))}
       </div>
-      {linhasPl.length > 8 && <button type="button" className="link-btn pl-mais" onClick={() => setVerPl(!verPl)}>{verPl ? "Mostrar menos" : `Ver os outros ${linhasPl.length - 8}`}</button>}
+      {linhasPl.length > Math.max(8, pendPl.length) && <button type="button" className="link-btn pl-mais" onClick={() => setVerPl(!verPl)}>{verPl ? "Mostrar menos" : `Ver os outros ${linhasPl.length - Math.max(8, pendPl.length)}`}</button>}
       {grupoPlSel && grupoPlSel.plantoes > 0 && grupoPlSel.key.startsWith("v-") && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar" data-apagar-pl={grupoPlSel.nome} onClick={() => onApagarPlantoes(grupoPlSel.key.slice(2))}><IconTrash size={14} />Apagar plantões de {grupoPlSel.nome}</button>}
       {(gruposOutros.length > 0 || fixosOutros.length > 0) && <div className="pl-sub">Outros recebimentos</div>}
     </div>
@@ -9424,10 +9435,10 @@ function FaturamentoTab({
       </div>}
 
 
-      {confirmar}
+      {gruposPl.length === 0 && confirmar}
       <div className={desk ? "dgrid dgrid-eq" : ""} style={desk ? { gridTemplateColumns: simples ? "1fr" : "1.7fr 1fr" } : null}>
       <div className="card flush">
-        <div className="card-head pad"><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos") + " de " + MONTHS_PT[viewMonth].toLowerCase()}</h3>{gruposPl.length > 0 && <span className="card-note">{linhasPl.filter((x) => !x.it.recebido).length ? linhasPl.filter((x) => !x.it.recebido).length + " a receber" : "tudo recebido"}</span>}</div>
+        <div className="card-head pad"><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos") + " de " + MONTHS_PT[viewMonth].toLowerCase()}</h3>{gruposPl.length > 0 && <span className="card-note">{pendPl.length ? pendPl.length + " a receber" : "tudo recebido"}</span>}{gruposPl.length > 0 && pendPl.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = pendPl.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
         {sorted.length === 0 ? <div className="empty-state">Nenhuma receita neste mês ainda.</div> : (
           <div className="fg-list">
             {listaPlantoes}
