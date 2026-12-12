@@ -33,6 +33,9 @@ const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
   const t1 = Date.now(); await p.waitForTimeout(1200);
   const info = await p.evaluate(() => { const r = localStorage.getItem('mediplan-data-v2'); let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + localStorage.getItem(k).length; } return { bytes: r.length, totalChars: n, exp: JSON.parse(r).expenses.length, erroIni: localStorage.getItem('__erro_inicial') }; });
   if (info.exp !== antes + 1) falhas.push(`despesa nova não salvou (${antes} -> ${info.exp})`);
+  // com a nuvem ligada o app guarda também 'mediplan-synced' (cada item como texto dentro de texto): estimativa do tamanho
+  const sinc = await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2')); const sort = (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((o, kk) => { o[kk] = v[kk]; return o; }, {}) : v); const s = {}; ['vinculos', 'shifts', 'presencas', 'extraRecurringIncomes', 'expenses', 'recurringExpenses', 'investments', 'goals', 'oneOffIncomes'].forEach((c) => { s[c] = {}; (d[c] || []).forEach((x) => { s[c][String(x.id)] = JSON.stringify(x, sort); }); }); return JSON.stringify(s).length; });
+  console.log('estimativa mediplan-synced (caracteres):', sinc, '| total com nuvem (MB de caracteres):', +((info.totalChars + sinc) / 1048576).toFixed(2), '| limite Chrome ~5 MB');
   console.log(JSON.stringify({ N, abrirMs: tAbrir, trocaTelaMs: tempos, dadosKB: Math.round(info.bytes / 1024), localStorageTotalMB: +(info.totalChars * 2 / 1048576).toFixed(2), caracteresMB: +(info.totalChars / 1048576).toFixed(2), erroIni: info.erroIni }));
   console.log('erros de página:', erros);
   await nav.close(); s.fechar();
