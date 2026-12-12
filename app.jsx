@@ -8440,6 +8440,16 @@ button.hj-lin{cursor:pointer}
 :root .app.app .wr-main>span{color:var(--text-dim)!important;text-transform:uppercase;font-size:11px;letter-spacing:.06em;font-weight:600}:root .app.app .wr-main>b{color:var(--text)!important;font-weight:600}:root .app.app .wr-main small,:root .app.app .wr-main .wr-none{color:var(--text-dim)!important}
 .mp3-linhas .mp3-hj{display:none}.xl-sec .xl-sec-v{display:none}}
 .pat-res span>i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:7px}.pat-res i.ap{background:#0E5640}.pat-res i.gn{background:#22C55E}.pat-res i.pd{background:#EF4444}
+.pl-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px}.pl-chips::-webkit-scrollbar{display:none}.pl-chips .chip{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.pl-chips .chip em{font-style:normal;opacity:.65}
+.pl-it{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--hair)}.pl-lista>.pl-it:first-child{border-top:0}
+.pl-t{background:none;border:0;padding:0;margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}.pl-t b{display:block;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pl-t small{display:block;font-size:12px;color:var(--text-dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-v{font-size:14px;font-weight:600;white-space:nowrap}
+.pl-rb,.pl-ok{font:inherit;font-size:12.5px;font-weight:600;border-radius:999px;cursor:pointer;min-width:84px;min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.pl-rb{border:1.5px solid #15803D;color:#15803D;background:none;padding:6px 12px}.pl-ok{border:0;background:none;color:#15803D;padding:6px 0;justify-content:flex-end}
+:root[data-theme="dark"] .pl-rb{border-color:#4ADE80;color:#4ADE80}:root[data-theme="dark"] .pl-ok{color:#4ADE80}
+.pl-mais{display:block;padding:12px 0 6px}.pl-apagar{margin-top:4px}.pl-ed{margin:0 0 8px}
+.pl-sub{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-dim);padding:18px 0 2px;border-top:1px solid var(--hair);margin-top:8px}
+@media (max-width:380px){.pl-it{grid-template-columns:auto minmax(0,1fr) auto;row-gap:2px}.pl-v{grid-column:2;grid-row:2;font-size:13px}.pl-rb,.pl-ok{grid-column:3;grid-row:1 / span 3;min-width:70px}}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -9312,6 +9322,40 @@ function FaturamentoTab({
                 </div>
               );
   };
+  // plantões um por linha, em ordem de data, com filtro por hospital (12/12/2026); o resto continua em gavetas
+  const [filtroPl, setFiltroPl] = useState(""), [verPl, setVerPl] = useState(false);
+  const gruposPl = semFixos.filter((g) => g.plantoes > 0), gruposOutros = semFixos.filter((g) => g.plantoes === 0);
+  const diaPl = (it) => { const m = String(it.dateLabel || "").match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?/); return m ? `${m[3] || String(it.dateIso || "").slice(0, 4)}-${m[2]}-${m[1]}` : String(it.dateIso || ""); };
+  const grupoPlSel = gruposPl.find((g) => g.key === filtroPl) || null;
+  const linhasPl = (grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g }))).sort((a, b) => diaPl(a.it).localeCompare(diaPl(b.it)));
+  const listaPlantoes = gruposPl.length > 0 && (
+    <div className="pl-bloco" id="fat-plantoes">
+      {gruposPl.length > 1 && (
+        <div className="pl-chips" role="group" aria-label="Filtrar por hospital">
+          <button type="button" className={`chip sm ${!grupoPlSel ? "active" : ""}`} aria-pressed={!grupoPlSel} onClick={() => { setFiltroPl(""); setVerPl(false); }}>Todos</button>
+          {gruposPl.map((g) => <button key={g.key} type="button" data-pl-filtro={g.nome} className={`chip sm ${grupoPlSel === g ? "active" : ""}`} aria-pressed={grupoPlSel === g} onClick={() => { setFiltroPl(grupoPlSel === g ? "" : g.key); setVerPl(false); }}><span className="legend-dot" style={{ background: g.cor }} />{g.nome} <em>{g.itens.length}</em></button>)}
+        </div>
+      )}
+      <div className="pl-lista">
+        {(verPl ? linhasPl : linhasPl.slice(0, 8)).map(({ it, g }) => (
+          <React.Fragment key={it.key}>
+            <div className={`pl-it ${editKey === it.key ? "aberta" : ""}`} data-grupo={g.nome}>
+              <span className="legend-dot" style={{ background: it.cor }} />
+              <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{(() => { const r = it.tipo === "plantao" ? rotuloPlantao(it) : rotuloCurto(it), i = r.indexOf(" · paga em "); return <><b>{i > 0 ? r.slice(0, i) : r}</b><small>{g.nome}{i > 0 ? r.slice(i) : ""}</small></>; })()}</button>
+              <b className="mono pl-v">{fmtBRL(it.net)}</b>
+              {it.recebido
+                ? <button type="button" className="pl-ok" onClick={it.toggle} aria-label={"Desmarcar " + it.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>
+                : <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button>}
+            </div>
+            {editKey === it.key && <div className="fz-ed pl-ed">{editor(it)}</div>}
+          </React.Fragment>
+        ))}
+      </div>
+      {linhasPl.length > 8 && <button type="button" className="link-btn pl-mais" onClick={() => setVerPl(!verPl)}>{verPl ? "Mostrar menos" : `Ver os outros ${linhasPl.length - 8}`}</button>}
+      {grupoPlSel && grupoPlSel.key.startsWith("v-") && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar" data-apagar-pl={grupoPlSel.nome} onClick={() => onApagarPlantoes(grupoPlSel.key.slice(2))}><IconTrash size={14} />Apagar plantões de {grupoPlSel.nome}</button>}
+      {(gruposOutros.length > 0 || fixos.length > 0) && <div className="pl-sub">Outros recebimentos</div>}
+    </div>
+  );
   const received = monthIncomeItems.filter((i) => i.recebido).reduce((a, i) => a + i.net, 0);
   const donutData = netByVinculo.map((h) => ({ nome: h.nome, value: h.value, cor: h.cor }));
 
@@ -9334,10 +9378,11 @@ function FaturamentoTab({
       {confirmar}
       <div className={desk ? "dgrid dgrid-eq" : ""} style={desk ? { gridTemplateColumns: simples ? "1fr" : "1.7fr 1fr" } : null}>
       <div className="card flush">
-        <div className="card-head pad"><h3 className="card-title">Lançamentos de {MONTHS_PT[viewMonth]}</h3></div>
+        <div className="card-head pad"><h3 className="card-title">{gruposPl.length > 0 ? "Plantões" : "Lançamentos"} de {gruposPl.length > 0 ? MONTHS_PT[viewMonth].toLowerCase() : MONTHS_PT[viewMonth]}</h3>{gruposPl.length > 0 && <span className="card-note">{linhasPl.length} {linhasPl.length === 1 ? "plantão" : "plantões"}</span>}</div>
         {sorted.length === 0 ? <div className="empty-state">Nenhuma receita neste mês ainda.</div> : (
           <div className="fg-list">
-            {semFixos.map(caixaGrupo)}
+            {listaPlantoes}
+            {gruposOutros.map(caixaGrupo)}
             {fixos.length > 0 && (() => {
               const aberto = !!abertos["__todo-mes"], itensF = fixos.flatMap((g) => g.itens), pendF = itensF.filter((x) => !x.recebido), totF = fixos.reduce((a, g) => a + g.net, 0);
               return (
