@@ -12279,11 +12279,12 @@ root.render(<App />);
 (function fecharAbertura() {
   setTimeout(() => { window.__sallosAbriu = true; }, 1500); // o index.html para de mostrar o aviso "Não deu para abrir"
   const el = document.getElementById("splash"); if (!el) return;
-  const espera = Math.max(0, 1800 - (performance.now ? performance.now() : 0));
+  const curta = el.classList.contains("curta"); // quem já usa o app: marca por 0,75 s em vez de 1,8 s (12/12/2026)
+  const espera = Math.max(0, (curta ? 750 : 1800) - (performance.now ? performance.now() : 0));
   setTimeout(() => requestAnimationFrame(() => {
     el.classList.add("sair");
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", m.dataset.depois || m.dataset.claro || "#FFFFFF");
-    setTimeout(() => el.remove(), 600);
+    setTimeout(() => el.remove(), curta ? 420 : 600);
   }), espera);
 })();
 // telas da pasta telas/: começam a baixar logo depois que a primeira tela aparece (trocar de tela fica instantâneo)
