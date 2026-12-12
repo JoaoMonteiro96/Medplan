@@ -8506,11 +8506,14 @@ button.hj-lin{cursor:pointer}
 .card-head.pl-cab .pl-todos-bt{flex-shrink:0;white-space:nowrap}
 @media (min-width:721px){:root .app .pl-it:has(.pl-cob){grid-template-columns:auto minmax(0,1fr) auto auto auto}}
 @media (max-width:720px){
-:root .app .pl-it:has(.pl-cob){grid-template-columns:auto minmax(0,1fr) auto;row-gap:8px}
-:root .app .pl-it:has(.pl-cob) .pl-t{grid-column:2;grid-row:1}
-:root .app .pl-it:has(.pl-cob) .pl-v{grid-column:3;grid-row:1;justify-self:end;font-size:14px}
-:root .app .pl-it:has(.pl-cob) .pl-cob{grid-column:2;grid-row:2;justify-self:end}
-:root .app .pl-it:has(.pl-cob) .pl-rb{grid-column:3;grid-row:2}
+:root .app .pl-it{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px;row-gap:5px;align-items:center;padding:11px 0}
+:root .app .pl-it>.legend-dot{grid-column:1;grid-row:1 / span 2}
+:root .app .pl-it .pl-t{grid-column:2;grid-row:1 / span 2;align-self:center}
+:root .app .pl-it .pl-t b{white-space:normal;line-height:1.25}
+:root .app .pl-it .pl-v{grid-column:3 / span 2;grid-row:1;justify-self:end;font-size:14.5px;line-height:22px}
+:root .app .pl-it .pl-cob{grid-column:3;grid-row:2;justify-self:end;margin:0;min-height:32px;padding:4px 11px}
+:root .app .pl-it .pl-rb,:root .app .pl-it .pl-ok{grid-column:4;grid-row:2;justify-self:end;min-width:76px;min-height:32px;padding:4px 12px}
+:root .app .pl-it .pl-ok{min-width:0;padding:0;min-height:24px}
 }
 .pl-cab-mes2{display:none}
 @media (max-width:720px){.pl-cab .pl-cab-mes{display:none}.pl-cab .pl-cab-mes2{display:inline}.card-head.pl-cab .pl-todos-bt{min-height:38px;padding:0 14px;font-size:13.5px}}
