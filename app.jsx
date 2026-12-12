@@ -3509,7 +3509,7 @@ function App() {
       document.documentElement.setAttribute("data-theme", escuro ? "dark" : "light");
       document.documentElement.style.colorScheme = escuro ? "dark" : "light";
       const m = document.querySelector('meta[name="theme-color"]');
-      if (m) { if (!m.dataset.claro) m.dataset.claro = m.getAttribute("content") || "#ffffff"; const cor = escuro ? "#0B1220" : m.dataset.claro; if (document.getElementById("splash")) m.dataset.depois = cor; else m.setAttribute("content", cor); }
+      if (m) { if (!m.dataset.claro) m.dataset.claro = m.getAttribute("content") || "#ffffff"; const cor = window.innerWidth < 1100 ? "#0B3D2E" : escuro ? "#0B1220" : m.dataset.claro; /* celular: topo verde (12/12/2026) */ if (document.getElementById("splash")) m.dataset.depois = cor; else m.setAttribute("content", cor); }
     };
     aplicar();
     if (tema !== "auto" || !mq) return;
@@ -8478,6 +8478,25 @@ button.hj-lin{cursor:pointer}
 :root[data-theme="dark"] .app.app .dsb .dsb-i.on{background:#15803D;color:#fff}
 }
 @media print{:root .app.app .main{margin-left:0!important}}
+@media (max-width:1099px){
+:root .app.app .topwrap{background:#0B3D2E;border:0;box-shadow:none;border-radius:0 0 22px 22px;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root .app.app .topwrap .topbar2{background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root .app.app .topbar2 .tb-kick{display:none}
+:root .app.app .topbar2 .tb-title{color:#fff;font-family:Manrope,sans-serif;font-weight:600;font-size:19px;line-height:1.1}
+:root .app.app .topbar2 .month-pill{border:0;background:rgba(255,255,255,.1);box-shadow:none;border-radius:12px}
+:root .app.app .topbar2 .month-pill button,:root .app.app .topbar2 .tb-ajuda,:root .app.app .topbar2 .tb-gear{color:#fff}
+:root .app.app .topbar2 .month-pill button:hover,:root .app.app .topbar2 .month-pill button:active{background:rgba(255,255,255,.12)}
+:root .app.app .topbar2 .tb-ajuda,:root .app.app .topbar2 .tb-gear{border:0;background:none;box-shadow:none}
+:root .app.app .topbar2 .tb-ajuda.on,:root .app.app .topbar2 .tb-gear.on{background:rgba(255,255,255,.16)}
+:root .app.app .topbar2 .tb-logo,:root .app.app .topbar2 .tb-logo svg{width:30px;height:30px;border-radius:9px}
+:root .app.app .hj-ola{position:relative;z-index:0;padding-top:8px}
+:root .app.app .hj-ola::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;transform:translateX(-50%);top:-60px;bottom:-64px;background:linear-gradient(180deg,#0B3D2E,#0E5640);border-radius:0 0 28px 28px}
+:root .app.app .hj-ola~*{position:relative;z-index:1}
+:root .app.app .hj-ola h2{color:#fff}
+:root .app.app .hj-ola small{color:rgba(255,255,255,.72)}
+:root .app.app .hj-ola .olho-btn{background:rgba(255,255,255,.12);border:0;color:#fff;box-shadow:none}
+}
+@media print{:root .app.app .hj-ola::before{display:none}:root .app.app .hj-ola h2{color:#000}}
 /* ===== B-FIM ===== */
 `}</style>
 
