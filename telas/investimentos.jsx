@@ -224,7 +224,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         <span className="pat-l">Patrimônio investido</span>
         <div className="pat-v mono">{comCentavos(fmtBRL(atual.v))}</div>
         <div className={`pat-d ${Math.abs(pct) < 0.05 ? "zero" : sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+" : "−") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "de variação no último mês", "6M": "de variação em 6 meses", "1A": "de variação em 12 meses", Tudo: "de variação desde o começo" }[faixa]}</span></div>
-        {resumo && <div className="pat-res"><span>Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span><span>Ganho desde a compra <b className={`mono ${resumo.ganho >= 0 ? "up" : "down"}`}>{(resumo.ganho >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(resumo.ganho))} ({(resumo.pct >= 0 ? "+" : "−") + Math.abs(resumo.pct).toFixed(2).replace(".", ",")}%)</b></span></div>}
+        {resumo && <div className="pat-res"><span><i className="ap" />Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span><span><i className={resumo.ganho >= 0 ? "gn" : "pd"} />Ganho desde a compra <b className={`mono ${resumo.ganho >= 0 ? "up" : "down"}`}>{(resumo.ganho >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(resumo.ganho))} ({(resumo.pct >= 0 ? "+" : "−") + Math.abs(resumo.pct).toFixed(2).replace(".", ",")}%)</b></span></div>}
       </div>
       </>)}
       {comparar ? (
@@ -276,7 +276,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         </div>
       </div>
       )}
-      {!pctMode && <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}</div>}
+      {!pctMode && (!resumo || temPerda) && <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}</div>}
       <div className="pat-f" role="tablist">{["1M", "6M", "1A", "Tudo"].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
       {comparar && (
       <div className="pat-cmp" id="comparar-indices" aria-label="Comparar com índices">

@@ -309,10 +309,10 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
       {viewYear > ANO_TABELAS && <span className="ct-hero-ano" id="ct-ano-tabela">Conta feita com as tabelas de {ANO_TABELAS}. As de {viewYear} ainda não entraram no app.</span>}
       {difFat && <span className="ct-hero-ano" id="ct-dif-fat">A conta usa {fmtBRL(numOf(contab.receitaMes))} por mês; {app.mesLabel} tem {fmtBRL(app.mesBruto)}. <button type="button" className="link-btn" onClick={() => set("receitaMes", String(Math.round(app.mesBruto * 100) / 100))}>Usar {fmtBRL(app.mesBruto)}</button></span>}
       <div className={`ct-hero-2 ${alvo > 0.004 ? "dois" : ""}`}>
-        <div><span className="ct-hero-l">Guias para pagar em {mes}</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(totGuias))}</b></div>
+        <div><span className="ct-hero-l">Guias para pagar</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(totGuias))}</b></div>
         {alvo > 0.004 && <div id="ct-separar"><span className="ct-hero-l">Separar do que recebeu</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(Math.max(0, alvo - guardado)))}</b></div>}
       </div>
-      <span className="ct-hero-s">{(() => { if (guias.length === 0) return "nada a pagar neste mês"; if (nPagas === guias.length) return "tudo pago"; const venc = guias.filter((x) => !pagos[x.id] && x.data < hoje).length; if (venc) return `${venc} ${venc === 1 ? "guia vencida" : "guias vencidas"}: pague logo`; return `${guias.length - nPagas} ${guias.length - nPagas === 1 ? "guia a pagar" : "guias a pagar"} · próxima vence ${fmtDatePt(proxGuia.data).slice(0, 5)}`; })()}</span>
+      {(() => { const t = (() => { if (guias.length === 0) return "nada a pagar neste mês"; if (nPagas === guias.length) return "tudo pago"; const venc = guias.filter((x) => !pagos[x.id] && x.data < hoje).length; if (venc) return ""; return `${guias.length - nPagas} ${guias.length - nPagas === 1 ? "guia a pagar" : "guias a pagar"} · próxima vence ${fmtDatePt(proxGuia.data).slice(0, 5)}`; })(); return t ? <span className="ct-hero-s">{t}</span> : null; })()}
       {alvo > 0.004 && (
         <div className="ct-hero-cx">
           <div className="ct-hero-cx-t"><span>Já separou</span><b className="mono">{fmtBRL(guardado)} <small>de {fmtBRL(alvo)}</small></b></div>

@@ -318,7 +318,7 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
           <b>{parar === 0 ? "Já cobre, nesta simulação" : pararData ? <>em {pararData.ano}<small> · se nada mudar</small></> : "—"}</b>
         </div>
       )}
-      <p className="mp3-nota">Simulação, antes do imposto e da inflação. Não é recomendação.</p>
+      <p className="mp3-nota">Simulação. Não é recomendação.</p>
       <button type="button" className="link-btn mp2-mais" aria-expanded={opcoes} onClick={() => setOpcoes((v) => !v)}>{opcoes ? "Fechar" : "Ajustar a conta"}</button>
       {opcoes && (
         <div className="mp2-op">

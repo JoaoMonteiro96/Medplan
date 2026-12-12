@@ -8434,6 +8434,12 @@ button.hj-lin{cursor:pointer}
 @media (max-width:699px) and (max-height:620px){.bv .bv-ilu>*{zoom:.86}.bv .bv-corpo h2{font-size:19px}}
 /* Cadastro de plantão: o botão de salvar fica sempre à vista, mesmo com a tela baixa */
 :root .app .sheet .plf-salvar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 -14px 14px -4px var(--surface),0 0 0 10px var(--surface),0 34px 0 10px var(--surface)}
+.wr-lin{display:none}
+@media (max-width:720px){:root .app.app .wr-side{display:none}:root .app.app .wr-lin{display:block;font-size:13.5px;color:var(--text-dim);padding:10px 0 2px;border-top:1px solid var(--hair);margin-top:8px}.wr-lin b{color:var(--text);font-weight:600}
+:root .app.app .wr-main{background:none;border:0;box-shadow:none;padding:0 0 4px 4px;color:var(--text)}:root .app.app .wr-main::before,:root .app.app .wr-main::after{display:none}
+:root .app.app .wr-main>span{color:var(--text-dim)!important;text-transform:uppercase;font-size:11px;letter-spacing:.06em;font-weight:600}:root .app.app .wr-main>b{color:var(--text)!important;font-weight:600}:root .app.app .wr-main small,:root .app.app .wr-main .wr-none{color:var(--text-dim)!important}
+.mp3-linhas .mp3-hj{display:none}.xl-sec .xl-sec-v{display:none}}
+.pat-res span>i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:7px}.pat-res i.ap{background:#0E5640}.pat-res i.gn{background:#22C55E}.pat-res i.pd{background:#EF4444}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -8651,11 +8657,11 @@ const PRO_IC = {
 const IC_TOM = { "#FEF3C7": "#B45309", "#DBEAFE": "#1D4ED8", "#EDE9FE": "#6D28D9", "#DCFCE7": "#15803D", "#FEE2E2": "#B91C1C", "#FCE7F3": "#BE185D", "#F1F5F9": "#334155" };
 const ProIc = ({ n, size = 22, color = "currentColor", sw = 1.8 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}>{PRO_IC[n]}</svg>;
 const ADD_OPCOES = [
-  ["plantao", "Plantão", "12 ou 24 horas. Um dia só ou fixo, repetindo toda semana.", "plantao", "#FEF3C7"],
-  ["cargo", "Cargo fixo", "Diarismo, coordenação, supervisão, preceptoria. Recebe todo mês.", "cargo", "#DBEAFE"],
-  ["recorrente", "Receita que se repete", "Aluguel, dividendos, pró-labore. Entra todo mês.", "recorrente", "#EDE9FE"],
-  ["unica", "Receita única", "Processo, 13º, um Pix de quem te devia, restituição.", "unica", "#DCFCE7"],
-  ["despesa", "Despesa", "Conta fixa ou gasto do mês.", "despesa", "#FEE2E2"],
+  ["plantao", "Plantão", "12 ou 24 horas, avulso ou fixo", "plantao", "#FEF3C7"],
+  ["cargo", "Cargo fixo", "Recebe todo mês", "cargo", "#DBEAFE"],
+  ["recorrente", "Receita que se repete", "Aluguel, pró-labore", "recorrente", "#EDE9FE"],
+  ["unica", "Receita única", "13º, restituição, um Pix", "unica", "#DCFCE7"],
+  ["despesa", "Despesa", "Conta fixa ou gasto do mês", "despesa", "#FEE2E2"],
 ];
 // gesto/botão "voltar" do celular: fecha a tela que está aberta (cadastro, folha) em vez de sair do app
 const voltarPilha = []; let voltarIgnorar = 0;
@@ -10354,6 +10360,7 @@ function WorkRateCard({ cur, prev, history, monthName, prevName, compact, onCale
               <div><span>Recebido por esse trabalho</span><b className="mono">{fmtBRL(cur.net)}</b></div>
               <div><span>Média de {history.length} meses</span><b className="mono">{mesesComHoras > 1 ? fmtBRL(media) : "—"}</b></div>
             </div>
+            <div className="wr-lin"><b className="mono">{fmtHoras(cur.hours)}</b> trabalhadas{mesesComHoras > 1 && <> · média de {history.length} meses <b className="mono">{fmtBRL(media)}</b></>}</div>
           </div>
           {!compact && (
             <>
@@ -11807,8 +11814,8 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
             {secs.map((sec) => (
               <div key={sec.id} className="xl-secbox" data-sec={sec.id}>
                 {sec.id === "pagas"
-                  ? <button type="button" className="xl-sec pagas xl-sec-btn" aria-expanded={pagasAb} data-pagas onClick={() => setPagasAb(!pagasAb)}><b>{sec.items.length} {sec.items.length === 1 ? "conta paga" : "contas pagas"}</b><span>{fmtBRL(sec.items.reduce((a, e) => a + e.amount, 0))} <i aria-hidden="true">{pagasAb ? "▴" : "▾"}</i></span></button>
-                  : <div className={`xl-sec ${sec.id}`}><b>{sec.titulo}</b><span>{sec.items.length} {sec.items.length === 1 ? "conta" : "contas"} · {fmtBRL(sec.items.reduce((a, e) => a + e.amount, 0))}</span></div>}
+                  ? <button type="button" className="xl-sec pagas xl-sec-btn" aria-expanded={pagasAb} data-pagas onClick={() => setPagasAb(!pagasAb)}><b>{sec.items.length} {sec.items.length === 1 ? "conta paga" : "contas pagas"}</b><span><em className="xl-sec-v">{fmtBRL(sec.items.reduce((a, e) => a + e.amount, 0))} </em><i aria-hidden="true">{pagasAb ? "▴" : "▾"}</i></span></button>
+                  : <div className={`xl-sec ${sec.id}`}><b>{sec.titulo}</b><span className="xl-sec-v">{sec.items.length} {sec.items.length === 1 ? "conta" : "contas"} · {fmtBRL(sec.items.reduce((a, e) => a + e.amount, 0))}</span></div>}
                 {(sec.id !== "pagas" || pagasAb) && sec.items.map((e) => {
                   const meta = EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros;
                   const di = dueInfo(e.dateIso, today, e.paid), dm = e.dateIso.slice(8, 10) + "/" + e.dateIso.slice(5, 7);

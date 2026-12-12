@@ -115,17 +115,17 @@ function BvIluAjuda() {
 }
 
 const BV_PASSOS = [
-  ["plantao", "Lance seus plantões", "Toque no + e diga onde, quando e quanto. Escolha SD (de dia) ou SN (à noite). Plantão fixo você lança uma vez; para mudar o valor ou apagar, toque nele no calendário.", "dois"],
-  ["recebi", "Marque quando o dinheiro cair", "A tela Hoje mostra o que já devia ter caído na conta. Caiu? Toque em Sim. Atrasou? Toque em Cobrar e a mensagem vai pronta pelo WhatsApp para o financeiro do hospital.", "dois"],
-  ["contas", "Para onde foi o dinheiro", "Cadastre as contas fixas uma vez; elas voltam todo mês. A tela Hoje mostra o caminho: o que caiu, o que pagou, quanto investiu da sobra e quanto ainda está livre.", "dois"],
-  ["resumo", "Como foi o mês", "Nos primeiros dias de cada mês, a tela Hoje mostra quanto entrou, quanto saiu, quanto sobrou e qual hospital pagou melhor por hora.", "dois"],
-  ["calendario", "O mês inteiro no calendário", "Cada dia mostra plantões, recebimentos e contas. Verde: entrou mais. Vermelho: saiu mais. Anote também seus eventos, e arraste para o lado para trocar de mês.", "dois"],
-  ["ferias", "Planeje suas férias", "No calendário, toque em Férias e escolha o período. O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "dois"],
-  ["vale", "Vale a pena esse plantão?", "Digite o valor oferecido e as horas. O app mostra quanto entra, quanto dá por hora e compara com a sua média.", "dois"],
-  ["metas", "Metas contadas em plantões", "Diga quanto quer juntar e até quando. O app mostra quantos plantões em cada hospital pagam a meta.", "dois"],
-  ["impostos", "Impostos sem susto", "No Simples, o app mostra quanto separar de cada recebimento. No Completo, também avisa as guias, lembra das notas para emitir e estima o imposto de renda.", "dois"],
-  ["invest", "Investimentos com análise completa", "Ações, fundos, renda fixa, exterior e bitcoin com preço atualizado no pregão. Toque num ativo para ver os indicadores e o gráfico de 5 anos. Importe a nota da corretora em vez de digitar.", "completo"],
-  ["ajuda", "Ficou com dúvida?", "Toque no ponto de interrogação no topo. A Ajuda tem o passo a passo de cada parte do app e uma busca.", "dois"],
+  ["plantao", "Lance seus plantões", "Toque no +, escolha o hospital e o turno. Pronto.", "dois"],
+  ["recebi", "Marque quando o dinheiro cair", "Caiu? Toque em Sim. Atrasou? Toque em Cobrar e a mensagem vai pronta pelo WhatsApp.", "dois"],
+  ["contas", "Para onde foi o dinheiro", "Cadastre as contas fixas uma vez. A Hoje mostra o que caiu, o que pagou e o que sobrou.", "dois"],
+  ["resumo", "Como foi o mês", "Todo começo de mês: quanto entrou, saiu e sobrou, e qual hospital pagou melhor.", "dois"],
+  ["calendario", "O mês inteiro no calendário", "Plantões, recebimentos, contas e eventos em cada dia. Arraste para trocar de mês.", "dois"],
+  ["ferias", "Planeje suas férias", "Escolha o período e veja quanto deixa de receber e se as contas continuam pagas.", "dois"],
+  ["vale", "Vale a pena esse plantão?", "Digite o valor e as horas. O app compara com a sua média por hora.", "dois"],
+  ["metas", "Metas contadas em plantões", "Diga quanto quer juntar e até quando. O app mostra quantos plantões pagam a meta.", "dois"],
+  ["impostos", "Impostos sem susto", "O app mostra quanto separar de cada recebimento. No Completo, avisa também as guias e as notas.", "dois"],
+  ["invest", "Investimentos com análise completa", "Ações, fundos, renda fixa, exterior e bitcoin com preço atualizado. Importe a nota em vez de digitar.", "completo"],
+  ["ajuda", "Ficou com dúvida?", "Toque no ponto de interrogação no topo. Tem o passo a passo de cada parte do app.", "dois"],
 ];
 
 function BoasVindas({ onFim, rever = false }) {
