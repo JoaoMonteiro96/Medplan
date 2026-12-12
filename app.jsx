@@ -8435,7 +8435,7 @@ button.hj-lin{cursor:pointer}
 /* Cadastro de plantão: o botão de salvar fica sempre à vista, mesmo com a tela baixa */
 :root .app .sheet .plf-salvar{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;box-shadow:0 -14px 14px -4px var(--surface),0 0 0 10px var(--surface),0 34px 0 10px var(--surface)}
 .wr-lin{display:none}
-@media (max-width:720px){:root .app.app .wr-side{display:none}:root .app.app .wr-lin{display:block;font-size:13.5px;color:var(--text-dim);padding:10px 0 2px;border-top:1px solid var(--hair);margin-top:8px}.wr-lin b{color:var(--text);font-weight:600}
+@media (max-width:720px){:root .app.app .wr-top{grid-template-columns:1fr;gap:0}:root .app.app .wr-side{display:none}:root .app.app .wr-lin{display:block;font-size:13.5px;color:var(--text-dim);padding:10px 0 2px;border-top:1px solid var(--hair);margin-top:8px}.wr-lin b{color:var(--text);font-weight:600}
 :root .app.app .wr-main{background:none;border:0;box-shadow:none;padding:0 0 4px 4px;color:var(--text)}:root .app.app .wr-main::before,:root .app.app .wr-main::after{display:none}
 :root .app.app .wr-main>span{color:var(--text-dim)!important;text-transform:uppercase;font-size:11px;letter-spacing:.06em;font-weight:600}:root .app.app .wr-main>b{color:var(--text)!important;font-weight:600}:root .app.app .wr-main small,:root .app.app .wr-main .wr-none{color:var(--text-dim)!important}
 .mp3-linhas .mp3-hj{display:none}.xl-sec .xl-sec-v{display:none}}
