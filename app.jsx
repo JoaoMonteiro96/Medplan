@@ -8351,7 +8351,7 @@ button.hj-lin{cursor:pointer}
 :root .app #hoje-novo .hj-blocos{margin-top:16px}
 /* Agenda: os três números numa faixa só */
 @media (max-width:720px){:root .app .kpi-row.three{gap:0;background:var(--surface);border:1px solid var(--hair);border-radius:20px;box-shadow:var(--sombra);overflow:hidden}
-:root .app .kpi-row.three>.kpi{border:0;border-radius:0;box-shadow:none;background:none}:root .app .kpi-row.three>.kpi+.kpi{border-left:1px solid var(--hair)}}
+:root .app.app .kpi-row.three>.kpi-box{border:0;border-radius:0;box-shadow:none;background:none;animation:none;transform:none}:root .app.app .kpi-row.three>.kpi-box+.kpi-box{border-left:1px solid var(--hair)}:root .app.app .kpi-row.three.kpi-apertado>.kpi-box:nth-child(3){border-left:0;border-top:1px solid var(--hair)}}
 /* Contas: lista sem caixa dentro do cartão */
 :root .app #exp-list.xl{border:0;border-radius:0;background:none;margin:0 -2px}
 /* Impostos: sem caixa dentro do cartão */
