@@ -8497,12 +8497,24 @@ button.hj-lin{cursor:pointer}
 :root .app.app .hj-ola .olho-btn{background:rgba(255,255,255,.12);border:0;color:#fff;box-shadow:none}
 }
 @media print{:root .app.app .hj-ola::before{display:none}:root .app.app .hj-ola h2{color:#000}}
-.pl-cob{grid-column:2;justify-self:start;font:inherit;font-size:12.5px;font-weight:600;color:#B45309;background:#FEF3C7;border:1px solid #FCD34D;border-radius:999px;padding:5px 12px;min-height:32px;cursor:pointer;margin-top:4px}
+.pl-cob{font:inherit;font-size:12.5px;font-weight:600;color:#B45309;background:#FEF3C7;border:1px solid #FCD34D;border-radius:999px;padding:5px 12px;min-height:34px;cursor:pointer;white-space:nowrap}
 :root[data-theme="dark"] .pl-cob{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#FBBF24}
-.card-head:has(.pl-todos-bt){justify-content:flex-start;flex-wrap:wrap;row-gap:6px}
-.card-head .pl-todos-bt{margin-left:auto;flex-shrink:0}
-@media (max-width:720px){.pl-it .pl-cob{grid-row:3}}
-@media (min-width:721px){.pl-it .pl-cob{grid-row:2}}
+.card-head.pl-cab{align-items:center;gap:12px}
+.card-head.pl-cab>div{min-width:0}
+.card-head.pl-cab .card-title{display:block}
+.card-head.pl-cab .card-note{display:block;margin:2px 0 0}
+.card-head.pl-cab .pl-todos-bt{flex-shrink:0;white-space:nowrap}
+@media (min-width:721px){:root .app .pl-it:has(.pl-cob){grid-template-columns:auto minmax(0,1fr) auto auto auto}}
+@media (max-width:720px){
+:root .app .pl-it:has(.pl-cob){grid-template-columns:auto minmax(0,1fr) auto;row-gap:8px}
+:root .app .pl-it:has(.pl-cob) .pl-t{grid-column:2;grid-row:1}
+:root .app .pl-it:has(.pl-cob) .pl-v{grid-column:3;grid-row:1;justify-self:end;font-size:14px}
+:root .app .pl-it:has(.pl-cob) .pl-cob{grid-column:2;grid-row:2;justify-self:end}
+:root .app .pl-it:has(.pl-cob) .pl-rb{grid-column:3;grid-row:2}
+}
+.pl-cab-mes2{display:none}
+@media (max-width:720px){.pl-cab .pl-cab-mes{display:none}.pl-cab .pl-cab-mes2{display:inline}.card-head.pl-cab .pl-todos-bt{min-height:38px;padding:0 14px;font-size:13.5px}}
+:root .app .card-head.pad.pl-cab{padding-left:0;padding-right:0}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -9438,7 +9450,7 @@ function FaturamentoTab({
       {gruposPl.length === 0 && confirmar}
       <div className={desk ? "dgrid dgrid-eq" : ""} style={desk ? { gridTemplateColumns: simples ? "1fr" : "1.7fr 1fr" } : null}>
       <div className="card flush">
-        <div className="card-head pad"><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos") + " de " + MONTHS_PT[viewMonth].toLowerCase()}</h3>{gruposPl.length > 0 && <span className="card-note">{pendPl.length ? pendPl.length + " a receber" : "tudo recebido"}</span>}{gruposPl.length > 0 && pendPl.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = pendPl.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
+        <div className="card-head pad pl-cab"><div><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos")}<span className="pl-cab-mes">{" de " + MONTHS_PT[viewMonth].toLowerCase()}</span></h3>{gruposPl.length > 0 && <span className="card-note"><span className="pl-cab-mes2">{MONTHS_PT[viewMonth]} · </span>{pendPl.length ? pendPl.length + " a receber" : "tudo recebido"}</span>}</div>{gruposPl.length > 0 && pendPl.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = pendPl.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
         {sorted.length === 0 ? <div className="empty-state">Nenhuma receita neste mês ainda.</div> : (
           <div className="fg-list">
             {listaPlantoes}
