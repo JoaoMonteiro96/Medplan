@@ -123,8 +123,8 @@ Deno.serve(async (req) => {
   const u = new URL(req.url);
   const tks = [...new Set((u.searchParams.get("t") || "").toUpperCase().split(",").map((t) => t.replace(/[^A-Z0-9]/g, "")).filter((t) => /^[A-Z]{4}\d{1,2}$/.test(t)))].slice(0, 30);
   if (!tks.length) return resp({ erro: "informe ?t=PETR4,HGLG11" }, 400);
-  // diagnóstico: busca direto na B3, sem guardar, e diz quanto tempo levou
-  if (u.searchParams.get("diag") === "1" && doAgendador(req)) { // 12/12/2026: só com o segredo das tarefas const t0 = Date.now(); let l: Noticia[] | null = null, erro = ""; try { l = await daB3(tks[0].slice(0, 4)); } catch (e) { erro = String(e); } return resp({ b3: ultimo, ms: Date.now() - t0, itens: l ? l.length : null, erro }); }
+  // diagnóstico: busca direto na B3, sem guardar, e diz quanto tempo levou (12/12/2026: só com o segredo das tarefas)
+  if (u.searchParams.get("diag") === "1" && doAgendador(req)) { const t0 = Date.now(); let l: Noticia[] | null = null, erro = ""; try { l = await daB3(tks[0].slice(0, 4)); } catch (e) { erro = String(e); } return resp({ b3: ultimo, ms: Date.now() - t0, itens: l ? l.length : null, erro }); }
   const raizes = [...new Set(tks.map((t) => t.slice(0, 4)))];
   const { data: guardados } = await sb.from("noticias_b3").select("raiz,dados,em").in("raiz", raizes);
   const porRaiz: Record<string, Noticia[]> = {};
