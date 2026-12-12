@@ -8095,6 +8095,8 @@ button.hj-lin{cursor:pointer}
 .hj-saldo-bt{border:0;background:transparent;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column}
 .hj-saldo-bt:disabled{cursor:default}
 .hj-saldo-bt small{display:inline-flex;align-items:center;gap:4px}
+.hj-deonde{font-style:normal;font-weight:600;color:var(--accent,#0E5640);margin-left:4px}
+.xl-dica{display:flex;align-items:center;gap:8px;margin:4px 0 10px;padding:8px 12px;border-radius:10px;background:#ECFDF5;color:#15803D;font-size:13px;font-weight:500}
 .hj-conta{margin:-2px 0 14px;padding:12px 14px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;gap:4px}
 .hj-conta-l{display:flex;justify-content:space-between;gap:10px;font-size:14px}
 .hj-cbloco{display:flex;flex-direction:column;gap:2px}
@@ -10454,7 +10456,7 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
   const R = [58, 41, 24];
   return (
     <section className="hj-aneis" id="hoje-aneis" aria-label="Seu mês em três anéis">
-      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><button type="button" className="hj-saldo-bt" aria-expanded={verConta} disabled={!conta} onClick={() => setVerConta(!verConta)}><small>{saldoTit}{conta && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: verConta ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}>{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(saldo))).replace(/,00$/, "")}</b></button></div>}
+      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><button type="button" className="hj-saldo-bt" aria-expanded={verConta} disabled={!conta} onClick={() => setVerConta(!verConta)}><small>{saldoTit}{conta && <em className="hj-deonde">{verConta ? "Fechar" : "De onde vem?"}</em>}{conta && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: verConta ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}>{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(Math.round(saldo))).replace(/,00$/, "")}</b></button></div>}
       {saldo !== null && conta && verConta && <SaldoConta conta={conta} saldo={saldo} simples={simples} />}
       <div className="hj-aneis-c">
       <svg className="hj-aneis-svg" viewBox="0 0 132 132" aria-hidden="true">
@@ -11550,6 +11552,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
             {[["data", "Vencimento"], ["valor", "Maior valor"], ["categoria", "Categoria"]].map(([k, l]) => <button key={k} type="button" data-sort={k} className={`chip sm ${sort === k ? "active" : ""}`} aria-pressed={sort === k} onClick={() => setSort(k)}>{l}</button>)}
           </div>
         )}
+        {visible.some((e) => !e.paid) && !monthExpenseItems.some((e) => e.paid) && !(() => { try { return localStorage.getItem("mediplan-dica-pagar"); } catch { return null; } })() && <div className="xl-dica" id="dica-pagar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /></svg>Toque no círculo quando pagar a conta</div>}
         {visible.length > 0 && (
           <div className="xl" id="exp-list">
             <div className="xl-row xl-head"><span /><span>Venc.</span><span>Descrição</span><span>Categoria</span><span className="xl-tipo">Tipo</span><span className="r">Valor</span><span>Situação</span><span /></div>
@@ -11563,7 +11566,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
                   const di = dueInfo(e.dateIso, today, e.paid), dm = e.dateIso.slice(8, 10) + "/" + e.dateIso.slice(5, 7);
                   const linha = (
                     <div key={e.key} className={`xl-row ${e.paid ? "is-paid" : ""}`} data-exp={e.description}>
-                      <button type="button" className={`xl-check ${e.paid ? "on" : ""}`} aria-pressed={e.paid} aria-label={e.paid ? `Desmarcar ${e.description} como paga` : `Marcar ${e.description} como paga`} onClick={e.toggle}>
+                      <button type="button" className={`xl-check ${e.paid ? "on" : ""}`} aria-pressed={e.paid} aria-label={e.paid ? `Desmarcar ${e.description} como paga` : `Marcar ${e.description} como paga`} onClick={() => { try { localStorage.setItem("mediplan-dica-pagar", "1"); } catch {} e.toggle(); }}>
                         {e.paid && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>}
                       </button>
                       <span className="xl-date mono">{dm}</span>
