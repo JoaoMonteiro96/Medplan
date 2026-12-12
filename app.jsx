@@ -1781,7 +1781,7 @@ function DProximos({ incomeItems = [], expenseItems = [], max = 6, onVer }) {
     </div>
   );
 }
-function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo }) {
+function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, onAjuda, nuvem, nuvemTxt }) {
   const grupo = (ids) => ids.filter((id) => !ocultar.includes(id)).map((id) => { const t = NAV_ALL.find((x) => x.id === id); if (!t) return null; const Ic = id === "backup" ? IconGear : t.icon; return (
     <button key={id} type="button" data-tab={id} className={`dsb-i ${active === id ? "on" : ""}`} aria-current={active === id ? "page" : undefined} onClick={() => onPick(id)}><Ic size={18} /><span>{NAV_LABELS[id]}</span></button>
   ); });
@@ -1795,6 +1795,11 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo }) {
         <div className="dsb-sec"><span className="dsb-lb">Ferramentas</span>{grupo(["contabilidade", "importar"])}{onVale && <button type="button" className="dsb-i" id="dsb-vale" onClick={onVale}><ProIc n="calculo" size={18} /><span>Vale a pena?</span></button>}</div>
       </nav>
       {onModo && <ModoTroca valor={modo} onTrocar={onModo} />}
+      <div className="dsb-pe">
+        <button type="button" className="dsb-conta" id="dsb-conta" onClick={() => onPick("backup")}><i className={nuvem || ""}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg></i><span><b>Minha conta</b>{nuvem && nuvem !== "off" && nuvemTxt ? <small>{nuvemTxt}</small> : null}</span></button>
+        {onAjuda && <button type="button" className="dsb-i" id="dsb-ajuda" onClick={onAjuda}><IconAjuda size={18} /><span>Ajuda</span></button>}
+        <button type="button" className={`dsb-i ${active === "backup" ? "on" : ""}`} id="dsb-config" onClick={() => onPick("backup")}><IconGear size={18} /><span>Configurações</span></button>
+      </div>
     </aside>
   );
 }
@@ -8450,6 +8455,29 @@ button.hj-lin{cursor:pointer}
 .pl-mais{display:block;padding:12px 0 6px}.pl-apagar{margin-top:4px}.pl-ed{margin:0 0 8px}
 .pl-sub{font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--text-dim);padding:18px 0 2px;border-top:1px solid var(--hair);margin-top:8px}
 @media (max-width:380px){.pl-it{grid-template-columns:auto minmax(0,1fr) auto;row-gap:2px}.pl-v{grid-column:2;grid-row:2;font-size:13px}.pl-rb,.pl-ok{grid-column:3;grid-row:1 / span 3;min-width:70px}}
+.dsb-pe{display:none}
+@media (min-width:1100px){
+:root .app.app .dsb{top:14px;left:14px;bottom:14px;width:226px;border-radius:24px;background:var(--surface,#fff);border:1px solid var(--hair,var(--border));box-shadow:0 18px 40px -24px rgba(15,23,42,.3);padding:20px 14px 14px}
+:root .app.app .main{margin-left:254px!important}
+:root .app.app .dsb .dsb-lb{font-size:10.5px;letter-spacing:.09em;color:#94A3B8}
+:root .app.app .dsb .dsb-sec{border-top:0;padding-top:12px;margin-top:0}
+:root .app.app .dsb .dsb-new{border-radius:14px;box-shadow:none;background:#15803D}
+:root .app.app .dsb .dsb-i{font-weight:500;border-radius:12px}
+:root .app.app .dsb .dsb-i.on{background:#15803D;color:#fff}
+:root .app.app .dsb .dsb-i.on svg{color:#fff}
+:root .app.app .dsb .dsb-i.on::before{display:none}
+:root .app.app .dsb .modo-troca{margin:auto 0 0}
+.dsb-pe{display:flex;flex-direction:column;gap:2px;margin-top:auto;border-top:1px solid var(--hair,var(--border));padding-top:10px}
+.dsb .modo-troca+.dsb-pe{margin-top:12px}
+.dsb-conta{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2,#F4F7F5);border:0;margin-bottom:6px;font:inherit;color:var(--text);cursor:pointer;text-align:left}
+.dsb-conta:hover{background:var(--surface-3,#EDF1EE)}
+.dsb-conta i{width:30px;height:30px;flex-shrink:0;border-radius:50%;background:#0B3D2E;color:#fff;display:grid;place-items:center}
+.dsb-conta b{font:600 13px Inter,sans-serif;display:block}
+.dsb-conta small{font:400 11.5px Inter,sans-serif;color:var(--text-dim);display:block}
+:root[data-theme="dark"] .app.app .dsb{box-shadow:none}
+:root[data-theme="dark"] .app.app .dsb .dsb-i.on{background:#15803D;color:#fff}
+}
+@media print{:root .app.app .main{margin-left:0!important}}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -8480,7 +8508,7 @@ button.hj-lin{cursor:pointer}
         <NavStrip items={NAV_ALL.filter((t) => !["backup", "importar", "visao"].includes(t.id) && !ocultasNav.includes(t.id))} active={activeTab} onPick={goTab} />
       </div>
       <Dock active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={() => setValeAberto(true)} ocultar={ocultasNav} semMais={simples} />
-      <DSide active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={() => setValeAberto(true)} ocultar={ocultasNav} />
+      <DSide active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={() => setValeAberto(true)} ocultar={ocultasNav} onAjuda={() => setAjudaAberta(true)} nuvem={cloud.status} nuvemTxt={cloudLabel} />
 
       <div className="page">
       <div key={activeTab} className={`panel pg pg-${navDir}`}>
