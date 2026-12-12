@@ -3,6 +3,7 @@
 // O celular chama ?t=PETR4,HGLG11 (até 30 códigos) e recebe, para cada código, as notícias dos últimos 20 dias.
 // Não recebe nada da pessoa além dos códigos. A resposta de cada empresa ou fundo fica guardada 2 horas na tabela "noticias_b3".
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { extractText, getDocumentProxy } from "npm:unpdf@3";
 
 function chaveAdmin(): string {
   const velha = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -16,7 +17,61 @@ const resp = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: 
 const b64 = (o: unknown) => btoa(JSON.stringify(o));
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
-type Noticia = { id: string; em: string; tipo: string; titulo: string; url: string };
+type Noticia = { id: string; em: string; tipo: string; titulo: string; url: string; assunto?: string };
+
+// ---- Assunto em poucas palavras (12/12/2026) ----
+// Para os fundos imobiliários, o documento público do fnet (B3) é lido e o app mostra o tema no aviso:
+// "HGLG11 · Compra de imóvel". Vale o tema que aparece primeiro no texto, depois do título do documento;
+// os temas "fracos" (assembleia, aluguel) só valem se nenhum outro aparecer. Sem tema claro, fica sem assunto.
+// Os documentos das empresas ficam no site da CVM, que protege a leitura automática: lá não há assunto.
+const TEMAS: [RegExp, string, boolean?][] = [
+  [/amortiza[çc][aã]o/i, "Amortização de cotas"],
+  [/distribui[çc][aã]o de (rendimentos|dividendos)|juros sobre (o )?capital pr[oó]prio|pagamento de (rendimentos|dividendos|proventos)|remunera[çc][aã]o (extraordin[aá]ria )?aos acionistas/i, "Pagamento de rendimentos"],
+  [/(elei[çc][aã]o|ren[uú]ncia|nomea[çc][aã]o|substitui[çc][aã]o|sa[ií]da|novo|nova)\b.{0,60}\b(diretor[a]?[ -]presidente|presidente|ceo|diretor[a]? financeir|cfo|diretoria)/i, "Troca na diretoria"],
+  [/(substitui[çc][aã]o|ren[uú]ncia|troca|novo|nova)\b.{0,50}\b(gestor[a]?|administrador[a]?)\b/i, "Troca de gestor ou administrador"],
+  [/incorpora[çc][aã]o|fus[aã]o|cis[aã]o/i, "Fusão ou incorporação"],
+  [/liquida[çc][aã]o (antecipada|do fundo|da classe)/i, "Fundo vai ser encerrado"],
+  [/encerramento d[ae] (oferta|distribui)/i, "Fim da oferta de cotas"],
+  [/(emiss[aã]o|oferta p[uú]blica|direito de prefer[eê]ncia|subscri[çc][aã]o).{0,40}(cotas|a[çc][oõ]es)/i, "Nova emissão de cotas"],
+  [/recompra/i, "Recompra de ações"],
+  [/desdobramento|grupamento/i, "Desdobramento ou grupamento"],
+  [/aliena[çc][aã]o d[eo]s? (im[oó]ve|ativo|participa|conjunto|galp|loja|edif)|venda d[eo]s? (im[oó]ve|ativo|participa)|compromisso de venda/i, "Venda de imóvel ou ativo"],
+  [/aquisi[çc][aã]o d[eo]s? (im[oó]ve|ativo|participa|galp|loja|edif)|compra d[eo]s? (im[oó]ve|ativo|participa)/i, "Compra de imóvel ou ativo"],
+  [/inadimpl|desocupa[çc][aã]o|rescis[aã]o.{0,30}loca/i, "Problema com inquilino"],
+  [/formador de mercado/i, "Formador de mercado"],
+  [/\brating\b/i, "Nota de crédito (rating)"],
+  [/proje[çc][oõ]es|guidance/i, "Projeções"],
+  [/resultado.{0,30}trimestre|demonstra[çc][oõ]es financeiras/i, "Resultado do trimestre"],
+  [/(novo|celebra[çc][aã]o|assinatura|renova[çc][aã]o).{0,30}contrato de loca/i, "Contrato de aluguel", true],
+  [/consulta formal|assembleia/i, "Assembleia ou votação", true],
+];
+function temaDe(txt: string): string {
+  let t = String(txt || "").replace(/\s+/g, " ");
+  const m = /(fato relevante|comunicado ao mercado|comunicado aos cotistas|aviso aos (cotistas|acionistas))/i.exec(t);
+  if (m) t = t.slice(m.index + m[0].length);
+  t = t.slice(0, 1800);
+  let forte: { i: number; nome: string } | null = null, fraco: { i: number; nome: string } | null = null;
+  for (const [re, nome, eFraco] of TEMAS) {
+    const x = re.exec(t); if (!x) continue;
+    if (eFraco) { if (!fraco || x.index < fraco.i) fraco = { i: x.index, nome }; }
+    else if (!forte || x.index < forte.i) forte = { i: x.index, nome };
+  }
+  return (forte || fraco)?.nome || "";
+}
+// lê o PDF público do fnet (só a primeira parte do texto). null = não deu para ler agora (tenta de novo depois)
+async function assuntoFnet(url: string): Promise<string | null> {
+  const id = /[?&]id=(\d+)/.exec(url)?.[1];
+  if (!id) return "";
+  try {
+    const r = await fetch("https://fnet.bmfbovespa.com.br/fnet/publico/exibirDocumento?id=" + id, { signal: AbortSignal.timeout(6000), headers: { "User-Agent": "Mozilla/5.0" } });
+    if (!r.ok) return null;
+    const b = new Uint8Array(await r.arrayBuffer());
+    if (String.fromCharCode(...b.slice(0, 4)) !== "%PDF") return ""; // documento sem visualização pública
+    const pdf = await getDocumentProxy(b);
+    const { text } = await extractText(pdf, { mergePages: true });
+    return temaDe(String(text).slice(0, 6000));
+  } catch (_e) { return null; }
+}
 // só o que interessa a quem tem o papel; o resto (atas, apresentações, políticas internas) fica de fora
 const TIPOS: [RegExp, string][] = [
   [/fato relevante/i, "Fato relevante"],
@@ -82,11 +137,26 @@ Deno.serve(async (req) => {
       try {
         const l = await daB3(r);
         if (!l) return; // a B3 falhou: segue com o que já estava guardado
+        // o assunto já lido antes continua (não lê o mesmo documento de novo)
+        const antes = new Map((porRaiz[r] || []).map((n) => [n.id, n.assunto]));
+        l.forEach((n) => { const a = antes.get(n.id); if (typeof a === "string") n.assunto = a; });
         porRaiz[r] = l;
         await sb.from("noticias_b3").upsert({ raiz: r, dados: l, em: new Date().toISOString() });
       } catch (_e) { /* a B3 não respondeu a tempo: segue com o que já estava guardado */ }
     }));
   }
+  // assunto dos documentos novos dos fundos (até 6 por chamada, dos últimos 6 dias), guardado junto
+  const limiteDias = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
+  const pendentes: [string, Noticia][] = [];
+  for (const r of raizes) for (const n of porRaiz[r] || []) {
+    if (typeof n.assunto === "string" || n.em.slice(0, 10) < limiteDias) continue;
+    if (n.tipo === "Relatório gerencial") { n.assunto = "Relatório do mês"; if (!pendentes.some(([x]) => x === r)) pendentes.push([r, n]); continue; }
+    if (/^https:\/\/fnet\.bmfbovespa\.com\.br\//.test(n.url)) pendentes.push([r, n]);
+  }
+  const lerAgora = pendentes.filter(([, n]) => typeof n.assunto !== "string").slice(0, 6);
+  await Promise.all(lerAgora.map(async ([, n]) => { const a = await assuntoFnet(n.url); if (a !== null) n.assunto = a; }));
+  const mudou = [...new Set(pendentes.map(([r]) => r))];
+  await Promise.all(mudou.map((r) => sb.from("noticias_b3").update({ dados: porRaiz[r] }).eq("raiz", r)));
   const itens: Record<string, Noticia[]> = {};
   for (const t of tks) itens[t] = porRaiz[t.slice(0, 4)] || [];
   return resp({ itens });

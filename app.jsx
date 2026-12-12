@@ -3464,7 +3464,9 @@ function App() {
   const carteiraAvisos = (contab.modoApp || "completo") !== "simples" && (notifTipos.div || notifTipos.not) ? provTksAgora : "";
   // FII e ETF recebem "por cota" no aviso; units de ações (TAEE11, SANB11) são "por ação"
   const cotasAvisos = useMemo(() => carteiraAvisos ? [...new Set(investments.filter((i) => i.category === "FII" || i.category === "ETF").map((i) => String(i.description || "").trim().toUpperCase()))].filter((t) => carteiraAvisos.split(",").includes(t)).join(",") : "", [carteiraAvisos, investments]);
-  useEffect(() => { if (!loaded) return undefined; const tm = setTimeout(() => syncLembretes(notifOn, lembretes, { tipos: notifTipos, carteira: carteiraAvisos ? carteiraAvisos.split(",") : [], cotas: cotasAvisos ? cotasAvisos.split(",") : [] }), 600); return () => clearTimeout(tm); }, [loaded, notifOn, lembretes, notifTipos, carteiraAvisos, cotasAvisos]);
+  // 12/12/2026: quantidade de cada papel, para o aviso dizer quanto do dividendo anunciado cai na conta da pessoa
+  const qtdAvisos = useMemo(() => { const o = {}; if (carteiraAvisos) carteiraAvisos.split(",").forEach((t) => { const q = qtdNaData(investments, t, "9999-12-31"); if (q > 0) o[t] = q; }); return JSON.stringify(o); }, [carteiraAvisos, investments]);
+  useEffect(() => { if (!loaded) return undefined; const tm = setTimeout(() => syncLembretes(notifOn, lembretes, { tipos: notifTipos, carteira: carteiraAvisos ? carteiraAvisos.split(",") : [], cotas: cotasAvisos ? cotasAvisos.split(",") : [], qtd: JSON.parse(qtdAvisos), discreto }), 600); return () => clearTimeout(tm); }, [loaded, notifOn, lembretes, notifTipos, carteiraAvisos, cotasAvisos, qtdAvisos, discreto]);
   // "Já caiu"/"Já paguei" tocado no resumo da manhã: o aviso guarda o pedido e o app marca ao abrir, com Desfazer
   const acaoAvisoRef = useRef(null);
   acaoAvisoRef.current = (it) => {
@@ -9303,7 +9305,7 @@ async function syncLembretes(on, items, extra = {}) {
   try {
     if (typeof caches === "undefined") return;
     const c = await caches.open(LEMBRETES_CACHE);
-    await c.put("./__lembretes.json", new Response(JSON.stringify({ on: !!on, at: Date.now(), items: on ? items : [], tipos: extra.tipos || {}, carteira: on ? extra.carteira || [] : [], cotas: on ? extra.cotas || [] : [] }), { headers: { "Content-Type": "application/json" } }));
+    await c.put("./__lembretes.json", new Response(JSON.stringify({ on: !!on, at: Date.now(), items: on ? items : [], tipos: extra.tipos || {}, carteira: on ? extra.carteira || [] : [], cotas: on ? extra.cotas || [] : [], qtd: on ? extra.qtd || {} : {}, discreto: !!extra.discreto }), { headers: { "Content-Type": "application/json" } }));
     const reg = await swReady();
     if (!reg) return;
     if (!on) { if (reg.periodicSync) { try { await reg.periodicSync.unregister(LEMBRETES_TAG); } catch (e) {} } pushDesligar(reg); return; }

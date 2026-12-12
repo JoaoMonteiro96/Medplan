@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612111605";
+const CACHE_NAME = "mediplan-202612112357";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -132,6 +132,7 @@ function montarResumo(items, hoje) {
 // nas funções públicas do Sallos (só os códigos vão junto). O que já foi visto fica em __carteira-vistos.json;
 // na primeira vez, só guarda o que existe, sem avisar (para não chegar uma enxurrada de coisas velhas).
 const SB_FN = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/";
+const reaisTotal = (v) => "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const reais = (v) => { let t = Number(v).toFixed(Number(v) < 1 ? 4 : 2); if (Number(v) < 1) t = t.replace(/0{1,2}$/, ""); return "R$ " + t.replace(".", ","); };
 let COTAS = null; // códigos de FII/ETF mandados pelo app (units de ações, como TAEE11, são ações)
 const unidade = (t) => (COTAS ? (COTAS.includes(t) ? "por cota" : "por ação") : /11$/.test(t) ? "por cota" : "por ação");
@@ -149,10 +150,18 @@ async function checarCarteira(now) {
   out.gravar = async () => { for (const g of gravacoes) await g(); };
   // 1) dividendos que caem hoje (um aviso por dia)
   if (tipos.div !== false && !sent["div|" + hoje]) {
-    const caem = [...new Set((data.items || []).filter((i) => i.tipo === "provento" && i.date === hoje).map((i) => i.nome))];
+    const doDia = (data.items || []).filter((i) => i.tipo === "provento" && i.date === hoje);
+    const caem = [...new Set(doDia.map((i) => i.nome))];
+    const total = doDia.reduce((s, i) => s + (Number(i.valor) || 0), 0);
     if (caem.length) {
       gravacoes.push(async () => { const s2 = await remRead("./__lembretes-enviados.json", {}); s2["div|" + hoje] = hoje; await remWrite("./__lembretes-enviados.json", s2); });
-      out.push({ titulo: caem.length === 1 ? "Dividendo cai hoje · " + caem[0] : "Dividendos caem hoje", corpo: (caem.length === 1 ? "" : caem.slice(0, 4).join(", ") + (caem.length > 4 ? " e mais " + (caem.length - 4) : "") + ". ") + "Toque para ver quanto.", tag: "sallos-div-" + hoje, url: "?atalho=dividendos" });
+      // 12/12/2026: diz quanto cai na conta (com "Ocultar valores" ligado, continua sem o valor)
+      const nomes = caem.slice(0, 4).join(", ") + (caem.length > 4 ? " e mais " + (caem.length - 4) : "");
+      const comValor = !data.discreto && total > 0;
+      out.push({
+        titulo: comValor ? (caem.length === 1 ? "Cai hoje: " + reaisTotal(total) + " de " + caem[0] : "Caem hoje: " + reaisTotal(total) + " em dividendos") : (caem.length === 1 ? "Dividendo cai hoje · " + caem[0] : "Dividendos caem hoje"),
+        corpo: comValor ? (caem.length === 1 ? "Dividendo na sua conta hoje." : nomes + ".") : (caem.length === 1 ? "" : nomes + ". ") + "Toque para ver quanto.",
+        tag: "sallos-div-" + hoje, url: "?atalho=dividendos" });
     }
   }
   if (!tks.length) return out;
@@ -184,7 +193,14 @@ async function checarCarteira(now) {
       }));
     }
   }
-  anunciados.slice(0, 3).forEach((a) => out.push({ titulo: a.t + " anunciou " + a.tipo, corpo: reais(a.valor) + " " + unidade(a.t) + (a.pag ? " · paga em " + remDm(a.pag) : " · data de pagamento ainda não marcada"), tag: "sallos-anuncio-" + a.t, url: "?atalho=dividendos" }));
+  // 12/12/2026: com a quantidade que a pessoa tem, diz quanto vai cair na conta (JCP já com os 15% de imposto)
+  const qtd = data.qtd || {};
+  anunciados.slice(0, 3).forEach((a) => {
+    const q = Number(qtd[a.t]) || 0, liq = a.valor * q * (a.tipo === "JCP" ? 0.85 : 1);
+    const unid = unidade(a.t) === "por cota" ? (q === 1 ? "cota" : "cotas") : (q === 1 ? "ação" : "ações");
+    if (q > 0 && liq >= 0.01 && !data.discreto) out.push({ titulo: a.t + " anunciou " + a.tipo + ": " + reaisTotal(liq) + " para você", corpo: (a.pag ? "Cai na sua conta dia " + remDm(a.pag) + ". " : "Data de pagamento ainda não marcada. ") + reais(a.valor) + " " + unidade(a.t) + " × " + q.toLocaleString("pt-BR") + " " + unid + (a.tipo === "JCP" ? ", já sem o imposto." : "."), tag: "sallos-anuncio-" + a.t, url: "?atalho=dividendos" });
+    else out.push({ titulo: a.t + " anunciou " + a.tipo, corpo: reais(a.valor) + " " + unidade(a.t) + (a.pag ? " · paga em " + remDm(a.pag) : " · data de pagamento ainda não marcada"), tag: "sallos-anuncio-" + a.t, url: "?atalho=dividendos" });
+  });
   if (anunciados.length > 3) out.push({ titulo: "Mais " + (anunciados.length - 3) + " dividendos anunciados", corpo: anunciados.slice(3, 8).map((a) => a.t).join(", "), tag: "sallos-anuncio-mais", url: "?atalho=dividendos" });
   // 3) notícias: fato relevante, comunicado ao mercado, aviso aos investidores, relatório gerencial (função "noticias")
   if (tipos.not !== false) {
@@ -205,7 +221,11 @@ async function checarCarteira(now) {
     });
     const peso = (n) => (n.tipo === "Fato relevante" ? 0 : n.tipo === "Comunicado ao mercado" ? 1 : 2);
     novas.sort((a, b) => peso(a) - peso(b) || String(b.em).localeCompare(String(a.em)));
-    novas.slice(0, 3).forEach((n) => out.push({ titulo: n.tipo + " · " + n.t, corpo: (n.titulo && n.titulo.toLowerCase() !== n.tipo.toLowerCase() ? n.titulo + " · " : "") + "publicado em " + remDm(String(n.em).slice(0, 10)) + (n.url ? ". Toque para ler." : ""), tag: "sallos-not-" + n.id, url: n.url || "" }));
+    // 12/12/2026: o assunto (lido do documento pela função "noticias") vai no título: "HGLG11 · Compra de imóvel"
+    novas.slice(0, 3).forEach((n) => out.push({
+      titulo: n.assunto ? n.t + " · " + n.assunto : n.tipo + " · " + n.t,
+      corpo: n.assunto ? n.tipo + " de " + remDm(String(n.em).slice(0, 10)) + (n.url ? ". Toque para ler." : ".") : (n.titulo && n.titulo.toLowerCase() !== n.tipo.toLowerCase() ? n.titulo + " · " : "") + "publicado em " + remDm(String(n.em).slice(0, 10)) + (n.url ? ". Toque para ler." : ""),
+      tag: "sallos-not-" + n.id, url: n.url || "" }));
     if (novas.length > 3) out.push({ titulo: "Mais " + (novas.length - 3) + " novidades na sua carteira", corpo: [...new Set(novas.slice(3).map((n) => n.t))].slice(0, 6).join(", "), tag: "sallos-not-mais", url: "" });
   }
   // não deixa a lista crescer para sempre
