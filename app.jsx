@@ -9324,7 +9324,9 @@ function FaturamentoTab({
   };
   // plantões um por linha, em ordem de data, com filtro por hospital (12/12/2026); o resto continua em gavetas
   const [filtroPl, setFiltroPl] = useState(""), [verPl, setVerPl] = useState(false);
-  const gruposPl = semFixos.filter((g) => g.plantoes > 0), gruposOutros = semFixos.filter((g) => g.plantoes === 0);
+  const ehTrab = (g) => g.plantoes > 0 || g.key.startsWith("v-");
+  const gruposPl = grupos.filter(ehTrab), gruposOutros = semFixos.filter((g) => !ehTrab(g)), fixosOutros = fixos.filter((g) => !ehTrab(g));
+  const soPl = gruposPl.every((g) => g.plantoes > 0), soCargo = gruposPl.every((g) => g.plantoes === 0);
   const diaPl = (it) => { const m = String(it.dateLabel || "").match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?/); return m ? `${m[3] || String(it.dateIso || "").slice(0, 4)}-${m[2]}-${m[1]}` : String(it.dateIso || ""); };
   const grupoPlSel = gruposPl.find((g) => g.key === filtroPl) || null;
   const linhasPl = (grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g }))).sort((a, b) => diaPl(a.it).localeCompare(diaPl(b.it)));
@@ -9341,7 +9343,7 @@ function FaturamentoTab({
           <React.Fragment key={it.key}>
             <div className={`pl-it ${editKey === it.key ? "aberta" : ""}`} data-grupo={g.nome}>
               <span className="legend-dot" style={{ background: it.cor }} />
-              <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{(() => { const r = it.tipo === "plantao" ? rotuloPlantao(it) : rotuloCurto(it), i = r.indexOf(" · paga em "); return <><b>{i > 0 ? r.slice(0, i) : r}</b><small>{g.nome}{i > 0 ? r.slice(i) : ""}</small></>; })()}</button>
+              <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{(() => { if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{rotuloCurto(it)}{String(it.dateIso || "") < hojeIso && !it.recebido ? <em className="conf-atr"> · atrasado</em> : null}</small></>; const r = rotuloPlantao(it), i = r.indexOf(" · paga em "); return <><b>{i > 0 ? r.slice(0, i) : r}</b><small>{g.nome}{i > 0 ? r.slice(i) : ""}</small></>; })()}</button>
               <b className="mono pl-v">{fmtBRL(it.net)}</b>
               {it.recebido
                 ? <button type="button" className="pl-ok" onClick={it.toggle} aria-label={"Desmarcar " + it.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>
@@ -9352,8 +9354,8 @@ function FaturamentoTab({
         ))}
       </div>
       {linhasPl.length > 8 && <button type="button" className="link-btn pl-mais" onClick={() => setVerPl(!verPl)}>{verPl ? "Mostrar menos" : `Ver os outros ${linhasPl.length - 8}`}</button>}
-      {grupoPlSel && grupoPlSel.key.startsWith("v-") && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar" data-apagar-pl={grupoPlSel.nome} onClick={() => onApagarPlantoes(grupoPlSel.key.slice(2))}><IconTrash size={14} />Apagar plantões de {grupoPlSel.nome}</button>}
-      {(gruposOutros.length > 0 || fixos.length > 0) && <div className="pl-sub">Outros recebimentos</div>}
+      {grupoPlSel && grupoPlSel.plantoes > 0 && grupoPlSel.key.startsWith("v-") && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar" data-apagar-pl={grupoPlSel.nome} onClick={() => onApagarPlantoes(grupoPlSel.key.slice(2))}><IconTrash size={14} />Apagar plantões de {grupoPlSel.nome}</button>}
+      {(gruposOutros.length > 0 || fixosOutros.length > 0) && <div className="pl-sub">Outros recebimentos</div>}
     </div>
   );
   const received = monthIncomeItems.filter((i) => i.recebido).reduce((a, i) => a + i.net, 0);
@@ -9378,21 +9380,21 @@ function FaturamentoTab({
       {confirmar}
       <div className={desk ? "dgrid dgrid-eq" : ""} style={desk ? { gridTemplateColumns: simples ? "1fr" : "1.7fr 1fr" } : null}>
       <div className="card flush">
-        <div className="card-head pad"><h3 className="card-title">{gruposPl.length > 0 ? "Plantões" : "Lançamentos"} de {gruposPl.length > 0 ? MONTHS_PT[viewMonth].toLowerCase() : MONTHS_PT[viewMonth]}</h3>{gruposPl.length > 0 && <span className="card-note">{linhasPl.length} {linhasPl.length === 1 ? "plantão" : "plantões"}</span>}</div>
+        <div className="card-head pad"><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos") + " de " + MONTHS_PT[viewMonth].toLowerCase()}</h3>{gruposPl.length > 0 && <span className="card-note">{linhasPl.filter((x) => !x.it.recebido).length ? linhasPl.filter((x) => !x.it.recebido).length + " a receber" : "tudo recebido"}</span>}</div>
         {sorted.length === 0 ? <div className="empty-state">Nenhuma receita neste mês ainda.</div> : (
           <div className="fg-list">
             {listaPlantoes}
             {gruposOutros.map(caixaGrupo)}
-            {fixos.length > 0 && (() => {
-              const aberto = !!abertos["__todo-mes"], itensF = fixos.flatMap((g) => g.itens), pendF = itensF.filter((x) => !x.recebido), totF = fixos.reduce((a, g) => a + g.net, 0);
+            {fixosOutros.length > 0 && (() => {
+              const aberto = !!abertos["__todo-mes"], itensF = fixosOutros.flatMap((g) => g.itens), pendF = itensF.filter((x) => !x.recebido), totF = fixosOutros.reduce((a, g) => a + g.net, 0);
               return (
                 <div className={`fg fg-todo ${aberto ? "open" : ""}`} id="gaveta-todo-mes">
                   <button type="button" className="fg-h" aria-expanded={aberto} onClick={() => setAbertos((o) => ({ ...o, "__todo-mes": !o["__todo-mes"] }))}>
                     <span className="fg-todo-ic" aria-hidden="true"><IconCalendar size={15} /></span>
-                    <span className="fg-t"><b>Recebimentos de todo mês</b><small>{fixos.length === 1 ? fixos[0].nome : `${fixos.length} lançamentos`}</small></span>
+                    <span className="fg-t"><b>Recebimentos de todo mês</b><small>{fixosOutros.length === 1 ? fixosOutros[0].nome : `${fixosOutros.length} lançamentos`}</small></span>
                     <span className="fg-vc"><span className="fg-v"><b className="mono">{fmtBRL(totF)}</b><small className={pendF.length ? "pend" : "ok"}>{pendF.length ? `${pendF.length} a receber` : "tudo recebido"}</small></span><IconChevronDown size={18} color="#8FA3A0" /></span>
                   </button>
-                  {aberto && <div className="fg-todo-in">{fixos.map(caixaGrupo)}</div>}
+                  {aberto && <div className="fg-todo-in">{fixosOutros.map(caixaGrupo)}</div>}
                 </div>
               );
             })()}

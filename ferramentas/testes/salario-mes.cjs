@@ -14,7 +14,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   await p.addStyleTag({ content: '#splash{display:none!important} *,*::before,*::after{animation:none!important;transition:none!important}' });
   await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(500);
   await p.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.offsetParent && b.textContent.trim() === 'Recebimentos').click()); await p.waitForTimeout(600);
-  await p.click('#gaveta-todo-mes .fg-h'); await p.waitForTimeout(300);
+  if (await p.$('#gaveta-todo-mes .fg-h')) { await p.click('#gaveta-todo-mes .fg-h'); await p.waitForTimeout(300); }
   await p.evaluate(() => { const g = [...document.querySelectorAll('#gaveta-todo-mes .fg-h')].find((b) => /Diarismo Hospital Norte/.test(b.textContent) && !b.closest('#gaveta-todo-mes > .fg-h')); if (g) g.click(); }); await p.waitForTimeout(300);
   const ok = await p.evaluate(() => { const b = document.querySelector('[aria-label="Editar Diarismo Hospital Norte"]'); if (b) b.click(); return !!b; }); await p.waitForTimeout(400);
   if (!ok) { falhas.push('não achou o botão de editar o cargo'); }
