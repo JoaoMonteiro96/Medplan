@@ -8518,6 +8518,8 @@ button.hj-lin{cursor:pointer}
 .pl-cab-mes2{display:none}
 @media (max-width:720px){.pl-cab .pl-cab-mes{display:none}.pl-cab .pl-cab-mes2{display:inline}.card-head.pl-cab .pl-todos-bt{min-height:38px;padding:0 14px;font-size:13.5px}}
 :root .app .card-head.pad.pl-cab{padding-left:0;padding-right:0}
+:root .app .pat-l.pat-l-tit{font-family:Manrope,sans-serif;font-size:16px;font-weight:600;text-transform:none;letter-spacing:-.01em;color:var(--text)}
+:root .app .pat-l.pat-l-tit .pat-l-s{font-family:Inter,sans-serif;font-size:12.5px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--text-dim)}
 /* ===== B-FIM ===== */
 `}</style>
 

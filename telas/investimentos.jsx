@@ -216,7 +216,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
     <div className={`card pat-card ${comparar ? "" : "pat-estatico"}`}>
       {comparar ? (
         <div className="pat-top">
-          <span className="pat-l">Sua carteira x índices <small className="pat-l-s">sem renda fixa e sem dividendos, antes do imposto</small></span>
+          <span className="pat-l pat-l-tit">Sua carteira x índices <small className="pat-l-s">sem renda fixa e sem dividendos, antes do imposto</small></span>
           <div className={`pat-d ${rent[i] >= 0 ? "up" : "down"}`}><b className="mono">Carteira {rotPct(rent[i])}</b><span>{ativo !== null ? "até " + dataTxt(atual.d) : kReal0 > 0 ? "desde " + dataTxt(pIni.d) : { "1M": "no último mês", "6M": "nos últimos 6 meses", "1A": "no último ano", Tudo: "desde o começo" }[faixa]}</span></div>
         </div>
       ) : (<>
