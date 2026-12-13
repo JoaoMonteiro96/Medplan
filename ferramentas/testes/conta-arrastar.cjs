@@ -33,11 +33,20 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
   await desfazer();
   ok(await tem('Internet'), 'Desfazer não trouxe a conta de volta');
 
-  // 2) arrastar até o fim apaga direto; conta de todo mês só para a partir deste mês
+  // 2) arrastar até o fim NÃO apaga: a linha anda só o tamanho do botão; conta de todo mês só para a partir deste mês
   const antes = (await dados()).recurringExpenses.find((r) => r.description === 'Escola');
   ok(antes && !antes.endMonth, 'Escola devia estar ativa');
   ok(await tem('Escola'), 'conta Escola não está na lista'); await arrastar('Escola', 300, 14); await p.waitForTimeout(500);
-  ok(!(await tem('Escola')), 'arrastar até o fim não tirou a conta do mês');
+  ok(await tem('Escola'), 'arrastar até o fim não devia apagar direto');
+  const m2 = await p.evaluate(() => { const a = document.querySelector('#exp-list .xl-arr[data-arr="Escola"]'), f = a.querySelector('.xl-arr-f'), b = a.querySelector('.xl-arr-del'); return { dx: Math.round(new DOMMatrix(getComputedStyle(f).transform).m41), w: Math.round(b.getBoundingClientRect().width), vis: getComputedStyle(b).visibility }; });
+  ok(m2.dx === -88 && m2.w === 88 && m2.vis === 'visible', 'aberta, a linha devia andar só os 88 px do botão vermelho: ' + JSON.stringify(m2));
+  // com a linha no lugar o vermelho não aparece (nem uma risca entre as contas)
+  ok(await p.evaluate(() => [...document.querySelectorAll('#exp-list .xl-arr:not(.ab) .xl-arr-del')].every((b) => getComputedStyle(b).visibility === 'hidden')), 'o vermelho do Apagar aparece com a linha fechada');
+  // tocar fora fecha a linha aberta
+  await p.evaluate(() => document.querySelector('.card-title, h2, h3').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await p.waitForTimeout(350);
+  ok(await p.evaluate(() => !document.querySelector('#exp-list .xl-arr[data-arr="Escola"]').classList.contains('ab')), 'tocar fora não fechou a linha');
+  await arrastar('Escola', 300, 14); await p.evaluate(() => document.querySelector('#exp-list .xl-arr[data-arr="Escola"] .xl-arr-del').click()); await p.waitForTimeout(700);
+  ok(!(await tem('Escola')), 'tocar em Apagar não tirou a conta do mês');
   const depois = (await dados()).recurringExpenses.find((r) => r.description === 'Escola');
   ok(depois && !!depois.endMonth, 'conta de todo mês devia parar a partir deste mês, sem apagar os anteriores: ' + JSON.stringify(depois && depois.endMonth));
   ok(/Escola: parada a partir de/.test(await aviso()), 'aviso da conta de todo mês: ' + (await aviso()));

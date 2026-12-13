@@ -87,7 +87,7 @@ const achados = [];
         if (inp) { await inp.setInputFiles(NOTA); await p.waitForTimeout(4000); await foto('13-importar-nota'); const lin = await p.evaluate(() => document.querySelectorAll('.imp-row').length); console.log('linhas lidas da nota:', lin); if (!lin) nota('a nota fictícia não gerou linhas (sem internet o leitor de PDF vem do próprio app: conferir foto 13)'); await confere(); } else nota('sem campo de arquivo no Importar');
       }
       // 7. Simples / Completo
-      etapa = 'modo'; await p.evaluate(() => { const b = document.querySelector('.tb-gear'); if (b) b.click(); }); await p.waitForTimeout(800); await foto('14-config'); await texto('^Modo do app'); await foto('14b-modo');
+      etapa = 'modo'; await p.evaluate(() => { const b = [...document.querySelectorAll('#dsb-config, .tb-gear')].find((x) => x.offsetParent); if (b) b.click(); }); await p.waitForTimeout(800); await foto('14-config'); await texto('^Modo do app'); await foto('14b-modo');
       await p.evaluate(() => { const b = [...document.querySelectorAll('[role=radiogroup] *')].find((x) => x.offsetParent && /Simples/.test(x.textContent.trim()) && x.textContent.trim().length < 80); if (b) b.click(); }); await p.waitForTimeout(700); await p.waitForTimeout(700); await confere();
       const m1 = (await dados()).contab.modoApp; if (m1 !== 'simples') nota('modo não trocou para Simples: ' + m1);
       await p.evaluate(() => { const b = [...document.querySelectorAll('[role=radiogroup] *')].find((x) => x.offsetParent && /Completo/.test(x.textContent.trim()) && x.textContent.trim().length < 80); if (b) b.click(); }); await p.waitForTimeout(700); await p.waitForTimeout(700);

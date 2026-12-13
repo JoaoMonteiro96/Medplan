@@ -21,7 +21,7 @@ const OUT = path.join(__dirname, '..', 'saida');
     const nPl = () => p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.length);
     const antes = await nPl();
     const inp = p.locator('input[type=file][accept="application/json"]');
-    await p.evaluate(() => { const b = [...document.querySelectorAll('.tb-gear')].find((x) => x.offsetParent); if (b) b.click(); }); await p.waitForTimeout(800);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('#dsb-config, .tb-gear')].find((x) => x.offsetParent); if (b) b.click(); }); await p.waitForTimeout(800);
     await p.evaluate(() => { const b = document.querySelector('[data-cfg="backup"]'); if (b) b.click(); }); await p.waitForTimeout(600);
     ok(await inp.count() === 1, w + ': campo de backup existe');
     await inp.setInputFiles(ruim); await p.waitForTimeout(600);
