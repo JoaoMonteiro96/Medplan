@@ -1,15 +1,9 @@
 // ContabTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias } from "../app.jsx";
+import { MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias, baixarCsv } from "../app.jsx";
 
 const ANO_TABELAS = 2026; // ano das tabelas de imposto do app (INSS, IR, Simples, presumido). Ao atualizar as tabelas, mude aqui.
 // ================= Contabilidade (aba opcional): agenda de impostos, caixinha, notas e o ano =================
-function baixarCsv(nome, linhas) {
-  const esc = (v) => { let t = String(v === undefined || v === null ? "" : v); if (typeof v !== "number" && /^[=+\-@\t\r]/.test(t)) t = "'" + t; /* texto que começa como fórmula não roda na planilha de quem abre */ return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
-  const num = (v) => (typeof v === "number" ? v.toFixed(2).replace(".", ",") : v);
-  const csv = "﻿" + linhas.map((l) => l.map((c) => esc(num(c))).join(";")).join("\n");
-  try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); } catch (e) {}
-}
 
 function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], yearIncomeItems = [], yearExpenseItems = [], pagarGuia, desfazerGuia }) {
   const [dedVerTodas, setDedVerTodas] = useState(false);

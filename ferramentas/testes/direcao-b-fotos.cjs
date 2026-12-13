@@ -18,7 +18,7 @@ const SAIDA = path.join(__dirname, '..', 'saida', 'direcao-b', nome); fs.mkdirSy
     await p.waitForTimeout(1500); await foto('hoje'); if (tema === 'claro') await foto('hoje-cheia', true);
     if (tema === 'claro' || largura === 412) {
       for (const aba of ['despesas', 'calendario', 'faturamento', 'investimentos', 'contabilidade', 'metas']) { await ir(aba); await foto(aba, largura < 721 && tema === 'claro' && largura === 412); }
-      await p.evaluate(() => { const b = document.querySelector('.tb-gear'); if (b) b.click(); }); await p.waitForTimeout(900); await foto('config');
+      await p.evaluate(() => { const b = [...document.querySelectorAll('#dsb-config, .tb-gear')].find((x) => x.offsetParent); if (b) b.click(); }); await p.waitForTimeout(900); await foto('config');
     }
     await ctx.close();
   }

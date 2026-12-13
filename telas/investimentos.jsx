@@ -1,6 +1,6 @@
 // InvestmentsTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, numQtd, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, _sb, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal, diaBahia, minBRT } from "../app.jsx";
+import { baixarCsv, registrarUso, IconDownload, AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, numQtd, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, _sb, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal, diaBahia, minBRT } from "../app.jsx";
 let BENCH_MEM = null; // índices (CDI, IPCA, Ibovespa) guardados enquanto o app está aberto
 
 function AssetInput({ value, onChange, onPick, options, placeholder, showAllOnEmpty }) {
@@ -97,6 +97,71 @@ function benchIndice(b, k) {
   const ms = b.ipca.map((x) => x[0]); let f = 1; const antes = b.ipca.map((x) => { const a = f; f *= 1 + x[1] / 100; return a; });
   return { ini: ms[0] + "-01", em: (d) => { const m = d.slice(0, 7), r = busca(ms, m); if (r < 0) return 1; if (ms[r] < m) return antes[r] * (1 + b.ipca[r][1] / 100);
     const y = Number(m.slice(0, 4)), mm = Number(m.slice(5, 7)), dim = new Date(y, mm, 0).getDate(); return antes[r] * Math.pow(1 + b.ipca[r][1] / 100, Number(d.slice(8, 10)) / dim); } };
+}
+
+// ===== só no computador (13/12/2026): rentabilidade da carteira mês a mês, ao lado do CDI =====
+// mesma conta da curva da Evolução: rendimento de cada dia sem o dinheiro novo, encadeado dentro de cada mês
+function RentMensal({ hist = [], totalValue = 0, totalBought = null, totalSold = 0 }) {
+  const hoje = todayStr();
+  const pts = useMemo(() => [...hist.filter((h) => h.d < hoje && h.v > 0), { d: hoje, v: Number(totalValue) || 0, b: totalBought, s: totalSold }].map((h) => ({ d: h.d, v: h.v, b: h.b, s: h.s })), [hist, totalValue, totalBought, totalSold, hoje]);
+  const [bench, setBench] = useState(BENCH_MEM);
+  const d0 = pts.length ? pts[0].d : hoje;
+  useEffect(() => { let vivo = true; carregarBench(d0).then((b) => { if (vivo) setBench(b); }).catch(() => {}); return () => { vivo = false; }; }, [d0]);
+  if (pts.length < 2) return null;
+  const custo = (x) => (x.b != null ? x.b - (x.s || 0) : x.v);
+  const mes = {}; // "AAAA-MM" -> fator do mês
+  pts.forEach((x, k) => { if (k === 0) return; const a = pts[k - 1]; const r = a.v > 0 ? (x.v - (custo(x) - custo(a))) / a.v : 1; const mk = x.d.slice(0, 7); mes[mk] = (mes[mk] || 1) * (isFinite(r) && r > 0 ? r : 1); });
+  const cdi = benchIndice(bench, "cdi");
+  // CDI no mesmo pedaço de cada mês em que a carteira tem histórico
+  const cdiMes = (mk) => { if (!cdi) return null; const dias = pts.filter((x) => x.d.slice(0, 7) === mk); if (!dias.length) return null; const k0 = pts.indexOf(dias[0]); const ini = k0 > 0 ? pts[k0 - 1].d : dias[0].d, fim = dias[dias.length - 1].d; if (cdi.ini > addDaysIso(ini, 7)) return null; return cdi.em(fim) / cdi.em(ini); };
+  const anos = [...new Set(Object.keys(mes).map((k) => k.slice(0, 4)))].sort().reverse();
+  const pct = (f) => (f - 1) * 100;
+  const txt = (f) => (f === null || f === undefined ? "" : (pct(f) >= 0 ? "+" : "−") + Math.abs(pct(f)).toFixed(2).replace(".", ",") + "%");
+  const tom = (f) => (f === null || f === undefined || Math.abs(pct(f)) < 0.005 ? "" : pct(f) > 0 ? " pos" : " neg");
+  const linhas = anos.map((y) => { const c = [...Array(12).keys()].map((m) => { const mk = y + "-" + String(m + 1).padStart(2, "0"); return { mk, f: mes[mk] === undefined ? null : mes[mk], c: mes[mk] === undefined ? null : cdiMes(mk) }; }); const com = c.filter((x) => x.f !== null); return { y, c, ano: com.reduce((a, x) => a * x.f, 1), cdiAno: com.every((x) => x.c !== null) ? com.reduce((a, x) => a * x.c, 1) : null }; });
+  const baixar = () => { registrarUso("_a:planilha"); const P = [["Sallos · rentabilidade da carteira, mês a mês (%)"], [], ["Ano", "", ...MONTHS_ABBR_PT, "No ano"]]; const n = (f) => (f === null ? "" : Math.round(pct(f) * 100) / 100); linhas.forEach((l) => { P.push([l.y, "Carteira", ...l.c.map((x) => n(x.f)), n(l.ano)]); if (cdi) P.push([l.y, "CDI", ...l.c.map((x) => n(x.c)), n(l.cdiAno)]); }); baixarCsv("sallos-rentabilidade.csv", P); };
+  return (
+    <section className="card rm-pc" id="rent-mensal">
+      <div className="card-head rc-cab"><div><h3 className="card-title">Rentabilidade mês a mês</h3><span className="card-note">Sem dinheiro novo e sem dividendos</span></div>
+        <button type="button" className="btn btn-ghost sm an-baixar" id="rm-baixar" onClick={baixar}><IconDownload size={15} /> Baixar planilha</button></div>
+      <div className="an-rolo"><table className="an-tb rm-tb">
+        <thead><tr><th scope="col" className="an-n">Ano</th>{MONTHS_ABBR_PT.map((m) => <th key={m} scope="col">{m}</th>)}<th scope="col" className="an-tot">No ano</th></tr></thead>
+        <tbody>{linhas.map((l) => (
+          <React.Fragment key={l.y}>
+            <tr className="forte"><th scope="row" className="an-n"><b>{l.y}</b><span className="rm-r">Carteira</span></th>{l.c.map((x) => <td key={x.mk} className={tom(x.f).trim()}>{x.f === null ? "–" : txt(x.f)}</td>)}<td className={"an-tot" + tom(l.ano)}>{txt(l.ano)}</td></tr>
+            {cdi && <tr className="rm-cdi"><th scope="row" className="an-n"><span className="rm-r">CDI</span></th>{l.c.map((x) => <td key={x.mk}>{x.c === null ? "–" : txt(x.c)}</td>)}<td className="an-tot">{l.cdiAno === null ? "–" : txt(l.cdiAno)}</td></tr>}
+          </React.Fragment>
+        ))}</tbody>
+      </table></div>
+    </section>
+  );
+}
+
+// ===== só no computador: dividendos de cada papel, mês a mês (12 meses) =====
+function DvPapelMes({ lista = [], meses = [], hoje, abrir }) {
+  const ms = meses.slice(-13);
+  const mapa = {};
+  lista.forEach((x) => { const mk = x.pag.slice(0, 7); if (!ms.includes(mk)) return; const o = (mapa[x.ticker] = mapa[x.ticker] || { t: x.ticker, cat: x.cat, v: {}, tot: 0 }); o.v[mk] = (o.v[mk] || 0) + x.liquido; o.tot += x.liquido; });
+  const L = Object.values(mapa).sort((a, b) => b.tot - a.tot);
+  if (!L.length) return null;
+  const r0 = (v) => (DISCRETO ? "••" : v >= 100 ? Math.round(v).toLocaleString("pt-BR") : v.toFixed(2).replace(".", ","));
+  const totMes = (mk) => L.reduce((a, o) => a + (o.v[mk] || 0), 0), total = L.reduce((a, o) => a + o.tot, 0);
+  const baixar = () => { if (DISCRETO) { avisar("Mostre os valores (olho) para baixar a planilha"); return; } registrarUso("_a:planilha"); const n = (v) => Math.round((v || 0) * 100) / 100; baixarCsv("sallos-dividendos.csv", [["Sallos · dividendos por papel (líquido, em R$)"], [], ["Papel", ...ms.map((mk) => MONTHS_ABBR_PT[Number(mk.slice(5, 7)) - 1] + "/" + mk.slice(2, 4)), "Total"], ...L.map((o) => [o.t, ...ms.map((mk) => n(o.v[mk])), n(o.tot)]), ["Total", ...ms.map((mk) => n(totMes(mk))), n(total)]]); };
+  return (
+    <section className="card rm-pc dvp-pc" id="dv-papel-mes">
+      <div className="card-head rc-cab"><div><h3 className="card-title">Por papel, mês a mês</h3><span className="card-note">Líquido</span></div>
+        <button type="button" className="btn btn-ghost sm an-baixar" id="dvp-baixar" onClick={baixar}><IconDownload size={15} /> Baixar planilha</button></div>
+      <div className="an-rolo"><table className="an-tb">
+        <thead><tr><th scope="col" className="an-n">em R$</th>{ms.map((mk) => <th key={mk} scope="col" className={mk === hoje.slice(0, 7) ? "atual" : mk > hoje.slice(0, 7) ? "fut" : ""}>{MONTHS_ABBR_PT[Number(mk.slice(5, 7)) - 1]}{mk.slice(5, 7) === "01" || mk === ms[0] ? "/" + mk.slice(2, 4) : ""}</th>)}<th scope="col" className="an-tot">Total</th></tr></thead>
+        <tbody>{L.map((o) => (
+          <tr key={o.t}><th scope="row" className="an-n"><span className="legend-dot" style={{ background: invCatMeta(o.cat).color }} /><span className="an-nm">{o.t}</span></th>
+            {ms.map((mk) => <td key={mk} className={mk === hoje.slice(0, 7) ? "atual" : mk > hoje.slice(0, 7) ? "fut" : ""}>{o.v[mk] ? r0(o.v[mk]) : "–"}</td>)}
+            <td className="an-tot">{r0(o.tot)}</td></tr>
+        ))}</tbody>
+        {L.length > 1 && <tfoot><tr><th scope="row" className="an-n">Total</th>{ms.map((mk) => <td key={mk} className={mk === hoje.slice(0, 7) ? "atual" : mk > hoje.slice(0, 7) ? "fut" : ""}>{totMes(mk) ? r0(totMes(mk)) : "–"}</td>)}<td className="an-tot">{r0(total)}</td></tr></tfoot>}
+      </table></div>
+    </section>
+  );
 }
 
 // patrimônio: só visualização (sem toque nos meses, a pedido do João em 28/11/2026); mostra sempre o mês atual
@@ -662,7 +727,7 @@ function DvDetalhe({ x, pm = 0, onClose }) {
     </div>
   );
 }
-function DividendosTab({ inicio = "", lista: listaTodos = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false, tirar, foraN = 0, voltarFora, onNovo }) {
+function DividendosTab({ desk = false, inicio = "", lista: listaTodos = [], positions = [], nosRecebimentos = true, setNosRecebimentos, meta = 0, setMeta, carregando = false, tirar, foraN = 0, voltarFora, onNovo }) {
   const [det, setDet] = useState(null);
   const hoje = todayStr();
   // de onde vêm os dividendos: FIIs, ações e ETFs; o filtro vale para a aba toda
@@ -788,6 +853,7 @@ function DividendosTab({ inicio = "", lista: listaTodos = [], positions = [], no
           ))}
         </DvGaveta>
         </div>
+        {desk && <DvPapelMes lista={lista} meses={meses} hoje={hoje} />}
         {foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}
       {detEl}
     </div>
@@ -1530,8 +1596,9 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
 
       {/* ---------- EVOLUÇÃO ---------- */}
       {tab === "vendas" && <VendasTab vendas={vendasRes} viewYear={viewYear} viewMonth={viewMonth} onNovo={() => { setTipo("venda"); abrirNovo(); }} />}
-      {tab === "dividendos" && <DividendosTab inicio={provInicio} lista={proventos} positions={positions} nosRecebimentos={provNosRec} setNosRecebimentos={setProvNosRec} meta={provMeta} setMeta={setProvMeta} tirar={tirarProvento} foraN={provForaN} voltarFora={voltarProventos} onNovo={abrirNovo} />}
+      {tab === "dividendos" && <DividendosTab desk={desk} inicio={provInicio} lista={proventos} positions={positions} nosRecebimentos={provNosRec} setNosRecebimentos={setProvNosRec} meta={provMeta} setMeta={setProvMeta} tirar={tirarProvento} foraN={provForaN} voltarFora={voltarProventos} onNovo={abrirNovo} />}
       {tab === "evolucao" && positions.length > 0 && <PatrimonioCard modo="comparar" cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} />}
+      {tab === "evolucao" && desk && positions.length > 0 && <RentMensal hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} />}
       {tab === "evolucao" && (
         <div>
           <div className="card">

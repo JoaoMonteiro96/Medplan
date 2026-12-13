@@ -14,7 +14,13 @@ const Retrospectiva = telaDepois(() => import("./telas/retrospectiva.jsx"));
 const BoasVindas = telaDepois(() => import("./telas/abertura.jsx"));
 const InvestmentsTab = telaDepois(() => import("./telas/investimentos.jsx"));
 const GoalsTab = telaDepois(() => import("./telas/metas.jsx"));
-const TELAS_DEPOIS = [ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab];
+// só no computador (13/12/2026): visão do ano, busca geral e as tabelas maiores
+const VisaoAno = telaDepois(() => import("./telas/computador.jsx"));
+const BuscaGeral = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.BuscaGeral })));
+const RecebimentosPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.RecebimentosPc })));
+const QuemDeve = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.QuemDeve })));
+const PlantoesResumoPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.PlantoesResumoPc })));
+const TELAS_DEPOIS = [ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
 
 const STORAGE_KEY = "mediplan-data-v2";
 const ESTRAGADO_KEY = "mediplan-data-estragado"; // cópia do texto que não abriu (12/12/2026)
@@ -1325,6 +1331,7 @@ const PAGE_TITLES = {
   contabilidade: ["Impostos", "Impostos, notas e imposto de renda"],
   backup: ["Configurações", "Conta, nuvem, tributação e backup"],
   importar: ["Importar", "Notas de corretagem, carteira e fatura do cartão"],
+  ano: ["Visão do ano", "O ano inteiro, mês a mês"],
 };
 const IconRefresh = (p) => <Ico {...p}><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></Ico>;
 const prefersReducedMotion = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
@@ -1488,7 +1495,7 @@ function CountUp({ value, format = fmtBRL, duration = 650 }) {
 }
 
 // Barra de páginas no topo, com rolagem lateral e indicador que desliza até a página ativa
-const NAV_LABELS = { organizacao: "Contas", inicio: "Hoje", faturamento: "Recebimentos", calendario: "Plantões", despesas: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
+const NAV_LABELS = { ano: "Visão do ano", organizacao: "Contas", inicio: "Hoje", faturamento: "Recebimentos", calendario: "Plantões", despesas: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 function NavStrip({ items, active, onPick }) {
   const wrap = useRef(null);
   const [ind, setInd] = useState(null);
@@ -1669,7 +1676,7 @@ function DKpi({ label, value, sub, tone, subTone, spark, sparkColor }) {
 }
 const deltaTxt = (now, prev, nome) => { if (!prev) return null; const p = ((now - prev) / Math.abs(prev)) * 100; if (!isFinite(p)) return null; return `${p >= 0 ? "▲" : "▼"} ${Math.abs(p).toFixed(1).replace(".", ",")}% vs ${nome}`; };
 // o caminho do dinheiro do mês (29/11/2026): recebeu − contas = sobra; da sobra saiu o investido; o que fica é o livre
-function FluxoSobra({ receita = 0, despesas = 0, investido = 0 }) {
+function FluxoSobra({ receita = 0, despesas = 0, investido = 0, ant = null }) {
   const sobra = receita - despesas, inv = Math.max(0, investido), livre = sobra - inv;
   const base = Math.max(1, receita, despesas + inv);
   const pc = (v) => `${Math.max(0, (v / base) * 100)}%`;
@@ -1677,9 +1684,9 @@ function FluxoSobra({ receita = 0, despesas = 0, investido = 0 }) {
   return (
     <div className="fs" id="fluxo-sobra">
       <div className="fs-linha">
-        {passo("Receita líquida", receita, "rec")}
+        {passo("Receita líquida", receita, "rec", ant ? deltaTxt(receita, ant.receita, ant.nome) : null)}
         <span className="fs-op" aria-hidden="true">−</span>
-        {passo("Despesas", despesas, "con")}
+        {passo("Despesas", despesas, "con", ant ? deltaTxt(despesas, ant.despesas, ant.nome) : null)}
         <span className="fs-op" aria-hidden="true">=</span>
         {passo("Sobra do mês", sobra, `sob ${sobra < 0 ? "neg" : ""}`, receita > 0 ? Math.round((sobra / receita) * 100) + "% do que recebeu" : null)}
         <span className="fs-op fs-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
@@ -1792,7 +1799,7 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, onA
       <div className="dsb-brand"><span className="tb-logo"><IconLogo size={32} /></span><span className="brand-nm">Sa<span>ll</span>os</span></div>
       <button type="button" className="dsb-new" onClick={onNovo}><IconPlus size={16} color="#fff" /> Novo lançamento</button>
       <nav className="dsb-nav">
-        <div className="dsb-sec"><span className="dsb-lb">Dia a dia</span>{grupo(["inicio", "faturamento", "calendario", "despesas"])}</div>
+        <div className="dsb-sec"><span className="dsb-lb">Dia a dia</span>{grupo(["inicio", "faturamento", "calendario", "despesas", "ano"])}</div>
         <div className="dsb-sec"><span className="dsb-lb">Patrimônio</span>{grupo(["investimentos", "metas"])}</div>
         <div className="dsb-sec"><span className="dsb-lb">Ferramentas</span>{grupo(["contabilidade", "importar"])}{onVale && <button type="button" className="dsb-i" id="dsb-vale" onClick={onVale}><ProIc n="calculo" size={18} /><span>Vale a pena?</span></button>}</div>
       </nav>
@@ -1808,8 +1815,8 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, onA
 
 // barra de ações suspensa (celular): 5 seções + "Mais", que abre as outras numa folha
 // barra de baixo do celular: Hoje, Plantões, +, Contas e Mais
-const SECAO_TOPO = { inicio: "Dia a dia", faturamento: "Dia a dia", calendario: "Dia a dia", despesas: "Dia a dia", organizacao: "Dia a dia", investimentos: "Patrimônio", metas: "Patrimônio", contabilidade: "Ferramentas", importar: "Ferramentas", visao: "Ferramentas", backup: "Sua conta" };
-const TITULO_CURTO = { inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
+const SECAO_TOPO = { ano: "Dia a dia", inicio: "Dia a dia", faturamento: "Dia a dia", calendario: "Dia a dia", despesas: "Dia a dia", organizacao: "Dia a dia", investimentos: "Patrimônio", metas: "Patrimônio", contabilidade: "Ferramentas", importar: "Ferramentas", visao: "Ferramentas", backup: "Sua conta" };
+const TITULO_CURTO = { ano: "Visão do ano", inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 const DOCK_GRUPOS = [["inicio", "Hoje", ["inicio"]], ["calendario", "Plantões", ["calendario", "faturamento"]], null, ["despesas", "Contas", ["despesas", "organizacao"]]];
 const DOCK_MAIS = ["investimentos", "metas", "contabilidade", "importar"]; // Ajustes só pela engrenagem; "Vale a pena?" também fica aqui
 const DOCK_NOMES = { investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
@@ -1948,6 +1955,11 @@ const AJUDA = [
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, impostos (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
   { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em Saldo em caixa (no computador, em De onde vem o saldo?) para ver a conta: o que sobrou dos meses anteriores e o que entrou e saiu neste mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
+  { c: "comecar", q: "O que o site no computador tem a mais que o celular?", pc: true, p: ["No computador, o Sallos mostra as mesmas informações com mais detalhe: tabelas completas, o ano inteiro e planilhas para baixar.", "Visão do ano: os 12 meses lado a lado, com um gráfico e abas para ver por hospital, as despesas e os plantões.", "Recebimentos: tabela com horas, valor, dia em que cai e dias de atraso (em Mais colunas: bruto, imposto e valor por hora), e o quadro Quem me deve.", "Investimentos: rentabilidade mês a mês ao lado do CDI e dividendos de cada papel, mês a mês.", "Buscar (Ctrl + K): acha telas, hospitais, contas, papéis e respostas da Ajuda."], ir: "ano" },
+  { c: "comecar", q: "Como vejo o ano inteiro de uma vez?", pc: true, p: ["No computador, abra Visão do ano, na barra do lado.", "O gráfico e a tabela mostram os 12 meses: quanto entrou, quanto saiu e a sobra. Clique em Mais detalhes para ver também imposto e investido.", "Use as abas para ver Por hospital, Despesas e Plantões.", "A última coluna soma até o mês de hoje. Os meses à frente aparecem mais claros: é o que já está lançado.", "Clique no nome de um mês (ou na barra dele) para abrir aquele mês.", "Para ver outro ano, use as setas ao lado do ano, no topo.", "Baixar planilha salva o ano num arquivo que abre no Excel."], ir: "ano" },
+  { c: "comecar", q: "Como procuro uma tela, um hospital ou uma conta?", pc: true, p: ["No computador, clique em Buscar, no topo, ou aperte Ctrl + K (no Mac, ⌘ + K) ou a tecla /.", "Digite o que procura: o nome de uma tela, de um hospital, de uma conta, o código de um papel ou um mês (ex.: março).", "Use as setas para escolher e Enter para abrir."] },
+  { c: "comecar", q: "Como baixo uma planilha (Excel)?", pc: true, p: ["No computador, as tabelas têm o botão Baixar planilha: Visão do ano, Recebimentos, Plantões por hospital, Contas, Rentabilidade mês a mês e Dividendos por papel.", "O arquivo abre no Excel, no Google Planilhas e no Numbers.", "Abriu tudo numa coluna só? No Excel, use Dados › De Texto/CSV e escolha ponto e vírgula como separador.", "Com os valores ocultos (olho), a planilha não baixa: mostre os valores antes."] },
+  { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", pc: true, p: ["No computador, abra Recebimentos.", "O quadro Quem me deve mostra, por hospital, o que está no prazo e o que está atrasado há até 30 dias, de 31 a 60 e há mais de 60.", "Clique em Cobrar para mandar a mensagem pelo WhatsApp.", "Na tabela de cima, clique em Atrasados para ver só o que passou do dia, com os dias de atraso."], ir: "faturamento" },
   { c: "plantoes", q: "Como lanço um plantão?", p: ["No calendário, toque no dia. Em Lançar neste dia, toque no hospital (se o dia já tem plantão, toque antes em Lançar mais neste dia): pronto, já entra com o valor e o turno do último.", "Para outro valor ou turno, toque em Outro: escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Se o plantão se repete, abra Mais opções ou escolha Fixo, se repete."], ir: "calendario" },
   { c: "plantoes", q: "Mudei o valor de um plantão. Dá para mudar os outros do mesmo hospital?", p: ["No calendário, toque no dia e no nome do hospital.", "Mude o valor, o turno ou as horas e salve.", "Em Valer para quais plantões?, toque em Todos de (nome do hospital): os próximos plantões ainda não recebidos mudam juntos.", "Os que já caíram não mudam. Errou? Toque em Desfazer."], ir: "calendario" },
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Pelo calendário: toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
@@ -2003,13 +2015,27 @@ const AJUDA = [
 ];
 const IconAjuda = (p) => <Ico {...p}><circle cx="12" cy="12" r="9.5" /><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4" /><circle cx="12" cy="17.4" r="0.6" fill="currentColor" /></Ico>;
 const IconBusca = (p) => <Ico {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></Ico>;
+const IconAno = (p) => <Ico {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 10h18M3 15h18M9 10v10M15 10v10" /></Ico>;
 const tirarAcento = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
-function AjudaSheet({ onClose, onIr, onTour, simples, ocultas = [] }) {
+// planilha que abre no Excel (CSV com ";" e vírgula nos centavos). Texto que começa como fórmula não roda na planilha de quem abre.
+function baixarCsv(nome, linhas) {
+  // número vai como número (vírgula nos centavos); texto que começa como fórmula ganha um apóstrofo
+  const cel = (v) => {
+    if (typeof v === "number") return !isFinite(v) ? "" : Number.isInteger(v) ? String(v) : v.toFixed(2).replace(".", ",");
+    let t = String(v === undefined || v === null ? "" : v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+  };
+  const csv = "\uFEFF" + linhas.map((l) => l.map(cel).join(";")).join("\r\n");
+  try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); } catch (e) {}
+}
+function AjudaSheet({ onClose, onIr, onTour, simples, noPc, ocultas = [], pergunta = "" }) {
   useVoltar(true, onClose);
   useEffect(() => { registrarUso("ajuda"); const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const ini = pergunta ? AJUDA.find((x) => x.q === pergunta) : null; // pergunta escolhida na busca geral do computador: já abre nela
   const [busca, setBusca] = useState("");
-  const [cat, setCat] = useState("comecar");
-  const [aberta, setAberta] = useState(null);
+  const [cat, setCat] = useState(ini ? ini.c : "comecar");
+  const [aberta, setAberta] = useState(ini ? ini.q : null);
+  useEffect(() => { if (!ini) return; const t = setTimeout(() => { try { const el = document.querySelector("#ajuda .aj-it.on"); if (el) el.scrollIntoView({ block: "nearest" }); } catch (e) {} }, 60); return () => clearTimeout(t); }, []);
   const b = tirarAcento(busca.trim());
   const lista = b ? AJUDA.filter((x) => tirarAcento(x.q + " " + x.p.join(" ")).includes(b)) : AJUDA.filter((x) => x.c === cat);
   const nomeCat = (c) => (AJUDA_CATS.find((x) => x[0] === c) || [])[1];
@@ -2034,6 +2060,7 @@ function AjudaSheet({ onClose, onIr, onTour, simples, ocultas = [] }) {
               {on && (
                 <div className="aj-r">
                   {x.m === "completo" && simples && <span className="aj-tag">Só no modo Completo</span>}
+                  {x.pc && !noPc && <span className="aj-tag">No computador: sallos.com.br</span>}
                   <ol>{x.p.map((t, i) => <li key={i}><i>{i + 1}</i><span>{t}</span></li>)}</ol>
                   {x.ir && !oculta && <button type="button" className="aj-ir" onClick={() => onIr(x.ir)}>Abrir {(TITULO_CURTO[x.ir] || "")}<IconChevronRight size={15} /></button>}
                 </div>
@@ -2505,6 +2532,7 @@ const NAV_MORE = [
   { id: "contabilidade", short: "Impostos", long: "Impostos", icon: IconCalc },
   { id: "importar", short: "Importar", long: "Importar", icon: IconUpload },
   { id: "backup", short: "Ajustes", long: "Configurações", icon: IconDownload },
+  { id: "ano", short: "Ano", long: "Visão do ano", icon: IconAno }, // só na barra lateral do computador
 ];
 const NAV_ALL = NAV_MAIN.concat(NAV_MORE);
 
@@ -3713,6 +3741,16 @@ function App() {
   const [cargoOpen, setCargoOpen] = useState(false);
   const [importSrc, setImportSrc] = useState(null);
   const desk = useDesk();
+  useEffect(() => {
+    if (!desk) return;
+    const k = (e) => {
+      const alvo = e.target, digitando = alvo && (/^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName || "") || alvo.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "k" || e.key === "K")) { e.preventDefault(); setBuscaAberta((v) => !v); return; }
+      if (e.key === "/" && !digitando && !e.ctrlKey && !e.metaKey && !e.altKey && !document.querySelector(".sheet-backdrop, [role=dialog]")) { e.preventDefault(); setBuscaAberta(true); }
+    };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, [desk]);
+  useEffect(() => { if (!desk && activeTab === "ano") setActiveTab("inicio"); }, [desk, activeTab]);
   const quickGo = (kind) => {
     setQuickOpen(false);
     if (kind === "cargo") { setCargoOpen(true); return; }
@@ -3983,6 +4021,8 @@ function App() {
   // o guia só aparece depois de a nuvem terminar de baixar: quem entra numa conta que já tem dados não vê
   const [bvFeito, setBvFeito] = useState(false);
   const [ajudaAberta, setAjudaAberta] = useState(false);
+  // computador (13/12/2026): busca geral (Ctrl+K ou "/"), pergunta da Ajuda aberta pela busca e análise de um papel aberta pela busca
+  const [buscaAberta, setBuscaAberta] = useState(false), [ajudaPergunta, setAjudaPergunta] = useState(""), [anlBusca, setAnlBusca] = useState(null);
   const [tourRever, setTourRever] = useState(false);
   const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !["loading", "auth", "saving"].includes(cloud.status);
   const trocarModo = (m) => { setContab((p) => ({ ...p, modoApp: m })); if (m === "simples" && OCULTAS_SIMPLES.includes(activeTab)) goTab("inicio"); };
@@ -4236,6 +4276,18 @@ function App() {
     const hours = byVinculo.reduce((a, o) => a + o.hours, 0), net = byVinculo.reduce((a, o) => a + o.net, 0);
     return { hours, net, hourly: hours > 0 ? net / hours : 0, dias: dias.size, turnos: byVinculo.reduce((a, o) => a + o.turnos, 0), byVinculo, semHoras, semHorasNet, mensalSemHoras };
   };
+  // computador: plantões do mês por hospital (pelo dia trabalhado), para o quadro abaixo do calendário
+  const resumoPlantoes = (y, m) => {
+    const mk = monthKeyOf(y, m), by = {};
+    const slot = (id, v) => (by[id] = by[id] || { id, nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : SLATE, cargo: false, n: 0, horas: 0, sd: 0, sn: 0, fds: 0, bruto: 0, liq: 0, rec: 0 });
+    shifts.forEach((s) => {
+      if (!inMonth(s.date, y, m)) return;
+      const v = vinculoMap[s.vinculoId], o = slot(s.vinculoId || "?", v), net = liquidoVinc(v, s.gross), d = new Date(s.date + "T12:00:00").getDay();
+      o.n += 1; o.horas += Number(s.hours || 0); if (s.periodo === "SD") o.sd += 1; if (s.periodo === "SN") o.sn += 1; if (d === 0 || d === 6) o.fds += 1; o.bruto += Number(s.gross || 0); o.liq += net; if (s.recebido) o.rec += net;
+    });
+    workStats(y, m).byVinculo.forEach((w) => { const v = vinculoMap[w.id]; if (!v || v.tipo !== "mensal") return; by["c" + w.id] = { id: "c" + w.id, nome: v.nome, cor: v.cor, cargo: true, n: w.turnos, horas: w.hours, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", mk), liq: w.net, rec: v.recebidoMonths && v.recebidoMonths[mk] ? w.net : 0 }; });
+    return Object.values(by).sort((a, b) => a.cargo - b.cargo || b.liq - a.liq);
+  };
   // Faturamento bruto pelo mês trabalhado (plantões e vínculos mensais), usado como sugestão na Contabilidade
   const grossWorked = (y, m) => {
     const mk = monthKeyOf(y, m);
@@ -4306,6 +4358,23 @@ function App() {
     return arr;
   })();
 
+  // busca geral do computador: telas, lançar, hospitais, contas do mês, investimentos e perguntas da Ajuda
+  const buscaItens = () => {
+    const L = [];
+    const pistas = { inicio: "inicio saldo resumo", faturamento: "receber receita hospital pagamento", calendario: "agenda escala calendario", despesas: "contas despesas pagar gastos cartao", ano: "ano relatorio mes a mes", investimentos: "carteira acoes fii dividendos patrimonio", metas: "teto objetivo menos plantoes", contabilidade: "imposto das guia nota ir", importar: "nota corretagem fatura print planilha", backup: "ajustes conta nuvem backup tema" };
+    ["inicio", "faturamento", "calendario", "despesas", "ano", "investimentos", "metas", "contabilidade", "importar", "backup"].filter((id) => !ocultasNav.includes(id)).forEach((id) => L.push({ g: "Telas", t: NAV_LABELS[id], k: pistas[id], ic: id, run: () => goTab(id) }));
+    L.push({ g: "Telas", t: "Vale a pena esse plantão?", k: "calculo simular", ic: "vale", run: () => setValeAberto(true) }, { g: "Telas", t: "Ajuda", k: "duvida como faco", ic: "ajuda", run: () => setAjudaAberta(true) });
+    L.push({ g: "Lançar", t: "Plantão", k: "novo lancar adicionar", ic: "mais", run: () => quickGo("plantao") }, { g: "Lançar", t: "Despesa", k: "nova conta gasto lancar adicionar", ic: "mais", run: () => quickGo("despesa") }, { g: "Lançar", t: "Cargo fixo", k: "novo salario lancar adicionar", ic: "mais", run: () => quickGo("cargo") });
+    if (!simples) L.push({ g: "Lançar", t: "Investimento", k: "novo aporte compra lancar adicionar", ic: "mais", run: () => quickGo("aporte") });
+    vinculos.forEach((v) => L.push({ g: "Hospitais", t: v.nome, s: v.tipo === "mensal" ? "Cargo fixo" : "Plantões", cor: v.cor, run: () => goTab("faturamento") }));
+    const vistos = {};
+    monthExpenseItems.forEach((e) => { const k = tirarAcento(e.description); if (vistos[k]) return; vistos[k] = 1; L.push({ g: "Contas", t: e.description, s: `${String(e.dateLabel || "").slice(0, 5)} · ${fmtBRL(e.amount)}${e.paid ? " · paga" : ""}`, cor: (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).color, run: () => goTab("despesas") }); });
+    if (!simples) portfolio.positions.forEach((x) => { const papel = ["Ações", "FII", "ETF"].includes(x.category); L.push({ g: "Investimentos", t: x.description, s: x.category === "Fundos" ? "Fundo de investimento" : x.category === "FII" ? "Fundo imobiliário" : x.category, papel: papel ? x.description : "", cor: (invCatMeta(x.category) || {}).color, run: () => goTab("investimentos") }); });
+    AJUDA.filter((x) => !(x.m === "completo" && simples)).forEach((x) => L.push({ g: "Ajuda", t: x.q, k: x.p.join(" "), fraco: true, ic: "ajuda", run: () => { setAjudaPergunta(x.q); setAjudaAberta(true); } }));
+    return L;
+  };
+  // o ano inteiro, mês a mês (tela "Visão do ano", só no computador): recebimentos, contas e trabalho de cada mês
+  const anoDe = (y) => [...Array(12).keys()].map((m) => ({ m, inc: buildIncomeItems(y, m), exp: buildExpenseItems(y, m), st: monthStats(y, m), plantoes: shifts.filter((x) => inMonth(x.date, y, m)).length }));
   const curStats = monthStats(viewYear, viewMonth);
   // ---- tela Hoje: o que pede ação hoje (plantão de hoje e amanhã, o que cai e o que vence) ----
   const resumoMes = (() => {
@@ -4354,6 +4423,13 @@ function App() {
     for (let k = 6; k >= 1; k--) { const d = new Date(t.getFullYear(), t.getMonth() - k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso < ini && !visto.has(i.key)) { visto.add(i.key); out.push(i); } }); }
     return out;
   })();
+  // computador: o que cada hospital ainda deve (trabalho já feito e não recebido), de 6 meses atrás até 3 à frente
+  const quemDeve = () => {
+    const t = new Date(), hoje = todayStr(), out = [], visto = new Set(), feito = {};
+    shifts.forEach((x) => { feito["shift-" + x.id] = x.date <= hoje; });
+    for (let k = -12; k <= 3; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (i.recebido || !i.vinculoId || !(i.net > 0) || visto.has(i.key)) return; if (i.tipo === "plantao" ? !feito[i.key] : k > 0) return; visto.add(i.key); out.push(i); }); }
+    return out;
+  };
   const hojeInfo = (() => {
     const t = new Date(), ty = t.getFullYear(), tm = t.getMonth(), hoje = todayStr(), amanha = addDaysIso(hoje, 1);
     const ehMesAtual = ty === viewYear && tm === viewMonth;
@@ -8650,35 +8726,266 @@ html,body{overscroll-behavior-y:none}
 @media (max-width:720px){:root .app.app .cfg-back{color:#fff}}
 .cob-cfg .cob-cfg-l+.cob-cfg-l{margin-top:14px}
 .cob-cfg .cob-cfg-l>label{margin-bottom:6px}
+/* ===== computador (13/12/2026): moldura nova, busca e visão do ano. Só a partir de 1100 px ===== */
+.tb-busca{display:none}
+@media (min-width:1100px){
+:root .app.app .topwrap{background:rgba(242,244,243,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:0;box-shadow:none}
+:root .app.app .topbar2{max-width:1400px;margin:0;box-sizing:border-box;padding:20px 32px 12px;min-height:0;border:0;background:none;box-shadow:none;gap:16px}
+:root .app.app .topbar2 .tb-pg,:root .app.app .topbar2 .tb-kick,:root .app.app .topbar2 .tb-ajuda,:root .app.app .topbar2 .tb-gear,:root .app.app .topbar2 .tb-title .cloud-dot{display:none!important}
+:root .app.app .topbar2 .tb-sub{display:none}
+:root .app.app .topbar2.t-inicio .tb-sub{display:block;margin:3px 0 0;font:400 13.5px/1.2 Inter,sans-serif;color:var(--text-dim)}
+:root .app.app .topbar2 .tb-title{font:700 27px/1.15 Manrope,sans-serif;letter-spacing:-.03em}
+:root .app.app .topbar2 .tb-left{flex:0 1 auto}
+:root .app.app .topbar2 .tb-right{flex:none;gap:8px}
+:root .app.app .topbar2 .month-pill,:root .app.app .topbar2 .tb-olho{background:var(--surface);border:1px solid var(--hair,var(--border));box-shadow:none}
+:root .app.app .topbar2 .tb-busca{display:inline-flex;align-items:center;gap:9px;margin-left:auto;flex:0 1 300px;min-width:170px;height:40px;padding:0 10px 0 13px;border-radius:999px;border:1px solid var(--hair,var(--border));background:var(--surface);color:var(--text-dim);font:400 14px Inter,sans-serif;cursor:pointer;text-align:left;transition:border-color .15s,color .15s}
+:root .app.app .topbar2 .tb-busca:hover{border-color:rgba(21,128,61,.45);color:var(--text)}
+:root .app.app .topbar2 .tb-busca span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root .app.app .topbar2 .tb-busca kbd,.bg kbd{font:600 11px/1 Inter,sans-serif;color:var(--text-dim);background:var(--surface-2,#F4F7F5);border:1px solid var(--hair,var(--border));border-radius:6px;padding:4px 6px;white-space:nowrap}
+:root .app.app .topbar2 .mp-ano .mp-open::after{content:none}
+:root .app.app .topbar2 .mp-ano .mp-open{position:relative;min-width:64px;display:inline-flex;align-items:center;justify-content:center;font:600 14px Manrope,sans-serif;font-variant-numeric:tabular-nums;padding:0 6px}
+:root .app.app .page{padding-top:6px}
+:root .app.app .pg .greet,:root .app.app .pg .desk-ola,:root .app.app .pg .dh-ola{display:none}
+/* barra lateral cabe em tela baixa */
+:root .app.app .dsb{overflow:hidden}
+:root .app.app .dsb .dsb-brand,:root .app.app .dsb .dsb-new,:root .app.app .dsb .dsb-pe{flex:none}
+:root .app.app .dsb .dsb-nav{flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-width:thin}
+}
+@media (min-width:1100px) and (max-height:800px){
+:root .app.app .dsb{padding-top:14px}
+:root .app.app .dsb .dsb-brand{margin-bottom:10px}
+:root .app.app .dsb .dsb-new{min-height:38px;height:38px;margin-bottom:8px}
+:root .app.app .dsb .dsb-i{min-height:33px;height:33px}
+:root .app.app .dsb .dsb-sec{margin-top:6px}
+:root .app.app .dsb .dsb-lb{margin-bottom:2px}
+:root .app.app .dsb .dsb-conta{min-height:40px;height:40px}
+}
+/* visão do ano */
+.an{display:flex;flex-direction:column;gap:16px}
+.an .kpi-row{margin-bottom:0}
+.an-card{padding:18px 20px 16px}
+.an-card>.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.an-card>.card-head .card-title{margin:0}
+.an-card>.card-head .card-note{display:block;margin-top:2px}
+.an-baixar{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.an-rolo{position:relative;overflow-x:auto;margin:0 -6px;padding:0 6px 2px;scrollbar-width:thin}
+.an-tb{width:100%;border-collapse:separate;border-spacing:0;font:500 13px/1.2 Manrope,sans-serif;font-variant-numeric:tabular-nums;color:var(--text)}
+.an-tb th,.an-tb td{padding:0 6px;height:34px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--hair,var(--border));font-weight:500}
+.an-tb thead th{height:32px;font:600 11px/1 Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)}
+.an-tb thead th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:6px 4px;margin:0 -4px;border-radius:7px;cursor:pointer}
+.an-tb thead th button:hover{background:var(--surface-2,#F4F7F5);color:var(--text)}
+.an-tb thead th.atual button{color:#15803D}
+.an-tb thead th.visto button{box-shadow:inset 0 -2px 0 #15803D;border-radius:7px 7px 0 0}
+.an-tb .an-n{text-align:left;position:sticky;left:0;z-index:1;background:var(--surface);font:500 13px/1.2 Inter,sans-serif;color:var(--text);min-width:150px;max-width:210px;padding-left:2px}
+.an-tb thead .an-n{font:500 11px Inter,sans-serif;letter-spacing:0;text-transform:none;color:var(--text-dim)}
+.an-tb tbody .an-n{display:table-cell}
+.an-tb .an-n .legend-dot{display:inline-block;vertical-align:middle;margin-right:8px}
+.an-tb .an-nm{display:inline-block;vertical-align:middle;max-width:170px;overflow:hidden;text-overflow:ellipsis}
+.an-tb td.atual,.an-tb th.atual{background:rgba(21,128,61,.055)}
+.an-tb td.fut{color:var(--text-dim)}
+.an-tb td button{font:inherit;color:inherit;background:none;border:0;padding:5px 4px;margin:-5px -4px;border-radius:6px;cursor:pointer;font-variant-numeric:tabular-nums}
+.an-tb td button:hover{background:rgba(21,128,61,.1);color:#15803D}
+.an-tb tr.forte td,.an-tb tr.forte .an-n{font-weight:700}
+.an-tb td.pos{color:#15803D}.an-tb td.neg{color:#DC2626}.an-tb td.imp{color:var(--text-dim)}
+.an-tb td.fut.pos,.an-tb td.fut.neg{color:var(--text-dim)}
+.an-tb .an-med,.an-tb .an-ate{color:var(--text-dim)}
+.an-tb .an-med{border-left:1px solid var(--hair,var(--border));padding-left:10px}
+.an-tb .an-tot{font-weight:700;padding-left:10px;padding-right:2px}
+.an-tb td.an-tot small{display:inline-block;min-width:30px;margin-left:6px;font:500 11px Inter,sans-serif;color:var(--text-dim);text-align:right}
+.an-tb tr.an-sep td{height:10px;border-bottom:1px solid var(--border);padding:0}
+.an-tb tbody tr:not(.an-sep):hover td,.an-tb tbody tr:not(.an-sep):hover .an-n{background:var(--surface-2,#F4F7F5)}
+.an-tb tbody tr:not(.an-sep):hover td.atual{background:rgba(21,128,61,.1)}
+.an-tb tbody tr:last-child td,.an-tb tbody tr:last-child th{border-bottom:0}
+.an-tb tfoot td,.an-tb tfoot th{border-top:1px solid var(--border);border-bottom:0;font-weight:700}
+.an-tb.com-pago td.ab{color:#B45309;font-weight:700}
+.an-leg{display:inline-flex;align-items:center;gap:7px;font:500 12px Inter,sans-serif;color:#B45309}
+.an-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#B45309}
+.an-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:2px 0 8px}
+.an-mais{display:inline-block;margin-top:10px;font-size:13px}
+.an-tb .an-graf td{height:138px;padding:0 6px;border-bottom:0;vertical-align:bottom;background:none}
+.an-tb .an-graf td.an-n{background:var(--surface)}
+.an-tb .an-graf button{display:flex;align-items:flex-end;justify-content:flex-end;gap:3px;width:100%;height:126px;margin:0;padding:0;background:none;border:0;border-radius:6px;cursor:pointer}
+.an-tb .an-graf button:hover{background:var(--surface-2,#F4F7F5)}
+.an-tb .an-graf i{display:block;width:13px;min-height:2px;border-radius:3px 3px 0 0}
+.an-tb .an-graf td.fut i{opacity:.4}
+.an-tb .an-graf td.atual{border-radius:8px 8px 0 0}
+.an-tb th.an-n .legend-dot{display:inline-block;vertical-align:middle;margin-right:8px}
+:root[data-theme="dark"] .an-tb.com-pago td.ab,:root[data-theme="dark"] .an-leg{color:#FBBF24}:root[data-theme="dark"] .an-leg i{background:#FBBF24}
+.rc-filtros .rc-hosp{height:34px;max-width:260px;padding:0 30px 0 12px;border:1px solid var(--border);border-radius:10px;background-color:var(--surface);color:var(--text);font:500 13px Inter,sans-serif;cursor:pointer}
+.rc-filtros .rc-colunas{margin-left:auto;font-size:13px;white-space:nowrap}
+@media print{@page{size:landscape}:root .app .an-rolo{overflow:visible}:root .app .an-tb .an-n{position:static}}
+@media (max-width:1330px){.an-tb{font-size:12.5px}.an-tb .an-graf td{padding:0 4px}.an-tb .an-graf i{width:10px}.an-tb th,.an-tb td{padding:0 4px}.an-tb .an-n{min-width:128px}.an-tb .an-nm{max-width:130px}.an-tb td.an-tot small{display:none}}
+:root[data-theme="dark"] .an-tb td.pos{color:#4ADE80}:root[data-theme="dark"] .an-tb td.neg{color:#F87171}
+:root[data-theme="dark"] .an-tb thead th.atual button{color:#4ADE80}
+:root[data-theme="dark"] .an-tb td.atual,:root[data-theme="dark"] .an-tb th.atual{background:rgba(74,222,128,.07)}
+/* busca geral */
+.bg-fundo{position:fixed;inset:0;z-index:90;background:rgba(15,26,22,.34);display:flex;align-items:flex-start;justify-content:center;padding:12vh 20px 20px;animation:bgAp .14s ease-out}
+.bg{width:100%;max-width:620px;max-height:min(560px,76vh);display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--hair,var(--border));border-radius:18px;box-shadow:0 24px 60px -20px rgba(15,30,24,.45);overflow:hidden;outline:0;animation:bgSobe .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes bgAp{from{opacity:0}to{opacity:1}}
+@keyframes bgSobe{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:none}}
+.bg-campo{display:flex;align-items:center;gap:11px;padding:0 16px;height:56px;flex:none;border-bottom:1px solid var(--hair,var(--border));color:var(--text-dim)}
+.bg-campo input{flex:1;min-width:0;height:100%;border:0;outline:0;background:none;font:400 16px Inter,sans-serif;color:var(--text)}
+.bg-campo input::placeholder{color:var(--text-dim)}
+.bg-lista{flex:1;min-height:0;overflow-y:auto;padding:6px 8px 8px;scrollbar-width:thin}
+.bg-g{padding:10px 10px 5px;font:600 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}
+.bg-it{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:6px 10px;border:0;border-radius:11px;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.bg-it>svg{flex:none;color:var(--text-dim);opacity:0}
+.bg-it.on{background:var(--surface-2,#F4F7F5)}
+.bg-it.on>svg{opacity:1}
+.bg-ic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--surface-2,#F4F7F5);color:#15803D}
+.bg-it.on .bg-ic{background:var(--surface)}
+.bg-ic i{width:10px;height:10px;border-radius:50%}
+.bg-t{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+.bg-t b{font:600 14px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bg-t small{font:400 12.5px Inter,sans-serif;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}
+.bg-vazio{padding:26px 12px;text-align:center;font:400 14px Inter,sans-serif;color:var(--text-dim)}
+.bg-pe{flex:none;display:flex;gap:18px;padding:9px 16px;border-top:1px solid var(--hair,var(--border));font:400 12px Inter,sans-serif;color:var(--text-dim)}
+.bg-pe span{display:inline-flex;align-items:center;gap:5px}
+:root[data-theme="dark"] .app.app .topwrap{background:rgba(10,17,15,.86)}
+:root[data-theme="dark"] .bg-ic{color:#4ADE80}
+@media (prefers-reduced-motion:reduce){.bg-fundo,.bg{animation:none}}
+@media print{.tb-busca,.bg-fundo{display:none!important}}
+/* Recebimentos no computador: tabela completa e "Quem me deve" */
+.rc-card{margin-bottom:16px}
+.rc-cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rc-cab .card-title{margin:0}.rc-cab .card-note{display:block;margin-top:2px}
+.rc-acoes{display:flex;gap:8px;flex:none}
+.rc-filtros{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 20px 12px}
+.rc-filtros .segmented{margin:0;flex:none}
+.rc-filtros .seg-btn em,.rc-chips .chip em{font-style:normal;font-weight:600;opacity:.6;margin-left:5px}
+.rc-filtros .seg-btn:disabled{opacity:.4;cursor:default}
+.rc-filtros .rc-chips{margin:0;padding:0;flex:1 1 300px;min-width:0}
+.rc-rolo{margin:0;padding:0 20px 4px}
+.rc-tb{width:100%;border-collapse:separate;border-spacing:0;font:400 13px/1.25 Inter,sans-serif;color:var(--text)}
+.rc-tb th,.rc-tb td{padding:0 8px;height:44px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--hair,var(--border));vertical-align:middle}
+.rc-tb th:first-child,.rc-tb td:first-child{padding-left:2px}.rc-tb th:last-child,.rc-tb td:last-child{padding-right:2px}
+.rc-tb .num{text-align:right;font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums;font-weight:500}
+.rc-tb thead th{height:34px;font:600 11px/1 Inter,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:var(--text-dim);border-bottom:1px solid var(--border)}
+.rc-tb thead th button{display:inline-flex;align-items:center;gap:5px;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:7px 6px;margin:0 -6px;border-radius:7px;cursor:pointer}
+.rc-tb thead th button:hover,.rc-tb thead th button.on{color:var(--text);background:var(--surface-2,#F4F7F5)}
+.rc-tb thead th button.on{color:#15803D}
+.rc-tb tbody tr.rc-l:hover td,.qd-tb tbody tr:hover td{background:var(--surface-2,#F4F7F5)}
+.rc-tb .rc-forte{font-weight:700}
+.rc-tb .rc-fraco{color:var(--text-dim)}
+.rc-tb .rc-c-dia{font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums;font-weight:600;width:1%}
+.rc-tb .rc-c-nome{width:34%;max-width:0;overflow:hidden;text-overflow:ellipsis}
+.rc-tb .rc-c-nome .legend-dot{display:inline-block;vertical-align:middle;margin-right:9px}
+.rc-tb .rc-c-nome b{font-weight:600;vertical-align:middle}
+.rc-tb .rc-c-nome small{margin-left:9px;font-size:12px;color:var(--text-dim);vertical-align:middle}
+.rc-tb .rc-c-prev{font-family:Manrope,sans-serif;font-variant-numeric:tabular-nums}
+.rc-tb .rc-c-prev small{font:400 11.5px Inter,sans-serif;color:var(--text-dim)}
+.rc-tb td.rc-c-est{text-align:right;width:1%}
+.rc-tb thead th.rc-c-est{text-align:right}
+.rc-tb td.rc-c-est>*{vertical-align:middle;margin-left:8px}
+.rc-tb .rc-atr{font:600 12px Inter,sans-serif;color:#B45309}
+.rc-tb tr.atr .rc-c-prev{color:#B45309;font-weight:600}
+.rc-tb .rc-ok{display:inline-flex;align-items:center;gap:5px;font:500 12.5px Inter,sans-serif;color:#15803D}
+.rc-tb tr.ok td:not(.rc-c-est):not(.rc-c-ed){color:var(--text-dim)}
+.rc-tb tr.ok .rc-c-nome b{color:var(--text);font-weight:500}
+.rc-tb .pl-rb,.rc-tb .pl-ok,.rc-tb .pl-cob{min-height:30px;padding-top:3px;padding-bottom:3px}
+.rc-tb .rc-c-ed{width:34px;text-align:right}
+.rc-tb tr.rc-ed>td{height:auto;padding:4px 0 14px;white-space:normal;background:none}
+.rc-tb tr.aberta td{border-bottom-color:transparent;background:var(--surface-2,#F4F7F5)}
+.rc-tb tfoot th,.rc-tb tfoot td{border-bottom:0;border-top:1px solid var(--border);font-weight:700;height:46px}
+.rc-tb tfoot th{font:700 13px Inter,sans-serif}
+.rc-tb tfoot .rc-pe-r{text-align:right;font:400 12.5px Inter,sans-serif;color:var(--text-dim)}
+.rc-tb tfoot .rc-pe-r b{font:700 13px Manrope,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+.rc-tb tfoot td.rc-fraco{font-weight:500}
+.rc-seta{flex:none}
+.rc-mais,.rc-apagar{margin:4px 20px 0}
+.rc .empty-state{padding:30px 20px}
+.dgrid.rc-2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px;align-items:start;margin-bottom:16px}
+.dgrid.rc-2>.card{margin:0}
+.qd>.card-head .card-note{display:block;margin-top:2px}
+.qd-tb .rc-c-nome{width:auto;max-width:none;white-space:normal;padding-top:7px;padding-bottom:7px}
+.qd-tb .rc-c-nome b{display:inline}
+.qd-tb .rc-c-nome small{display:block;margin:1px 0 0 18px}
+.qd-tb td.qd-a1{color:#B45309}.qd-tb td.qd-a2{color:#C2410C;font-weight:600}.qd-tb td.qd-a3{color:#DC2626;font-weight:700}
+.qd-tb .qd-bt{text-align:right;width:1%}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:1330px){.rc-tb{font-size:12.5px}.rc-tb th,.rc-tb td{padding:0 5px}.rc-tb .rc-c-nome small{display:none}}
+:root[data-theme="dark"] .rc-tb .rc-atr,:root[data-theme="dark"] .rc-tb tr.atr .rc-c-prev,:root[data-theme="dark"] .qd-tb td.qd-a1{color:#FBBF24}
+:root[data-theme="dark"] .qd-tb td.qd-a2{color:#FB923C}:root[data-theme="dark"] .qd-tb td.qd-a3{color:#F87171}
+:root[data-theme="dark"] .rc-tb .rc-ok,:root[data-theme="dark"] .rc-tb thead th button.on{color:#4ADE80}
+.an>.card{margin:0}
+.pr-pc{margin-top:18px}
+.pr-pc .rc-cab{margin-bottom:8px}
+.rc-tb td.pr-ok{color:#15803D}
+:root[data-theme="dark"] .rc-tb td.pr-ok{color:#4ADE80}
+@media (min-width:1100px){
+.rc-filtros .rc-chips{flex-wrap:wrap;overflow:visible}
+:root .app.app .kpi-row:not(.three)>.kpi-box{justify-content:flex-start;gap:6px}
+:root .app.app .kpi-row:not(.three)>.kpi-box .kpi-label{flex:none}
+}
+@media (min-width:1100px){
+/* Contas no computador: as três caixinhas numa linha, a semana logo abaixo, e a tabela ordena pelo cabeçalho */
+:root .app.app .oa.cx{grid-template-columns:minmax(0,1fr)}
+:root .app.app #cx-caixinhas{grid-template-columns:repeat(3,minmax(0,1fr))}
+:root .app.app #cx-caixinhas>.cx-box.cx-livre{grid-column:auto;display:flex;flex-direction:column;align-items:flex-start}
+.xl-ord{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:5px 6px;margin:-5px -6px;border-radius:7px;cursor:pointer}
+.xl-ord:hover{background:var(--surface);color:var(--text)}
+.xl-ord.on{color:#15803D}
+.card-head .xl-baixar{margin-left:12px;flex:none}
+}
+:root[data-theme="dark"] .xl-ord.on{color:#4ADE80}
+.rm-pc{margin-top:16px}
+.rm-pc .rc-cab{margin-bottom:8px}
+.rm-tb .an-n b{font:700 13px Manrope,sans-serif;margin-right:10px}
+.rm-tb .rm-r{font:400 12px Inter,sans-serif;color:var(--text-dim)}
+.rm-tb tr.rm-cdi td{color:var(--text-dim);font-weight:400}
+.rm-tb tr.rm-cdi .an-n{padding-left:44px}
+.rm-tb tr.forte td{border-bottom-color:transparent}.rm-tb tr.forte .an-n{border-bottom-color:transparent}
+.rm-tb tbody tr.forte:last-child td,.rm-tb tbody tr.forte:last-child .an-n{border-bottom:0}
+.an-tb thead th.fut{opacity:.7}
+@media (min-width:1100px){.card-head .xl-conta{margin-left:auto}}
+.dvp-pc{grid-column:1 / -1}
+.rc-tb .rc-c-nome{width:100%}
+.rc-tb th.num,.rc-tb td.num,.rc-tb .rc-c-prev{width:1%}
+.qd-tb .rc-c-nome{width:auto}
+@media (min-width:1100px) and (max-width:1330px){.rc-tb .rc-c-prev small{display:none}.rc-filtros{gap:10px}.rc-filtros .rc-hosp{max-width:176px}.rc-tb th,.rc-tb td{padding:0 6px}.rc-tb td.rc-c-est>*{margin-left:6px}}
+@media (min-width:1100px) and (max-height:760px){
+:root .app.app .dsb .dsb-pe{display:grid;grid-template-columns:1fr 1fr;gap:2px 4px;padding-top:8px}
+:root .app.app .dsb .dsb-pe .dsb-conta{grid-column:1 / -1;margin-bottom:2px}
+:root .app.app .dsb .dsb-pe .dsb-i{padding-left:8px;padding-right:6px;gap:7px;font-size:13px}
+}
 /* ===== B-FIM ===== */
 `}</style>
 
       <div className="main">
       <div className="topwrap">
-        <header className="topbar2">
+        <header className={`topbar2 t-${activeTab}`}>
           <div className="tb-left">
             <div className="tb-logo"><IconLogo size={28} /><span className={`tb-selo ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></div>
             {(() => { const n = NAV_ALL.find((t) => t.id === activeTab); const Ic = activeTab === "backup" ? IconGear : n ? n.icon : IconHome; return <span className="tb-pg" aria-hidden="true"><Ic size={20} /></span>; })()}
             <div className="tb-nome">
               <span className="tb-marca" aria-hidden="true">Sa<span>ll</span>os</span>
               <span className="tb-kick">{SECAO_TOPO[activeTab] || ""}</span>
-              <h1 className={`tb-title${(TITULO_CURTO[activeTab] || "").length > 10 ? " longa" : ""}`}><span className="tb-t-longo">{(PAGE_TITLES[activeTab] || [""])[0]}</span><span className="tb-t-curto">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</span><span className={`cloud-dot ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></h1>
-              <p className="tb-sub">{(PAGE_TITLES[activeTab] || ["", ""])[1]}</p>
+              <h1 className={`tb-title${(TITULO_CURTO[activeTab] || "").length > 10 ? " longa" : ""}`}><span className="tb-t-longo">{desk && activeTab === "inicio" ? (() => { const h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; })() : (PAGE_TITLES[activeTab] || [""])[0]}</span><span className="tb-t-curto">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</span><span className={`cloud-dot ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></h1>
+              <p className="tb-sub">{desk && activeTab === "inicio" ? new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase()) : (PAGE_TITLES[activeTab] || ["", ""])[1]}</p>
             </div>
           </div>
+          {desk && <button type="button" className="tb-busca" id="tb-busca" aria-label="Buscar no Sallos" aria-keyshortcuts="Control+K" onClick={() => setBuscaAberta(true)}><IconBusca size={16} /><span>Buscar</span><kbd>{/Mac|iPhone|iPad/.test((typeof navigator !== "undefined" && navigator.platform) || "") ? "⌘ K" : "Ctrl K"}</kbd></button>}
           <div className="tb-right">
+            {activeTab === "ano" ? (
+            <div className="month-pill mp-ano" id="ano-troca">
+              <button onClick={() => goMonth(viewYear - 1, viewMonth)} aria-label="Ano anterior"><IconChevronLeft size={17} /></button>
+              <span className="mp-open" aria-live="polite">{viewYear}</span>
+              <button onClick={() => goMonth(viewYear + 1, viewMonth)} aria-label="Próximo ano"><IconChevronRight size={17} /></button>
+            </div>
+            ) : (
             <div className="month-pill">
               <button onClick={() => changeMonth(-1)} aria-label="Mês anterior"><IconChevronLeft size={17} /></button>
               <button className="mp-open" onClick={() => setPickerYear(viewYear)} aria-label="Ver todos os meses"><span className="mp-l">{MONTHS_PT[viewMonth]} {viewYear}</span><span className="mp-c">{MONTHS_ABBR_PT[viewMonth]}{viewYear === new Date().getFullYear() ? "" : " " + String(viewYear).slice(2)}</span></button>
               <button onClick={() => changeMonth(1)} aria-label="Próximo mês"><IconChevronRight size={17} /></button>
             </div>
+            )}
             <button type="button" className={`tb-olho ${discreto ? "on" : ""}`} aria-pressed={discreto} aria-label={discreto ? "Mostrar valores" : "Ocultar valores"} title={discreto ? "Mostrar valores" : "Ocultar valores"} onClick={() => setDiscreto(!discreto)}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z" /><circle cx="12" cy="12" r="3" />{discreto && <line x1="3" y1="3" x2="21" y2="21" />}</svg></button>
             <button type="button" className={`tb-ajuda ${ajudaAberta ? "on" : ""}`} aria-label="Ajuda" title="Ajuda" onClick={() => setAjudaAberta(true)}><IconAjuda size={19} /><span>Ajuda</span></button>
             <button type="button" className={`tb-gear ${activeTab === "backup" ? "on" : ""}`} aria-label="Configurações" title="Configurações" aria-current={activeTab === "backup" ? "page" : undefined} onClick={() => goTab("backup")}><IconGear size={19} /></button>
             <button className="btn btn-primary tb-new" onClick={() => setQuickOpen(true)}><IconPlus size={16} color="#fff" /> Novo</button>
           </div>
         </header>
-        <NavStrip items={NAV_ALL.filter((t) => !["backup", "importar", "visao"].includes(t.id) && !ocultasNav.includes(t.id))} active={activeTab} onPick={goTab} />
+        <NavStrip items={NAV_ALL.filter((t) => !["backup", "importar", "visao", "ano"].includes(t.id) && !ocultasNav.includes(t.id))} active={activeTab} onPick={goTab} />
       </div>
       <Dock active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={() => setValeAberto(true)} ocultar={ocultasNav} semMais={simples} />
       <DSide active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={() => setValeAberto(true)} ocultar={ocultasNav} onAjuda={() => setAjudaAberta(true)} nuvem={cloud.status} nuvemTxt={cloudLabel} />
@@ -8715,7 +9022,7 @@ html,body{overscroll-behavior-y:none}
           />
         )}
         {activeTab === "faturamento" && (
-          <FaturamentoTab atrasadosAnt={viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? atrasadosAnt : []} onCobrar={setCobrarId} onApagarPlantoes={setApagarPlId} onAdd={() => setQuickOpen(true)} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
+          <FaturamentoTab quemDeve={desk && !simples ? quemDeve : null} atrasadosAnt={viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? atrasadosAnt : []} onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} onApagarPlantoes={setApagarPlId} onAdd={() => setQuickOpen(true)} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
             expanded={expanded} toggleSection={toggleSection} viewMonth={viewMonth} monthKey={monthKey}
             monthIncomeItems={monthIncomeItems}
             totalGross={totalGross} totalNet={totalNet}
@@ -8734,7 +9041,7 @@ html,body{overscroll-behavior-y:none}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
             addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} updateVinculo={updateVinculo} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
-            vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk}
+            vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
             eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId} onRestaurarPlantao={(x) => setShifts((p) => (p.some((y) => y.id === x.id) ? p : [...p, x]))} semanaSeg={semanaSeg} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
           />
@@ -8755,6 +9062,10 @@ html,body{overscroll-behavior-y:none}
             setCotacao={setCotacao} brapiToken={brapiToken} setBrapiToken={setBrapiToken} refreshQuotes={refreshQuotes} quoteStatus={quoteStatus} quoteRun={quoteRun} usaCentral={!!(session && cloudCfg)}
             viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} abaPedida={invAbaPedida} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
             proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} tirarProvento={tirarProvento} provForaN={provForaN} voltarProventos={voltarProventos} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
+        )}
+        {activeTab === "ano" && (
+          <VisaoAno ano={viewYear} mes={viewMonth} anoDe={anoDe} simples={simples} discreto={discreto}
+            abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
         )}
         {activeTab === "metas" && (
           <GoalsTab menosPlantoes={simples ? null : { carteira: portfolio.totalValue || 0, gastoMedio, aporteMedio, hospital: valoresPlantao[0] || null, renda: rendaCarteira, plantoesMes }} onVale={simples ? () => setValeAberto(true) : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
@@ -8789,6 +9100,8 @@ html,body{overscroll-behavior-y:none}
       </div>
       </div>
 
+      {buscaAberta && <BuscaGeral itens={buscaItens()} ano={viewYear} onMes={(y, m) => goMonth(y, m)} onPapel={simples ? null : (t) => { const m = portfolio.positions.find((x) => x.description === t && ["Ações", "FII", "ETF"].includes(x.category)); const db = ASSET_DB.find((x) => x.t === t); setAnlBusca({ description: t, category: m ? m.category : db ? (db.ty === "F" ? "FII" : db.ty === "E" ? "ETF" : "Ações") : /11B?$/.test(t) ? "FII" : "Ações", qty: m ? m.qty : 0 }); }} onClose={() => setBuscaAberta(false)} />}
+      {anlBusca && <AnaliseAtivo p={anlBusca} cotacoes={cotacoes} onClose={() => setAnlBusca(null)} />}
       {pickerYear !== null && (
         <MonthPicker year={pickerYear} setYear={setPickerYear} viewYear={viewYear} viewMonth={viewMonth} statsOf={monthStats}
           onPick={(y, m) => { setPickerYear(null); goMonth(y, m); }} onClose={() => setPickerYear(null)} />
@@ -8813,7 +9126,7 @@ html,body{overscroll-behavior-y:none}
       <div id="saidas" aria-hidden="true" />
       {bvAberto && <BoasVindas onFim={(m) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); }} />}
       {tourRever && <BoasVindas rever onFim={() => setTourRever(false)} />}
-      {ajudaAberta && <AjudaSheet simples={simples} ocultas={ocultasNav} onClose={() => setAjudaAberta(false)} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} />}
+      {ajudaAberta && <AjudaSheet simples={simples} noPc={desk} ocultas={desk ? ocultasNav : [...ocultasNav, "ano"]} pergunta={ajudaPergunta} onClose={() => { setAjudaAberta(false); setAjudaPergunta(""); }} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} />}
       <input ref={reanexarRef} type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={(e) => reanexar(e.target.files && e.target.files[0])} />
       <button className="fab2" aria-label="Novo lançamento" onClick={() => setQuickOpen(true)}><IconPlus size={26} color="#fff" /></button>
 
@@ -9409,7 +9722,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
 }
 
 function FaturamentoTab({
-  atrasadosAnt = [],
+  atrasadosAnt = [], quemDeve = null,
   expanded, toggleSection, viewMonth, monthKey, monthIncomeItems, totalGross, totalNet,
   vinculos, addVinculo, removeVinculo, updateVinculoTax, updateVinculoPrazo, updateVinculoEscala, extraRecurringIncomes, addExtraRecurringIncome, removeExtraRecurringIncome, updateExtraPrazo,
   shifts = [], oneOffIncomes = [], updateVinculo, updateExtra, updateShift, updateOneOff, addOneOff, onAdd, taxaPadrao,
@@ -9566,6 +9879,7 @@ function FaturamentoTab({
       {(gruposOutros.length > 0 || fixosOutros.length > 0) && <div className="pl-sub">Outros recebimentos</div>}
     </div>
   );
+  const pc = desk && !simples && !!quemDeve; // computador, modo Completo: a tabela é a tela
   const received = monthIncomeItems.filter((i) => i.recebido).reduce((a, i) => a + i.net, 0);
   const donutData = netByVinculo.map((h) => ({ nome: h.nome, value: h.value, cor: h.cor }));
 
@@ -9586,8 +9900,9 @@ function FaturamentoTab({
 
 
       {gruposPl.length === 0 && confirmar}
-      <div className={desk ? "dgrid dgrid-eq" : ""} style={desk ? { gridTemplateColumns: simples ? "1fr" : "1.7fr 1fr" } : null}>
-      <div className="card flush">
+      <div className={desk && !pc ? "dgrid dgrid-eq" : ""} style={desk && !pc ? { gridTemplateColumns: "1fr" } : null}>
+      <div className={`card flush${pc ? " rc-card" : ""}`}>
+        {pc ? <RecebimentosPc itens={monthIncomeItems} anteriores={(atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key))} shifts={shifts} mes={MONTHS_PT[viewMonth]} ano={Number(String(monthKey || "").slice(0, 4)) || 0} hojeIso={hojeIso} editKey={editKey} setEditKey={setEditKey} editor={editor} onCobrar={onCobrar} onApagarPlantoes={onApagarPlantoes} /> : (<>
         <div className="card-head pad pl-cab"><div><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos")}<span className="pl-cab-mes">{" de " + MONTHS_PT[viewMonth].toLowerCase()}</span></h3>{gruposPl.length > 0 && <span className="card-note"><span className="pl-cab-mes2">{MONTHS_PT[viewMonth]} · </span>{pendPl.length ? pendPl.length + " a receber" : "tudo recebido"}</span>}</div>{gruposPl.length > 0 && pendPl.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = pendPl.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
         {sorted.length === 0 ? <div className="empty-state">Nenhuma receita neste mês ainda.</div> : (
           <div className="fg-list">
@@ -9608,6 +9923,7 @@ function FaturamentoTab({
             })()}
           </div>
         )}
+        </>)}
         <div className="fz-add-wrap">
           {onAdd && <button type="button" className="fz-add fz-add-main" id="fz-adicionar" onClick={onAdd}><i aria-hidden="true">+</i><span>Adicionar plantão, cargo ou receita</span></button>}
           {gavetas.map(([k, l]) => (
@@ -9631,7 +9947,10 @@ function FaturamentoTab({
           ))}
         </div>
       </div>
-      {desk && !simples && (
+      </div>
+      {pc && (
+        <div className="dgrid rc-2">
+        <QuemDeve itens={quemDeve()} hojeIso={hojeIso} onCobrar={onCobrar} />
         <div className="card">
           <div className="card-head">
             <h3 className="card-title">Receita por hospital</h3>
@@ -9639,9 +9958,8 @@ function FaturamentoTab({
           </div>
           {donutData.length === 0 ? <div className="empty-state">Cadastre um hospital e lance plantões para ver a distribuição.</div> : <InteractiveDonut data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
         </div>
-
+        </div>
       )}
-      </div>
       {!desk && !simples && (<>
       {workCard}
 
@@ -11363,7 +11681,7 @@ function DashboardTab({ olho = null, origemCaixa = null, retro = null, onRetro, 
         {guia}
         <div className="dhero">
           <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
-          <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} />
+          <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} ant={{ receita: prevStats.net, despesas: prevStats.expTotal, nome: prevNome.slice(0, 3) }} />
         </div>
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
         {extrasDesk}
@@ -11601,7 +11919,7 @@ function parsePrintCarteira(texto) {
 
 function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
   addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
-  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao }) {
+  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null }) {
   const [modo, setModo] = useState("plantao");
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
@@ -11746,6 +12064,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
       {usedVinc.length > 0 && (
         <div className="legend inline" style={{ marginTop: 10 }}>{usedVinc.map((v) => <span key={v.id}><i style={{ background: v.cor }} />{v.nome}</span>)}</div>
       )}
+      {desk && resumoPc && resumoPc.length > 0 && <PlantoesResumoPc linhas={resumoPc} mes={MONTHS_PT[viewMonth] + " de " + viewYear} />}
 
       {selectedDay && (
         <div className="sheet-backdrop" onClick={() => setSelectedDay(null)}><div role="dialog" aria-modal="true" aria-label="Dia do calendário" className="sheet tall" onClick={(e) => e.stopPropagation()}><div className="sheet-handle" />
@@ -12086,7 +12405,8 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
     .sort((a, b) => (a.dateIso || "").localeCompare(b.dateIso || ""));
   const catLabel = (e) => (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).label;
   const byDate = (a, b) => (a.dateIso || "").localeCompare(b.dateIso || "") || a.description.localeCompare(b.description);
-  const ordem = { data: byDate, valor: (a, b) => b.amount - a.amount || byDate(a, b), categoria: (a, b) => catLabel(a).localeCompare(catLabel(b)) || byDate(a, b) };
+  const ordem = { data: byDate, valor: (a, b) => b.amount - a.amount || byDate(a, b), categoria: (a, b) => catLabel(a).localeCompare(catLabel(b)) || byDate(a, b), nome: (a, b) => a.description.localeCompare(b.description) || byDate(a, b) };
+  const baixarContas = () => { if (DISCRETO) { avisar("Mostre os valores (olho) para baixar a planilha"); return; } registrarUso("_a:planilha"); baixarCsv(`sallos-contas-${viewYear}-${String(viewMonth + 1).padStart(2, "0")}.csv`, [["Sallos · contas", MONTHS_PT[viewMonth]], [], ["Vencimento", "Descrição", "Categoria", "Tipo", "Valor", "Situação"], ...sorted.map((e) => [String(e.dateIso || "").split("-").reverse().join("/"), e.description, catLabel(e), e.tipo === "recorrente" ? "todo mês" : "só este mês", Math.round(e.amount * 100) / 100, e.paid ? "paga" : e.dateIso < today ? "atrasada" : "a pagar"]), ["Total", "", "", "", Math.round(sorted.reduce((x, e) => x + e.amount, 0) * 100) / 100, ""]]); };
   const sorted = [...visible].sort(ordem[sort] || byDate);
   const secs = [
     { id: "atrasadas", titulo: "Atrasadas", items: sorted.filter((e) => !e.paid && e.dateIso < today) },
@@ -12104,6 +12424,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
         <div className="card-head">
           <h3 className="card-title">Todas as contas</h3>
           {monthExpenseItems.length > 0 && <span className="xl-conta">{monthExpenseItems.filter((e) => e.paid).length} de {monthExpenseItems.length} pagas</span>}
+          {desk && sorted.length > 0 && <button type="button" className="btn btn-ghost sm an-baixar xl-baixar" id="xl-baixar" onClick={baixarContas}><IconDownload size={15} /> Baixar planilha</button>}
         </div>
         {total > 0 && <div className="xl-prog" aria-hidden="true"><i style={{ width: `${Math.min(100, (paidTotal / total) * 100)}%` }} /></div>}
         {visible.length === 0 && <div className="empty-state">{monthExpenseItems.length === 0 ? "Nenhuma despesa cadastrada neste mês." : "Nada por aqui neste filtro."}</div>}
@@ -12122,7 +12443,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
         {visible.some((e) => !e.paid) && !monthExpenseItems.some((e) => e.paid) && !(() => { try { return localStorage.getItem("mediplan-dica-pagar"); } catch { return null; } })() && <div className="xl-dica" id="dica-pagar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /></svg>Toque no círculo quando pagar a conta</div>}
         {visible.length > 0 && (
           <div className="xl" id="exp-list">
-            <div className="xl-row xl-head"><span /><span>Venc.</span><span>Descrição</span><span>Categoria</span><span className="xl-tipo">Tipo</span><span className="r">Valor</span><span>Situação</span><span /></div>
+            <div className="xl-row xl-head"><span />{[["data", "Venc."], ["nome", "Descrição"], ["categoria", "Categoria"]].map(([k, l]) => <span key={k}>{desk ? <button type="button" data-sort={k} className={`xl-ord${sort === k ? " on" : ""}`} aria-pressed={sort === k} title="Ordenar" onClick={() => setSort(k)}>{l}</button> : l}</span>)}<span className="xl-tipo">Tipo</span><span className="r">{desk ? <button type="button" data-sort="valor" className={`xl-ord${sort === "valor" ? " on" : ""}`} aria-pressed={sort === "valor"} title="Ordenar" onClick={() => setSort(sort === "valor" ? "data" : "valor")}>Valor</button> : "Valor"}</span><span>Situação</span><span /></div>
             {secs.map((sec) => (
               <div key={sec.id} className="xl-secbox" data-sec={sec.id}>
                 {sec.id === "pagas"
@@ -12604,7 +12925,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtInt, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
