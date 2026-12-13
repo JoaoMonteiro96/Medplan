@@ -21,7 +21,7 @@ Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), 
 - 17 agentes e 18 comandos (26/11/2026).
 - Rodadas consolidadas: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA-2026-12-06.md` e **`RODADA-2026-12-13.md`** (2ª rodada do diagnóstico completo, 12 e 13/12, 15 relatórios).
 - Resumo da rodada de 13/12: app firme; achadas contas de imposto erradas e fáceis (JCP no aviso, desconto simplificado do IR do ano, vencimento do carnê-leão); o que atrapalha vender está em volta do app (página com teste e Pix sem cobrança, sem contato nem responsável, Termos prometendo e-mails que não existem); pessoa nova tropeça no "pago no dia" do primeiro plantão, no convite de avisos tardio e na falta de "Instalar"; Ajuda com 10 respostas desatualizadas. 19 decisões esperando o João.
-- Relatório de desempenho de 12/12 (`docs/performance/detalhes-2026-12-12.md`) **em andamento**: parte dos números ainda não preenchida.
+- Relatório de desempenho de 12/12 (`docs/performance/detalhes-2026-12-12.md`) fechado em 13/12: abertura igual (2,6 s na primeira vez em celular fraco, 0,24 s depois); lento só com anos de dados (Lançamentos, digitar em Impostos); pessoa nova espera o guia 1 s a mais e a Hoje vazia pisca antes; a lista do "voltar" nunca esvazia (memória sobe devagar); 14 sugestões.
 - Segurança e negócio ficam só em `privado/` (fora do Git); o João recebe por página privada.
 
 ## Ainda não existe
