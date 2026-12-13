@@ -54,3 +54,4 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 - Falta o João: ok nas imagens; bloco "Sallos Voice" do `schema.sql`; publicar a função `voz`; segredo `ANTHROPIC_API_KEY`.
 
 - 13/12/2026: Sallos Voice publicado (versão 202612131043). Três consertos de enquadramento do computador (conta do saldo, Quem me deve, Ganho por hora) prontos no ramo de trabalho, esperando o ok do João.
+- 13/12/2026: os três consertos de enquadramento do computador foram publicados (versão 202612131113). Função `voz` no ar (recusa quem não está logado); falta o João testar a IA no celular.
