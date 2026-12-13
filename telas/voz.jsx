@@ -174,13 +174,18 @@ export function interpretarFala(texto, ctx) {
     }
     return r;
   }
+  // cargo fixo (diarismo, coordenação...): o Voice ainda não mexe na escala do cargo; melhor dizer do que chutar
+  const cargos = ctx.cargos || [];
+  const temGasto = RE_GASTO.test(t0), temDinheiro = /\br\$|\b(reais|real|conto|contos|pila|pilas)\b/.test(t0);
+  const deTrabalho = /\b(diarismo|diarista|cargo|escala|coordenacao|preceptoria|ambulatorio|rotina)\b/.test(t0) || (cargos.length > 0 && acharHospital(t0, cargos).ids.length > 0);
+  if (deTrabalho && !temGasto && !temDinheiro) { r.acao = "cargo"; return r; }
   // despesa do mês
   const pagoJa = /\b(gastei|paguei|comprei|abasteci|gastamos|custou|deu|pago)\b/.test(t0), aPagar = /\b(vou pagar|tenho que pagar|preciso pagar|para pagar|a pagar|vence|vencendo|boleto)\b/.test(t0);
   let t = t0;
   const v = acharValor(t, false); t = v.resto;
   const d = acharData(t, hoje, aPagar && !pagoJa ? 1 : -1); t = d.resto;
-  let valor = v.valor; if (!valor) { const v2 = acharValor(t, true); valor = v2.valor; t = v2.resto; }
-  if (!valor && !RE_GASTO.test(t0)) return r;
+  let valor = v.valor; if (!valor && temGasto) { const v2 = acharValor(t, true); valor = v2.valor; t = v2.resto; } // número solto só vale como valor com "gastei", "paguei"...
+  if (!temGasto && !(valor && temDinheiro)) return r; // sem palavra de gasto nem de dinheiro não é despesa
   const nome = t.replace(RE_GASTO, " ").replace(/\b(vou|tenho que|preciso|uma?|com|no|na|em|de|do|da|o|a|para|pra|por|que|foi|eu|meu|minha|e|reais|real|hoje|dia)\b/g, " ").replace(/\s+/g, " ").trim();
   r.acao = "despesa"; r.valor = valor; r.data = d.data || hoje; r.pago = !(aPagar && !pagoJa); // o nome sai das palavras como a pessoa escreveu (com acento)
   const fica = new Set(nome.split(" ")), orig = cru.split(/\s+/).map((w) => w.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "")).filter((w) => w && fica.has(limpar(w)) && !/^\d/.test(w)).join(" ") || nome;
@@ -219,7 +224,7 @@ export default function VozSheet({ vinculos = [], shifts = [], liquido, consulta
   useVoltar(true, onClose);
   const hoje = todayStr();
   const hospitais = vinculos.filter((v) => v.tipo === "plantao" || shifts.some((s) => s.vinculoId === v.id));
-  const ctx = { hoje, hospitais, shifts };
+  const ctx = { hoje, hospitais, shifts, cargos: vinculos.filter((v) => v.tipo === "mensal") };
   const vMap = Object.fromEntries(vinculos.map((v) => [v.id, v]));
   const [txt, setTxt] = useState("");
   const [r, setR] = useState(null);      // o que foi entendido (editável)
@@ -274,6 +279,7 @@ export default function VozSheet({ vinculos = [], shifts = [], liquido, consulta
     const frase = String(frase0 === undefined ? txt : frase0).trim(); if (!frase || pensando) return;
     setErro(""); setPrazo(null);
     let x = interpretarFala(frase, ctx);
+    if (x.acao === "cargo") { setR(null); setErro("Ainda não sei mexer em cargo fixo por aqui.\nAbra o dia na Agenda e toque no cargo para mudar ou marcar que não trabalhou."); return; }
     if (!x.seguro) {
       setPensando(true);
       const f = (typeof window !== "undefined" && window.__sallosVozIA) ? await window.__sallosVozIA(frase, ctx) : await pedirIA(frase);

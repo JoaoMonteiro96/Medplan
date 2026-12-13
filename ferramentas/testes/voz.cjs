@@ -26,6 +26,7 @@ const mexer = (d) => {
       shifts: [{ id: 'a', vinculoId: 'v3', date: '2026-12-16', periodo: 'SD', hours: 12, gross: 1600 }, { id: 'b', vinculoId: 'v4', date: '2026-12-16', periodo: 'SN', hours: 12, gross: 1500 }, { id: 'c', vinculoId: 'v5', date: '2026-12-18', periodo: 'SN', hours: 12, gross: 1400 }, { id: 'e', vinculoId: 'v3', date: '2026-12-23', periodo: 'SD', hours: 12, gross: 1600 }] };
     const f = (t) => window.__voz.interpretarFala(t, ctx);
     return {
+      cg1: f('segunda que vem troquei o diarismo do aliança com um colega para sexta-feira dia 12'), cg2: f('troquei meu dia com um colega para o dia 12'), dz1: f('mercado dia 12'), dz2: f('gastei 12 no mercado'),
       n1: f('Vou fazer um plantão SD de 12 horas no Hospital Central dia 20 de dezembro'),
       n2: f('Peguei mais um plantão na UPA Norte para sábado'),
       n3: f('peguei plantao no hc amanha a noite'),
@@ -50,6 +51,7 @@ const mexer = (d) => {
     };
   });
   const c = casos, eq = (nome, got, exp) => { if (JSON.stringify(got) !== JSON.stringify(exp)) falha(`${nome}: veio ${JSON.stringify(got)}, esperado ${JSON.stringify(exp)}`); };
+  eq('cargo fixo não vira despesa', [c.cg1.acao, c.cg2.acao], ['cargo', null]); eq('número solto sem gasto não é despesa', [c.dz1.acao, c.dz2.acao, c.dz2.valor], [null, 'despesa', 12]);
   eq('n1', [c.n1.acao, c.n1.vid, c.n1.data, c.n1.periodo, c.n1.horas, c.n1.seguro], ['novo', 'v3', '2026-12-20', 'SD', 12, true]);
   eq('n2', [c.n2.acao, c.n2.vid, c.n2.data, c.n2.seguro], ['novo', 'v5', '2026-12-19', true]);
   eq('n3', [c.n3.acao, c.n3.vid, c.n3.data, c.n3.periodo], ['novo', 'v3', '2026-12-14', 'SN']);
