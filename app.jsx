@@ -1700,6 +1700,7 @@ function FluxoSobra({ receita = 0, despesas = 0, investido = 0, ant = null }) {
         <span className="fs-op fs-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
         <div className="fs-div">
           {passo("Investiu", inv, "inv", sobra > 0 ? Math.round((inv / sobra) * 100) + "% da sobra" : null)}
+          <span className="fs-op fs-mais" aria-hidden="true">{livre < 0 ? "−" : "+"}</span>
           {passo(livre < 0 ? "Faltou" : "Ainda livre", Math.abs(livre), `liv ${livre < 0 ? "neg" : ""}`, livre < 0 ? "investiu mais do que sobrou" : "já sem o investido")}
         </div>
       </div>
@@ -1762,17 +1763,21 @@ function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
 }
 function DespesasMeses({ history12 = [], viewYear, viewMonth, onOpen }) {
   const ini = history12.findIndex((h) => h.expenses > 0);
-  const l = ini < 0 ? [] : history12.slice(ini);
-  if (!l.length) return <div className="empty-state">Nenhuma conta lançada ainda.</div>;
-  const media = l.reduce((a, h) => a + h.expenses, 0) / l.length;
-  const mx = Math.max(1, ...l.map((h) => h.expenses), media) * 1.1;
+  const com = ini < 0 ? [] : history12.slice(ini);
+  if (!com.length) return <div className="empty-state">Nenhuma conta lançada ainda.</div>;
+  const l = history12; // todos os meses do período, como nos outros gráficos (mês sem conta fica vazio)
+  const media = com.reduce((a, h) => a + h.expenses, 0) / com.length;
+  const bruto = Math.max(1, ...l.map((h) => h.expenses), media) * 1.12;
+  const passo = (() => { const p10 = Math.pow(10, Math.floor(Math.log10(bruto / 3))); const f = bruto / 3 / p10; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p10; })();
+  const mx = Math.ceil(bruto / passo) * passo; const marcas = []; for (let v = passo; v <= mx + 0.01; v += passo) marcas.push(v);
   const atual = l.find((h) => h.y === viewYear && h.m === viewMonth);
   const comp = atual && media > 0 ? atual.expenses / media : null;
   return (
     <div className="dmes">
-      {atual && <div className="dmes-txt"><b>{(MONTHS_PT[viewMonth] || "")}: <span className="mono">{fmtBRL(atual.expenses)}</span></b><span>{comp === null ? "" : Math.abs(comp - 1) < 0.05 ? "perto da sua média" : comp > 1 ? `${Math.round((comp - 1) * 100)}% acima da sua média` : `${Math.round((1 - comp) * 100)}% abaixo da sua média`} · média <b className="mono">{fmtBRL(media)}</b></span></div>}
+      {atual && <div className="dmes-txt"><b>{(MONTHS_PT[viewMonth] || "")}: <span className="mono">{fmtBRL(atual.expenses)}</span></b>{com.length > 1 && <span>{comp === null ? "" : Math.abs(comp - 1) < 0.05 ? "perto da sua média" : comp > 1 ? `${Math.round((comp - 1) * 100)}% acima da sua média` : `${Math.round((1 - comp) * 100)}% abaixo da sua média`} · média <b className="mono">{fmtBRL(media)}</b></span>}</div>}
       <div className="dmes-ch">
-        <div className="dmes-med" style={{ bottom: `${(media / mx) * 100}%` }}><span>média</span></div>
+        {marcas.map((v) => <div key={v} className="dmes-gr" style={{ "--f": v / mx }}><span>{fmtEixo(v)}</span></div>)}
+        {com.length > 1 && <div className="dmes-med" style={{ "--f": media / mx }}><span>média</span></div>}
         {l.map((h) => { const on = h.y === viewYear && h.m === viewMonth; return (
           <button key={h.y + "-" + h.m} type="button" className={`dmes-col ${on ? "on" : ""} ${h.expenses > media * 1.05 ? "alto" : ""}`} onClick={() => onOpen && onOpen(h)} aria-label={`${MONTHS_PT[h.m]} de ${h.y}: ${fmtBRL(h.expenses)}`}>
             <i style={{ height: `${(h.expenses / mx) * 100}%` }} /><small>{(MONTHS_ABBR_PT[h.m] || "").slice(0, 3)}</small>
@@ -1790,8 +1795,8 @@ function DProximos({ incomeItems = [], expenseItems = [], max = 6, onVer }) {
   return (
     <div className="dprox">
       {l.slice(0, max).map((x) => { const atras = x.d < hoje; return (
-        <div key={x.k}><span><b>{x.nome}</b><small>{atras ? (x.in ? "atrasado desde " : "venceu em ") + fmtDatePt(x.d) : x.d === hoje ? "hoje" : fmtDatePt(x.d)}</small></span>
-          <b className="mono" style={{ color: x.in ? (atras ? "#B45309" : "#15803D") : "#B91C1C" }}>{x.in ? "+" : "−"} {fmtBRL(x.v)}</b>
+        <div key={x.k}><span><b>{x.nome}</b><small>{atras && x.in ? "atrasado desde " + fmtDatePt(x.d).slice(0, 5) : atras ? "venceu em " + fmtDatePt(x.d) : x.d === hoje ? "hoje" : fmtDatePt(x.d)}</small></span>
+          <b className={`mono dprox-v ${x.in ? (atras ? "atr" : "in") : "out"}`}>{x.in ? "+" : "−"} {fmtBRL(x.v)}</b>
           {x.ok && <button type="button" className={`dprox-ok ${x.in ? "in" : "out"}`} title={x.in ? "Marcar como recebido" : "Marcar como paga"} onClick={() => x.ok()}><IconCheck size={13} />{x.in ? "Recebi" : "Paguei"}</button>}</div>
       ); })}
       {l.length > max && onVer && <button type="button" className="link-btn" style={{ marginTop: 8 }} onClick={onVer}>Ver os outros {l.length - max}</button>}
@@ -2013,6 +2018,7 @@ const AJUDA = [
   { c: "div", q: "Como vejo de onde vêm meus dividendos (FIIs, ações, ETFs)?", m: "completo", p: ["Abra Investimentos › Dividendos.", "Em De onde veio, veja quanto veio de FIIs, de ações e de ETFs nos últimos 12 meses.", "Toque numa linha, ou use Tudo, FIIs, Ações e ETFs no topo, para ver a aba inteira só daquele tipo."], ir: "investimentos" },
   { c: "div", q: "Como vejo se o FII pagou mais ou menos que no mês anterior?", m: "completo", p: ["Em Investimentos › Dividendos, abra o quadro FIIs: último x anterior.", "Cada fundo mostra o valor por cota do último pagamento, o anterior e a diferença em %: verde se subiu, vermelho se caiu.", "O mesmo selo aparece nos pagamentos do mês e nos próximos pagamentos."], ir: "investimentos" },
   { c: "div", q: "Apareceu um dividendo que não é meu. Como tiro?", p: ["Abra Investimentos › Dividendos.", "Arraste o dividendo para a esquerda e toque em Apagar.", "Confirme em Tirar. Ele sai dos dividendos e dos Recebimentos. Errou? Toque em Desfazer, ou em Trazer de volta no fim da tela.", "Para quem lançou a carteira como \"já tinha antes\", o app só conta dividendos com data com até 6 meses antes desse lançamento."], m: "completo", ir: "investimentos" },
+  { c: "avisos", q: "Como tiro os avisos e as dicas do mês da tela Hoje?", p: ["Na Hoje, arraste a linha dos avisos para o lado: todos saem de uma vez.", "Para tirar só um, toque na linha para abrir e arraste o aviso para o lado.", "As dicas do mês funcionam igual: arraste a linha para tirar todas, ou abra e arraste uma.", "Tirou sem querer? Toque em Desfazer no aviso que aparece embaixo.", "O aviso volta se a situação mudar (uma conta que venceu, por exemplo). As dicas voltam no mês seguinte."], ir: "inicio" },
   { c: "avisos", q: "Como recebo o resumo do dia no celular?", p: ["Toque na engrenagem e abra Lembretes no celular.", "Toque em Ativar lembretes e permita os avisos.", "Todo dia de manhã chega um resumo: plantão do dia, contas que vencem hoje e amanhã, o que deve cair e o que atrasou.", "No Android, toque em Paguei ou Recebi no próprio aviso: o app marca e mostra Desfazer.", "No iPhone (iOS 16.4 ou mais novo): no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o Sallos pelo ícone e ligue os lembretes. O resumo chega às 7h."], ir: "backup" },
   { c: "avisos", q: "O aviso do celular não chegou. O que faço?", p: ["Toque na engrenagem, abra Lembretes no celular e veja se estão ligados. Toque em Enviar aviso de teste.", "O teste não chegou? Libere as notificações: toque no cadeado ao lado do endereço do site, em Permissões e em Notificações.", "No iPhone, só funciona com o Sallos na Tela de Início, aberto pelo ícone (iOS 16.4 ou mais novo).", "Vale para cada aparelho: ligue em cada um. E, se você já abriu o app no dia, o resumo daquele dia não vem."], ir: "backup" },
   { c: "avisos", q: "Como recebo aviso de dividendos e notícias dos meus papéis?", p: ["Toque na engrenagem e abra Lembretes no celular. Ligue os lembretes, se ainda não ligou.", "Em O que avisar, deixe marcado Dividendos e Notícias da sua carteira (cada um liga e desliga sozinho).", "Dividendos: aviso no dia em que cai e quando uma ação ou fundo seu anuncia um pagamento, com quanto você recebe e a data. Com os valores ocultos, o aviso não mostra quanto você recebe.", "Notícias: fato relevante, comunicado ao mercado, aviso aos investidores e relatório gerencial dos papéis que você tem, direto da B3. Toque no aviso para ler o documento.", "Só no modo Completo, onde fica a carteira. Os avisos chegam de manhã, com o app fechado."], ir: "backup" },
@@ -3467,7 +3473,7 @@ function App() {
   // notas fiscais guardadas, papéis e dividendos, a conta do "menos plantões" e a lista de lembretes do celular
   const limparAparelho = () => {
     [STORAGE_KEY, OWNER_KEY, SYNCED_KEY, CURSOR_KEY, ESTRAGADO_KEY, "mediplan-prov", "mediplan-intradia", "mediplan-menos-plantoes", "mediplan-resumo-visto", "mediplan-retro-visto",
-      "mediplan-lembrete-carteira", "mediplan-avisos-fora", "mediplan-rf-volta", "mediplan-push-em", "mediplan-inv-ordem", "mediplan-org-previstos"].forEach((k) => lsSet(k, null));
+      "mediplan-lembrete-carteira", "mediplan-avisos-fora", "mediplan-dicas-fora", "mediplan-rf-volta", "mediplan-push-em", "mediplan-inv-ordem", "mediplan-org-previstos"].forEach((k) => lsSet(k, null));
     // esvazia a gaveta das notas antes de apagar o banco: com o banco ainda aberto nesta página, o apagar fica esperando
     try { idbOp("readwrite", (st) => st.clear()).catch(() => {}).then(() => { try { indexedDB.deleteDatabase("mediplan-anexos"); } catch (e) {} }); } catch (e) {}
     try { if (window.caches) window.caches.delete("mediplan-lembretes").catch(() => {}); } catch (e) {}
@@ -9168,6 +9174,41 @@ html.ios,html.ios body{overscroll-behavior-y:none}
 .app.app .dgv-b>.work-card{border:0;box-shadow:none;background:transparent;border-radius:0;padding:0;overflow:visible}
 .app.app .dgv-b>.work-card::before{display:none}
 .app .dgv-b>.work-card .wr-vin:last-of-type{border-bottom:0}
+
+/* 13/12/2026: recebimento atrasado em amarelo (o laranja parecia o vermelho das contas) */
+.dprox-v.in{color:var(--verde-t)}.dprox-v.out{color:#B91C1C}.dprox-v.atr{color:#713F12;background:#FDE047;border-radius:8px;padding:3px 8px}
+.dprox small .dprox-selo{font-style:normal;display:inline-block;margin-right:6px;padding:1px 7px;border-radius:999px;background:#FDE047;color:#713F12;font-weight:700;font-size:11px}
+:root[data-theme="dark"] .dprox-v.out{color:#F87171}
+.app .rc-tb .rc-atr,.app .rc-tb tr.atr .rc-c-prev{color:#713F12}.app .rc-tb .rc-atr{background:#FDE047;border-radius:999px;padding:2px 9px;font-weight:700;white-space:nowrap}
+.app .rc-tb tr.atr .rc-c-prev{font-weight:600}
+:root[data-theme="dark"] .app .rc-tb tr.atr .rc-c-prev{color:#FDE047}
+.app .rc-tb .pl-cob,.app .qd-n .pl-cob{background:#FDE047;border-color:#EAB308;color:#713F12}
+/* caixas por tipo em Recebimentos do computador */
+.rc-tb tr.rc-g th,.rc-tb tr.rc-g td{background:var(--surface-2);padding-top:9px;padding-bottom:9px;border-bottom:1px solid var(--border)}
+.rc-tb tbody.rc-cx+tbody.rc-cx tr.rc-g th,.rc-tb tbody.rc-cx+tbody.rc-cx tr.rc-g td{border-top:8px solid var(--surface)}
+.rc-tb tr.rc-g th{padding-left:0;text-align:left;border-radius:10px 0 0 10px}.rc-tb tr.rc-g td:last-child{border-radius:0 10px 10px 0}
+.rc-tb tr.rc-g button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;color:var(--text);cursor:pointer;padding:4px 10px;text-align:left}
+.rc-tb tr.rc-g button b{font:700 14px Manrope,Inter,sans-serif}.rc-tb tr.rc-g button em{font-style:normal;font-size:12px;font-weight:600;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:0 8px;line-height:20px}
+.rc-tb tr.rc-g button svg{transition:transform .2s;flex-shrink:0;color:var(--text-dim)}.rc-tb tr.rc-g.fechada button svg{transform:rotate(-90deg)}
+.rc-tb tr.rc-g .rc-g-r{text-align:right;font-size:13px;color:var(--text-dim);white-space:nowrap}.rc-tb tr.rc-g .rc-g-r>span{margin-left:10px}.rc-tb tr.rc-g .rc-g-r b{color:var(--text)}
+/* caminho do dinheiro: blocos do tamanho do conteúdo e sinais iguais, no meio dos espaços */
+@media (min-width:1100px){
+:root .app .fs-linha{justify-content:space-between;align-items:center;gap:10px}
+:root .app .fs-p{flex:0 1 auto}
+:root .app .fs-div{flex:0 1 auto;align-items:center;gap:22px}
+:root .app .fs-p.sob{padding:12px 20px}
+.app .fs-op{width:28px;height:28px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;color:var(--text-dim)}
+.app .fs-op.fs-seta{background:rgba(22,163,74,.1);border-color:rgba(22,163,74,.25);color:#16A34A}.app .fs-op.fs-seta svg{width:15px;height:15px}
+}
+@media (max-width:1099px){.fs-mais{display:none}}
+
+/* Despesas mês a mês no modelo dos outros gráficos: todos os meses do período, valores ao lado e linhas finas */
+.app .dmes-txt{flex-wrap:nowrap;align-items:baseline;margin-bottom:14px}.app .dmes-txt>span{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.app .dmes-ch{padding-left:54px;gap:4px;margin-top:22px}.app .dmes-gr,.app .dmes-med{bottom:calc(18px + (100% - 18px) * var(--f));margin-bottom:0}
+.dmes-gr{position:absolute;left:54px;right:0;border-top:1px solid var(--border);margin-bottom:18px;pointer-events:none}.dmes-gr span{position:absolute;right:100%;margin-right:8px;top:-8px;font-size:11px;color:var(--text-dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.app .dmes-med{left:54px}.app .dmes-med span{top:-8px;right:auto;left:6px;background:var(--surface,#fff);padding:0 5px}
+.app .dmes-col{z-index:2}.app .dmes-col i{max-width:28px;border-radius:5px 5px 2px 2px}
+@media (max-width:720px){.app .dmes-txt{flex-wrap:wrap}.app .dmes-ch{padding-left:44px}.dmes-gr,.app .dmes-med{left:44px}}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -11375,25 +11416,35 @@ function EscalaEditor({ value, onChange }) {
 // fica fora enquanto não mudar de nível (ex.: "vence em 3d" que vira "venceu" volta). Guardado em mediplan-avisos-fora.
 const AVISOS_FORA = "mediplan-avisos-fora";
 const lerAvisosFora = () => { try { return JSON.parse(lsGet(AVISOS_FORA) || "{}") || {}; } catch (e) { return {}; } };
-function AvisoArrasta({ a, onTirar }) {
-  const [dx, setDx] = useState(0); const [saindo, setSaindo] = useState(0); const ini = useRef(null);
-  const down = (e) => { ini.current = { x: e.clientX, y: e.clientY, h: null }; };
+// arrastar para o lado para tirar (um aviso, uma dica ou a linha inteira do título, que tira todos)
+function useArrastaFora(onTirar) {
+  const [dx, setDx] = useState(0); const [saindo, setSaindo] = useState(0); const ini = useRef(null); const arrastou = useRef(false);
+  const down = (e) => { ini.current = { x: e.clientX, y: e.clientY, h: null }; arrastou.current = false; };
   const move = (e) => {
     const c = ini.current; if (!c) return; const mx = e.clientX - c.x, my = e.clientY - c.y;
-    if (c.h === null) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; c.h = Math.abs(mx) > Math.abs(my); if (c.h) { try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} } }
+    if (c.h === null) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; c.h = Math.abs(mx) > Math.abs(my); if (c.h) { arrastou.current = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (er) {} } }
     if (c.h) setDx(mx);
   };
   const up = (e) => {
     const c = ini.current; ini.current = null; if (!c || !c.h) { setDx(0); return; }
     const w = e.currentTarget.offsetWidth || 300;
-    if (Math.abs(dx) > Math.min(110, w * 0.3)) { const lado = dx > 0 ? 1 : -1; setSaindo(lado); setDx(lado * w * 1.1); setTimeout(() => onTirar(a), 200); } else setDx(0);
+    if (Math.abs(dx) > Math.min(110, w * 0.3)) { const lado = dx > 0 ? 1 : -1; setSaindo(lado); setDx(lado * w * 1.1); setTimeout(() => { onTirar(); setSaindo(0); setDx(0); }, 200); } else setDx(0);
   };
-  return (
-    <div className={`alert-item alert-${a.level} av-arr`} data-aviso={a.id} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { ini.current = null; setDx(0); }}
-      style={{ transform: dx ? `translateX(${dx}px)` : undefined, opacity: dx ? Math.max(0.2, 1 - Math.abs(dx) / 320) : undefined, transition: ini.current && !saindo ? "none" : "transform .2s, opacity .2s" }}>
-      <span className="al-dot" />{a.text}
-    </div>
-  );
+  return { arrastou, props: { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: () => { ini.current = null; setDx(0); },
+    style: { transform: dx ? `translateX(${dx}px)` : undefined, opacity: dx ? Math.max(0.2, 1 - Math.abs(dx) / 320) : undefined, transition: ini.current && !saindo ? "none" : "transform .2s, opacity .2s" } } };
+}
+function AvisoArrasta({ a, onTirar }) {
+  const ar = useArrastaFora(() => onTirar(a));
+  return <div className={`alert-item alert-${a.level} av-arr`} data-aviso={a.id} {...ar.props}><span className="al-dot" />{a.text}</div>;
+}
+function DicaArrasta({ onTirar, id, children }) {
+  const ar = useArrastaFora(onTirar);
+  return <div className="av-arr" data-dica={id} {...ar.props}>{children}</div>;
+}
+// linha do título: tocar abre e fecha; arrastar para o lado tira todos
+function TituloArrasta({ className, aberto, onAbrir, onTirar, id, children }) {
+  const ar = useArrastaFora(onTirar);
+  return <button type="button" id={id} className={className + " av-arr"} aria-expanded={aberto} onClick={() => { if (ar.arrastou.current) { ar.arrastou.current = false; return; } onAbrir(); }} {...ar.props}>{children}</button>;
 }
 function Avisos({ alerts: todos = [] }) {
   const [aberto, setAberto] = useState(false);
@@ -11401,35 +11452,49 @@ function Avisos({ alerts: todos = [] }) {
   const ch = (a) => a.id + "|" + a.level;
   const alerts = todos.filter((a) => !fora[ch(a)]);
   const gravar = (f) => { setFora(f); lsSet(AVISOS_FORA, JSON.stringify(f)); };
-  const tirar = (a) => {
+  const tirarVarios = (lista, msg) => {
     const hj = isoDe(new Date()), lim = addDaysIso(hj, -60), f = {}; Object.entries(lerAvisosFora()).forEach(([k, d]) => { if (d >= lim) f[k] = d; });
-    f[ch(a)] = hj; gravar(f);
-    avisar("Aviso tirado", () => { const g = lerAvisosFora(); delete g[ch(a)]; gravar(g); });
+    lista.forEach((a) => { f[ch(a)] = hj; }); gravar(f);
+    avisar(msg, () => { const g = lerAvisosFora(); lista.forEach((a) => delete g[ch(a)]); gravar(g); });
   };
+  const tirar = (a) => tirarVarios([a], "Aviso tirado");
   if (!alerts.length) return null;
   const n = (l) => alerts.filter((a) => a.level === l).length;
   const pior = n("danger") ? "danger" : n("warning") ? "warning" : "info";
   const partes = [n("danger") && `${n("danger")} ${n("danger") === 1 ? "urgente" : "urgentes"}`, n("warning") && `${n("warning")} ${n("warning") === 1 ? "conta vencendo" : "contas vencendo"}`, n("info") && `${n("info")} para conferir`].filter(Boolean);
   return (
     <div className="avisos">
-      <button type="button" className={`avisos-h alert-${pior}`} aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
+      <TituloArrasta id="avisos-titulo" className={`avisos-h alert-${pior}`} aberto={aberto} onAbrir={() => setAberto(!aberto)} onTirar={() => tirarVarios(alerts, alerts.length === 1 ? "Aviso tirado" : `${alerts.length} avisos tirados`)}>
         <span className="al-dot" /><b>{alerts.length} {alerts.length === 1 ? "aviso" : "avisos"}</b><span className="avisos-sub">{partes.join(" · ")}</span>
         <IconChevronDown size={16} />
-      </button>
+      </TituloArrasta>
       {aberto && <div className="alert-strip avisos-lista">{[...alerts].sort((x, y) => ["danger", "warning", "info"].indexOf(x.level) - ["danger", "warning", "info"].indexOf(y.level)).slice(0, 8).map((a) => <AvisoArrasta key={a.id} a={a} onTirar={tirar} />)}</div>}
     </div>
   );
 }
-function InsightsCaixa({ items = [] }) {
+// dicas do mês: arrastar uma dica tira só ela; arrastar a linha do título tira todas. Voltam no mês seguinte (mediplan-dicas-fora).
+const DICAS_FORA = "mediplan-dicas-fora";
+const lerDicasFora = () => { try { return JSON.parse(lsGet(DICAS_FORA) || "{}") || {}; } catch (e) { return {}; } };
+function InsightsCaixa({ items: todas = [] }) {
   const [aberto, setAberto] = useState(false);
+  const [fora, setFora] = useState(lerDicasFora);
+  const mes = isoDe(new Date()).slice(0, 7);
+  const ch = (it) => it.id + "|" + mes;
+  const items = todas.filter((it) => !fora[ch(it)]);
+  const gravar = (f) => { setFora(f); lsSet(DICAS_FORA, JSON.stringify(f)); };
+  const tirar = (lista, msg) => {
+    const f = {}; Object.entries(lerDicasFora()).forEach(([k, v]) => { if (k.endsWith("|" + mes)) f[k] = v; });
+    lista.forEach((it) => { f[ch(it)] = 1; }); gravar(f);
+    avisar(msg, () => { const g = lerDicasFora(); lista.forEach((it) => delete g[ch(it)]); gravar(g); });
+  };
   if (!items.length) return null;
   return (
     <div className="avisos ins-caixa" id="insights-caixa">
-      <button type="button" className="avisos-h alert-info" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>
+      <TituloArrasta id="dicas-titulo" className="avisos-h alert-info" aberto={aberto} onAbrir={() => setAberto(!aberto)} onTirar={() => tirar(items, items.length === 1 ? "Dica tirada" : `${items.length} dicas tiradas`)}>
         <span className="al-dot" /><b>{items.length} {items.length === 1 ? "dica do mês" : "dicas do mês"}</b><span className="avisos-sub">{items[0].title}</span>
         <IconChevronDown size={16} />
-      </button>
-      {aberto && <div className="ins-lista"><InsightList items={items} /></div>}
+      </TituloArrasta>
+      {aberto && <div className="ins-lista avisos-lista">{items.map((it) => <DicaArrasta key={it.id} id={it.id} onTirar={() => tirar([it], "Dica tirada")}><InsightList items={[it]} /></DicaArrasta>)}</div>}
     </div>
   );
 }

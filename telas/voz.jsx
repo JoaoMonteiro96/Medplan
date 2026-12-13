@@ -273,12 +273,23 @@ export default function VozSheet({ vinculos = [], shifts = [], liquido, consulta
     if (!Rec) { campo.current && campo.current.focus(); return; }
     if (ouvindo) { try { recRef.current.stop(); } catch (e) {} return; }
     try {
-      const rec = new Rec(); recRef.current = rec; rec.lang = "pt-BR"; rec.interimResults = true; rec.maxAlternatives = 1;
-      let fim = "";
-      rec.onresult = (e) => { let s = ""; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; fim = s; setTxt(s); };
-      rec.onerror = () => { setOuvindo(false); setErro("Não ouvi. Toque no microfone do teclado ou escreva."); };
-      rec.onend = () => { setOuvindo(false); if (fim.trim()) entender(fim); };
-      setErro(""); setR(null); setOuvindo(true); rec.start();
+      // O navegador encerra sozinho depois de uma pausa curta. Para a pessoa poder falar devagar e pensando,
+      // o app volta a ouvir e só conclui depois de PAUSA_MS sem nenhuma palavra nova (ou ao tocar no microfone de novo).
+      const PAUSA_MS = 3500, ESPERA_MS = 9000;
+      let base = "", atual = "", parar = false, relogio = null, acabou = false;
+      const tudo = () => (base + " " + atual).replace(/\s+/g, " ").trim();
+      const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else setErro("Não ouvi. Toque no microfone do teclado ou escreva."); };
+      const armar = (ms) => { clearTimeout(relogio); relogio = setTimeout(() => { parar = true; try { recRef.current.stop(); } catch (e) { concluir(); } }, ms); };
+      const ouvir = () => {
+        const rec = new Rec(); recRef.current = rec; rec.lang = "pt-BR"; rec.interimResults = true; rec.maxAlternatives = 1;
+        rec.onresult = (e) => { let s = ""; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; atual = s; setTxt(tudo()); armar(PAUSA_MS); };
+        rec.onerror = (e) => { if (e && (e.error === "no-speech" || e.error === "aborted")) return; parar = true; };
+        rec.onend = () => { base = tudo(); atual = ""; if (parar || acabou) { concluir(); return; } try { ouvir(); } catch (e) { concluir(); } };
+        rec.stop0 = rec.stop; rec.stop = () => { parar = true; rec.stop0(); };
+        rec.abort0 = rec.abort; rec.abort = () => { acabou = true; clearTimeout(relogio); rec.abort0(); };
+        rec.start();
+      };
+      setErro(""); setR(null); setOuvindo(true); ouvir(); armar(ESPERA_MS);
     } catch (e) { setOuvindo(false); campo.current && campo.current.focus(); }
   };
 

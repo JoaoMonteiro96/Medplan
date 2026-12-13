@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -251,6 +251,8 @@ const Seta = ({ dir }) => <svg width="9" height="9" viewBox="0 0 10 10" aria-hid
 
 function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, hojeIso, editKey, setEditKey, editor, onCobrar, onApagarPlantoes }) {
   const [sit, setSit] = useState("todos"), [hosp, setHosp] = useState(""), [ord, setOrd] = useState(null), [tudo, setTudo] = useState(false);
+  // caixas por tipo (plantões, cargos fixos, renda extra, dividendos): abrem e fecham; dividendos começam fechados
+  const [fech, setFech] = useState({ div: true });
   // por padrão, só o essencial; "Mais colunas" mostra bruto, imposto e R$ por hora (fica lembrado no aparelho)
   const [det, setDet] = useState(() => { try { return localStorage.getItem("mediplan-pc-colunas") === "1"; } catch (e) { return false; } });
   const trocaDet = () => { const v = !det; setDet(v); try { localStorage.setItem("mediplan-pc-colunas", v ? "1" : "0"); } catch (e) {} if (!v && ord && ["bruto", "imp", "porHora"].includes(ord.col)) setOrd(null); };
@@ -260,7 +262,8 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
     const horas = s ? Number(s.hours) || 0 : 0, nome = String(it.nome || "").split(" · ")[0];
     const atraso = !it.recebido && String(it.dateIso || "") < hojeIso ? diasEntre(it.dateIso, hojeIso) : 0;
     const det = it.tipo === "plantao" ? "Plantão" + (s && s.periodo ? " " + s.periodo : "") : it.tipo === "mensal" ? (String(it.nome || "").split(" · ")[1] || "Cargo fixo") : it.tipo === "extra" ? "Todo mês" : it.tipo === "provento" ? String(it.dateLabel || "").split(" · ").slice(1).join(" · ") : "Receita extra";
-    return { it, ant: !!ant, k: it.key, nome, cor: it.cor, det, grupo: it.vinculoId ? "v-" + it.vinculoId : it.tipo === "provento" ? "~div" : "~outras", dia: s ? s.date : it.dateIso, temDia: !!s || it.tipo === "avulsa" || it.tipo === "provento", horas, bruto: Number(it.gross) || 0, imp: (Number(it.gross) || 0) - (Number(it.net) || 0), liq: Number(it.net) || 0, porHora: horas > 0 ? (Number(it.net) || 0) / horas : 0, prev: String(it.dateIso || ""), atraso, est: it.recebido ? 2 : atraso > 0 ? 0 : 1 };
+    const tipoG = it.tipo === "plantao" ? "pl" : it.tipo === "mensal" ? "cargo" : it.tipo === "provento" ? "div" : "extra";
+    return { it, ant: !!ant, tipoG, k: it.key, nome, cor: it.cor, det, grupo: it.vinculoId ? "v-" + it.vinculoId : it.tipo === "provento" ? "~div" : "~outras", dia: s ? s.date : it.dateIso, temDia: !!s || it.tipo === "avulsa" || it.tipo === "provento", horas, bruto: Number(it.gross) || 0, imp: (Number(it.gross) || 0) - (Number(it.net) || 0), liq: Number(it.net) || 0, porHora: horas > 0 ? (Number(it.net) || 0) / horas : 0, prev: String(it.dateIso || ""), atraso, est: it.recebido ? 2 : atraso > 0 ? 0 : 1 };
   }), [itens, anteriores, porId, hojeIso]);
   const grupos = useMemo(() => { const m = new Map(); L.forEach((x) => { if (!m.has(x.grupo)) m.set(x.grupo, { k: x.grupo, nome: x.grupo === "~div" ? "Dividendos" : x.grupo === "~outras" ? "Outras receitas" : x.nome, cor: x.grupo[0] === "~" ? (x.grupo === "~div" ? "#0E5640" : "#94A3B8") : x.cor, n: 0, pl: 0 }); const g = m.get(x.grupo); g.n += 1; if (x.it.tipo === "plantao") g.pl += 1; }); return [...m.values()].sort((a, b) => (a.k[0] === "~") - (b.k[0] === "~") || b.n - a.n); }, [L]);
   const gSel = grupos.find((g) => g.k === hosp) || null;
@@ -286,7 +289,10 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
     return l.sort((a, b) => { const va = c.v(a), vb = c.v(b); return (c.txt ? String(va).localeCompare(String(vb)) : va - vb) * s || a.prev.localeCompare(b.prev); });
   }, [vis, ord]);
   const clicar = (id) => { const c = COLS.find((x) => x.id === id); setOrd((o) => (o && o.col === id ? (o.dir === (c.num && id !== "est" ? "desc" : "asc") ? { col: id, dir: c.num && id !== "est" ? "asc" : "desc" } : null) : { col: id, dir: c.num && id !== "est" ? "desc" : "asc" })); };
-  const LIM = 40, mostra = tudo ? linhas : linhas.slice(0, LIM);
+  const TIPOS = [["pl", "Plantões"], ["cargo", "Cargos fixos"], ["extra", "Renda extra"], ["div", "Dividendos"]];
+  const caixas = TIPOS.map(([k, n]) => { const l = linhas.filter((x) => x.tipoG === k); return { k, n, l, tot: l.reduce((a, x) => a + x.liq, 0), horas: l.reduce((a, x) => a + x.horas, 0), falta: l.reduce((a, x) => a + (x.est === 2 ? 0 : x.liq), 0), atr: l.filter((x) => x.est === 0).length }; }).filter((c) => c.l.length);
+  const emCaixas = caixas.length > 1 && !ord; // ordenando por uma coluna, vira uma lista só
+  const LIM = 40, mostra = emCaixas || tudo ? linhas : linhas.slice(0, LIM);
   const tot = (f) => vis.reduce((a, x) => a + f(x), 0);
   const tHoras = tot((x) => x.horas), tLiq = tot((x) => x.liq), tLiqH = tot((x) => (x.horas > 0 ? x.liq : 0));
   const pend = vis.filter((x) => x.est < 2 && !x.it.auto && x.prev <= hojeIso); // só o que já era para ter caído (plantão que ainda vai acontecer não entra)
@@ -324,8 +330,17 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
             {COLS.map((c) => <th key={c.id} scope="col" className={`rc-c-${c.id}${c.num && c.id !== "est" ? " num" : ""}`} aria-sort={ord && ord.col === c.id ? (ord.dir === "desc" ? "descending" : "ascending") : "none"}><button type="button" data-rc-ord={c.id} className={ord && ord.col === c.id ? "on" : ""} onClick={() => clicar(c.id)} title="Ordenar">{c.num && c.id !== "est" && ord && ord.col === c.id && <Seta dir={ord.dir} />}{c.nome}{!(c.num && c.id !== "est") && ord && ord.col === c.id && <Seta dir={ord.dir} />}</button></th>)}
             <th scope="col" className="rc-c-ed"><span className="sr-only">Editar</span></th>
           </tr></thead>
-          <tbody>
-            {mostra.map((x) => { const it = x.it, ab = editKey === it.key, ed = ab ? editor(it) : null; return (
+          {(emCaixas ? caixas : [{ k: "tudo", l: mostra }]).map((cx) => { const fe = emCaixas && !!fech[cx.k]; return (
+          <tbody key={cx.k} className={emCaixas ? "rc-cx" : undefined} data-rc-caixa={emCaixas ? cx.k : undefined}>
+            {emCaixas && <tr className={`rc-g${fe ? " fechada" : ""}`}>
+              <th scope="rowgroup" colSpan={2}><button type="button" data-rc-abre={cx.k} aria-expanded={!fe} onClick={() => setFech((f) => ({ ...f, [cx.k]: !f[cx.k] }))}><IconChevronDown size={15} /><b>{cx.n}</b><em>{cx.l.length}</em></button></th>
+              <td className="num">{cx.horas > 0 ? fmtInt(cx.horas) + "h" : ""}</td>
+              {det && <td />}{det && <td />}
+              <td className="num rc-forte">{fmtBRL(cx.tot)}</td>
+              {det && <td />}
+              <td colSpan={3} className="rc-g-r">{cx.atr > 0 && <span className="rc-atr">{cx.atr} {cx.atr === 1 ? "atrasado" : "atrasados"}</span>}{cx.falta > 0.004 ? <span>falta <b>{fmtBRL(cx.falta)}</b></span> : <span className="rc-ok"><IconCheck size={13} color="currentColor" /> tudo recebido</span>}</td>
+            </tr>}
+            {!fe && cx.l.map((x) => { const it = x.it, ab = editKey === it.key, ed = ab ? editor(it) : null; return (
               <React.Fragment key={x.k}>
                 <tr className={`rc-l${x.est === 0 ? " atr" : x.est === 2 ? " ok" : ""}${ab ? " aberta" : ""}`} data-grupo={x.nome}>
                   <td className="rc-c-dia">{x.temDia ? diaSem(x.dia) : <span className="rc-fraco">mês todo</span>}</td>
@@ -351,6 +366,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
               </React.Fragment>
             ); })}
           </tbody>
+          ); })}
           <tfoot><tr>
             <th scope="row" colSpan={2}>{vis.length !== L.length ? `Total · ${vis.length} de ${L.length}` : nAnt ? `Total, com ${nAnt} de meses anteriores` : "Total do mês"}</th>
             <td className="num">{tHoras > 0 ? fmtInt(tHoras) + "h" : "–"}</td>
@@ -362,7 +378,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
           </tr></tfoot>
         </table></div>
       )}
-      {linhas.length > LIM && <button type="button" className="link-btn pl-mais rc-mais" onClick={() => setTudo(!tudo)}>{tudo ? "Mostrar menos" : `Ver os outros ${linhas.length - LIM}`}</button>}
+      {!emCaixas && linhas.length > LIM && <button type="button" className="link-btn pl-mais rc-mais" onClick={() => setTudo(!tudo)}>{tudo ? "Mostrar menos" : `Ver os outros ${linhas.length - LIM}`}</button>}
       {gSel && gSel.pl > 0 && gSel.k.startsWith("v-") && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar rc-apagar" data-apagar-pl={gSel.nome} onClick={() => onApagarPlantoes(gSel.k.slice(2))}><IconTrash size={14} />Apagar plantões de {gSel.nome}</button>}
     </div>
   );
