@@ -8,12 +8,12 @@ Detalhes de cada rodada: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA
 | # | Prioridade | Pendência | Quem | Situação |
 |---|---|---|---|---|
 | 1 | Alta | Testes das contas de dinheiro que faltam: Férias, Metas, "Vale a pena", "Quando posso dar menos plantões?", tela de Impostos, guias do mês | testador + especialista-financas | em parte: `calculos.cjs` (39) e `calculos-bordas.cjs` (36, 13/12) |
-| 2 | Alta | Proteger as funções públicas do Supabase com o segredo do agendador | auditor + João | código pronto; falta o João publicar de novo as funções (ver `CLAUDE.md` e a página privada) |
+| 2 | Alta | Proteger as funções públicas do Supabase com o segredo do agendador | auditor + João | João publicou; conferido por fora em 13/12 (`noticias` na versão nova, `cotacoes` e `push-manha` recusam sem senha; as outras não dá para ver por fora) |
 | 3 | Alta | Política e Termos: e-mail de contato e responsável; advogado revisar | João + privacidade-lgpd | esperando o João (R13 d3) |
 | 4 | Média | Plano da assinatura: teste grátis, meio de pagamento, anual, devolução, tolerância (números só no privado) | negocio + especialista-apps + privacidade-lgpd | esperando decisões do João (R13 d1 a d5) |
 | 5 | Média | Instagram | diretor-marketing | rascunho de 30 dias pronto (`docs/marketing/detalhes-2026-12-12.md`); esperando o João criar o perfil |
 | 6 | Baixa | Lojas (App Store e Google Play) | gestor-release | futuro; lista em `docs/publicacao/detalhes-2026-12-12.md` (F) |
-| 7 | Alta | Painel do Supabase: rodar o bloco "Proteções de 12/12/2026", segredo do relatório de uso no Vault, remetente de e-mail próprio e modelos em português | João | esperando o João |
+| 7 | Alta | Painel do Supabase: rodar o bloco "Proteções de 12/12/2026", segredo do relatório de uso no Vault, remetente de e-mail próprio e modelos em português | João | bloco rodado (conferido por fora em 13/12); falta o segredo do relatório no Vault e o remetente de e-mail |
 | 8 | Alta | Excluir conta: apagar todas as notas (não só as primeiras 1000) | frontend + testador | não verificado nesta rodada; o aviso de falha já existe |
 | 9 | Alta | Fechar `resumo_uso` para quem é de fora | auditor + analista-dados + João | falta o segredo no Vault (item 7) |
 | 11 | Alta | Imposto padrão pelo jeito de receber; "Separe R$ X" no Simples | especialista-financas + frontend | aberto; aviso de faturamento digitado já existe no Completo |
