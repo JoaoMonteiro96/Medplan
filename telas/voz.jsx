@@ -87,7 +87,7 @@ function acharTurno(t) {
 function acharValor(t, solto) {
   let m, r = t;
   const tira = (m0) => { r = (r.slice(0, m0.index) + " " + r.slice(m0.index + m0[0].length)).replace(/\s+/g, " ").trim(); };
-  if ((m = /r\$ ?(\d[\d.,]*)(?: reais)?/.exec(r)) || (m = /\b(\d[\d.,]*) ?(?:reais|real|contos?|pilas?)\b/.exec(r)) || (m = /\b(?:por|valor de|valor|pagando) (\d[\d.,]*)\b/.exec(r)) || (solto && (m = /\b(\d[\d.,]*)\b/.exec(r)))) { const v = valorDe(m[1]); tira(m); return { valor: v, resto: r }; }
+  if ((m = /r\$ ?(\d[\d.,]*)(?: reais)?/.exec(r)) || (m = /\b(\d[\d.,]*) ?(?:reais|real|contos?|pilas?)\b/.exec(r)) || (m = /\b(?:por|valor de|valor|pagando|ganhar|ganhando|ganho|receber|recebendo|recebo) (\d[\d.,]*)\b/.exec(r)) || (solto && (m = /\b(\d[\d.,]*)\b/.exec(r)))) { const v = valorDe(m[1]); tira(m); return { valor: v, resto: r }; }
   return { valor: 0, resto: r };
 }
 
@@ -109,8 +109,12 @@ function acharHospital(t, hospitais) {
   const m = melhor[0].m, r = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
   return { ids: melhor.map((o) => o.v.id), resto: r, dito: m[0] };
 }
-const PARADA = "(?= dia\\b| de \\d| para\\b| por\\b| r\\$| hoje\\b| amanha\\b| depois\\b| ontem\\b| sd\\b| sn\\b| diurno| noturno| a noite| de noite| de dia| que\\b| \\d| (?:" + DIAS.join("|") + ")\\b| ?$)";
-const RE_NOVO_HOSP = new RegExp("\\b(?:no|na|em|do|da|pro|pra|para o|para a|n[oa]) ((?:hospital|hosp|upa|clinica|santa casa|pronto socorro|maternidade|instituto|uti|samu|ps|pa)\\b[a-z0-9 ]*?)" + PARADA);
+const PARADA = "(?= a cada\\b| cada\\b| e\\b| vou\\b| ganh| receb| com\\b| semana\\b| na\\b| no\\b| dia\\b| de \\d| para\\b| por\\b| r\\$| hoje\\b| amanha\\b| depois\\b| ontem\\b| sd\\b| sn\\b| diurno| noturno| a noite| de noite| de dia| que\\b| \\d| (?:" + DIAS.join("|") + ")\\b| ?$)";
+const RE_NOVO_HOSP = new RegExp("(?:\\b(?:no|na|em|do|da|pro|pra|para o|para a|n[oa]) )?\\b((?:hospital|hosp|upa|clinica|santa casa|pronto socorro|maternidade|instituto|uti|samu|ps|pa)\\b[a-z0-9 ]*?)" + PARADA);
+// devolve as palavras como a pessoa escreveu (com acento): "alianca" -> "Aliança"
+const comAcento = (nome, cru) => { const o = {}; String(cru).split(/\s+/).forEach((w) => { const x = w.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, ""); if (x && !(limpar(x) in o)) o[limpar(x)] = x; }); return nome.split(" ").map((w) => { const a = o[w.toLowerCase()]; return a && limpar(a) === w.toLowerCase() ? (w[0] === w[0].toUpperCase() ? a[0].toUpperCase() + a.slice(1) : a.toLowerCase()) : w; }).join(" "); };
+// nome do gasto sem a palavrinha da frente ("no mercado" -> "Mercado")
+const semPrep = (d) => { const x = String(d || "").trim().replace(/^((no|na|nos|nas|em|de|do|da|dos|das|com|o|a|os|as|um|uma|para|pra|pro)\s+)+/i, ""); return x ? x[0].toUpperCase() + x.slice(1) : ""; };
 const titulo = (s) => s.split(" ").map((w) => (/^(upa|uti|samu|ps|pa)$/.test(w) ? w.toUpperCase() : /^(de|do|da|dos|das|e)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(" ");
 
 const SOBRA_NAO = new Set("upa clinica hosp pronto socorro o a os as um uma uns umas de do da dos das no na nos nas em e para pra pro por com que meu minha meus me eu la ai ali aqui plantao plantoes hospital mais outro outra novo nova ja foi vai vou ser fazer fiz tenho ter dar dei peguei pegar marcar marca marque adiciona adicionar adicione lanca lancar lance coloca colocar coloque bota botar anota anotar tem esse essa este esta isso dele dela ele ela colega amigo amiga ao aos as horas hora turno valor reais favor sallos salus entao ok bom oi ola porque pois mesmo so tambem agora la esta estou".split(" "));
@@ -197,10 +201,14 @@ export function interpretarFala(texto, ctx) {
     if (r.acao === "mudar") { const i = t.lastIndexOf(" para "); if (i > 0) { depois = t.slice(i + 6); t = t.slice(0, i); } }
     const h = acharHospital(t, hosp); t = h.resto; r.dito = h.dito || "";
     if (h.ids.length === 1) r.vid = h.ids[0];
+    // "1800 a cada 12 horas" num plantão de 24h: o valor do plantão é o dobro
+    let cadaH = 0; { const mc = /\b(?:a |por )?cada (\d{1,2}) horas?\b|\bpor (\d{1,2}) horas?\b|\bas (\d{1,2}) horas?\b/.exec(t); if (mc) { cadaH = Number(mc[1] || mc[2] || mc[3]); t = (t.slice(0, mc.index) + " " + t.slice(mc.index + mc[0].length)).replace(/\s+/g, " ").trim(); } }
     const v = acharValor(t, false); t = v.resto; r.valor = v.valor;
     const d = acharData(t, hoje, 1); t = d.resto; r.data = d.data;
     const tu = acharTurno(t); t = tu.resto; r.periodo = tu.periodo; r.horas = tu.horas;
-    if (!h.ids.length && r.acao === "novo") { const m = RE_NOVO_HOSP.exec(" " + t + " "); if (m) { r.nomeNovo = titulo(m[1].trim()); r.dito = m[1].trim(); t = (" " + t + " ").replace(m[0], " ").trim(); } }
+    if (cadaH && !r.horas) { r.horas = cadaH; if (cadaH === 24) r.periodo = ""; }
+    else if (cadaH && r.valor && r.horas > cadaH && r.horas % cadaH === 0) r.valor = r.valor * (r.horas / cadaH);
+    if (!h.ids.length && r.acao === "novo") { const m = RE_NOVO_HOSP.exec(" " + t + " "); if (m) { r.nomeNovo = comAcento(titulo(m[1].trim()), cru); r.dito = m[1].trim(); t = (" " + t + " ").replace(m[0], " ").trim(); } }
     r.sobra = sobraDe(t);
     if (r.acao === "novo" && !h.ids.length && !r.nomeNovo && r.sobra && r.sobra.length <= 30) r.dito = r.sobra; // pode virar apelido se a pessoa escolher o hospital
     if (r.acao === "novo") {
@@ -239,7 +247,7 @@ export function interpretarFala(texto, ctx) {
   const nome = t.replace(RE_GASTO, " ").replace(/\b(vou|tenho que|preciso|uma?|com|no|na|em|de|do|da|o|a|para|pra|por|que|foi|eu|meu|minha|e|reais|real|hoje|dia)\b/g, " ").replace(/\s+/g, " ").trim();
   r.acao = "despesa"; r.valor = valor; r.data = d.data || hoje; r.pago = !(aPagar && !pagoJa); // o nome sai das palavras como a pessoa escreveu (com acento)
   const fica = new Set(nome.split(" ")), orig = cru.split(/\s+/).map((w) => w.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "")).filter((w) => w && fica.has(limpar(w)) && !/^\d/.test(w)).join(" ") || nome;
-  r.desc = orig ? orig[0].toUpperCase() + orig.slice(1) : "";
+  r.desc = semPrep(orig);
   r.seguro = valor > 0 && nome.length >= 3;
   return r;
 }
@@ -267,7 +275,7 @@ export function deFicha(f, frase, ctx) {
   const nome = String(f.hospital || "").trim().slice(0, 60);
   if (nome) { const h = acharHospital(limpar(nome), hosp); if (h.ids.length === 1) r.vid = h.ids[0]; else if (acao === "novo") r.nomeNovo = nome; r.dito = limpar(nome); }
   if (acao === "pergunta") { r.perg = ["proximo", "horas", "receber", "semana"].includes(f.pergunta) ? f.pergunta : ""; return r; }
-  if (acao === "despesa") { r.desc = String(f.descricao || "").trim().slice(0, 60); r.pago = f.pago !== false; r.data = r.data || hoje; return r; }
+  if (acao === "despesa") { r.desc = semPrep(String(f.descricao || "").trim().slice(0, 60)); r.pago = f.pago !== false; r.data = r.data || hoje; return r; }
   if (acao === "novo") { r.dup = !!(r.vid && r.data && shifts.some((s) => s.vinculoId === r.vid && s.date === r.data && (!r.periodo || !s.periodo || s.periodo === r.periodo))); return r; }
   const l = shifts.filter((s) => (!r.vid || s.vinculoId === r.vid) && (!r.data || s.date === r.data) && (!r.periodo || !s.periodo || s.periodo === r.periodo) && (r.data || s.date >= mais(hoje, -1)) && !(acao !== "mudar" && s.passado)).sort((a, b) => a.date.localeCompare(b.date));
   r.cands = l.slice(0, 6).map((s) => s.id); if (l.length === 1) r.alvo = l[0].id;
