@@ -56,3 +56,5 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 - 13/12/2026: Sallos Voice publicado (versão 202612131043). Três consertos de enquadramento do computador (conta do saldo, Quem me deve, Ganho por hora) prontos no ramo de trabalho, esperando o ok do João.
 - 13/12/2026: os três consertos de enquadramento do computador foram publicados (versão 202612131113). Função `voz` no ar (recusa quem não está logado); falta o João testar a IA no celular.
 - 13/12/2026 (tarde): publicados pausa do microfone do Voice, arrastar a linha dos avisos e das dicas, Recebimentos do computador em caixas por tipo, caminho do dinheiro equilibrado, atrasado em amarelo e gráfico Despesas mês a mês (versão 202612131206).
+
+- 13/12/2026 (tarde): Voice passou a entender cargo fixo (trocar o dia, não trabalhei, lançar horas). Falta o João publicar de novo a função `voz`.

@@ -6,6 +6,7 @@ const { chromium } = require('playwright');
 const { servidor, abrirApp, sobra, isoDaqui } = require('../comum.cjs');
 const OUT = path.join(__dirname, '..', 'saida'), FOTOS = process.argv.includes('fotos');
 const mexer = (d) => {
+  d.vinculos.forEach((v) => { if (v.id === 'v1') v.escala = [{ id: 's1', dias: [1, 2, 3, 4, 5], turno: 'manha', horas: 8 }]; if (v.id === 'v2') v.escala = [{ id: 's2', dias: [6], turno: 'manha', horas: 6 }]; });
   d.shifts = [
     { id: 'a', vinculoId: 'v3', date: isoDaqui(3), gross: 1600, hours: 12, periodo: 'SD', recebido: false, prazoDias: 30, payDate: isoDaqui(33) },
     { id: 'b', vinculoId: 'v4', date: isoDaqui(3), gross: 1500, hours: 12, periodo: 'SN', recebido: false, prazoDias: 30, payDate: isoDaqui(33) },
@@ -25,7 +26,17 @@ const mexer = (d) => {
     const ctx = { hoje: '2026-12-13', hospitais: [{ id: 'v3', nome: 'Hospital Central', apelidos: ['centralzão'] }, { id: 'v4', nome: 'Hospital São Lucas' }, { id: 'v5', nome: 'UPA Norte' }],
       shifts: [{ id: 'a', vinculoId: 'v3', date: '2026-12-16', periodo: 'SD', hours: 12, gross: 1600 }, { id: 'b', vinculoId: 'v4', date: '2026-12-16', periodo: 'SN', hours: 12, gross: 1500 }, { id: 'c', vinculoId: 'v5', date: '2026-12-18', periodo: 'SN', hours: 12, gross: 1400 }, { id: 'e', vinculoId: 'v3', date: '2026-12-23', periodo: 'SD', hours: 12, gross: 1600 }] };
     const f = (t) => window.__voz.interpretarFala(t, ctx);
+    const cg = [{ id: 'v1', nome: 'Diarismo Hospital Norte' }, { id: 'v2', nome: 'Diarismo Clínica Sul' }], esc = { v1: [1, 2, 3, 4, 5], v2: [6] };
+    const ctxC = { ...ctx, cargos: cg, escalaEm: (id, dia) => (esc[id].includes(new Date(dia + 'T12:00:00').getDay()) ? 8 : 0) };
+    const g = (t) => window.__voz.interpretarFala(t, ctxC), g1 = (t) => window.__voz.interpretarFala(t, { ...ctxC, shifts: [], hospitais: [], cargos: [cg[0]] });
     return {
+      k1: g('segunda que vem troquei o diarismo do norte com um colega para sexta-feira dia 12'),
+      k2: g('Troquei o diarismo da clínica sul de sábado para o dia 20/12'),
+      k3: g('não vou trabalhar no diarismo do norte na quarta'),
+      k4: g('faltei no diarismo ontem'), k5: g('trabalhei 6 horas no diarismo do norte hoje'),
+      k6: g('troquei o diarismo de terça para quinta'), k7: g1('troquei meu plantão de segunda para sexta'), k8: g1('passei o plantão de quarta'),
+      k9: window.__voz.deFicha({ acao: 'cargo_troca', dia: '2026-12-14', novoDia: '2026-12-18', hospital: 'Diarismo Hospital Norte', horas: 0 }, 'x', ctxC),
+      k10: g('gastei 50 reais no almoço do diarismo'),
       cg1: f('segunda que vem troquei o diarismo do aliança com um colega para sexta-feira dia 12'), cg2: f('troquei meu dia com um colega para o dia 12'), dz1: f('mercado dia 12'), dz2: f('gastei 12 no mercado'),
       n1: f('Vou fazer um plantão SD de 12 horas no Hospital Central dia 20 de dezembro'),
       n2: f('Peguei mais um plantão na UPA Norte para sábado'),
@@ -51,6 +62,16 @@ const mexer = (d) => {
     };
   });
   const c = casos, eq = (nome, got, exp) => { if (JSON.stringify(got) !== JSON.stringify(exp)) falha(`${nome}: veio ${JSON.stringify(got)}, esperado ${JSON.stringify(exp)}`); };
+  eq('k1 troca', [c.k1.acao, c.k1.modo, c.k1.cvid, c.k1.data, c.k1.para, c.k1.seguro], ['cargo', 'troca', 'v1', '2026-12-14', '2026-12-18', true]);
+  eq('k2 troca com data', [c.k2.modo, c.k2.cvid, c.k2.data, c.k2.para, c.k2.seguro], ['troca', 'v2', '2026-12-19', '2026-12-20', true]);
+  eq('k3 não trabalhei', [c.k3.acao, c.k3.modo, c.k3.cvid, c.k3.data, c.k3.seguro], ['cargo', 'falta', 'v1', '2026-12-16', true]);
+  eq('k4 faltei ontem (sábado: só a Clínica Sul tem escala)', [c.k4.modo, c.k4.cvid, c.k4.data], ['falta', 'v2', '2026-12-12']);
+  eq('k5 horas', [c.k5.modo, c.k5.cvid, c.k5.data, c.k5.horas, c.k5.seguro], ['horas', 'v1', '2026-12-13', 6, true]);
+  eq('k6 troca sem nome (terça: só o Norte)', [c.k6.modo, c.k6.cvid, c.k6.data, c.k6.para], ['troca', 'v1', '2026-12-15', '2026-12-17']);
+  eq('k7 "plantão" de quem só tem cargo', [c.k7.acao, c.k7.modo, c.k7.cvid, c.k7.data, c.k7.para], ['cargo', 'troca', 'v1', '2026-12-14', '2026-12-18']);
+  eq('k8 passei o plantão de quem só tem cargo', [c.k8.acao, c.k8.modo, c.k8.data], ['cargo', 'falta', '2026-12-16']);
+  eq('k9 ficha da IA de cargo', [c.k9.acao, c.k9.modo, c.k9.cvid, c.k9.data, c.k9.para], ['cargo', 'troca', 'v1', '2026-12-14', '2026-12-18']);
+  eq('k10 gasto continua despesa', [c.k10.acao, c.k10.valor], ['despesa', 50]);
   eq('cargo fixo não vira despesa', [c.cg1.acao, c.cg2.acao], ['cargo', null]); eq('número solto sem gasto não é despesa', [c.dz1.acao, c.dz2.acao, c.dz2.valor], [null, 'despesa', 12]);
   eq('n1', [c.n1.acao, c.n1.vid, c.n1.data, c.n1.periodo, c.n1.horas, c.n1.seguro], ['novo', 'v3', '2026-12-20', 'SD', 12, true]);
   eq('n2', [c.n2.acao, c.n2.vid, c.n2.data, c.n2.seguro], ['novo', 'v5', '2026-12-19', true]);
@@ -154,6 +175,31 @@ const mexer = (d) => {
   if (!g || g.amount !== 250 || !g.paid || g.dueDate !== isoDaqui(0)) falha('despesa por voz: ' + JSON.stringify(g));
   await desfazer(); d = await dados(); if (d.expenses.some((e) => e.description === 'Gasolina')) falha('Desfazer não tirou a despesa');
   await p.waitForTimeout(5500);
+  // cargo fixo: trocar o dia, não trabalhei e lançar horas, com Desfazer
+  const util = (n0) => { for (let k = n0; k < n0 + 7; k++) { const g2 = new Date(isoDaqui(k) + 'T12:00:00').getDay(); if (g2 >= 1 && g2 <= 5) return isoDaqui(k); } };
+  const deC = util(1), sabC = (() => { for (let k = 1; k < 9; k++) if (new Date(isoDaqui(k) + 'T12:00:00').getDay() === 6 && isoDaqui(k) !== deC) return isoDaqui(k); })();
+  await abrir(); await dizer(`Troquei o diarismo do norte do dia ${DM(deC)} para o dia ${DM(sabC)}`); await foto('10-cargo-troca');
+  const ct = await p.evaluate(() => ({ acao: (document.querySelector('#voz-conf') || {}).dataset?.acao, modo: (document.querySelector('#voz-modos .on') || {}).dataset?.modo, cargo: (document.querySelector('#voz-cargos .on') || {}).textContent, de: (document.querySelector('#voz-dia') || {}).value, para: (document.querySelector('#voz-para') || {}).value, h: (document.querySelector('#voz-ch') || {}).value, off: document.querySelector('#voz-ok').disabled }));
+  if (ct.acao !== 'cargo' || ct.modo !== 'troca' || ct.cargo !== 'Diarismo Hospital Norte' || ct.de !== deC || ct.para !== sabC || ct.h !== '8' || ct.off) falha('troca de dia do cargo: ' + JSON.stringify(ct));
+  await p.click('#voz-ok'); await p.waitForTimeout(1000);
+  d = await dados(); let vc = d.vinculos.find((v) => v.id === 'v1'), pr = (d.presencas || []).filter((x) => x.vinculoId === 'v1');
+  if (!(vc.escalaOff || {})[deC] || pr.length !== 1 || pr[0].date !== sabC || pr[0].hours !== 8) falha('troca gravada errada: ' + JSON.stringify([vc.escalaOff, pr]));
+  await desfazer(); d = await dados(); vc = d.vinculos.find((v) => v.id === 'v1');
+  if ((vc.escalaOff || {})[deC] || (d.presencas || []).some((x) => x.vinculoId === 'v1')) falha('Desfazer não voltou a troca do cargo');
+  await p.waitForTimeout(5500);
+  await abrir(); await dizer(`Não vou trabalhar no diarismo do norte dia ${DM(deC)}`); await foto('11-cargo-falta');
+  if (await p.evaluate(() => (document.querySelector('#voz-modos .on') || {}).dataset?.modo !== 'falta' || document.querySelector('#voz-ok').disabled)) falha('não trabalhei no cargo: confirmação errada');
+  await p.click('#voz-ok'); await p.waitForTimeout(1000); d = await dados();
+  if (!((d.vinculos.find((v) => v.id === 'v1').escalaOff || {})[deC])) falha('não trabalhei não marcou o dia');
+  await p.waitForTimeout(5500);
+  // dia sem trabalho marcado: não deixa confirmar
+  await abrir(); await dizer(`Não vou trabalhar no diarismo do norte dia ${DM(deC)}`);
+  const semT = await p.evaluate(() => ({ off: document.querySelector('#voz-ok').disabled, falta: (document.querySelector('#voz-falta') || {}).textContent || '' }));
+  if (!semT.off || !/não tem trabalho/.test(semT.falta)) falha('dia já sem trabalho deveria travar: ' + JSON.stringify(semT));
+  await p.click('#voz-outra'); await dizer(`Trabalhei 6 horas no diarismo da clínica sul dia ${DM(deC)}`);
+  await p.click('#voz-ok'); await p.waitForTimeout(1000); d = await dados();
+  if (!(d.presencas || []).some((x) => x.vinculoId === 'v2' && x.date === deC && x.hours === 6)) falha('horas no cargo não lançadas: ' + JSON.stringify(d.presencas));
+  await p.waitForTimeout(5500);
   // frase que as regras não entendem: sem conta, mostra o que deu e não grava; com a IA (de mentira), vem a ficha
   await abrir(); await dizer('asdf qwer zxcv');
   if (!(await p.$('#voz-erro'))) falha('frase sem sentido deveria dizer "Não entendi"');
@@ -183,7 +229,7 @@ const mexer = (d) => {
     if (!(await q.$('#cal-falar'))) { falha(`${larg}: sem o botão Falar na Agenda`); await r.ctx.close(); continue; }
     if (FOTOS) await q.screenshot({ path: path.join(OUT, `voz-agenda-${larg}-${tema}.png`) });
     await q.click('#cal-falar'); await q.waitForSelector('#voz-sheet', { timeout: 8000 }); await q.waitForTimeout(300);
-    for (const [n, frase] of [['novo', `Peguei um plantão SN na UPA Norte dia ${DM(dia8)}`], ['vista', `Passei à vista o plantão do Hospital Central do dia ${DM(isoDaqui(3))}`], ['despesa', 'Gastei 250 reais de gasolina hoje']]) {
+    for (const [n, frase] of [['novo', `Peguei um plantão SN na UPA Norte dia ${DM(dia8)}`], ['vista', `Passei à vista o plantão do Hospital Central do dia ${DM(isoDaqui(3))}`], ['despesa', 'Gastei 250 reais de gasolina hoje'], ['cargo', 'Trabalhei 6 horas no diarismo do norte hoje']]) {
       await q.fill('#voz-txt', frase); await q.click('#voz-entender'); await q.waitForTimeout(500);
       const m = await q.evaluate(() => { const sh = document.querySelector('#voz-sheet'), fora = [...sh.querySelectorAll('*')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > sh.getBoundingClientRect().right + 1).length; return { fora, ok: !!document.querySelector('#voz-ok') && !document.querySelector('#voz-ok').disabled, larg: sh.getBoundingClientRect().right - innerWidth }; });
       if (m.fora || !m.ok || m.larg > 1 || await sobra(q) > 1) falha(`${larg} ${tema} ${n}: ${JSON.stringify(m)}`);
