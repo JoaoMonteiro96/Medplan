@@ -923,10 +923,12 @@ function PrazoPicker({ unit, value, onChange }) {
   const fixo = unit === "dias" && v < 0;
   return (
     <div>
-      <div className="chip-row">
-        {presets.map((p) => <button key={p} type="button" className={`chip ${!custom && !fixo && v === p ? "active" : ""}`} onClick={() => { setCustom(false); onChange(p); }}>{prazoText(unit, p)}</button>)}
-        {unit === "dias" && <button type="button" className={`chip ${fixo ? "active" : ""}`} data-prazo-fixo onClick={() => { setCustom(false); onChange(fixo ? v : -15); }}>Dia fixo do mês</button>}
-        <button type="button" className={`chip ${custom ? "active" : ""}`} onClick={() => setCustom(true)}>Outro</button>
+      {/* 13/12/2026: botões do mesmo tamanho numa grade (antes eram etiquetas soltas que quebravam de linha) */}
+      <div className={`pz ${unit}`} role="group" aria-label={unit === "dias" ? "Prazo de pagamento" : "Mês em que cai"}>
+        {presets.map((p) => { const on = !custom && !fixo && v === p; const r = unit === "dias" ? (p === 0 ? ["No dia", "do plantão"] : [String(p), "dias"]) : (p === 0 ? ["No", "mês"] : ["+" + p, p === 1 ? "mês" : "meses"]);
+          return <button key={p} type="button" className={`plf-t pz-b ${on ? "on" : ""}`} aria-pressed={on} aria-label={prazoText(unit, p)} onClick={() => { setCustom(false); onChange(p); }}><b>{r[0]}</b><small>{r[1]}</small></button>; })}
+        {unit === "dias" && <button type="button" className={`plf-t pz-b ${fixo ? "on" : ""}`} aria-pressed={fixo} aria-label="Dia fixo do mês" data-prazo-fixo onClick={() => { setCustom(false); onChange(fixo ? v : -15); }}><b>Dia fixo</b><small>do mês</small></button>}
+        <button type="button" className={`plf-t pz-b ${custom ? "on" : ""}`} aria-pressed={custom} aria-label="Outro prazo" onClick={() => setCustom(true)}><b>Outro</b><small>prazo</small></button>
       </div>
       {fixo && <label className="prazo-fixo">Paga todo dia <select value={-v} onChange={(e) => onChange(-Number(e.target.value))} aria-label="Dia do pagamento">{Array.from({ length: 31 }, (_, k) => <option key={k + 1} value={k + 1}>{k + 1}</option>)}</select> do mês seguinte</label>}
       {custom && !fixo && <input type="number" inputMode="numeric" min="0" style={{ marginTop: 8 }} value={v || ""} placeholder={unit === "dias" ? "Número de dias (ex: 45)" : "Número de meses (ex: 4)"} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} />}
@@ -8558,7 +8560,7 @@ button.hj-lin{cursor:pointer}
 /* foco nas janelas */
 [role="dialog"]:focus{outline:none}
 /* Início do computador: sem caixa dentro de caixa */
-:root .app .fs-p:not(.sob){background:none;border-color:transparent;padding-left:4px;padding-right:4px;box-shadow:0 28px 0 var(--bv-fundo,var(--surface))}
+:root .app .fs-p:not(.sob){background:none;border-color:transparent;padding-left:4px;padding-right:4px;box-shadow:none}
 :root .app .fs-div{border:0;padding:0}:root .app .fs-div .fs-p{background:none}
 /* computador */
 @media (min-width:1000px){
@@ -8953,6 +8955,14 @@ html.ios,html.ios body{overscroll-behavior-y:none}
 :root .app.app .dsb .dsb-pe .dsb-conta{grid-column:1 / -1;margin-bottom:2px}
 :root .app.app .dsb .dsb-pe .dsb-i{padding-left:8px;padding-right:6px;gap:7px;font-size:13px}
 }
+/* 13/12/2026: prazo e repetição em botões iguais; escala do cargo com o dia em cima e o resto embaixo; edição do cargo sem caixa dentro de caixa */
+.pz{display:grid;gap:6px}.pz.meses{grid-template-columns:repeat(5,minmax(0,1fr))}.pz.dias{grid-template-columns:repeat(3,minmax(0,1fr))}
+:root .app .pz .pz-b{padding:9px 2px;min-height:52px;justify-content:center}:root .app .pz .pz-b b{font-size:14px;font-weight:700;white-space:nowrap}:root .app .pz .pz-b small{font-size:11px;white-space:nowrap}
+.esc-sum{position:relative;display:block;padding:10px 12px}.esc-sum .esc-sum-b{display:block;width:100%;padding:0}.esc-sum .esc-sum-b b{padding-right:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.esc-sum .esc-sum-b small{margin-top:3px}
+.esc-sum>.btn-icon{position:absolute;top:4px;right:40px}.esc-sum>.btn-icon+.btn-icon{right:4px}
+.vf-liq{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.vf-liq b small{font-size:12px;font-weight:500;color:var(--text-dim)}
+.dia-cargo-form .mini-form{background:none;border:0;padding:0;margin:0}
+@media (max-width:380px){.pz.meses{gap:4px}:root .app .pz.meses .pz-b b{font-size:13px}:root .app .pz.meses .pz-b small{font-size:10.5px}.dia-cargo-form{padding:10px 8px}}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -9307,7 +9317,7 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
           <div className="field"><label>Dias</label>
             <div className="esc-dias" role="group" aria-label="Dias da semana">{ORDEM_SEM.map((d) => { const on = dias.includes(d); return <button key={d} type="button" className={`esc-dia ${on ? "on" : ""}`} aria-pressed={on} onClick={() => setDias(on ? dias.filter((x) => x !== d) : [...dias, d])}>{DIAS_SEM[d].slice(0, 1)}<span>{DIAS_SEM[d]}</span></button>; })}</div></div>
           <div className="esc-grid">
-            <label><span className="esc-l">Frequência</span><select value={cada} onChange={(e) => setCada(e.target.value)}><option value="1">Semanal</option><option value="2">Quinzenal</option><option value="3">A cada 3 semanas</option><option value="mes">Mensal</option></select></label>
+            <label><span className="esc-l">Frequência</span><select value={cada} onChange={(e) => setCada(e.target.value)}><option value="1">Semanal</option><option value="2">Quinzenal</option><option value="3">A cada 3 semanas</option><option value="4">A cada 4 semanas</option></select></label>
             <label><span className="esc-l">A partir de</span><input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
             {cada === "mes" && <label><span className="esc-l">Semana do mês</span><select value={ordem} onChange={(e) => setOrdem(Number(e.target.value))}>{[1, 2, 3, 4, 5].map((o) => <option key={o} value={o}>{o === 5 ? "Última" : o + "ª"} semana</option>)}</select></label>}
           </div>
@@ -9662,13 +9672,13 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
         </div>
         {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : null}</label>}
         {inicial && <ValorDesde ini={ini} campo="valorMensal" valor={valorMensal} mesRef={mesRef} desde={valorDesde} setDesde={setValorDesde} />}
-        {Number(valorMensal) > 0 && forma !== "clt" && liq > 0 && liq < Number(valorMensal) && <div className="vf-liq">Fica com você <b className="mono">{fmtBRL(liq)}</b> por mês</div>}
+        {Number(valorMensal) > 0 && forma !== "clt" && liq > 0 && liq < Number(valorMensal) && <div className="vf-liq"><span>Fica com você</span><b className="mono">{fmtBRL(liq)}<small> por mês</small></b></div>}
         <button type="button" className={`plf-mais ${maisOpV ? "on" : ""}`} aria-expanded={maisOpV} onClick={() => setMaisOpV(!maisOpV)}>
           <span><b>Mais opções</b><small>{prazoText("meses", Number(prazoMeses) || 0).toLowerCase()} · {escala.length ? escala.length + (escala.length === 1 ? " período de escala" : " períodos de escala") : "sem escala"}{forma === "clt" ? (clt13 ? " · com 13º" : "") : ""}</small></span><IconChevronDown size={17} /></button>
         {maisOpV && (
           <div className="plf-op">
             <div><div className="plf-l">O mês trabalhado cai quando?</div><PrazoPicker key="m" unit="meses" value={prazoMeses} onChange={setPrazoMeses} /></div>
-            <div><div className="plf-l">Escala fixa (os dias e horas aparecem no calendário)</div><EscalaEditor value={escala} onChange={setEscala} /></div>
+            <div><div className="plf-l">Escala no calendário</div><EscalaEditor value={escala} onChange={setEscala} /></div>
             {forma === "socio" && <SocioImposto value={taxSocio} onChange={(v) => { setTaxSocio(v); setErroV(""); }} />}
             {forma === "clt" && <>
               <label className="ct-check" style={{ marginTop: 0 }}><input type="checkbox" checked={clt13} onChange={(e) => setClt13(e.target.checked)} /><span>Recebo 13º salário</span></label>
@@ -11068,7 +11078,7 @@ function EscalaEditor({ value, onChange }) {
     if (o.length === 2 && o.includes(6) && o.includes(0)) return "Sáb e Dom";
     return o.map((x) => DIAS_SEM[x]).join(", ");
   };
-  const freqTxt = (s) => slotMensal(s) ? `Mensal, ${ORD_TXT[Number(s.ordem) || 1]} ${slotFds(s) ? "fim de semana" : "semana"} do mês` : repTxt(slotCada(s), slotFds(s), true);
+  const freqTxt = (s) => slotMensal(s) ? `mensal, ${ORD_TXT[Number(s.ordem) || 1]} ${slotFds(s) ? "fim de semana" : "semana"}` : repTxt(slotCada(s), slotFds(s), false);
   const freqVal = (s) => (slotMensal(s) ? "mes" : String(slotCada(s)));
   const setFreq = (s, v) => {
     if (v === "mes") upd(s.id, { cada: "mes", ordem: Number(s.ordem) || 1 });
@@ -11083,8 +11093,9 @@ function EscalaEditor({ value, onChange }) {
         if (edit !== s.id) return (
           <div key={s.id} className="esc-sum" data-escala={s.id}>
             <button type="button" className="esc-sum-b" onClick={() => setEdit(s.id)} aria-label={"Editar " + diasTxt(s.dias)}>
-              <b>{diasTxt(s.dias)} · {TURNOS[s.turno] || "Manhã"} · {fmtHoras(Number(s.horas) || 0)}</b>
-              <small>{freqTxt(s)}{px.length ? " · próximas datas: " + px.map((d) => fmtDatePt(d).slice(0, 5)).join(", ") : ""}</small>
+              <b>{diasTxt(s.dias)}</b>
+              <small>{TURNOS[s.turno] || "Manhã"} · {fmtHoras(Number(s.horas) || 0)} · {freqTxt(s)}</small>
+              {px.length > 0 && <small className="esc-px">Próximas: {px.map((d) => fmtDatePt(d).slice(0, 5)).join(", ")}</small>}
             </button>
             <button type="button" className="btn-icon" aria-label="Editar horário" onClick={() => setEdit(s.id)}><IconEdit size={15} /></button>
             <button type="button" className="btn-icon" aria-label="Remover horário" onClick={() => remover(s.id)}><IconTrash size={15} /></button>
@@ -11111,8 +11122,9 @@ function EscalaEditor({ value, onChange }) {
                 </div></div>
               <label className="esc-rep"><span className="esc-l">Frequência</span>
                 <select value={freqVal(s)} onChange={(e) => setFreq(s, e.target.value)}>
-                  {[1, 2, 3].map((n) => <option key={n} value={String(n)}>{repTxt(n, fds, true)}</option>)}
-                  <option value="mes">Mensal</option>
+                  {[1, 2, 3, 4].map((n) => <option key={n} value={String(n)}>{repTxt(n, fds, true)}</option>)}
+                  {/* 13/12/2026: "Mensal" saiu das opções (há mês com 5 semanas); quem já tinha continua com ele até trocar */}
+                  {mes && <option value="mes">Mensal</option>}
                 </select></label>
               {c > 1 && temDias && (
                 <label><span className="esc-l">Próximo dia trabalhado</span>
@@ -12263,7 +12275,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                   {localNovo && <FormaPicker value={formaN} onChange={(f) => { setFormaN(f); setErro(""); }} />}
                   {localNovo && formaN === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="Ex.: 15,5" /><small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small></label>}
                   <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} id="pl-mais" aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)}>
-                    <span><b>Mais opções</b><small>{prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe todo dia ${-prazoDias}` : "recebe no dia"} · {rep === "nao" ? "só este dia" : rep === "mes" ? "1 vez por mês" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
+                    <span><b>Mais opções</b><small>{prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe todo dia ${-prazoDias}` : "recebe no dia"} · {rep === "nao" ? "só este dia" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
                   </button>
                   {maisOp && (
                     <div className="plf-op">
@@ -12271,9 +12283,9 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                       <div><div className="plf-l">Quando você recebe?</div><PrazoPicker key={"pl:" + prazoDias} unit="dias" value={prazoDias} onChange={setPrazoDias} />
                         {selectedDay && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias))}</b></div>}</div>
                       <div className="pl-rep" id="pl-rep">
-                        <div className="plf-l">Este plantão se repete?</div>
-                        <div className="chip-row" role="group" aria-label="Repetição">
-                          {[["nao", "Só este dia"], ["1", "Toda semana"], ["2", "A cada 2 semanas"], ["3", "A cada 3 semanas"], ["mes", "1 vez por mês"]].map(([k, l]) => <button key={k} type="button" data-rep={k} className={`chip sm ${rep === k ? "active" : ""}`} aria-pressed={rep === k} onClick={() => setRep(k)}>{l}</button>)}
+                        <div className="plf-l">Repete a cada</div>
+                        <div className="pz meses" role="group" aria-label="Repetição">
+                          {[["nao", "Não", "repete", "Só este dia"], ["1", "1", "semana", "Toda semana"], ["2", "2", "semanas", "A cada 2 semanas"], ["3", "3", "semanas", "A cada 3 semanas"], ["4", "4", "semanas", "A cada 4 semanas"]].map(([k, b, sm, l]) => <button key={k} type="button" data-rep={k} className={`plf-t pz-b ${rep === k ? "on" : ""}`} aria-pressed={rep === k} aria-label={l} onClick={() => setRep(k)}><b>{b}</b><small>{sm}</small></button>)}
                         </div>
                         {rep !== "nao" && <div className="escala-prox" id="pl-resumo">Serão lançados <b>{datas.length} plantões</b>{rep === "mes" ? ` (${ordemTxt(diaIso)})` : ""}: {datas.slice(0, 4).map((d) => fmtDatePt(d).slice(0, 5)).join(", ")}{datas.length > 4 ? ` … até ${fmtDatePt(datas[datas.length - 1])}` : ""}.</div>}
                       </div>
