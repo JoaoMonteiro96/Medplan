@@ -2938,7 +2938,7 @@ function App() {
   const [limits, setLimits] = useState({});
   const [contab, setContab] = useState(CONTAB_DEFAULT);
   useEffect(() => { window.__setContab = setContab; }, []); // usado pelos testes automáticos
-  const [taxRateGeral, setTaxRateGeral] = useState(27.5);
+  const [taxRateGeral, setTaxRateGeral] = useState(15); // pessoa nova: 15% (13/12/2026, pedido do João; antes 27,5%). Quem já tem dados continua com o que estava guardado
   const [loaded, setLoaded] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [estragado, setEstragado] = useState(false);
