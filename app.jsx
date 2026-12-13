@@ -920,17 +920,19 @@ const IconLogo = (p) => (<svg width={p.size||22} height={p.size||22} viewBox="0 
 
 function PrazoPicker({ unit, value, onChange }) {
   const presets = unit === "dias" ? [0, 30, 60, 90] : [0, 1, 2, 3];
+  // 13/12/2026: value null = ainda sem resposta (hospital novo): nenhum botão vem marcado
+  const sem = value === null || value === undefined;
   const v = Number(value || 0);
-  const [custom, setCustom] = useState(v >= 0 && !presets.includes(v));
+  const [custom, setCustom] = useState(!sem && v >= 0 && !presets.includes(v));
   const fixo = unit === "dias" && v < 0;
   return (
     <div>
       {/* 13/12/2026: botões do mesmo tamanho numa grade (antes eram etiquetas soltas que quebravam de linha) */}
       <div className={`pz ${unit}`} role="group" aria-label={unit === "dias" ? "Prazo de pagamento" : "Mês em que cai"}>
-        {presets.map((p) => { const on = !custom && !fixo && v === p; const r = unit === "dias" ? (p === 0 ? ["No dia", "do plantão"] : [String(p), "dias"]) : (p === 0 ? ["No", "mês"] : ["+" + p, p === 1 ? "mês" : "meses"]);
+        {presets.map((p) => { const on = !sem && !custom && !fixo && v === p; const r = unit === "dias" ? (p === 0 ? ["No dia", "do plantão"] : [String(p), "dias"]) : (p === 0 ? ["No", "mês"] : ["+" + p, p === 1 ? "mês" : "meses"]);
           return <button key={p} type="button" className={`plf-t pz-b ${on ? "on" : ""}`} aria-pressed={on} aria-label={prazoText(unit, p)} onClick={() => { setCustom(false); onChange(p); }}><b>{r[0]}</b><small>{r[1]}</small></button>; })}
         {unit === "dias" && <button type="button" className={`plf-t pz-b ${fixo ? "on" : ""}`} aria-pressed={fixo} aria-label="Dia fixo do mês" data-prazo-fixo onClick={() => { setCustom(false); onChange(fixo ? v : -15); }}><b>Dia fixo</b><small>do mês</small></button>}
-        <button type="button" className={`plf-t pz-b ${custom ? "on" : ""}`} aria-pressed={custom} aria-label="Outro prazo" onClick={() => setCustom(true)}><b>Outro</b><small>prazo</small></button>
+        <button type="button" className={`plf-t pz-b ${custom ? "on" : ""}`} aria-pressed={custom} aria-label="Outro prazo" onClick={() => { setCustom(true); if (sem) onChange(0); }}><b>Outro</b><small>prazo</small></button>
       </div>
       {fixo && <label className="prazo-fixo">Paga todo dia <select value={-v} onChange={(e) => onChange(-Number(e.target.value))} aria-label="Dia do pagamento">{Array.from({ length: 31 }, (_, k) => <option key={k + 1} value={k + 1}>{k + 1}</option>)}</select> do mês seguinte</label>}
       {custom && !fixo && <input type="number" inputMode="numeric" min="0" style={{ marginTop: 8 }} value={v || ""} placeholder={unit === "dias" ? "Número de dias (ex: 45)" : "Número de meses (ex: 4)"} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} />}
@@ -1294,7 +1296,7 @@ function PerfBars({ items }) {
             <span className="perf-mid" />
             <div className={`perf-bar ${i.pct >= 0 ? "" : "neg"}`} style={{ width: `${(Math.abs(i.pct) / max) * 50}%`, background: i.pct >= 0 ? TEAL : BRICK, [i.pct >= 0 ? "left" : "right"]: "50%" }} />
           </div>
-          <span className="perf-val mono" style={{ color: i.pct >= 0 ? "var(--teal)" : "var(--brick)" }}>{i.pct >= 0 ? "+" : "−"}{Math.abs(i.pct).toFixed(1).replace(".", ",")}%</span>
+          <span className="perf-val mono" style={{ color: i.pct >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{i.pct >= 0 ? "+" : "−"}{Math.abs(i.pct).toFixed(1).replace(".", ",")}%</span>
         </div>
       ))}
     </div>
@@ -1954,68 +1956,92 @@ const IconSol = (p) => <Ico {...p}><circle cx="12" cy="12" r="4"/><line x1="12" 
 // ---- Ajuda (29/11/2026): perguntas e respostas com o passo a passo de cada parte do app ----
 const AJUDA_CATS = [["comecar", "Começar"], ["plantoes", "Plantões"], ["receber", "Recebimentos"], ["contas", "Contas"], ["impostos", "Impostos"], ["invest", "Investimentos"], ["div", "Dividendos"], ["avisos", "Avisos"], ["conta", "Nuvem e conta"]];
 const AJUDA = [
-  { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair ou você pagar uma conta, a Hoje pergunta em Para confirmar: toque em Sim.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
+  { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair ou você pagar uma conta, a Hoje pergunta Caiu na conta? ou Pagou esta conta?: toque em Sim.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
   { c: "comecar", q: "O que o Sallos é e o que não é?", p: ["O Sallos organiza: plantões, recebimentos, contas, impostos e investimentos num lugar só.", "Não é contador: os impostos são estimativas. Confirme com seu contador antes de pagar ou declarar.", "Não é corretora nem consultoria: mostra números, não diz o que comprar ou vender.", "Simulações (metas, menos plantões, rendimento por ano) não são previsão: o passado não garante o futuro.", "Cotações e dividendos vêm da bolsa e de serviços de fora, e podem atrasar. Confira na sua corretora.", "O app não movimenta dinheiro nem entra na sua conta do banco."] },
+  { c: "comecar", q: "Como instalo o Sallos no iPhone?", p: ["Abra sallos.com.br no Safari.", "Toque em Compartilhar e em Adicionar à Tela de Início.", "Já lançou dados pelo Safari? Crie a conta antes (engrenagem › Nuvem e conta): sem conta, eles não vão junto para o ícone.", "Abra o Sallos pelo ícone que apareceu. Ele funciona como um aplicativo.", "Não tem na loja de aplicativos: a instalação é pelo site."] },
+  { c: "comecar", q: "Como instalo o Sallos no Android? Tem na loja de aplicativos?", p: ["Não tem na loja: o Sallos se instala pelo site.", "Abra sallos.com.br no Chrome.", "Toque nos três pontinhos, em cima, e em Instalar aplicativo (ou Adicionar à tela inicial).", "Abra pelo ícone. Segurando o dedo nele, aparecem os atalhos Lançar plantão e Pagar conta."] },
+  { c: "comecar", q: "O Sallos funciona sem internet?", p: ["Sim. Depois da primeira vez, o app abre e mostra os seus dados sem internet.", "Dá para lançar plantões e contas e marcar o que caiu e o que foi pago. Fica salvo no aparelho e vai para a nuvem quando a internet voltar.", "Precisam de internet: entrar na conta, a nuvem, cotações, dividendos e a busca e a análise de papéis."] },
+  { c: "comecar", q: "Apareceu \"Não deu para abrir esta tela agora\" ou \"Nova versão do Sallos pronta\". O que faço?", p: ["Não deu para abrir esta tela agora: a tela não baixou. Confira a internet e toque em Atualizar.", "Nova versão do Sallos pronta: toque em Atualizar para usar a versão nova. Os seus dados continuam."] },
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, impostos (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
-  { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em Saldo em caixa (no computador, em De onde vem o saldo?) para ver a conta: o que sobrou dos meses anteriores e o que entrou e saiu neste mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
+  { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em De onde vem?, ao lado do Saldo em caixa (no computador, De onde vem o saldo?).", "Aparece de onde veio o saldo desde o começo (plantões e salário, outras receitas, vendas, contas pagas e investido) e o que ainda vai entrar e sair até o fim do mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
+  { c: "comecar", q: "Como baixo o PDF do mês? Como escolho os quadros de \"Seu mês\"?", p: ["PDF: no modo Completo, no fim da Hoje, toque em Baixar relatório do mês (PDF). Sai o mês que você está vendo.", "Seu mês: no celular, na Hoje, toque em Editar ao lado de Seu mês.", "Escolha até 2 quadros e toque em Pronto."], ir: "inicio" },
   { c: "comecar", q: "O que o site no computador tem a mais que o celular?", pc: true, p: ["No computador, o Sallos mostra as mesmas informações com mais detalhe: tabelas completas, o ano inteiro e planilhas para baixar.", "Visão do ano: os 12 meses lado a lado, com um gráfico e abas para ver por hospital, as despesas e os plantões.", "Recebimentos: tabela com horas, valor, dia em que cai e dias de atraso (em Mais colunas: bruto, imposto e valor por hora), e o quadro Quem me deve.", "Investimentos: rentabilidade mês a mês ao lado do CDI e dividendos de cada papel, mês a mês.", "Buscar (Ctrl + K): acha telas, hospitais, contas, papéis e respostas da Ajuda."], ir: "ano" },
   { c: "comecar", q: "Como vejo o ano inteiro de uma vez?", pc: true, p: ["No computador, abra Visão do ano, na barra do lado.", "O gráfico e a tabela mostram os 12 meses: quanto entrou, quanto saiu e a sobra. Clique em Mais detalhes para ver também imposto e investido.", "Use as abas para ver Por hospital, Despesas e Plantões.", "A última coluna soma até o mês de hoje. Os meses à frente aparecem mais claros: é o que já está lançado.", "Clique no nome de um mês (ou na barra dele) para abrir aquele mês.", "Para ver outro ano, use as setas ao lado do ano, no topo.", "Baixar planilha salva o ano num arquivo que abre no Excel."], ir: "ano" },
   { c: "comecar", q: "Como procuro uma tela, um hospital ou uma conta?", pc: true, p: ["No computador, clique em Buscar, no topo, ou aperte Ctrl + K (no Mac, ⌘ + K) ou a tecla /.", "Digite o que procura: o nome de uma tela, de um hospital, de uma conta, o código de um papel ou um mês (ex.: março).", "Use as setas para escolher e Enter para abrir."] },
   { c: "comecar", q: "Como baixo uma planilha (Excel)?", pc: true, p: ["No computador, as tabelas têm o botão Baixar planilha: Visão do ano, Recebimentos, Plantões por hospital, Contas, Rentabilidade mês a mês e Dividendos por papel.", "O arquivo abre no Excel, no Google Planilhas e no Numbers.", "Abriu tudo numa coluna só? No Excel, use Dados › De Texto/CSV e escolha ponto e vírgula como separador.", "Com os valores ocultos (olho), a planilha não baixa: mostre os valores antes."] },
   { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", pc: true, p: ["No computador, abra Recebimentos.", "O quadro Quem me deve mostra, por hospital, o que está no prazo e o que está atrasado há até 30 dias, de 31 a 60 e há mais de 60.", "Clique em Cobrar para mandar a mensagem pelo WhatsApp.", "Na tabela de cima, clique em Atrasados para ver só o que passou do dia, com os dias de atraso."], ir: "faturamento" },
-  { c: "plantoes", q: "Como lanço um plantão?", p: ["No calendário, toque no dia. Em Lançar neste dia, toque no hospital (se o dia já tem plantão, toque antes em Lançar mais neste dia): pronto, já entra com o valor e o turno do último.", "Para outro valor ou turno, toque em Outro: escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Se o plantão se repete, abra Mais opções ou escolha Fixo, se repete."], ir: "calendario" },
-  { c: "plantoes", q: "Mudei o valor de um plantão. Dá para mudar os outros do mesmo hospital?", p: ["No calendário, toque no dia e no nome do hospital.", "Mude o valor, o turno ou as horas e salve.", "Em Valer para quais plantões?, toque em Todos de (nome do hospital): os próximos plantões ainda não recebidos mudam juntos.", "Os que já caíram não mudam. Errou? Toque em Desfazer."], ir: "calendario" },
-  { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Pelo calendário: toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
-  { c: "comecar", q: "O que é o \"Seu ano no Sallos\"?", p: ["Em dezembro e janeiro aparece na Hoje a faixa Seu ano no Sallos.", "Toque nela: o app mostra o ano em telas (plantões, horas, quanto entrou, quem mais pagou, contas e investimentos).", "Na última tela, Compartilhar imagem gera uma imagem do seu ano. Os valores em reais só entram se você marcar Mostrar quanto recebi.", "O X fecha a faixa até o ano seguinte."], ir: "inicio" },
-  { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Abra o calendário e toque no dia.", "Toque no nome do hospital para mudar o valor, o turno, as horas ou a cor.", "Para apagar, toque no nome do hospital e depois em Apagar.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de...", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia. Em Lançar neste dia, toque no hospital: já entra com o valor e o turno do último. Se o dia já tem plantão, toque antes em Lançar mais neste dia.", "Para outro valor ou turno, toque em Outro (na primeira vez, Plantão, cargo ou evento): escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Plantão que se repete: em Mais opções, use Repete a cada (1, 2, 3 ou 4 semanas). Pelo +, escolha Fixo, se repete."], ir: "calendario" },
+  { c: "plantoes", q: "Mudei o valor de um plantão. Dá para mudar os outros do mesmo hospital?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Mude o valor, o turno ou as horas. Já fica salvo.", "Em Valer para quais plantões?, toque em Daqui em diante: os próximos plantões do hospital ainda não recebidos mudam juntos.", "Os anteriores não mudam. Errou? Toque em Desfazer."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Em Plantões (no celular, aba Agenda): toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
+  { c: "plantoes", q: "Não trabalhei num dia do cargo fixo. Como tiro?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do cargo.", "Toque em Não trabalhei neste dia. O dia fica como não trabalhado.", "Mudou de ideia? Toque em Voltar a contar."], ir: "calendario" },
+  { c: "comecar", q: "O que é o \"Seu ano no Sallos\"?", p: ["Em dezembro e janeiro aparece na Hoje a faixa Seu (ano) no Sallos.", "Toque nela: o app mostra o ano em telas (plantões, horas, quanto entrou, quem mais pagou, contas e investimentos).", "Na última tela, Compartilhar imagem gera uma imagem do seu ano. Os valores em reais só entram se você marcar Mostrar quanto ganhei.", "O X fecha a faixa até o ano seguinte."], ir: "inicio" },
+  { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque no nome do hospital para mudar o valor, o turno, as horas ou a cor.", "Para apagar, toque no nome do hospital e depois em Apagar este plantão.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de (hospital).", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
+  { c: "plantoes", q: "Como mudo o imposto, a forma de receber ou o prazo de um hospital? Como apago um hospital?", p: ["Imposto e forma de receber: toque no + › Plantão, escolha o hospital, abra Mais opções, mude e salve o plantão. Passa a valer para o hospital.", "Prazo: em Plantões (no celular, aba Agenda), abra um plantão do hospital, mude o Prazo de pagamento e toque em Daqui em diante.", "Ficha do hospital e Excluir: num mês sem lançamento dele, abra Plantões › Recebimentos › Outros hospitais e receitas e toque no lápis.", "Excluir apaga também os plantões do hospital, até os já recebidos. Tem Desfazer. Para apagar só plantões, abra um e use Apagar vários de (hospital)."], ir: "calendario" },
   { c: "plantoes", q: "Como escolho o que aparece no calendário?", p: ["Toque na engrenagem e abra Calendário.", "Em O que aparece no calendário, escolha Plantões, pagamentos e contas ou Só os plantões.", "Ali também dá para a semana começar no domingo ou na segunda."], ir: "backup" },
-  { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["No calendário, toque no dia.", "Toque em Outro (ou em Lançar mais neste dia e depois Outro) e escolha Evento.", "Digite o nome e, se quiser, a hora.", "O evento aparece em roxo. Toque nele para mudar ou apagar."], ir: "calendario" },
-  { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
-  { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
-  { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo investimento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, fundo de investimento, exterior, cripto) e o código ou o nome.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
-  { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
-  { c: "invest", q: "Como lanço cripto ou ações dos Estados Unidos?", m: "completo", p: ["Em Investimentos, toque em Novo investimento e escolha Compra.", "Cripto (Bitcoin ou Ethereum): digite a quantidade e quanto pagou em reais. A cotação atualiza sozinha.", "Exterior: digite a quantidade e o preço médio em dólar. O app guarda o dólar do dia de cada compra e mostra quanto o dólar fez você ganhar ou perder."], ir: "investimentos" },
-  { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
+  { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque em Outro (na primeira vez, Plantão, cargo ou evento; se o dia já tem plantão, antes em Lançar mais neste dia) e escolha Evento.", "Digite o nome e, se quiser, a hora, e toque em Salvar evento.", "O evento aparece em roxo. Toque nele para mudar; a lixeira ao lado apaga."], ir: "calendario" },
+  { c: "plantoes", q: "Como planejo minhas férias?", p: ["Em Plantões (no celular, aba Agenda), toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar no calendário. Os dias ficam em azul."], ir: "calendario" },
+  { c: "plantoes", q: "Como apago um plantão que se repete? E os plantões das férias?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Em Plantão que se repete, toque em Apagar este e os (N) seguintes.", "Para tirar vários de um hospital, use Apagar vários de (hospital) e escolha De hoje em diante ou Todos.", "Férias: toque em Férias, escolha os dias e toque em Tirar os plantões da agenda (o botão mostra quantos são)."], ir: "calendario" },
+  { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas; no computador, na barra do lado).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
+  { c: "invest", q: "Como lanço um investimento?", p: ["Em Investimentos, toque em Novo investimento e escolha Compra / aporte.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, fundo de investimento, exterior, cripto) e o código ou o nome.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "Como importo a nota da corretora?", p: ["Abra Importar (no celular, em Mais).", "Nota de corretagem traz as compras e vendas do mês. Minha carteira traz o que você já tem.", "Envie o PDF, a planilha ou a foto. Se o PDF tiver senha, o app pede.", "Confira o que o app leu e toque em Importar."], m: "completo", ir: "importar" },
+  { c: "invest", q: "O app não leu minha nota ou minha fatura. O que faço?", p: ["Use o arquivo original da corretora ou do banco. Fatura: prefira CSV ou OFX; PDF escaneado o app não lê. Nota escaneada: envie como foto.", "Foto da nota: de frente, nítida, só a parte dos negócios. PDF com senha: o app pede (em geral, os primeiros dígitos do CPF).", "Apareceu A soma não bate com a nota? Compare as linhas com a nota. Na que estiver errada, escolha Ignorar e lance à mão em Investimentos.", "Importou errado? Em Importar, em Importações anteriores, toque em Desfazer."], m: "completo", ir: "importar" },
+  { c: "invest", q: "Como lanço cripto ou ações dos Estados Unidos?", p: ["Em Investimentos, toque em Novo investimento e escolha Compra / aporte.", "Cripto (Bitcoin ou Ethereum): digite a quantidade e quanto pagou em reais. A cotação atualiza sozinha.", "Exterior: digite a quantidade e o preço médio em dólar. O app guarda o dólar do dia de cada compra e mostra quanto o dólar fez você ganhar ou perder."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, gráfico e proventos. Os indicadores (P/L, P/VP, rendimento) aparecem para quem entrou na conta.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "O que mostra o gráfico do patrimônio?", m: "completo", p: ["Em Investimentos, o cartão do topo mostra uma barra por mês.", "A parte verde-escura é o que você aplicou. Em cima, verde-claro é o ganho e vermelho é a perda daquele mês.", "Os valores ficam ao lado. No computador, clique numa barra para ver o valor do mês.", "Use 1M, 6M, 1A e Tudo para mudar o período."], ir: "investimentos" },
   { c: "invest", q: "Como comparo minha carteira com o CDI, o IPCA e o Ibovespa?", m: "completo", p: ["Abra Investimentos › Evolução.", "A linha verde é quanto a sua carteira rendeu, sem contar o dinheiro novo que você colocou.", "Toque em CDI, IPCA ou Ibovespa para colocar a linha deles no mesmo gráfico (dá para ver vários juntos).", "A escala em % fica ao lado e as datas embaixo. Tudo começa no primeiro dia em que o app guardou a sua carteira."], ir: "investimentos" },
   { c: "invest", q: "Como vejo quanto cada papel subiu ou caiu hoje?", m: "completo", p: ["Abra Investimentos › Ativos.", "No cartão Carteira, toque em Ver o dia de cada papel.", "Aparece cada ação, FII e ETF com quanto subiu ou caiu no dia, em R$ e em %, e o gráfico do dia.", "Filtre por Ações, FIIs ou ETFs e ordene por maior alta ou maior queda. Durante o pregão, atualiza sozinho a cada 5 minutos."], ir: "investimentos" },
-  { c: "invest", q: "A quantidade de um papel está errada. Como corrijo?", m: "completo", p: ["Em Investimentos › Ativos, toque no papel.", "Toque em Quantidade e digite a quantidade certa.", "O preço médio continua o mesmo. Não conta como compra nem como venda.", "Errou? Toque em Desfazer no aviso."], ir: "investimentos" },
+  { c: "invest", q: "A cotação está parada ou diferente da corretora. O que faço?", p: ["No pregão, com o app aberto, as cotações atualizam sozinhas a cada 5 minutos. Pode haver diferença de minutos para a corretora.", "Para atualizar na hora, abra Investimentos › Ativos e toque em Atualizar cotações.", "Entre na conta (engrenagem › Nuvem e conta): sem ela, a maioria dos preços não atualiza.", "Renda fixa e fundos de investimento não atualizam sozinhos: informe o Saldo hoje no título."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "A quantidade de um papel está errada. Como corrijo?", p: ["Em Investimentos › Ativos, toque no papel.", "Em Quantidade, digite a quantidade certa e toque em Salvar quantidade.", "O preço médio continua o mesmo. Não conta como compra nem como venda.", "Errou? Toque em Desfazer no aviso."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "Como corrijo o preço médio de um papel?", p: ["Em Investimentos › Ativos, toque no papel.", "Em Preço médio, digite o valor certo e toque em Salvar preço médio.", "Não mexe no seu caixa. Para desfazer, apague o ajuste na aba Lançamentos."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como mudo a ordem dos papéis na lista?", m: "completo", p: ["Em Investimentos › Ativos, abra a classe (Ações, FIIs...).", "Em Ordenar por, escolha Maior patrimônio, Maior valorização, Maior desvalorização ou Mais ações/cotas.", "Cada classe guarda a sua ordem."], ir: "investimentos" },
   { c: "invest", q: "Como mostro o rendimento da renda fixa e dos fundos de investimento?", m: "completo", p: ["Em Investimentos › Ativos, toque no título ou no fundo.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app. O app lê o nome, o saldo e o rendimento da lista de renda fixa, da lista de fundos de investimento ou da tela de um título só.", "Se o título ou o fundo já está no app, o print só corrige o valor, sem somar.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
-  { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
-  { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", m: "completo", p: ["Lance a venda em Investimentos › Novo investimento › Venda, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], ir: "investimentos" },
-  { c: "invest", q: "Preciso pagar imposto sobre as vendas de ações?", m: "completo", p: ["Em Investimentos › Vendas, veja o quadro Imposto das vendas do mês.", "Ações em swing trade: se as vendas de ações do mês somam até R$ 20 mil, o lucro é isento; passou, paga 15% do lucro.", "Day trade paga 20%; FII paga 20%; ETF paga 15%, sem isenção. Prejuízo de um mês abate o lucro dos meses seguintes.", "O app mostra o valor do DARF (código 6015) e a data limite: último dia útil do mês seguinte. Confira com seu contador."], ir: "investimentos" },
+  { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa e nos fundos de investimento, mude o Valor investido e toque em Salvar valor.", "Para tirar um ativo que não foi vendido, toque em Remover e em Remover da carteira. Tem Desfazer."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", p: ["Lance a venda em Investimentos › Novo investimento › Venda / resgate, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "Preciso pagar imposto sobre as vendas de ações?", p: ["Em Investimentos › Vendas, veja o quadro Imposto das vendas de (mês). Ele aparece no mês em que houve venda; exterior e cripto ficam de fora.", "Ações em swing trade: se as vendas de ações do mês somam até R$ 20 mil, o lucro é isento; passou, paga 15% do lucro.", "Day trade paga 20%; FII paga 20%; ETF paga 15%, sem isenção. Prejuízo de um mês abate o lucro dos meses seguintes.", "O app mostra o valor do DARF (código 6015) e a data limite: último dia útil do mês seguinte. Confira com seu contador."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Apaguei um lançamento sem querer. E agora?", m: "completo", p: ["Antes de apagar, o app pergunta se você tem certeza.", "Se apagou, toque em Desfazer no aviso que aparece embaixo da tela, logo em seguida."], ir: "investimentos" },
-  { c: "invest", q: "Quando posso dar menos plantões?", m: "completo", p: ["Abra Metas (no celular, pelo Mais).", "O cartão do topo mostra quantos plantões por mês o rendimento dos seus investimentos já paga hoje.", "Embaixo, quantos plantões a menos você pode dar em 1, 3, 5 e 10 anos, se continuar investindo como nos últimos meses, e o ano em que o rendimento paga todas as suas contas.", "Toque em Ajustar a conta para mudar o patrimônio, quanto investe, o valor do plantão, os plantões por mês, o gasto e o rendimento por ano.", "É uma simulação com os seus números: não promete rendimento."], ir: "metas" },
+  { c: "invest", q: "Quando posso dar menos plantões?", p: ["Abra Metas (no celular, pelo Mais).", "O cartão Quando posso dar menos plantões? mostra quantos plantões por mês o rendimento dos seus investimentos já paga hoje.", "Embaixo, quantos plantões a menos você pode dar em 1, 3, 5 e 10 anos, se continuar investindo como nos últimos meses, e o ano em que o rendimento paga todas as suas contas.", "Toque em Ajustar a conta para mudar o patrimônio, quanto investe, o valor do plantão, os plantões por mês, o gasto e o rendimento por ano.", "É uma simulação com os seus números: não promete rendimento."], m: "completo", ir: "metas" },
   { c: "div", q: "Onde vejo meus dividendos?", m: "completo", p: ["Em Investimentos, aba Dividendos.", "Os já pagos entram sozinhos em Recebimentos, no grupo Dividendos.", "Os fundos imobiliários que ainda não anunciaram o valor aparecem como estimado."], ir: "investimentos" },
-  { c: "div", q: "Como vejo a data com e o rendimento de um dividendo?", p: ["Abra Investimentos › Dividendos.", "Toque no dividendo (no mês ou em Próximos pagamentos).", "Aparecem a data com, o dia do pagamento, o valor por cota ou ação e quanto você recebe.", "Embaixo, o rendimento de cada ano dos últimos anos (proventos do ano ÷ preço médio do ano) e a média."] },
+  { c: "div", q: "Como defino a meta de dividendos? Como tiro os dividendos dos Recebimentos?", p: ["Abra Investimentos › Dividendos.", "Meta: toque em Definir uma meta por mês (ou Mudar a meta), digite o valor e toque em Salvar.", "Recebimentos: desligue Somar aos recebimentos. Os dividendos pagos deixam de entrar em Plantões › Recebimentos e no saldo."], m: "completo", ir: "investimentos" },
+  { c: "div", q: "Como vejo a data com e o rendimento de um dividendo?", p: ["Abra Investimentos › Dividendos.", "Toque no dividendo (no mês ou em Próximos pagamentos).", "Aparecem a data com, o dia do pagamento, o valor por cota ou ação e quanto você recebe.", "Embaixo, Quanto pagou por ano mostra o rendimento de cada ano e a média. Para ver, é preciso ter entrado na conta."], m: "completo", ir: "investimentos" },
   { c: "div", q: "Como vejo de onde vêm meus dividendos (FIIs, ações, ETFs)?", m: "completo", p: ["Abra Investimentos › Dividendos.", "Em De onde veio, veja quanto veio de FIIs, de ações e de ETFs nos últimos 12 meses.", "Toque numa linha, ou use Tudo, FIIs, Ações e ETFs no topo, para ver a aba inteira só daquele tipo."], ir: "investimentos" },
   { c: "div", q: "Como vejo se o FII pagou mais ou menos que no mês anterior?", m: "completo", p: ["Em Investimentos › Dividendos, abra o quadro FIIs: último x anterior.", "Cada fundo mostra o valor por cota do último pagamento, o anterior e a diferença em %: verde se subiu, vermelho se caiu.", "O mesmo selo aparece nos pagamentos do mês e nos próximos pagamentos."], ir: "investimentos" },
-  { c: "div", q: "Apareceu um dividendo que não é meu. Como tiro?", p: ["Abra Investimentos › Dividendos.", "Arraste o dividendo para a esquerda e toque em Apagar.", "Confirme em Tirar. Ele sai dos dividendos e dos Recebimentos. Errou? Toque em Desfazer, ou em Trazer de volta no fim da tela.", "Para quem lançou a carteira como \"já tinha antes\", o app só conta dividendos com data com até 6 meses antes desse lançamento."] },
+  { c: "div", q: "Apareceu um dividendo que não é meu. Como tiro?", p: ["Abra Investimentos › Dividendos.", "Arraste o dividendo para a esquerda e toque em Apagar.", "Confirme em Tirar. Ele sai dos dividendos e dos Recebimentos. Errou? Toque em Desfazer, ou em Trazer de volta no fim da tela.", "Para quem lançou a carteira como \"já tinha antes\", o app só conta dividendos com data com até 6 meses antes desse lançamento."], m: "completo", ir: "investimentos" },
   { c: "avisos", q: "Como recebo o resumo do dia no celular?", p: ["Toque na engrenagem e abra Lembretes no celular.", "Toque em Ativar lembretes e permita os avisos.", "Todo dia de manhã chega um resumo: plantão do dia, contas que vencem hoje e amanhã, o que deve cair e o que atrasou.", "No Android, toque em Paguei ou Recebi no próprio aviso: o app marca e mostra Desfazer.", "No iPhone (iOS 16.4 ou mais novo): no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o Sallos pelo ícone e ligue os lembretes. O resumo chega às 7h."], ir: "backup" },
-  { c: "avisos", q: "Como recebo aviso de dividendos e notícias dos meus papéis?", p: ["Toque na engrenagem e abra Lembretes no celular. Ligue os lembretes, se ainda não ligou.", "Em O que avisar, deixe marcado Dividendos e Notícias da sua carteira (cada um liga e desliga sozinho).", "Dividendos: aviso no dia em que cai e quando uma ação ou fundo seu anuncia um pagamento, com o valor por cota e a data.", "Notícias: fato relevante, comunicado ao mercado, aviso aos investidores e relatório gerencial dos papéis que você tem, direto da B3. Toque no aviso para ler o documento.", "Só no modo Completo, onde fica a carteira. Os avisos chegam de manhã, com o app fechado."], ir: "backup" },
-  { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, o app pergunta Caiu na conta?: toque em Sim.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
+  { c: "avisos", q: "O aviso do celular não chegou. O que faço?", p: ["Toque na engrenagem, abra Lembretes no celular e veja se estão ligados. Toque em Enviar aviso de teste.", "O teste não chegou? Libere as notificações: toque no cadeado ao lado do endereço do site, em Permissões e em Notificações.", "No iPhone, só funciona com o Sallos na Tela de Início, aberto pelo ícone (iOS 16.4 ou mais novo).", "Vale para cada aparelho: ligue em cada um. E, se você já abriu o app no dia, o resumo daquele dia não vem."], ir: "backup" },
+  { c: "avisos", q: "Como recebo aviso de dividendos e notícias dos meus papéis?", p: ["Toque na engrenagem e abra Lembretes no celular. Ligue os lembretes, se ainda não ligou.", "Em O que avisar, deixe marcado Dividendos e Notícias da sua carteira (cada um liga e desliga sozinho).", "Dividendos: aviso no dia em que cai e quando uma ação ou fundo seu anuncia um pagamento, com quanto você recebe e a data. Com os valores ocultos, o aviso não mostra quanto você recebe.", "Notícias: fato relevante, comunicado ao mercado, aviso aos investidores e relatório gerencial dos papéis que você tem, direto da B3. Toque no aviso para ler o documento.", "Só no modo Completo, onde fica a carteira. Os avisos chegam de manhã, com o app fechado."], ir: "backup" },
+  { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na Hoje, o app pergunta Caiu na conta?: toque em Sim.", "Ou em Plantões › Recebimentos, toque em Recebi na linha. Recebi todos marca tudo de uma vez.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro e toque em Salvar.", "Toque em Enviar pelo WhatsApp: a conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número, toque em Editar ao lado dele (ali mesmo ou na engrenagem, em WhatsApp de cobrança)."], ir: "faturamento" },
-  { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Recebimentos, abra Recebimentos de todo mês e toque no cargo ou na receita.", "Digite o valor novo.", "Escolha Só este mês (vale só para o mês que você está vendo), Daqui em diante ou Todos os meses. Os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
-  { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Ao lançar o plantão, abra Mais opções.", "Em Quando você recebe, toque em Dia fixo do mês e escolha o dia (ex.: 15).", "Todos os plantões do mês caem juntos nesse dia do mês seguinte, numa linha só no calendário.", "Para mudar depois, use o prazo do hospital em Recebimentos: os plantões que ainda não caíram mudam junto."], ir: "calendario" },
+  { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Plantões › Recebimentos, toque na linha do cargo. Receita que se repete: abra Recebimentos de todo mês, toque nela e no lápis.", "Digite o valor novo.", "Em Vale para quais meses?, escolha Só (o mês aberto), Daqui em diante ou Todos os meses, e toque em Salvar alterações.", "Com Só ou Daqui em diante, os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
+  { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital costuma pagar?, toque em Dia fixo do mês e escolha o dia (ex.: 15).", "Hospital que já existe: ao lançar o plantão, abra Mais opções e, em Quando você recebe? (pelo botão +, Quando paga), toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa?", p: ["Toque no + e escolha Despesa.", "Digite o nome, o valor e o dia do vencimento.", "Marque Todo mês. Ela volta sozinha nos próximos meses."], ir: "despesas" },
-  { c: "contas", q: "Como marco uma conta como paga?", p: ["Em Contas, toque no dia em Esta semana ou procure em Todas as contas.", "Toque em Paguei. Dá para pagar antes do vencimento.", "Para desfazer, toque em Paga."], ir: "despesas" },
+  { c: "contas", q: "Como anexo a nota ou o recibo de uma despesa? O que é \"Dedutível no imposto de renda\"?", p: ["Ao lançar a despesa (+ › Despesa) ou ao abrir uma conta em Contas, toque em Anexar nota fiscal ou recibo.", "Vale PDF ou foto de até 10 MB. Fica guardado no aparelho e, com a conta ligada, na sua nuvem.", "Dedutível no imposto de renda (modo Completo): marque nos gastos que descontam no IR. Saúde e escola já vêm marcadas.", "Esses gastos saem no relatório do contador. Saúde e escola aparecem também em Impostos › IR do ano."], ir: "despesas" },
+  { c: "contas", q: "Como marco uma conta como paga?", p: ["Em Contas, em Esta semana, toque em Paguei na conta. Dá para pagar antes do vencimento.", "Em Todas as contas, toque no círculo ao lado da conta.", "Para desfazer, toque em Paga (ou no círculo de novo)."], ir: "despesas" },
   { c: "contas", q: "Como apago uma conta?", p: ["No celular, em Contas, arraste a conta para a esquerda e toque em Apagar.", "No computador, clique no lápis da conta e em Excluir.", "Apagou sem querer? Toque em Desfazer no aviso que aparece embaixo.", "Conta de todo mês para a partir do mês aberto. Os meses anteriores continuam como estão."], ir: "despesas" },
   { c: "contas", q: "O que é o Tenho agora?", p: ["Em Contas, Tenho agora é o que já caiu no mês, menos as contas já pagas, menos o que você investiu.", "Embaixo, Depois das contas mostra quanto fica quando você pagar as que ainda faltam.", "Toque na caixinha para ver a conta passo a passo."], ir: "despesas" },
-  { c: "contas", q: "Como paro uma conta fixa, um salário ou uma receita de todo mês?", p: ["Vá até o mês em que ela deixa de existir.", "Abra a conta (em Contas) ou o cargo ou a receita (em Recebimentos, Recebimentos de todo mês) e toque em Excluir.", "Ela para a partir desse mês. Os meses anteriores, pagos ou recebidos, continuam como estão.", "Errou? Toque em Desfazer no aviso."], ir: "despesas" },
+  { c: "contas", q: "Como crio uma meta e o teto de gastos?", p: ["Abra Metas (no celular, em Mais; no modo Simples, na barra de baixo).", "Meta: toque em + Nova meta, dê o nome, o valor alvo e o prazo, e toque em Criar meta.", "Teto de gastos do mês: toque em Definir teto, digite o valor e toque em Salvar teto.", "Em Teto por categoria, dá para pôr um limite para cada tipo de gasto."], ir: "metas" },
+  { c: "contas", q: "Como paro uma conta fixa, um salário ou uma receita de todo mês?", p: ["Vá até o mês em que ela deixa de existir.", "Conta: no celular, arraste para a esquerda e toque em Apagar; no computador, clique no lápis e em Excluir.", "Cargo: em Plantões › Recebimentos, toque na linha dele e em Excluir. Receita que se repete: abra Recebimentos de todo mês, toque nela, no lápis e em Excluir.", "Ela para a partir desse mês; os meses anteriores continuam como estão. Errou? Toque em Desfazer."], ir: "despesas" },
   { c: "contas", q: "Por que o saldo em caixa é diferente da sobra do mês?", p: ["A sobra conta só o mês que você está vendo.", "O saldo em caixa soma todos os meses desde que você começou a usar o app."] },
-  { c: "contas", q: "Como importo a fatura do cartão?", m: "completo", p: ["Abra Importar e escolha Fatura do cartão.", "Envie o arquivo do banco (CSV ou PDF).", "Confira as compras e as categorias. Mudou a categoria de uma loja? O app aprende para as próximas.", "Toque em Importar."], ir: "importar" },
-  { c: "impostos", q: "Quanto devo separar para o imposto?", p: ["No modo Completo, abra Impostos, aba Este mês, e veja Separe do que recebeu.", "Cada recebimento mostra quanto guardar. Marque quando separar.", "No modo Simples, o valor aparece no resumo do mês."], ir: "contabilidade" },
+  { c: "contas", q: "Como importo a fatura do cartão?", p: ["Abra Importar (no celular, em Mais) e escolha Fatura do cartão.", "Envie o arquivo do banco (PDF, CSV ou OFX). PDF escaneado o app não lê: baixe em CSV ou OFX.", "Confira as compras e as categorias. Mudou a categoria de uma loja? O app aprende para as próximas.", "Toque em Importar."], m: "completo", ir: "importar" },
+  { c: "impostos", q: "Quanto devo separar para o imposto?", p: ["No modo Completo, abra Impostos, aba Este mês, e veja Separe do que recebeu.", "Cada recebimento mostra quanto guardar. Marque quando separar.", "No modo Simples, a Hoje mostra Separe R$ X para o imposto."], ir: "contabilidade" },
+  { c: "impostos", q: "Onde vejo o imposto de renda do ano?", p: ["Abra Impostos e toque na aba IR do ano.", "Imposto de renda de (ano) mostra um valor aproximado: se você paga ou recebe.", "Gastos que descontam no IR soma a saúde e a escola do ano.", "É uma estimativa. Confirme com seu contador antes de declarar."], m: "completo", ir: "contabilidade" },
   { c: "impostos", q: "Como marco uma guia paga ou uma nota emitida?", m: "completo", p: ["Em Impostos, aba Este mês, toque em Paguei na guia.", "Na aba Notas, toque em Emiti em cada nota do mês.", "Na mesma aba sai o relatório para o contador."], ir: "contabilidade" },
   { c: "impostos", q: "Como ajusto o jeito de calcular meus impostos?", m: "completo", p: ["Em Impostos, aba Este mês, abra Ajustar os impostos.", "Escolha como a sua empresa paga (Simples Nacional, presumido) e o pró-labore.", "Em De onde vem o imposto você vê a conta de cada forma de receber."], ir: "contabilidade" },
+  { c: "impostos", q: "A tela Impostos sumiu. O que é o Imposto padrão?", p: ["No modo Simples, a tela Impostos não aparece. Para trocar, toque na engrenagem, em Modo do app.", "No Completo: toque na engrenagem, abra Tela Impostos e toque em Mostrar a aba.", "Imposto padrão (engrenagem) é a porcentagem usada no hospital que não tem imposto próprio.", "Se aparecer Calculada pela tela Impostos, o número vem de lá. Para digitar, escolha Porcentagem fixa em Impostos › Ajustar os impostos."], ir: "backup" },
   { c: "avisos", q: "Tem atalho para lançar plantão direto do ícone?", p: ["No Android, com o Sallos instalado na tela inicial, segure o dedo no ícone.", "Escolha Lançar plantão (abre o cadastro) ou Pagar conta (abre Contas).", "No iPhone o sistema ainda não mostra esses atalhos."] },
-  { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem e abra Nuvem e conta.", "Entre com o seu e-mail.", "No outro aparelho, abra sallos.com.br e entre com o mesmo e-mail. Os dados aparecem lá."], ir: "backup" },
+  { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Para criar a conta: e-mail, senha de 8 ou mais caracteres e o link de confirmação que chega no e-mail.", "No outro aparelho, abra sallos.com.br e entre com o mesmo e-mail e senha. Os dados aparecem lá.", "Sem conta, os dados ficam só neste aparelho."], ir: "backup" },
+  { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha o e-mail e uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Abra o link que chega no e-mail e depois entre. Não chegou? Veja a caixa de spam e se o e-mail foi digitado certo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
+  { c: "conta", q: "Abri o app e está vazio. O que faço?", p: ["Não apague nada. Primeiro confira o mês, no topo da tela.", "Tinha conta? Toque na engrenagem, em Nuvem e conta e em Entrar ou criar conta, com o mesmo e-mail. Os dados voltam da nuvem.", "Tem um arquivo de backup? Engrenagem › Backup dos dados › Importar backup.", "Sem conta e sem backup, os dados estavam só no aparelho ou no navegador antigo. Não há como trazer de volta."], ir: "backup" },
+  { c: "conta", q: "Apareceu \"Os dados deste aparelho não abriram\" ou \"Sem espaço no aparelho\". E agora?", p: ["Os dados deste aparelho não abriram: toque em Baixar cópia e guarde o arquivo.", "Tem conta? Entre nela: o que estava na nuvem volta. Sem conta, use Importar backup (engrenagem › Backup dos dados), se tiver um.", "Sem espaço no aparelho: as últimas mudanças não foram salvas. Libere espaço no celular e toque em Tentar de novo."], ir: "backup" },
   { c: "conta", q: "Como escondo os valores da tela?", p: ["Toque no olho, ao lado do nome da tela (no computador, na barra de cima).", "Os valores viram pontinhos em todas as telas.", "Toque de novo para mostrar."] },
-  { c: "conta", q: "Meus dados estão seguros?", p: ["Os dados ficam no seu aparelho e, se você entrar na conta, na sua nuvem.", "Só você lê os seus dados. O app não faz recomendação de investimento."] },
-  { c: "conta", q: "Como faço e como volto um backup?", p: ["Toque na engrenagem e abra Backup dos dados.", "Baixar backup salva um arquivo com todos os seus dados. Guarde de vez em quando.", "Para voltar, toque em Importar backup e escolha o arquivo. O app mostra o que tem nele e pede confirmação.", "Mudou de ideia? Toque em Desfazer no aviso."], ir: "backup" },
-  { c: "conta", q: "Como apago minha conta e meus dados?", p: ["Toque na engrenagem e abra Nuvem e conta.", "Toque em Excluir minha conta e meus dados e confirme.", "Tudo é apagado da nuvem e deste aparelho."], ir: "backup" },
+  { c: "conta", q: "Como coloco senha para abrir o app?", p: ["Toque na engrenagem e abra Privacidade e trava.", "Digite um código de 4 números, repita e toque em Ativar trava.", "O app pede o código ao abrir e depois de mais de 1 minuto fora dele. Se o aparelho permitir, toque em Usar digital ou rosto.", "Vale só neste aparelho. Esqueceu? Na tela do código, toque em Esqueci o código: a trava sai e os dados continuam."], ir: "backup" },
+  { c: "conta", q: "Como mudo para o tema escuro? Como desligo a vibração?", p: ["Toque na engrenagem e abra Aparência.", "Escolha Claro, Escuro ou Igual ao celular.", "Ali também dá para desligar Vibrar ao tocar e ao arrastar nos gráficos (só aparece no celular que vibra)."], ir: "backup" },
+  { c: "conta", q: "Meus dados estão seguros?", p: ["Os dados ficam no seu aparelho. Se você criar conta, uma cópia vai para a nuvem do Sallos, por conexão protegida.", "Uma conta não lê os dados de outra. As poucas pessoas que administram o sistema conseguem acessar, e só fazem isso para atender um pedido seu, corrigir um problema, manter a segurança ou cumprir a lei.", "O Sallos não pede senha de banco e não movimenta dinheiro.", "Para proteger mais: ligue a trava (engrenagem › Privacidade e trava, onde também está a Política de privacidade) e baixe um backup (engrenagem › Backup dos dados)."] },
+  { c: "conta", q: "O que o Sallos conta sobre o meu uso? Como desligo?", p: ["O app conta quais telas são abertas, o modo (Simples ou Completo) e se os primeiros passos foram feitos, ligado a um código sorteado no aparelho.", "Não vai nenhum valor, nome ou e-mail.", "Para desligar: engrenagem › Privacidade e trava › Parar de enviar. Para ligar de novo, Voltar a ajudar."], ir: "backup" },
+  { c: "conta", q: "Como faço e como volto um backup?", p: ["Toque na engrenagem e abra Backup dos dados.", "Baixar backup salva um arquivo com os seus dados. Guarde de vez em quando. Os arquivos das notas fiscais não vão no backup.", "Para voltar, toque em Importar backup e escolha o arquivo. O app mostra o que tem nele e pede confirmação.", "Mudou de ideia? Toque em Desfazer no aviso."], ir: "backup" },
+  { c: "conta", q: "Como apago minha conta e meus dados?", p: ["Toque na engrenagem e abra Nuvem e conta (o botão aparece para quem entrou na conta).", "Toque em Excluir minha conta e meus dados, confirme e escreva EXCLUIR. Não dá para desfazer.", "Tudo é apagado da nuvem e deste aparelho.", "Sem conta? Use Apagar dados, nas Configurações."], ir: "backup" },
+  { c: "conta", q: "Qual a diferença entre Apagar dados e Excluir minha conta?", p: ["Apagar dados (engrenagem): você escolhe o que apagar, como plantões, contas ou investimentos. A conta continua. Vale para todos os aparelhos da conta.", "Excluir minha conta e meus dados (engrenagem › Nuvem e conta): apaga tudo da nuvem e deste aparelho, e também o seu login. Não dá para desfazer.", "Sair da conta só limpa este aparelho: os dados continuam na nuvem e voltam quando você entra de novo.", "Antes de apagar, baixe um backup (engrenagem › Backup dos dados)."], ir: "backup" },
 ];
 const IconAjuda = (p) => <Ico {...p}><circle cx="12" cy="12" r="9.5" /><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4" /><circle cx="12" cy="17.4" r="0.6" fill="currentColor" /></Ico>;
 const IconBusca = (p) => <Ico {...p}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></Ico>;
@@ -2292,9 +2318,48 @@ function ApagarPlantoesSheet({ vinculo, shifts = [], onApagar, onClose }) {
   );
 }
 
+// 13/12/2026: "Ponha o Sallos na tela do celular" (Primeiros passos). O Android avisa quando dá para instalar: o aviso fica guardado para o botão.
+let instalarEv = null;
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); instalarEv = e; });
+  window.addEventListener("appinstalled", () => { instalarEv = null; try { localStorage.setItem("mediplan-instalado", "1"); } catch (e) {} });
+}
+const appInstalado = () => { try { return window.navigator.standalone === true || !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches); } catch (e) { return false; } };
+const ehIphone = () => { try { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); } catch (e) { return false; } };
+const INST_IC = {
+  compart: <><path d="M12 3v12M8 7l4-4 4 4" /><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" /></>,
+  mais: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></>,
+  pontos: <><circle cx="12" cy="5" r="1.4" fill="currentColor" /><circle cx="12" cy="12" r="1.4" fill="currentColor" /><circle cx="12" cy="19" r="1.4" fill="currentColor" /></>,
+  safari: <><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></>,
+};
+function InstalarSheet({ avisoConta = false, onFeito, onClose }) {
+  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const ios = ehIphone(), outro = ios && /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+  const passos = ios
+    ? [...(outro ? [["safari", <>Abra <b>sallos.com.br</b> no Safari.</>]] : []), ["compart", <>Toque em <b>Compartilhar</b>, na barra do Safari.</>], ["mais", <>Toque em <b>Adicionar à Tela de Início</b>.</>], ["app", <>Abra o Sallos pelo ícone.</>]]
+    : [["pontos", <>Toque nos <b>três pontinhos</b> do navegador.</>], ["mais", <>Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>.</>], ["app", <>Abra o Sallos pelo ícone.</>]];
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet inst" role="dialog" aria-modal="true" aria-label="Sallos na tela do celular" id="instalar-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>Sallos na tela do celular</div>
+        <ol className="inst-l">
+          {passos.map(([ic, t], i) => (
+            <li key={i}><span className="inst-n">{i + 1}</span><span className="inst-t">{t}</span>
+              <i className={"inst-ic" + (ic === "app" ? " inst-logo" : "")} aria-hidden="true">{ic === "app" ? <img src="./sallos-192.png" alt="" width="30" height="30" /> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{INST_IC[ic]}</svg>}</i></li>
+          ))}
+        </ol>
+        {ios && avisoConta && <div className="note-warn" id="inst-conta" style={{ marginBottom: 12 }}>No iPhone, o que você já lançou aqui só aparece no ícone se você tiver conta. Crie a conta antes, em Configurações.</div>}
+        <button type="button" className="btn btn-primary" id="inst-feito" style={{ width: "100%" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
+      </div>
+    </div>
+  );
+}
+
 // um convite por vez na Hoje: começar (sem dados), ligar lembretes e mandar para um colega (depois do 1º recebimento). Cada um some com "Agora não".
 const CONVITE_COLEGA = "Estou usando o Sallos para organizar meus plantões, o que tenho para receber, as contas e o imposto. Dá uma olhada: https://sallos.com.br/conheca";
-function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, notifOn, onLigarNotif }) {
+function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, temPlantao = false, notifOn, onLigarNotif }) {
   const [off, setOff] = useState(() => ({ lembrete: lsGet("mediplan-convite-lembrete") === "1", colega: lsGet("mediplan-convite-colega") === "1" }));
   const fechar = (k) => { lsSet("mediplan-convite-" + k, "1"); setOff((p) => ({ ...p, [k]: true })); };
   const [msg, setMsg] = useState("");
@@ -2304,13 +2369,14 @@ function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, notifOn, onL
       <button type="button" className="btn btn-primary" onClick={onPlantao}>Lançar meu primeiro plantão</button>
     </div>
   );
-  if (!algumRecebido) return null;
+  // 13/12/2026: o convite dos avisos aparece depois do 1º plantão (antes, só depois do 1º "Recebi", que demora um mês)
+  if (!algumRecebido && !temPlantao) return null;
   if (!notifOn && !off.lembrete && notifSuporte()) return (
-    <ConviteLinha id="convite-lembrete" ic="sino" titulo="Avisar no celular" texto="Um dia antes, sem valores" msg={msg} fechar={() => fechar("lembrete")} rotFechar="Agora não">
+    <ConviteLinha id="convite-lembrete" ic="sino" titulo="Avisar no celular" texto="Plantão e contas do dia, de manhã" msg={msg} fechar={() => fechar("lembrete")} rotFechar="Agora não">
       <button type="button" className="btn btn-primary sm" onClick={async () => { const m = await onLigarNotif(); if (m) setMsg(m); else fechar("lembrete"); }}>Ligar</button>
     </ConviteLinha>
   );
-  if (!off.colega) return (
+  if (algumRecebido && !off.colega) return (
     <ConviteLinha id="convite-colega" ic="pessoa" titulo="Indique a um colega" texto="Mande o Sallos pelo WhatsApp" fechar={() => fechar("colega")} rotFechar="Agora não">
       <a className="btn btn-primary sm" href={"https://wa.me/?text=" + encodeURIComponent(CONVITE_COLEGA)} target="_blank" rel="noopener" onClick={() => { registrarUso("_m:indicou"); fechar("colega"); }}>Mandar</a>
     </ConviteLinha>
@@ -2355,7 +2421,7 @@ function RetroBanner({ r, onAbrir, onFechar }) {
   if (!r) return null;
   return (
     <div className="card rt-ban" id="retro-banner">
-      <button type="button" className="rt-ban-b" onClick={onAbrir}><span className="rt-ban-n mono">{r.ano}</span><span><b>Seu {r.ano} no Sallos</b><small>{r.plantoes > 0 ? `${r.plantoes} plantões em ${r.ano}` : "Seu ano em números"}</small></span><IconChevronRight size={18} /></button>
+      <button type="button" className="rt-ban-b" onClick={onAbrir}><span className="rt-ban-n mono">{r.ano}</span><span><b>Seu {r.ano} no Sallos</b><small>{r.plantoes > 0 ? `${r.plantoes} ${r.plantoes === 1 ? "plantão" : "plantões"} em ${r.ano}` : "Seu ano em números"}</small></span><IconChevronRight size={18} /></button>
       <button type="button" className="rm-x" aria-label="Fechar a retrospectiva" onClick={onFechar}><IconX size={16} /></button>
     </div>
   );
@@ -2488,7 +2554,7 @@ function MonthPicker({ year, setYear, viewYear, viewMonth, statsOf, onPick, onCl
           <button className="btn-icon mp-close" onClick={onClose} aria-label="Fechar"><IconX size={18} /></button>
         </div>
         <div className="mp-totals">
-          <div><span>Receitas no ano</span><b className="mono" style={{ color: "var(--teal)" }}>{fmtBRL(tot.net)}</b></div>
+          <div><span>Receitas no ano</span><b className="mono" style={{ color: "var(--verde-t)" }}>{fmtBRL(tot.net)}</b></div>
           <div><span>Despesas no ano</span><b className="mono" style={{ color: "var(--brick)" }}>{fmtBRL(tot.exp)}</b></div>
           <div><span>Saldo do ano</span><b className="mono" style={{ color: saldo >= 0 ? "var(--text)" : "var(--brick)" }}>{fmtBRL(saldo)}</b></div>
         </div>
@@ -2505,7 +2571,7 @@ function MonthPicker({ year, setYear, viewYear, viewMonth, statsOf, onPick, onCl
                   <i style={{ width: `${(x.net / maxV) * 100}%`, background: TEAL }} />
                   <i style={{ width: `${(x.expTotal / maxV) * 100}%`, background: BRICK }} />
                 </div>
-                <div className="mp-row"><span>Receitas</span><b className="mono" style={{ color: "var(--teal)" }}>{short(x.net)}</b></div>
+                <div className="mp-row"><span>Receitas</span><b className="mono" style={{ color: "var(--verde-t)" }}>{short(x.net)}</b></div>
                 <div className="mp-row"><span>Gastos</span><b className="mono" style={{ color: "var(--brick)" }}>{short(x.expTotal)}</b></div>
                 <div className="mp-row hr"><span>{x.workHours > 0 ? fmtHoras(x.workHours) : "Horas"}</span><b className="mono">{x.workHours > 0 ? (DISCRETO ? "R$ ••••" : "R$ " + Math.round(x.workHourly).toLocaleString("pt-BR") + "/h") : "—"}</b></div>
                 <div className="mp-row bal"><span>Saldo</span><b className="mono" style={{ color: bal >= 0 ? "var(--text)" : "var(--brick)" }}>{empty ? "—" : (bal >= 0 ? "+" : "−") + short(Math.abs(bal))}</b></div>
@@ -2941,6 +3007,7 @@ function App() {
   const [quickOpen, setQuickOpen] = useState(false);
   const [valeAberto, setValeAberto] = useState(false);
   const [cobrarId, setCobrarId] = useState(null);
+  const [instalar, setInstalar] = useState({ ab: false, ok: lsGet("mediplan-instalado") === "1" }); // "Ponha o Sallos na tela do celular" (Primeiros passos)
   const [feriasAberto, setFeriasAberto] = useState(false);
   const [apagarPlId, setApagarPlId] = useState(null); // hospital cujos plantões a pessoa quer apagar
   const [pickerYear, setPickerYear] = useState(null);
@@ -3923,7 +3990,8 @@ function App() {
     else setVinculos((prev) => [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? tx : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
     const serie = fixo ? fixo.id : datas.length > 1 ? uid() : null, base = baseDado || uid();
     setShifts((prev) => [...prev, ...datas.map((date, n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
-    if (!baseDado) avisar(datas.length > 1 ? `${datas.length} plantões lançados · ${nome}` : `Plantão lançado · ${nome}`, () => {
+    // 13/12/2026: um plantão só: o aviso já diz o dia em que o dinheiro cai
+    if (!baseDado) avisar(datas.length > 1 ? `${datas.length} plantões lançados · ${nome}` : `Plantão lançado · cai dia ${fmtDatePt(pagEm(datas[0], prazo)).slice(0, 5)}`, () => {
       setShifts((prev) => prev.filter((x) => !String(x.id).startsWith(base + "-")));
       if (!ja) setVinculos((prev) => prev.filter((v) => v.id !== vid));
       else if (fixo) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, fixos: (v.fixos || []).filter((f) => f.id !== fixo.id) } : v)));
@@ -5207,7 +5275,7 @@ function App() {
         .stat-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
         .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); margin-bottom: 6px; }
         .stat-value { font-size: 16px; font-weight: 600; }
-        .stat-value.gold { color: var(--gold); } .stat-value.teal { color: var(--teal); } .stat-value.brick { color: var(--brick); }
+        .stat-value.gold { color: var(--gold); } .stat-value.teal { color: var(--verde-t); } .stat-value.brick { color: var(--brick); }
 
         .tax-box { display: flex; align-items: center; gap: 10px; background: var(--surface-2); border: 1px dashed rgba(189,138,61,0.45); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; flex-wrap: wrap; }
         .tax-box input { width: 80px; background: var(--surface-3); border: 1px solid var(--border); color: var(--gold); border-radius: 7px; padding: 6px 8px; font-family: Manrope, system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 14px; text-align: center; }
@@ -5223,14 +5291,14 @@ function App() {
         .vinculo-left { display: flex; align-items: center; gap: 10px; min-width: 180px; }
         .badge-tipo { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; }
         .badge-tipo.plantao { background: rgba(189,138,61,0.15); color: var(--gold); }
-        .badge-tipo.mensal { background: rgba(76,146,132,0.15); color: var(--teal); }
+        .badge-tipo.mensal { background: rgba(76,146,132,0.15); color: var(--verde-t); }
         .badge-tipo.pontual { background: rgba(122,147,160,0.18); color: #7A93A0; }
         .badge-tipo.recorrente { background: rgba(142,127,184,0.18); color: #8E7FB8; }
         .vinculo-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .tax-mini { width: 56px; background: var(--surface-3); border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 4px 6px; font-size: 12px; text-align: center; font-family: Manrope, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 
         .mini-form { background: var(--surface-2); border: 1px dashed var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; }
-        .subtle-link { background: none; border: none; color: var(--teal); font-size: 12px; font-weight: 700; cursor: pointer; padding: 6px 0; display: inline-flex; align-items: center; gap: 5px; }
+        .subtle-link { background: none; border: none; color: var(--verde-t); font-size: 12px; font-weight: 700; cursor: pointer; padding: 6px 0; display: inline-flex; align-items: center; gap: 5px; }
         .subtle-link:hover { text-decoration: underline; }
 
         .shift-line { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; gap: 8px; flex-wrap: wrap; }
@@ -5244,7 +5312,7 @@ function App() {
         .color-bar { width: 4px; height: 34px; border-radius: 3px; flex-shrink: 0; }
         .hospital-name { font-weight: 600; font-size: 14px; }
         .hospital-status { font-size: 11px; }
-        .hospital-status.recebido { color: var(--teal); }
+        .hospital-status.recebido { color: var(--verde-t); }
         .hospital-status.pendente { color: var(--brick); }
         .hospital-value { font-weight: 700; font-size: 14px; }
 
@@ -5302,7 +5370,7 @@ function App() {
         .amount { font-size: 15px; font-weight: 600; }
 
         .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em; border: none; cursor: pointer; }
-        .badge-paid { background: rgba(76,146,132,0.15); color: var(--teal); }
+        .badge-paid { background: rgba(76,146,132,0.15); color: var(--verde-t); }
         .badge-pending { background: rgba(188,109,87,0.15); color: var(--brick); }
 
         .empty-state { text-align: center; color: var(--text-dim); font-size: 13px; padding: 24px 10px; }
@@ -5329,7 +5397,7 @@ function App() {
         .alert-item:last-child { margin-bottom: 0; }
         .alert-danger { background: rgba(188,109,87,0.12); color: var(--brick); }
         .alert-warning { background: rgba(189,138,61,0.12); color: var(--gold); }
-        .alert-info { background: rgba(76,146,132,0.12); color: var(--teal); }
+        .alert-info { background: rgba(76,146,132,0.12); color: var(--verde-t); }
 
         .progress-track { width: 100%; height: 8px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
         .progress-fill { height: 100%; border-radius: 999px; transition: width .3s; }
@@ -5345,7 +5413,7 @@ function App() {
         .btn { min-height: 44px; }
         .btn-primary { box-shadow: 0 2px 6px rgba(189,138,61,0.28); }
         .field-hint { font-size: 12px; color: var(--text-dim); margin-top: 6px; }
-        .field-hint b { color: var(--teal); }
+        .field-hint b { color: var(--verde-t); }
 
         .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
         .chip { background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); border-radius: 999px; padding: 8px 13px; font-size: 12px; font-weight: 600; cursor: pointer; }
@@ -5356,8 +5424,8 @@ function App() {
         .sheet { width: 100%; max-width: 520px; background: var(--surface); border-radius: 20px 20px 0 0; padding: 10px 14px 28px; box-shadow: 0 -8px 30px rgba(0,0,0,0.15); }
         .sheet-handle { width: 40px; height: 4px; border-radius: 4px; background: var(--border); margin: 0 auto 10px; }
         .sheet-item { width: 100%; display: flex; align-items: center; gap: 12px; background: transparent; border: none; padding: 13px 8px; font-size: 15px; font-weight: 600; color: var(--text); border-radius: 12px; cursor: pointer; text-align: left; }
-        .sheet-item.active { background: var(--surface-3); color: var(--teal); }
-        .sheet-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--surface-3); display: flex; align-items: center; justify-content: center; color: var(--teal); }
+        .sheet-item.active { background: var(--surface-3); color: var(--verde-t); }
+        .sheet-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--surface-3); display: flex; align-items: center; justify-content: center; color: var(--verde-t); }
 
         /* despesas */
         .exp-summary { background: linear-gradient(145deg, #3f8274, #2f6a5c); color: #fff; border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(47,106,92,0.25); }
@@ -5414,7 +5482,7 @@ function App() {
           .hero-bar { grid-template-columns: 1fr 1fr; padding: 12px; gap: 10px 14px; }
           .bottom-nav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: rgba(255,255,255,0.97); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -4px 16px rgba(38,53,50,0.07); }
           .bn-btn { flex: 1; background: transparent; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0; color: var(--text-dim); font-size: 11px; font-weight: 600; cursor: pointer; border-radius: 12px; }
-          .bn-btn.active { color: var(--teal); }
+          .bn-btn.active { color: var(--verde-t); }
           .bn-btn.active svg { stroke-width: 2.4; }
           .cal-cell { min-height: 56px; padding: 4px; }
           .cal-chip { font-size: 11px; padding: 1px 3px; }
@@ -5438,7 +5506,7 @@ function App() {
         .pos-val { text-align: right; }
         .pos-val .v { font-weight: 700; font-size: 15px; }
         .pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; margin-top: 3px; }
-        .pill.up { background: rgba(76,146,132,0.15); color: var(--teal); }
+        .pill.up { background: rgba(76,146,132,0.15); color: var(--verde-t); }
         .pill.down { background: rgba(188,109,87,0.15); color: var(--brick); }
         .pos-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
         .pos-grid .l { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-dim); }
@@ -5446,7 +5514,7 @@ function App() {
         .pos-grid input { width: 100%; min-width: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 6px; font-size: 13px; font-family: Manrope, system-ui, sans-serif; font-variant-numeric: tabular-nums; margin-top: 2px; }
         .tipo-toggle { display: flex; gap: 8px; margin-bottom: 12px; }
         .tipo-btn { flex: 1; padding: 10px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface-2); font-weight: 700; font-size: 14px; color: var(--text-dim); cursor: pointer; }
-        .tipo-btn.buy.active { background: rgba(76,146,132,0.12); border-color: var(--teal); color: var(--teal); }
+        .tipo-btn.buy.active { background: rgba(76,146,132,0.12); border-color: var(--teal); color: var(--verde-t); }
         .tipo-btn.sell.active { background: rgba(188,109,87,0.12); border-color: var(--brick); color: var(--brick); }
         .quote-box { background: var(--surface-2); border: 1px dashed var(--border); border-radius: 14px; padding: 12px; margin-bottom: 14px; }
         .total-line { font-size: 13px; color: var(--text-dim); margin: -2px 0 10px; }
@@ -5471,7 +5539,7 @@ function App() {
         .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
         .card-title { font-size: 12px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.07em; }
         .card-note { font-size: 12px; color: var(--text-dim); }
-        .link-btn { background: none; border: none; color: var(--teal); font-weight: 700; font-size: 12px; cursor: pointer; padding: 4px 0; }
+        .link-btn { background: none; border: none; color: var(--verde-t); font-weight: 700; font-size: 12px; cursor: pointer; padding: 4px 0; }
         .big-num { font-size: 28px; font-weight: 700; line-height: 1.1; }
         .big-sub { font-size: 12px; color: var(--text-dim); margin-top: 4px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
         .note-bad { margin-top: 12px; font-size: 12px; color: var(--brick); background: rgba(188,109,87,0.1); padding: 8px 12px; border-radius: 10px; }
@@ -5499,7 +5567,7 @@ function App() {
         .legend.inline span { display: inline-flex; align-items: center; gap: 6px; } .legend.inline i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 
         .delta { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-        .delta.good { background: rgba(76,146,132,0.13); color: var(--teal); } .delta.bad { background: rgba(188,109,87,0.13); color: var(--brick); }
+        .delta.good { background: rgba(76,146,132,0.13); color: var(--verde-t); } .delta.bad { background: rgba(188,109,87,0.13); color: var(--brick); }
         .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; }
         .mini-grid span { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-dim); margin-bottom: 3px; }
         .mini-grid b { font-size: 16px; display: block; margin-bottom: 4px; }
@@ -5589,7 +5657,7 @@ function App() {
         .card-head.pad { margin: 0; padding: 14px 18px; } .pad-x { padding: 12px 18px 0; }
         .card-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: -0.01em; }
         .card-note { font-size: 12px; color: var(--text-dim); }
-        .link-btn { color: var(--teal); }
+        .link-btn { color: var(--verde-t); }
         .grid-2 { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 0; } .grid-2 > .card { margin-bottom: 16px; }
         @media (min-width: 900px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
         .dash-grid { display: block; }
@@ -5623,7 +5691,7 @@ function App() {
         .cell-input { width: 92px; text-align: right; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 13px; background: #fff; font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
         .cell-input:focus { outline: none; border-color: var(--teal); }
         .tile.sm { width: 32px; height: 32px; border-radius: 8px; font-size: 11px; }
-        .pill.up { background: rgba(22,160,107,0.12); color: var(--teal); } .pill.down { background: rgba(224,82,90,0.12); color: var(--brick); }
+        .pill.up { background: rgba(22,160,107,0.12); color: var(--verde-t); } .pill.down { background: rgba(224,82,90,0.12); color: var(--brick); }
         .pill { margin-top: 0; }
 
         .btn { border-radius: 8px; font-family: inherit; } .btn-primary { background: var(--teal); color: #fff; box-shadow: none; } .btn-primary:hover { background: #118a5b; filter: none; }
@@ -5638,15 +5706,15 @@ function App() {
 
         .goal-line { margin-bottom: 14px; } .goal-top { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
         .stackbar { border-radius: 4px; gap: 1px; }
-        .delta.good { background: rgba(22,160,107,0.12); color: var(--teal); } .delta.bad { background: rgba(224,82,90,0.12); color: var(--brick); }
+        .delta.good { background: rgba(22,160,107,0.12); color: var(--verde-t); } .delta.bad { background: rgba(224,82,90,0.12); color: var(--brick); }
         .exp-card { border: 1px solid var(--border); border-radius: 10px; box-shadow: none; }
         .list-row { border: 1px solid var(--border); border-radius: 10px; box-shadow: none; }
         .cal-cell { border: 1px solid var(--border); border-radius: 8px; box-shadow: none; }
         .cal-cell.selected { box-shadow: 0 0 0 2px var(--teal); } .cal-cell.today .cal-day-num { background: var(--teal); }
         .stub-card { border-radius: 8px; } .alert-item { border-radius: 8px; }
         .bottom-nav { background: #fff; border-top: 1px solid var(--border); box-shadow: none; }
-        .bn-btn.active { color: var(--teal); }
-        .sheet-item.active { color: var(--teal); } .sheet-ico { color: var(--teal); }
+        .bn-btn.active { color: var(--verde-t); }
+        .sheet-item.active { color: var(--verde-t); } .sheet-ico { color: var(--verde-t); }
         .footnote { max-width: 1180px; padding: 0 16px; }
 
         @media (max-width: 720px) {
@@ -5681,7 +5749,7 @@ function App() {
         .quick-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 16px; }
         .quick-row button { display: flex; flex-direction: column; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 8px; font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; font-family: inherit; }
         .quick-row button:hover { border-color: var(--teal); }
-        .quick-row .qi { width: 40px; height: 40px; border-radius: 12px; background: rgba(22,160,107,0.12); color: var(--teal); display: inline-flex; align-items: center; justify-content: center; }
+        .quick-row .qi { width: 40px; height: 40px; border-radius: 12px; background: rgba(22,160,107,0.12); color: var(--verde-t); display: inline-flex; align-items: center; justify-content: center; }
         .step-line { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); } .step-line:last-child { border-bottom: none; }
         .step-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-3); color: var(--text-dim); font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
         .step-line.done .step-dot { background: var(--teal); } .step-line.done .step-title { color: var(--text-dim); text-decoration: line-through; }
@@ -5869,7 +5937,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
           .kpi-row { gap: 10px; } .kpi-box { padding: 14px; } .kpi-value { font-size: 18px; }
           .bc-flows { grid-template-columns: 1fr; gap: 8px; } .flow { align-items: center; } .flow > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; } .flow > div > span:first-child { width: 100%; } .bc-value { font-size: 28px; }
           .bottom-nav { display: flex; align-items: flex-end; background: #fff; border-top: 1px solid var(--border); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); }
-          .bn-btn { color: #94A3B8; } .bn-btn.active { color: var(--teal); }
+          .bn-btn { color: #94A3B8; } .bn-btn.active { color: var(--verde-t); }
           .bn-center { flex: 0 0 auto; width: 56px; height: 56px; margin: -26px 6px 0; border-radius: 50%; border: 4px solid #fff; background: var(--teal); box-shadow: 0 6px 16px rgba(22,163,74,0.4); display: flex; align-items: center; justify-content: center; cursor: pointer; }
           .cat-grid { grid-template-columns: repeat(4, 1fr); }
         }
@@ -6112,7 +6180,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         @media (max-width: 720px) { .choice-row { grid-template-columns: 1fr; } }
         .imp-ctrl .tk-in { width: 130px; border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px; font-size: 13px; background: #fff; font-family: inherit; text-transform: uppercase; }
         .imp-ctrl .tk-in.need { border-color: var(--brick); }
-        .pm-line { display: block; margin-top: 3px; color: var(--text); } .pm-line b { color: var(--teal); }
+        .pm-line { display: block; margin-top: 3px; color: var(--text); } .pm-line b { color: var(--verde-t); }
         .escala-rep { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
         .escala-q { font-size: 12px; font-weight: 600; color: var(--text-dim); margin: 8px 0 6px; } .escala-rep .escala-q:first-child { margin-top: 0; }
         /* ---- v17: despesas em lista, ajuste de preço médio ---- */
@@ -6148,14 +6216,14 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .pm-edit input { width: 100%; font-family: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); }
         .pm-edit .pm-btns { display: flex; gap: 8px; margin-top: 8px; } .pm-edit p { font-size: 12px; color: var(--text-dim); margin: 8px 0 0; }
         .kv-line .link-btn { padding: 0; margin-left: 8px; font-size: 12px; }
-        .xl-more { background: none; border: none; padding: 2px 0 0; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--teal); cursor: pointer; }
+        .xl-more { background: none; border: none; padding: 2px 0 0; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--verde-t); cursor: pointer; }
         .xl-fat { background: var(--surface-2); border-top: 1px solid var(--border); padding: 10px 12px 12px; } .xl-fat-h { font-size: 12px; font-weight: 600; color: var(--text-dim); margin-bottom: 6px; }
         .xl-grp { background: #fff; border: 1px solid var(--border); border-radius: 10px; margin-top: 6px; overflow: hidden; }
         .xl-grp-h { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: none; padding: 9px 10px 6px; font-family: inherit; font-size: 14px; color: var(--text); cursor: pointer; text-align: left; }
         .xl-grp-n { flex: 1; min-width: 0; display: flex; align-items: center; gap: 7px; font-weight: 600; flex-wrap: wrap; } .xl-grp-n i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; } .xl-grp-n small { font-weight: 400; font-size: 12px; color: var(--text-dim); }
         .xl-grp-c { color: var(--text-dim); font-size: 12px; } .xl-grp-bar { height: 4px; background: var(--surface-3); margin: 0 10px 8px; border-radius: 999px; overflow: hidden; } .xl-grp-bar i { display: block; height: 100%; border-radius: 999px; }
         .xl-fat-dica { font-size: 12px; color: var(--text-dim); margin: -2px 0 8px; line-height: 1.4; }
-        .xl-mudar { position: relative; font-size: 12px; font-weight: 600; color: var(--teal); padding: 4px 2px; cursor: pointer; } .xl-mudar select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 16px; }
+        .xl-mudar { position: relative; font-size: 12px; font-weight: 600; color: var(--verde-t); padding: 4px 2px; cursor: pointer; } .xl-mudar select { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; font-size: 16px; }
         .xl-it { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--border); font-size: 13px; } .xl-it span:first-child { color: var(--text-dim); font-size: 12px; } .xl-it-d { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .fat-box { display: flex; flex-direction: column; gap: 4px; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 12px; padding: 12px 14px; margin: 10px 0 12px; font-size: 13px; } .fat-box > span { color: var(--text-dim); } .fat-box input:not([type=checkbox]) { background: #fff; }
         .choice em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--text-dim); background: none; padding: 0; align-self: flex-start; }
@@ -6627,7 +6695,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .pm-in, .qtd-in { font-weight: 700; border-color: var(--teal) !important; }
         .pm-bar { margin: 4px 16px 10px; padding: 12px; border-radius: 12px; background: var(--surface-3); font-size: 14px; line-height: 1.45; }
         .pm-bar .pm-btns { display: flex; gap: 8px; margin: 10px 0 6px; flex-wrap: wrap; } .pm-bar small { color: var(--text-dim); font-size: 12px; }
-        .cl-more { display: block; width: 100%; text-align: left; padding: 12px 16px; border: none; border-top: 1px solid var(--border); background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--teal); cursor: pointer; }
+        .cl-more { display: block; width: 100%; text-align: left; padding: 12px 16px; border: none; border-top: 1px solid var(--border); background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--verde-t); cursor: pointer; }
 
 
         /* ================= tabela de ações, FIIs e ETFs (28/11/2026): logo, selos verde/vermelho ================= */
@@ -6713,7 +6781,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .fz-tit { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
         .fz-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; } .fz-btns .fz-del { color: var(--brick); }
         .fz-add-wrap { padding: 2px 16px 6px; border-top: 1px solid var(--border); }
-        .fz-add { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 0; border: none; background: none; font: inherit; font-weight: 600; font-size: 14px; color: var(--teal); cursor: pointer; text-align: left; }
+        .fz-add { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 0; border: none; background: none; font: inherit; font-weight: 600; font-size: 14px; color: var(--verde-t); cursor: pointer; text-align: left; }
         .fz-add-wrap > .fz-add ~ .fz-add { border-top: 1px solid var(--border); }
         .fz-add i { width: 28px; height: 28px; border-radius: 9px; background: rgba(22,163,74,.12); display: grid; place-items: center; font-style: normal; font-size: 16px; flex-shrink: 0; }
         .fz-add span { flex: 1; } .fz-add em { font-style: normal; color: var(--text-dim); font-size: 18px; transition: transform .15s; } .fz-add[aria-expanded="true"] em { transform: rotate(90deg); }
@@ -7225,7 +7293,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .fone-cob { display: flex; align-items: center; gap: 8px; } .fone-cob input { flex: 1; min-width: 0; } .fone-cob .btn { flex: none; min-height: 44px; padding: 0 16px; font-size: 13.5px; }
         .fone-cob.salvo { justify-content: space-between; min-height: 44px; padding: 0 4px 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
         .fone-cob-n { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text); min-width: 0; }
-        .fone-cob.salvo .btn { min-height: 36px; border: 0; background: none; color: var(--teal); font-weight: 600; }
+        .fone-cob.salvo .btn { min-height: 36px; border: 0; background: none; color: var(--verde-t); font-weight: 600; }
         .field-hint.fone-cob-erro { color: var(--brick, #B91C1C); }
         .cob .field .fone-cob + .field-hint { margin-top: 6px; }
         /* modo Simples x Completo */
@@ -7429,7 +7497,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .cfg-txt { min-width: 0; } .cfg-txt b { display: block; font-size: 15px; font-weight: 600; } .cfg-txt small { display: block; font-size: 12px; color: var(--text-dim); margin-top: 1px; }
         .cfg-chev { color: var(--text-dim); opacity: .7; }
         .cfg-sub { max-width: 640px; } .cfg-sub > .day-panel:first-of-type { margin-top: 0; }
-        .cfg-back { display: inline-flex; align-items: center; gap: 4px; border: none; background: none; padding: 4px 8px 4px 0; margin: 0 0 12px -4px; font: inherit; font-weight: 600; font-size: 14px; color: var(--teal); cursor: pointer; }
+        .cfg-back { display: inline-flex; align-items: center; gap: 4px; border: none; background: none; padding: 4px 8px 4px 0; margin: 0 0 12px -4px; font: inherit; font-weight: 600; font-size: 14px; color: var(--verde-t); cursor: pointer; }
 
         /* ================= v27: tema escuro ================= */
         :root[data-theme="dark"] { --bg: #0B1220; --surface: #141D2F; --surface-2: #1A2539; --surface-3: #223049; --text: #E6EDF7; --text-dim: #94A3B8; --border: #2A3950; }
@@ -8285,7 +8353,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
 .bp-preco{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}
 .bp-preco b{font:700 14px Manrope,system-ui,sans-serif}
 .bp-preco small{font:600 12px Manrope,system-ui,sans-serif}
-.bp-preco .up{color:#16A34A}.bp-preco .down{color:#DC2626}
+.bp-preco .up{color:var(--verde-t)}.bp-preco .down{color:#DC2626}
 .bp-seta{flex:none;color:var(--text-dim)}
 .bp-msg{padding:12px 4px;font-size:14px;color:var(--text-dim)}
 
@@ -8982,6 +9050,16 @@ html.ios,html.ios body{overscroll-behavior-y:none}
 .vf-liq{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.vf-liq b small{font-size:12px;font-weight:500;color:var(--text-dim)}
 .dia-cargo-form .mini-form{background:none;border:0;padding:0;margin:0}
 @media (max-width:380px){.pz.meses{gap:4px}:root .app .pz.meses .pz-b b{font-size:13px}:root .app .pz.meses .pz-b small{font-size:10.5px}.dia-cargo-form{padding:10px 8px}}
+/* 13/12/2026: letra cinza clara e verde de ganho mais legíveis (contraste mínimo de 4,5 no tema claro) */
+:root:not([data-theme="dark"]) .app.app .dsb .dsb-lb,:root:not([data-theme="dark"]) .app .card-note,:root:not([data-theme="dark"]) .app .kpi-sub,:root:not([data-theme="dark"]) .app .tx-group,:root:not([data-theme="dark"]) .app .sb-group{color:#64748B}
+/* 13/12/2026: "Sallos na tela do celular" */
+.inst-l{list-style:none;margin:10px 0 16px;padding:0;display:flex;flex-direction:column}
+.inst-l li{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:12px 0}
+.inst-l li+li{border-top:1px solid var(--hair,var(--border))}
+.inst-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface-3);color:var(--text-dim)}
+.inst-t{font-size:15px;line-height:1.35;color:var(--text)}.inst-t b{font-weight:600}
+.inst-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--hair,var(--border));color:var(--text)}
+.inst-ic.inst-logo{background:none;border:0}.inst-ic.inst-logo img{border-radius:8px;display:block}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -9044,7 +9122,11 @@ html.ios,html.ios body{overscroll-behavior-y:none}
             monthExpenseItems={monthExpenseItems} limits={limits} monthShiftsCount={monthShifts.length} insights={insights}
             desk={desk} fluxoDia={fluxoDia} monthIncomeItems={monthIncomeItems} vincData={netByVinculo} history12={history12} hojeInfo={hojeInfo} simples={simples} onCobrar={setCobrarId} retro={retro && retroVisto !== String(retro.ano) ? retro : null} onRetro={() => { setRetroAberta(true); registrarUso("retro"); }} fecharRetro={fecharRetro} resumoMes={resumoMes} fecharResumo={fecharResumo}
             workPrev={workPrev} blocosHoje={contab.hojeBlocos} setBlocosHoje={(v) => setContab((p) => ({ ...p, hojeBlocos: v }))}
-            convite={{ algumRecebido, notifOn, onLigarNotif: async () => {
+            instalar={desk || appInstalado() ? null : { ok: instalar.ok, abrir: async () => {
+              if (instalarEv) { const ev = instalarEv; instalarEv = null; try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstalar({ ab: false, ok: true }); } } catch (e) { setInstalar((p) => ({ ...p, ab: true })); } return; }
+              setInstalar((p) => ({ ...p, ab: true }));
+            } }}
+            convite={{ algumRecebido, temPlantao: shifts.length > 0, notifOn, onLigarNotif: async () => {
               let pm = Notification.permission;
               if (pm === "default") { try { pm = await Notification.requestPermission(); } catch (e) { pm = Notification.permission; } }
               if (pm !== "granted") return "O celular bloqueou os avisos. Para liberar, toque no cadeado ao lado do endereço do site, depois em Permissões e Notificações.";
@@ -9143,6 +9225,7 @@ html.ios,html.ios body{overscroll-behavior-y:none}
       {apagarPlId && vinculos.some((v) => v.id === apagarPlId) && <ApagarPlantoesSheet vinculo={vinculos.find((v) => v.id === apagarPlId)} shifts={shifts} onApagar={(modo) => apagarPlantoesDe(apagarPlId, modo)} onClose={() => setApagarPlId(null)} />}
       {backupPend && <BackupConfirma p={backupPend} atual={{ plantoes: shifts.length, contas: expenses.length + recurringExpenses.length, inv: investments.length }} onOk={confirmarBackup} onCancel={() => setBackupPend(null)} />}
       {feriasAberto && <FeriasSheet lista={contab.ferias || []} calcular={resumoFerias} onSalvar={salvarFerias} onApagar={apagarFerias} onTirar={tirarPlantoes} onClose={() => setFeriasAberto(false)} />}
+      {instalar.ab && <InstalarSheet avisoConta={!session && shifts.length + expenses.length + recurringExpenses.length + investments.length > 0} onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={() => setInstalar((p) => ({ ...p, ab: false }))} />}
       {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
@@ -9296,7 +9379,7 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
   const [forma, setForma] = useState("pj");
   const [taxa, setTaxa] = useState(taxaPadrao ? String(taxaPadrao).replace(".", ",") : "");
   const [taxaSocio, setTaxaSocio] = useState("");
-  const [prazo, setPrazo] = useState(0);
+  const [prazo, setPrazo] = useState(null); // hospital novo começa sem resposta em "quando paga" (antes vinha "No dia" e o plantão aparecia atrasado no dia seguinte)
   const [erro, setErro] = useState("");
   const localExiste = locais.some((v) => v.nome === local);
   useEffect(() => { if (locais.length && !local) escolherLocal(locais[0]); }, []);
@@ -9316,6 +9399,7 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
     if (!(Number(valor) > 0)) { setErro("Informe o valor do plantão."); return; }
     if (!(horas > 0)) { setErro("Informe a duração do plantão."); return; }
     if (!datas.length) { setErro(modo === "um" ? "Escolha a data." : "Escolha os dias da semana."); return; }
+    if (prazo === null) { setErro("Diga quando esse hospital costuma pagar."); return; }
     onSave({ local, gross: Number(valor), hours: horas, prazoDias: prazo, datas, taxa: tx, forma, periodo, fixo: modo === "fixo" ? { ...cfg, id: uid(), gross: Number(valor), hours: horas, prazo, ate: datas[datas.length - 1], ...(periodo ? { periodo } : {}) } : null });
   };
   return (
@@ -9323,7 +9407,7 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
       <div className="plf-sec"><div className="plf-l">Onde?</div>
         <div className="plf-hosp" role="group" aria-label="Hospital">
           {locais.slice(0, 6).map((v) => { const on = !novoLocal && local === v.nome; return <button key={v.id} type="button" data-local={v.nome} className={`plf-h ${on ? "on" : ""}`} aria-pressed={on} onClick={() => escolherLocal(v)}><i style={{ background: v.cor }} />{v.nome}</button>; })}
-          {locais.length > 0 && <button type="button" className={`plf-h novo ${novoLocal ? "on" : ""}`} aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setValor(""); setErro(""); }}><IconPlus size={14} />Novo</button>}
+          {locais.length > 0 && <button type="button" className={`plf-h novo ${novoLocal ? "on" : ""}`} aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setValor(""); setPrazo(null); setErro(""); }}><IconPlus size={14} />Novo</button>}
         </div>
         {(novoLocal || !locais.length) && <input id="pa-local" className="plf-in" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Nome do hospital ou da UPA" autoComplete="off" />}
       </div>
@@ -9349,12 +9433,12 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
         <label className="plf-campo" style={{ gridColumn: "1 / -1" }}><span className="plf-l">Valor</span><MoneyInput value={valor} onChange={(v) => { setValor(v); setErro(""); }} /></label>
       </div>
       {localExiste && <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)} style={{ marginTop: 14 }}>
-        <span><b>Mais opções</b><small>{FORMAS.find((f) => f[0] === forma)[1]}{forma === "pj" && taxa !== "" ? ` · imposto ${taxa}%` : ""} · {prazo > 0 ? `recebe em ${prazo} dias` : "recebe no dia"}</small></span><IconChevronDown size={17} /></button>}
+        <span><b>Mais opções</b><small>{FORMAS.find((f) => f[0] === forma)[1]}{forma === "pj" && taxa !== "" ? ` · imposto ${taxa}%` : ""} · {prazo > 0 ? `recebe em ${prazo} dias` : prazo < 0 ? `recebe todo dia ${-prazo}` : "recebe no dia"}</small></span><IconChevronDown size={17} /></button>}
       {(!localExiste || maisOp) && <>
         <FormaPicker value={forma} onChange={setForma} />
         {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : <small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small>}</label>}
         {forma === "socio" && <SocioImposto value={taxaSocio} onChange={(v) => { setTaxaSocio(v); setErro(""); }} />}
-        <div className="field"><label>Quando paga</label><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} /></div>
+        <div className="field" id="pa-prazo"><label>{localExiste ? "Quando paga" : "Quando esse hospital costuma pagar?"}</label><PrazoPicker key={"pa:" + (prazo === null ? "sem" : "ok")} unit="dias" value={prazo} onChange={(v) => { setPrazo(v); setErro(""); }} /></div>
       </>}
       {Number(valor) > 0 && (
         <div className="rc-info ok" data-resumo>
@@ -9927,13 +10011,13 @@ function FaturamentoTab({
       {simples ? (
       <div className="kpi-row" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
         <Kpi label="Entra no mês" value={fmtBRL(totalNet)} sub="já sem o imposto" />
-        <Kpi label="Já recebido" value={fmtBRL(received)} tone="var(--teal)" sub={totalNet > 0 ? Math.round((received / totalNet) * 100) + "% do mês" : null} />
+        <Kpi label="Já recebido" value={fmtBRL(received)} tone="var(--verde-t)" sub={totalNet > 0 ? Math.round((received / totalNet) * 100) + "% do mês" : null} />
       </div>
       ) : <div className="kpi-row">
         <Kpi label="Receita bruta" value={fmtBRL(totalGross)} />
         <Kpi label="Impostos" value={fmtBRL(totalGross - totalNet)} tone="var(--brick)" />
         <Kpi label="Receita líquida" value={fmtBRL(totalNet)} sub="entra neste mês" />
-        <Kpi label="Já recebido" value={fmtBRL(received)} tone="var(--teal)" sub={totalNet > 0 ? Math.round((received / totalNet) * 100) + "% do líquido" : null} />
+        <Kpi label="Já recebido" value={fmtBRL(received)} tone="var(--verde-t)" sub={totalNet > 0 ? Math.round((received / totalNet) * 100) + "% do líquido" : null} />
       </div>}
 
 
@@ -11564,7 +11648,7 @@ function ValePlantao({ vinculos = [], netOf, info, onClose }) {
   );
 }
 
-function DashboardTab({ olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
+function DashboardTab({ instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
   const gv = useGv();
   const todayIso = todayStr();
   const h = new Date().getHours();
@@ -11600,6 +11684,8 @@ function DashboardTab({ olho = null, origemCaixa = null, retro = null, onRetro, 
     { done: setup.expenses > 0, label: "Coloque uma conta do mês", sub: "aluguel, escola, cartão…", go: () => quickGo("despesa"), cta: "Adicionar conta" },
     { done: setup.investments > 0, label: "Registre seus investimentos", sub: "ou importe da corretora", go: () => quickGo("aporte"), cta: "Adicionar" },
   ].slice(0, simples ? 2 : 3);
+  // 13/12/2026: pôr o ícone na tela. No iPhone vem primeiro (o que foi lançado no Safari sem conta não vai junto para o ícone); no Android, depois do 1º plantão
+  if (instalar) passos.splice(ehIphone() ? 0 : 1, 0, { done: instalar.ok, label: "Ponha o Sallos na tela do celular", sub: "abre como aplicativo, direto do ícone", go: instalar.abrir, cta: instalarEv ? "Instalar" : "Ver como", id: "guia-instalar" });
   const feitos = passos.filter((x) => x.done).length, prox = passos.findIndex((x) => !x.done);
   const guia = !guiaOff && perfil !== "antigo" && !(totalDados > 3 && !perfil) && prox >= 0 ? (
     <div className="card guia" id="primeiros-passos">
@@ -11612,7 +11698,7 @@ function DashboardTab({ olho = null, origemCaixa = null, retro = null, onRetro, 
         <div key={i} className={`guia-it ${x.done ? "ok" : ""} ${i === prox ? "agora" : ""}`}>
           <span className="guia-n">{x.done ? <IconCheck size={14} color="#fff" /> : i + 1}</span>
           <span className="guia-t"><b>{x.label}</b>{i === prox && <small>{x.sub}</small>}</span>
-          {i === prox && <button type="button" className="btn btn-primary sm guia-go" onClick={x.go}>{x.cta}</button>}
+          {i === prox && <button type="button" className="btn btn-primary sm guia-go" id={x.id} onClick={x.go}>{x.cta}</button>}
         </div>
       ))}
     </div>
@@ -12009,7 +12095,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const [hours, setHours] = useState("");
   const [periodo, setPeriodo] = useState("");
   const [showNewVinculo, setShowNewVinculo] = useState(false);
-  const [prazoDias, setPrazoDias] = useState(0);
+  const [prazoDias, setPrazoDias] = useState(plLocais.length ? 0 : null); // hospital novo: sem resposta pronta em "quando paga"
   const [erro, setErro] = useState("");
   useEffect(() => { setErro(""); setShowNewVinculo(false); setRep("nao"); setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); if (modo === "evento") setModo("plantao"); }, [selectedDay]);
   const abrirEvento = (ev) => { setEvId(ev ? ev.id : null); setEvTit(ev ? ev.titulo : ""); setEvHora(ev ? ev.hora || "" : ""); setEvNota(ev ? ev.nota || "" : ""); setModo("evento"); setAddAberto(true); setErro(""); };
@@ -12040,8 +12126,9 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   const submitPlantao = () => {
     if (!String(local).trim()) { setErro(plLocais.length ? "Escolha o hospital." : "Digite onde foi o plantão."); return; }
     if (!(Number(gross) > 0)) { setErro("Informe o valor do plantão."); return; }
+    if (localNovo && prazoDias === null) { setErro("Diga quando esse hospital costuma pagar."); return; }
     const txN = Number(String(taxa).replace(",", "."));
-    addPlantao({ local, gross, hours: hours || 12, prazoDias, datas, taxa: String(taxa).trim() === "" ? (localNovo && formaN !== "pj" ? 0 : undefined) : txN, periodo, ...(localNovo ? { forma: formaN } : {}) });
+    addPlantao({ local, gross, hours: hours || 12, prazoDias: prazoDias || 0, datas, taxa: String(taxa).trim() === "" ? (localNovo && formaN !== "pj" ? 0 : undefined) : txN, periodo, ...(localNovo ? { forma: formaN } : {}) });
     setGross(""); setHours(""); setPeriodo(""); setErro(""); setRep("nao");
     setAddAberto(false); setSelectedDay(null); // salvou: fecha o cadastro e volta ao calendário
   };
@@ -12276,7 +12363,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                     <div className="plf-l">Onde?</div>
                     <div className="plf-hosp" role="group" aria-label="Hospital">
                       {plLocais.map((v) => { const on = !novoLocal && stripAcc(local).trim() === stripAcc(v.nome).trim(); return <button key={v.id} type="button" data-local={v.nome} className={`plf-h ${on ? "on" : ""}`} aria-pressed={on} onClick={() => escolherLocal(v)}><i style={{ background: v.cor }} />{v.nome}</button>; })}
-                      <button type="button" className={`plf-h novo ${novoLocal || !plLocais.length ? "on" : ""}`} id="pl-novo-local" aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setTaxa(""); setGross(""); setErro(""); }}><IconPlus size={14} />Novo</button>
+                      <button type="button" className={`plf-h novo ${novoLocal || !plLocais.length ? "on" : ""}`} id="pl-novo-local" aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setTaxa(""); setGross(""); setPrazoDias(null); setErro(""); }}><IconPlus size={14} />Novo</button>
                     </div>
                     {(novoLocal || !plLocais.length) && <input id="pl-local" className="plf-in" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Nome do hospital ou da UPA" autoComplete="off" autoFocus={plLocais.length > 0} />}
                   </div>
@@ -12293,14 +12380,16 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                   </div>
                   {localNovo && <FormaPicker value={formaN} onChange={(f) => { setFormaN(f); setErro(""); }} />}
                   {localNovo && formaN === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="Ex.: 15,5" /><small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small></label>}
+                  {localNovo && <div className="plf-sec" id="pl-prazo-novo"><div className="plf-l">Quando esse hospital costuma pagar?</div><PrazoPicker key={"pn:" + (prazoDias === null ? "sem" : prazoDias < 0 ? "fixo" : "ok")} unit="dias" value={prazoDias} onChange={(v) => { setPrazoDias(v); setErro(""); }} />
+                    {selectedDay && prazoDias !== null && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias))}</b></div>}</div>}
                   <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} id="pl-mais" aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)}>
-                    <span><b>Mais opções</b><small>{prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe todo dia ${-prazoDias}` : "recebe no dia"} · {rep === "nao" ? "só este dia" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
+                    <span><b>Mais opções</b><small>{localNovo ? "" : (prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe todo dia ${-prazoDias}` : "recebe no dia") + " · "}{rep === "nao" ? "só este dia" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
                   </button>
                   {maisOp && (
                     <div className="plf-op">
                       {!localNovo && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="o de sempre" /></label>}
-                      <div><div className="plf-l">Quando você recebe?</div><PrazoPicker key={"pl:" + prazoDias} unit="dias" value={prazoDias} onChange={setPrazoDias} />
-                        {selectedDay && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias))}</b></div>}</div>
+                      {!localNovo && <div><div className="plf-l">Quando você recebe?</div><PrazoPicker key={"pl:" + prazoDias} unit="dias" value={prazoDias} onChange={setPrazoDias} />
+                        {selectedDay && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias || 0))}</b></div>}</div>}
                       <div className="pl-rep" id="pl-rep">
                         <div className="plf-l">Repete a cada</div>
                         <div className="pz meses" role="group" aria-label="Repetição">
@@ -12923,7 +13012,7 @@ function OverviewTab({ chartScope, setChartScope, expensesByDesc, investByCatego
       <div className="stat-row">
         <div className="stat-card"><div className="stat-label">Ganho por hora trabalhada</div><div className="stat-value gold mono">{fmtBRL(hourlyRate)}</div></div>
         <div className="stat-card"><div className="stat-label">Horas consideradas</div><div className="stat-value mono">{scopedHours.toFixed(0)}h</div></div>
-        <div className="stat-card"><div className="stat-label">Sobra do período</div><div className="stat-value mono" style={{ color: leftover >= 0 ? "var(--teal)" : "var(--brick)" }}>{fmtBRL(leftover)}</div></div>
+        <div className="stat-card"><div className="stat-label">Sobra do período</div><div className="stat-value mono" style={{ color: leftover >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{fmtBRL(leftover)}</div></div>
       </div>
 
       <div className="chart-card">

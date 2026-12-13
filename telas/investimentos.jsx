@@ -979,7 +979,7 @@ function RfSaldo({ p, cotacoes, registrarSaldoRF, ajustarInvestido }) {
   return (<>
     <div className="ac-stat" data-rf-saldo><span>Saldo hoje (R$)</span><MoneyInput className="cell-input ac-input pm-in" aria-label={"Saldo de hoje em " + p.description} value={saldoV} placeholder="como na corretora" onChange={(v) => setSaldoD(v)} /></div>
     <div className="ac-stat" data-rf-rend><span>Rendimento (R$)</span><MoneyInput className="cell-input ac-input pm-in" aria-label={"Rendimento de " + p.description} value={rendV} placeholder="como na corretora" onChange={(v) => setRendD(v)} />
-      {p.saldoRF && !editando && <small className="mono" style={{ color: p.profit >= 0 ? "var(--teal)" : "var(--brick)" }}>{(p.profitPct >= 0 ? "+" : "−") + Math.abs(p.profitPct).toFixed(2).replace(".", ",")}% desde a compra</small>}</div>
+      {p.saldoRF && !editando && <small className="mono" style={{ color: p.profit >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{(p.profitPct >= 0 ? "+" : "−") + Math.abs(p.profitPct).toFixed(2).replace(".", ",")}% desde a compra</small>}</div>
     {p.category !== "Fundos" && <div className="ac-stat"><span>Vencimento</span><input className="cell-input ac-input" type="date" aria-label={"Vencimento de " + p.description} value={venc} onChange={(e) => { setVenc(e.target.value); gravar(p.saldoRF ? p.value : 0, p.cost, e.target.value); }} /></div>}
     {editando && (
       <div className="pm-bar rf-bar" data-rf-bar>
@@ -1268,7 +1268,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                 {useQty && held.isQty && q > 0 && pr > 0 && !buying && (
                   <div className="pp-after">
                     {q > held.qty + 0.0000001 ? `Você só tem ${fmtQty(held.qty)}. A venda será limitada a essa quantidade. ` : ""}
-                    Resultado desta venda: <b className="mono" style={{ color: sellResult >= 0 ? "var(--teal)" : "var(--brick)" }}>{sellResult >= 0 ? "+" : "−"} {fmtM(Math.abs(sellResult))}</b>. Restam <b className="mono">{fmtQty(held.qty - sellQty)}</b>.
+                    Resultado desta venda: <b className="mono" style={{ color: sellResult >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sellResult >= 0 ? "+" : "−"} {fmtM(Math.abs(sellResult))}</b>. Restam <b className="mono">{fmtQty(held.qty - sellQty)}</b>.
                   </div>
                 )}
               </div>
@@ -1314,8 +1314,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
               <div className="cl-tot">
                 <b className="mono">{fmtBRL(totalValue)}</b>
                 <div className="cl-var">
-                  <div data-var="total"><span>Variação total</span><em className="mono" style={{ color: profit >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(profit)} {fmtBRL(Math.abs(profit))} <i>({signPct(profitPct)})</i></em></div>
-                  {diaItens.length > 0 && <div data-var="dia"><span>{diaRot}</span><em className="mono" style={{ color: diaVar >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <i>({signPct(diaPct)})</i></em></div>}
+                  <div data-var="total"><span>Variação total</span><em className="mono" style={{ color: profit >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(profit)} {fmtBRL(Math.abs(profit))} <i>({signPct(profitPct)})</i></em></div>
+                  {diaItens.length > 0 && <div data-var="dia"><span>{diaRot}</span><em className="mono" style={{ color: diaVar >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <i>({signPct(diaPct)})</i></em></div>}
                 </div>
                 {diaBolsa.length > 0 && <DiaCarteira itens={diaBolsa} ant={antM} abrir={() => setVerDia(true)} />}
                 <div className="cl-bar" role="img" aria-label="Divisão da carteira por classe">
@@ -1377,7 +1377,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                 <button type="button" className="cl-head" aria-expanded={aberta} onClick={alternar}>
                   <span className="cl-dot" style={{ background: invCatMeta(g.cat).color }} />
                   <span className="cl-name"><b>{g.cat === "Exterior" ? "Exterior (em dólar)" : g.cat === "Fundos" ? <><span className="tb-longo">Fundos de investimento</span><span className="tb-curto">Fundos</span></> : g.cat}</b><small>{g.items.length} {g.items.length === 1 ? "ativo" : "ativos"} · {pctOf(sub)}{g.cat === "Exterior" ? " · " + fmtUSD(g.items.reduce((a, p) => a + (p.valueUsd || 0), 0)) : ""}</small></span>
-                  <span className="cl-val"><b className="mono">{fmtBRL(sub)}</b>{!ehRendaFixa(g.cat) && <small className="mono" style={{ color: subProfit >= 0 ? "var(--teal)" : "var(--brick)" }}><span>{sgn(subProfit)} {fmtBRL(Math.abs(subProfit))}</span><i className="cl-pct">({signPct(subPct)})</i></small>}</span>
+                  <span className="cl-val"><b className="mono">{fmtBRL(sub)}</b>{!ehRendaFixa(g.cat) && <small className="mono" style={{ color: subProfit >= 0 ? "var(--verde-t)" : "var(--brick)" }}><span>{sgn(subProfit)} {fmtBRL(Math.abs(subProfit))}</span><i className="cl-pct">({signPct(subPct)})</i></small>}</span>
                   <span className="cl-chev" aria-hidden="true"><IconChevronDown size={18} /></span>
                 </button>
                 )}
@@ -1435,7 +1435,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                           <span className="ac-val">
                             <b className="mono">{fmtBRL(p.value)}</b>
                             {p.usd && <small className="mono">{fmtUSD(p.valueUsd)}</small>}
-                            {ehRendaFixa(p.category) ? null : hasQuote ? <small className="mono" style={{ color: p.profit >= 0 ? "var(--teal)" : "var(--brick)" }}>{signPct(p.profitPct)}</small> : <small>sem cotação</small>}
+                            {ehRendaFixa(p.category) ? null : hasQuote ? <small className="mono" style={{ color: p.profit >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{signPct(p.profitPct)}</small> : <small>sem cotação</small>}
                           </span>
                         </button>
                         )}
@@ -1457,7 +1457,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                               {ehRendaFixa(p.category) && <RfSaldo p={p} cotacoes={cotacoes} registrarSaldoRF={registrarSaldoRF} ajustarInvestido={ajustarInvestido} />}
                             </>
                           )}
-                          {!ehRendaFixa(p.category) && <div className="ac-stat"><span>Resultado</span><b className="mono" style={hasQuote ? { color: p.profit >= 0 ? "var(--teal)" : "var(--brick)" } : null}>{hasQuote ? sgn(p.profit) + " " + fmtBRL(Math.abs(p.profit)) : "—"}</b></div>}
+                          {!ehRendaFixa(p.category) && <div className="ac-stat"><span>Resultado</span><b className="mono" style={hasQuote ? { color: p.profit >= 0 ? "var(--verde-t)" : "var(--brick)" } : null}>{hasQuote ? sgn(p.profit) + " " + fmtBRL(Math.abs(p.profit)) : "—"}</b></div>}
                         </div>
                         {ehRendaFixa(p.category) && ajustarInvestido && pmDraft[p.key] !== undefined && Math.abs((Number(pmDraft[p.key]) || 0) - Math.round(p.cost * 100) / 100) >= 0.005 && (
                           <div className="pm-bar" data-inv-bar>
@@ -1502,12 +1502,12 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                               <div className="kv-line"><span>Investido em dólar</span><b className="mono">{fmtUSD(p.costUsd)}</b></div>
                               <div className="kv-line"><span>Custo em reais<small className="kv-sub">{p.semFx ? "buscando o dólar do dia da compra…" : "pelo dólar do dia de cada compra (média " + fmtBRL(p.fxMedio).replace("R$", "R$ ") + ")"}</small></span><b className="mono">{fmtBRL(p.cost)}</b></div>
                               <div className="kv-line"><span>Valor hoje<small className="kv-sub">dólar de hoje {fmtBRL(p.fx)}</small></span><b className="mono">{fmtBRL(p.value)}</b></div>
-                              {p.cotacao > 0 && <div className="kv-line"><span>Ganho do ativo (em dólar)</span><b className="mono" style={{ color: p.profitUsd >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(p.profitUsd)} {fmtUSD(Math.abs(p.profitUsd))}</b></div>}
+                              {p.cotacao > 0 && <div className="kv-line"><span>Ganho do ativo (em dólar)</span><b className="mono" style={{ color: p.profitUsd >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(p.profitUsd)} {fmtUSD(Math.abs(p.profitUsd))}</b></div>}
                               <div className="kv-line"><span>Imposto sobre o ganho<small className="kv-sub">15% na declaração anual, sem a isenção de R$ 20 mil das ações brasileiras</small></span><b className="mono">15%</b></div>
-                              {!p.semFx && <div className="kv-line"><span>Efeito do dólar</span><b className="mono" style={{ color: p.efeitoCambio >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(p.efeitoCambio)} {fmtBRL(Math.abs(p.efeitoCambio))}</b></div>}
+                              {!p.semFx && <div className="kv-line"><span>Efeito do dólar</span><b className="mono" style={{ color: p.efeitoCambio >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(p.efeitoCambio)} {fmtBRL(Math.abs(p.efeitoCambio))}</b></div>}
                             </> : <div className="kv-line"><span>Total investido</span><b className="mono">{fmtBRL(p.cost)}</b></div>}
                             {!ehRendaFixa(p.category) && <div className="kv-line"><span>Valor atual</span><b className="mono">{fmtBRL(p.value)}</b></div>}
-                            {Math.abs(p.realized) > 0.005 && <div className="kv-line"><span>Resultado de vendas</span><b className="mono" style={{ color: p.realized >= 0 ? "var(--teal)" : "var(--brick)" }}>{sgn(p.realized)} {fmtBRL(Math.abs(p.realized))}</b></div>}
+                            {Math.abs(p.realized) > 0.005 && <div className="kv-line"><span>Resultado de vendas</span><b className="mono" style={{ color: p.realized >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(p.realized)} {fmtBRL(Math.abs(p.realized))}</b></div>}
                             <div className="ac-hist-title">{hist.length} {hist.length === 1 ? "lançamento" : "lançamentos"}</div>
                             {hist.map((i) => {
                               const sell = i.tipo === "venda" || Number(i.amount) < 0;
@@ -1530,7 +1530,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                               return (
                                 <div key={i.id} className="ac-hist">
                                   <span className="ah-date">{fmtDatePt(i.date)}</span>
-                                  <span className="ah-kind" style={{ color: i.posicaoInicial ? "var(--text-dim)" : sell ? "var(--brick)" : "var(--teal)" }}>{i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span>
+                                  <span className="ah-kind" style={{ color: i.posicaoInicial ? "var(--text-dim)" : sell ? "var(--brick)" : "var(--verde-t)" }}>{i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span>
                                   <span className="ah-qty mono">{i.qty > 0 ? `${fmtQty(i.qty)} × ${fmtBRL(i.price)}` : ""}</span>
                                   <b className="mono">{fmtBRL(Math.abs(i.amount))}</b>
                                 </div>

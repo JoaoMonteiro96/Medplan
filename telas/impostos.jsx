@@ -507,7 +507,7 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
               <div className="card-head"><h3 className="card-title">Dá para pagar menos?</h3></div>
               {simples.anexo === "V" ? (
                 ganhoFatorR > 0
-                  ? <p className="regime-desc" style={{ margin: 0 }}>Talvez. Hoje a empresa cai na tabela mais cara do Simples, porque o pró-labore é baixo perto do faturamento. Com pró-labore de <b className="mono">{fmtBRL(Math.max(plAlvo, p.proLabore))}</b>, ela passaria para a tabela mais barata, e o total de impostos cairia cerca de <b className="mono" style={{ color: "var(--teal)" }}>{fmtBRL(ganhoFatorR)}</b> por mês. Leve esse número ao seu contador antes de mudar.</p>
+                  ? <p className="regime-desc" style={{ margin: 0 }}>Talvez. Hoje a empresa cai na tabela mais cara do Simples, porque o pró-labore é baixo perto do faturamento. Com pró-labore de <b className="mono">{fmtBRL(Math.max(plAlvo, p.proLabore))}</b>, ela passaria para a tabela mais barata, e o total de impostos cairia cerca de <b className="mono" style={{ color: "var(--verde-t)" }}>{fmtBRL(ganhoFatorR)}</b> por mês. Leve esse número ao seu contador antes de mudar.</p>
                   : <p className="regime-desc" style={{ margin: 0 }}>Nesta simulação, não. A empresa está na tabela mais cara do Simples, mas subir o pró-labore para mudar de tabela custaria mais em INSS e imposto de renda do que a economia.</p>
               ) : (
                 <p className="regime-desc" style={{ margin: 0 }}>A empresa já está na tabela mais barata do Simples. Para continuar nela, o pró-labore precisa ficar em pelo menos <b className="mono">{fmtBRL(plAlvo)}</b> por mês. Abaixo disso, o DAS subiria de {fmtBRL(simples.itens[0].valor)} para {fmtBRL(alt.itens[0].valor)}.</p>
@@ -518,7 +518,7 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
           <div className="card" id="contab-outro">
             <div className="card-head"><h3 className="card-title">E no outro regime?</h3></div>
             <p className="regime-desc" style={{ margin: 0 }}>
-              No {isS ? "Lucro Presumido" : "Simples Nacional"}, com os mesmos dados, os impostos seriam de <b className="mono">{fmtBRL(outro.total)}</b> por mês{dif < 0.01 ? ", o mesmo valor." : <>: <b className="mono" style={{ color: outro.total > res.total ? "var(--brick)" : "var(--teal)" }}>{fmtBRL(dif)} {outro.total > res.total ? "a mais" : "a menos"}</b>.</>} A troca de regime só costuma ser possível na virada do ano e depende de outros fatores, então decida com o contador.
+              No {isS ? "Lucro Presumido" : "Simples Nacional"}, com os mesmos dados, os impostos seriam de <b className="mono">{fmtBRL(outro.total)}</b> por mês{dif < 0.01 ? ", o mesmo valor." : <>: <b className="mono" style={{ color: outro.total > res.total ? "var(--brick)" : "var(--verde-t)" }}>{fmtBRL(dif)} {outro.total > res.total ? "a mais" : "a menos"}</b>.</>} A troca de regime só costuma ser possível na virada do ano e depende de outros fatores, então decida com o contador.
             </p>
           </div>
 

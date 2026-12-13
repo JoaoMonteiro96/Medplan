@@ -153,7 +153,7 @@ function VisaoAno({ ano, mes, anoDe, simples = false, abrirMes }) {
       <div className="kpi-row an-kpis">
         <Kpi label={simples ? "Entrou" : "Receita líquida"} value={fmtBRL(kLiq)} sub={porMes((x) => x.liq)} />
         <Kpi label="Despesas" value={fmtBRL(kDesp)} sub={porMes((x) => x.desp)} />
-        <Kpi label="Sobra" value={fmtBRL(kLiq - kDesp)} tone={kLiq - kDesp < 0 ? "var(--brick)" : "var(--teal)"} sub={kLiq > 0 && !DISCRETO ? Math.round(((kLiq - kDesp) / kLiq) * 100) + "% do que entrou" : null} />
+        <Kpi label="Sobra" value={fmtBRL(kLiq - kDesp)} tone={kLiq - kDesp < 0 ? "var(--brick)" : "var(--verde-t)"} sub={kLiq > 0 && !DISCRETO ? Math.round(((kLiq - kDesp) / kLiq) * 100) + "% do que entrou" : null} />
         {simples ? <Kpi label="Plantões" value={fmtInt(kPl)} sub={fmtInt(kHs) + " horas"} /> : <Kpi label="Investido" value={fmtBRL(kInv)} sub={kLiq - kDesp > 0 && !DISCRETO ? Math.round((kInv / (kLiq - kDesp)) * 100) + "% da sobra" : null} />}
       </div>
 

@@ -868,7 +868,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
             <div className="cart-fontes" role="radiogroup">
               {CARTEIRA_FONTES.map((f) => (
                 <button key={f.id} type="button" role="radio" aria-checked={source === f.id} className={`cart-f ${source === f.id ? "on" : ""}`} data-fonte={f.id} onClick={() => setSource(f.id)}>
-                  <span className="cart-f-ic" aria-hidden="true"><ProIc n={f.ic} size={20} color="var(--teal)" /></span>
+                  <span className="cart-f-ic" aria-hidden="true"><ProIc n={f.ic} size={20} color="var(--verde-t)" /></span>
                   <span className="cart-f-t"><b>{f.nome}{f.rec && <i>mais precisa</i>}</b><small>{f.sub}</small></span>
                 </button>
               ))}
@@ -909,7 +909,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
             ) : (
               <>
                 <Kpi label="Posições" value={b3rows.filter((r) => r.kind === "pos").length} sub="ativos na planilha" />
-                <Kpi label="Cotações" value={b3rows.filter((r) => r.kind === "pos" && r.action !== "ignorar").length} tone="var(--teal)" sub="serão atualizadas" />
+                <Kpi label="Cotações" value={b3rows.filter((r) => r.kind === "pos" && r.action !== "ignorar").length} tone="var(--verde-t)" sub="serão atualizadas" />
               </>
             )}
             <Kpi label="Ignorados" value={b3rows.filter((r) => r.action === "ignorar").length} />
@@ -952,7 +952,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
                         {r.reason ? " · " + r.reason : ""}
                       </div>
                     </div>
-                    <div className="mono imp-amt" style={{ color: r.kind === "trade" ? (r.side === "compra" ? "var(--text)" : "var(--brick)") : "var(--teal)" }}>{(r.moeda === "USD" ? fmtUSD : fmtBRL)(r.kind === "trade" ? r.amount : r.value)}</div>
+                    <div className="mono imp-amt" style={{ color: r.kind === "trade" ? (r.side === "compra" ? "var(--text)" : "var(--brick)") : "var(--verde-t)" }}>{(r.moeda === "USD" ? fmtUSD : fmtBRL)(r.kind === "trade" ? r.amount : r.value)}</div>
                   </div>
                   <div className="imp-ctrl">
                     {r.nota && <input className={`tk-in ${r.semTicker ? "need" : ""}`} aria-label="Código do ativo" placeholder={r.moeda === "USD" ? "Código (AAPL)" : "Código (PETR4)"} maxLength={7} value={(edits[r.id] && edits[r.id].ticker !== undefined) ? edits[r.id].ticker : r.ticker} onChange={(e) => setEdit(r.id, { ticker: e.target.value.toUpperCase().replace(/[^A-Z0-9.]/g, "") })} />}
@@ -975,7 +975,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
         <>
           <div className="kpi-row">
             <Kpi label="Novas despesas" value={novos.length} sub={fmtBRL(sum(novos))} tone="var(--brick)" />
-            <Kpi label="Contas conciliadas" value={baixas.length} sub="dar baixa no que já existe" tone="var(--teal)" />
+            <Kpi label="Contas conciliadas" value={baixas.length} sub="dar baixa no que já existe" tone="var(--verde-t)" />
             <Kpi label="Entradas" value={entradas.length} sub={fmtBRL(sum(entradas))} />
             <Kpi label="Ignorados" value={ignor.length} sub="não serão importados" />
           </div>
@@ -1040,7 +1040,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
                 <div key={r.id} className={`imp-row ${r.action === "ignorar" ? "off" : ""}`}>
                   <div className="imp-top">
                     <div className="imp-main"><div className="imp-desc">{r.desc}</div><div className="line-sub">{fmtDatePt(r.date)}{r.reason ? " · " + r.reason : ""}{r.matchLabel && (r.action === "baixar" || r.action === "receber") ? " · conta encontrada: " + r.matchLabel : ""}</div></div>
-                    <div className="mono imp-amt" style={{ color: r.out ? "var(--brick)" : "var(--teal)" }}>{r.out ? "−" : "+"} {fmtBRL(Math.abs(r.amount))}</div>
+                    <div className="mono imp-amt" style={{ color: r.out ? "var(--brick)" : "var(--verde-t)" }}>{r.out ? "−" : "+"} {fmtBRL(Math.abs(r.amount))}</div>
                   </div>
                   <div className="imp-ctrl">
                     <select value={r.action} onChange={(e) => setEdit(r.id, { action: e.target.value })}>
