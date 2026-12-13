@@ -229,7 +229,12 @@ export default function VozSheet({ vinculos = [], shifts = [], liquido, consulta
   const [prazo, setPrazo] = useState(null);
   const [verHist, setVerHist] = useState(false);
   const recRef = useRef(null), campo = useRef(null);
-  const Rec = typeof window !== "undefined" && !/iPhone|iPad|iPod/.test(navigator.userAgent) ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+  // iPhone (13/12/2026): o botão de microfone aparece também, igual ao Android. Se o iPhone não deixar ouvir (no app instalado
+  // pela Tela de Início isso pode acontecer), o botão some e fica a dica do microfone do teclado.
+  const ehIos = typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const [micFalhou, setMicFalhou] = useState(false);
+  const Rec0 = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
+  const Rec = micFalhou ? null : Rec0;
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => { window.removeEventListener("keydown", k); try { recRef.current && recRef.current.abort(); } catch (e) {} }; }, []);
   useEffect(() => { registrarUso("voz"); }, []);
 
@@ -285,21 +290,21 @@ export default function VozSheet({ vinculos = [], shifts = [], liquido, consulta
       // O navegador encerra sozinho depois de uma pausa curta. Para a pessoa poder falar devagar e pensando,
       // o app volta a ouvir e só conclui depois de PAUSA_MS sem nenhuma palavra nova (ou ao tocar no microfone de novo).
       const PAUSA_MS = 3500, ESPERA_MS = 9000;
-      let base = "", atual = "", parar = false, relogio = null, acabou = false;
+      let base = "", atual = "", parar = false, relogio = null, acabou = false, negado = false;
       const tudo = () => (base + " " + atual).replace(/\s+/g, " ").trim();
-      const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else setErro("Não ouvi. Toque no microfone do teclado ou escreva."); };
+      const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else if (negado) { setMicFalhou(true); setErro("Não consegui ouvir por aqui. Toque no campo e use o microfone do teclado."); } else setErro("Não ouvi. Fale de novo ou escreva."); };
       const armar = (ms) => { clearTimeout(relogio); relogio = setTimeout(() => { parar = true; try { recRef.current.stop(); } catch (e) { concluir(); } }, ms); };
       const ouvir = () => {
         const rec = new Rec(); recRef.current = rec; rec.lang = "pt-BR"; rec.interimResults = true; rec.maxAlternatives = 1;
         rec.onresult = (e) => { let s = ""; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; atual = s; setTxt(tudo()); armar(PAUSA_MS); };
-        rec.onerror = (e) => { if (e && (e.error === "no-speech" || e.error === "aborted")) return; parar = true; };
+        rec.onerror = (e) => { if (e && (e.error === "no-speech" || e.error === "aborted")) return; if (e && /not-allowed|service-not-allowed|audio-capture|language/.test(e.error || "")) negado = true; parar = true; if (ehIos) setTimeout(concluir, 400); };
         rec.onend = () => { base = tudo(); atual = ""; if (parar || acabou) { concluir(); return; } try { ouvir(); } catch (e) { concluir(); } };
         rec.stop0 = rec.stop; rec.stop = () => { parar = true; rec.stop0(); };
         rec.abort0 = rec.abort; rec.abort = () => { acabou = true; clearTimeout(relogio); rec.abort0(); };
         rec.start();
       };
       setErro(""); setR(null); setOuvindo(true); ouvir(); armar(ESPERA_MS);
-    } catch (e) { setOuvindo(false); campo.current && campo.current.focus(); }
+    } catch (e) { setOuvindo(false); setMicFalhou(true); campo.current && campo.current.focus(); }
   };
 
   const set = (p) => setR((x) => completar({ ...x, ...p }));
