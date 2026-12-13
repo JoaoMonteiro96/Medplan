@@ -30,11 +30,11 @@ Detalhes de cada rodada: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA
 | 30 | Média | Primeiro hospital sem "No dia" marcado e "Plantão lançado · cai dia DD/MM" | frontend | imagens antes (R13 1.12, sug. 2) |
 | 31 | Média | Convite de avisos depois do 1º plantão (texto certo) e "Instalar o Sallos" nos Primeiros passos | frontend + crescimento | imagens; João decide (R13 2.6, 2.7) |
 | 32 | Média | Ajuda: 10 respostas desatualizadas, 15 incompletas, 10 perguntas novas; nomes antigos nas mensagens | suporte-cliente + frontend | a fazer, imagens (R13 2.9, 3.8) |
-| 33 | Média | Publicação: juntar publicações do dia; teste `publicacao.cjs`; tirar `app.jsx` do site; 404 em português; descrição sem "vínculos"; roteiros de vídeo com a engrenagem antiga | gestor-release + testador | a fazer, com "pode fazer" (R13 2.13, 3.9); versão nova ao voltar e "puxar para atualizar" no Android feitos em 13/12, ainda não publicados |
+| 33 | Média | Publicação: juntar publicações do dia; teste `publicacao.cjs`; tirar `app.jsx` do site; 404 em português; descrição sem "vínculos"; roteiros de vídeo com a engrenagem antiga | gestor-release + testador | a fazer, com "pode fazer" (R13 2.13, 3.9); versão nova ao voltar e "puxar para atualizar" no Android feitos e publicados em 13/12 |
 | 34 | Média | Desempenho para quem tem anos de dados: Lançamentos com "Ver os outros", digitar em Impostos, formatação de R$, contas do app guardadas, dividendos por papel | performance + frontend | relatório em andamento (R13 3.1) |
 | 35 | Média | Contagem de uso: consertar furos e PDF de 6 números; marcadores novos só depois da Política | analista-dados + privacidade-lgpd | a fazer; João decide a coleta nova (R13 2.12) |
 | 36 | Média | Final feliz e menos culpa na Hoje (tudo conferido, hospital em dia, primeiros passos até o 1º recebimento, avisos repetidos e em vermelho) | gamificacao + frontend | imagens antes (R13 3.2, sug. 6 a 8) |
-| 37 | Média | Entrada e teclado: calendário pelo teclado, lista de papéis com setas, apagar sem arrastar, rótulos, erros lidos, abas do tablet, zoom do iPhone | frontend | a fazer (R13 1.11, 3.6); colar valor feito em 13/12, ainda não publicado |
+| 37 | Média | Entrada e teclado: calendário pelo teclado, lista de papéis com setas, apagar sem arrastar, rótulos, erros lidos, abas do tablet, zoom do iPhone | frontend | a fazer (R13 1.11, 3.6); colar valor feito e publicado em 13/12 |
 | 38 | Média | Atendimento: e-mail único, botão "Falar com o Sallos" com a versão, respostas prontas | suporte-cliente + João | depende do contato (item 3) |
 | 39 | Baixa | Tipografia: verde de ganho legível, cinzas claros, escala de tamanhos, peso 800, números de largura igual | tipografia | imagens antes (R13 3.3, 3.4) |
 | 40 | Baixa | Movimento: curva dos anéis, linha paga que recolhe, caixas que contam, abas internas | design | vídeo antes (R13 3.5) |
@@ -48,7 +48,7 @@ Detalhes de cada rodada: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA
 | # | Pendência | Quando |
 |---|---|---|
 | 10 | Tabela do IR 2026 (mensal e anual) | conferida pelo financas em 12/12; falta só o desconto simplificado (item 22) |
-| 22 | JCP 17,5% no aviso do celular, desconto simplificado de R$ 17.640 no IR do ano (conferido no texto da Lei 9.250, art. 10, X) e carnê-leão no último dia útil | feito em 13/12/2026, esperando o ok do João para publicar |
+| 22 | JCP 17,5% no aviso do celular, desconto simplificado de R$ 17.640 no IR do ano (conferido no texto da Lei 9.250, art. 10, X) e carnê-leão no último dia útil | feito e publicado em 13/12/2026 |
 | 12 | Abrir com a cópia guardada e avisar "Nova versão" | 26/11/2026 |
 | 13 | Fontes, PDF e nuvem guardados no app | 27/11/2026 |
 | 14 | Medir volta, primeiros passos e modo | em parte; furos novos no item 35 |

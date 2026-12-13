@@ -32,6 +32,6 @@ Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), 
 - Instagram do Sallos (rascunho de 30 dias em `docs/marketing/detalhes-2026-12-12.md`).
 - App nas lojas (App Store, Google Play); lista do que falta em `docs/publicacao/detalhes-2026-12-12.md`.
 
-## 13/12/2026: cinco consertos do diagnóstico (feitos, esperando o ok para publicar)
+## 13/12/2026: cinco consertos do diagnóstico, botões de prazo, "a cada 4 semanas" e barra do Início (publicados, versão 202612130821)
 
-JCP 17,5% no aviso do celular; carnê-leão no último dia útil; desconto simplificado do IR em R$ 17.640; colar valor em campo de dinheiro; "puxar para atualizar" de volta no Android e versão nova procurada com o app aberto (1 vez por hora). Teste novo: `ferramentas/testes/consertos-dez13.cjs`. Ramo de trabalho, ainda fora do `main`.
+JCP 17,5% no aviso do celular; carnê-leão no último dia útil; desconto simplificado do IR em R$ 17.640; colar valor em campo de dinheiro; "puxar para atualizar" de volta no Android e versão nova procurada com o app aberto (1 vez por hora). Teste novo: `ferramentas/testes/consertos-dez13.cjs`. No ar em sallos.com.br, conferido.

@@ -46,3 +46,4 @@ Só decisões que o João tomou de verdade. As recusas também ficam no `CLAUDE.
 | 13/12/2026 | Site do computador mais detalhado que o app, mas "completo e de fácil uso", "menos texto e mais objetividade"; recusou a Visão do ano densa (12 linhas, colunas Média/"Até mês"/"Ano previsto", três tabelas de uma vez) | João |
 | 13/12/2026 | Publicar a versão 202612122256 (iPhone, senha, apagar arrastando, WhatsApp de cobrança, fundos, site do computador); iPhone testado e confirmado por ele | João |
 | 13/12/2026 | Repetição de plantão e de escala: tirar "todo mês"/"Mensal" e pôr "a cada 4 semanas" (há mês com 5 semanas); prazo e repetição em botões do mesmo tamanho, sem texto quebrado no cargo fixo | João |
+| 13/12/2026 | Publicar a versão 202612130821 (cinco consertos do diagnóstico, botões de prazo, "a cada 4 semanas", barra do Início inteira) | João |
