@@ -46,3 +46,9 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 - No ramo `claude/blissful-euler-ghex8i`, publicado: item vazio nos dados, "Sair da conta" que limpa o aparelho, nota de conta apagada, Ajuda em dia (86 perguntas) e quatro mudanças com imagem (primeiro plantão com "Quando esse hospital costuma pagar?", verde de texto mais escuro, convite de avisos depois do 1º plantão, "Ponha o Sallos na tela do celular" nos Primeiros passos).
 - Achados novos, ainda abertos: ficha do hospital sem caminho direto; "Apagar este e os N seguintes" sem Desfazer; "Apagar dados" com dois textos diferentes; (o imposto padrão de pessoa nova passou a 15%, pedido do João).
 - O passo de instalar no iPhone foi feito por análise (não há iPhone neste ambiente).
+
+## 13/12/2026: Sallos Voice (no ramo de trabalho, esperando o ok do João)
+
+- Janela "Fale ou escreva" (botão +, Agenda e Contas): plantão novo, passar, passar à vista (saída pelo líquido), mudar, despesa do mês e 4 perguntas. Regras no aparelho; a IA (função `voz`, ainda não publicada) só quando as regras não entendem. Nada grava sem Confirmar; tudo com Desfazer; histórico "Feito por voz".
+- Teste novo: `ferramentas/testes/voz.cjs`. Não testado: microfone de verdade (Android) e iPhone.
+- Falta o João: ok nas imagens; bloco "Sallos Voice" do `schema.sql`; publicar a função `voz`; segredo `ANTHROPIC_API_KEY`.

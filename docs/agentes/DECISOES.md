@@ -47,3 +47,5 @@ Só decisões que o João tomou de verdade. As recusas também ficam no `CLAUDE.
 | 13/12/2026 | Publicar a versão 202612122256 (iPhone, senha, apagar arrastando, WhatsApp de cobrança, fundos, site do computador); iPhone testado e confirmado por ele | João |
 | 13/12/2026 | Repetição de plantão e de escala: tirar "todo mês"/"Mensal" e pôr "a cada 4 semanas" (há mês com 5 semanas); prazo e repetição em botões do mesmo tamanho, sem texto quebrado no cargo fixo | João |
 | 13/12/2026 | Publicar a versão 202612130821 (cinco consertos do diagnóstico, botões de prazo, "a cada 4 semanas", barra do Início inteira) | João |
+| 13/12/2026 | WhatsApp em grupos descartado (a API oficial não lê grupos que já existem; colar conversa "não funcionaria"). No lugar, Sallos Voice: lançar falando ou escrevendo | João |
+| 13/12/2026 | Sallos Voice: "passei o plantão" apaga da agenda; "passei à vista" mantém na agenda com a observação e lança a saída pelo valor líquido (não o bruto); frase clara o app entende sozinho, a IA só entra quando ele não entende; inclui despesas do mês | João |
