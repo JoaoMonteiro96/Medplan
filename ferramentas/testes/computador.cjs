@@ -168,7 +168,7 @@ const num = (t) => Number(String(t).replace(/[^\d,−-]/g, '').replace('−', '-
       // quem me deve
       const qd = await p.evaluate(() => { const q = document.querySelector('#quem-deve'); return q ? { cab: [...q.querySelectorAll('thead th')].map((x) => x.innerText.trim().toUpperCase()), txt: q.innerText.replace(/\s+/g, ' '), cobrar: !!q.querySelector('.pl-cob'), a1: [...q.querySelectorAll('td.qd-a1')].map((x) => x.innerText) } : null; });
       if (!qd) erro('sem o quadro "Quem me deve"');
-      else { for (const c2 of ['NO PRAZO', '1 A 30 DIAS', '31 A 60 DIAS', 'MAIS DE 60', 'TOTAL']) if (!qd.cab.includes(c2)) erro('"Quem me deve" sem a coluna ' + c2); if (!qd.cobrar) erro('"Quem me deve" sem o botão Cobrar no hospital atrasado'); if (!qd.a1.length) erro('"Quem me deve" não pôs o atraso de 20 dias na coluna de 1 a 30 dias'); if (!/em atraso/.test(qd.txt)) erro('"Quem me deve" sem o resumo do atraso: ' + qd.txt.slice(0, 120)); }
+      else { for (const c2 of ['NO PRAZO', '1 A 30 DIAS', 'TOTAL']) if (!qd.cab.includes(c2)) erro('"Quem me deve" sem a coluna ' + c2); if (qd.cab.includes('MAIS DE 60')) erro('"Quem me deve" mostra a faixa "Mais de 60" sem ninguém nela'); if (!qd.cobrar) erro('"Quem me deve" sem o botão Cobrar no hospital atrasado'); if (!qd.a1.length) erro('"Quem me deve" não pôs o atraso de 20 dias na coluna de 1 a 30 dias'); if (!/em atraso/.test(qd.txt)) erro('"Quem me deve" sem o resumo do atraso: ' + qd.txt.slice(0, 120)); }
       if (await sobra(p)) erro('Recebimentos sai da tela em 1440');
       await p.evaluate(() => document.querySelector('#quem-deve').scrollIntoView({ block: 'center' })); await foto('05-quem-me-deve');
     }

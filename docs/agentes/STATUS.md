@@ -52,3 +52,5 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 - Janela "Fale ou escreva" (botão +, Agenda e Contas): plantão novo, passar, passar à vista (saída pelo líquido), mudar, despesa do mês e 4 perguntas. Regras no aparelho; a IA (função `voz`, ainda não publicada) só quando as regras não entendem. Nada grava sem Confirmar; tudo com Desfazer; histórico "Feito por voz".
 - Teste novo: `ferramentas/testes/voz.cjs`. Não testado: microfone de verdade (Android) e iPhone.
 - Falta o João: ok nas imagens; bloco "Sallos Voice" do `schema.sql`; publicar a função `voz`; segredo `ANTHROPIC_API_KEY`.
+
+- 13/12/2026: Sallos Voice publicado (versão 202612131043). Três consertos de enquadramento do computador (conta do saldo, Quem me deve, Ganho por hora) prontos no ramo de trabalho, esperando o ok do João.

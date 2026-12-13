@@ -9152,6 +9152,22 @@ html.ios,html.ios body{overscroll-behavior-y:none}
 .fala .fz-btns{margin-top:4px}.fala>.fz-btns{margin:12px 4px 0}
 .fala-hist{padding:14px 6px 0;display:flex;flex-direction:column;gap:8px}.fala-hi{display:flex;flex-direction:column;gap:1px;font-size:13.5px}.fala-hi small{color:var(--text-dim);font-size:12px}
 .pl-vista{font-style:normal;color:#B45309;font-weight:600}:root[data-theme="dark"] .pl-vista{color:#FBBF24}
+/* 13/12/2026: enquadramento no computador (prints do João): saldo aberto em duas colunas, nome do hospital no "Quem me deve" e ganho por hora sem caixa dentro de caixa */
+@media (min-width:1100px){
+.dhero-s .hj-conta{flex-basis:100%;box-sizing:border-box;padding:14px 18px}
+.dhero-s .hj-conta:has(.hj-fim){max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:32px;row-gap:4px;align-content:start}
+.dhero-s .hj-conta:has(.hj-fim)>.hj-cl,.dhero-s .hj-conta:has(.hj-fim)>.hj-ctot,.dhero-s .hj-conta:has(.hj-fim)>.hj-conta-n{grid-column:1}
+.dhero-s .hj-conta:has(.hj-fim)>.hj-fim{grid-column:2;grid-row:1 / span 8;margin:0;padding:0 0 0 32px;border-top:0;border-left:1px dashed var(--hair);display:flex;flex-direction:column;gap:4px}
+.dhero-s .hj-conta:has(.hj-fim)>.hj-fim .hj-ctot{border-top:1px solid var(--border);margin-top:4px;padding-top:9px}
+}
+.qd-tb .rc-c-nome{min-width:112px}.qd-tb th,.qd-tb td{padding-left:6px;padding-right:6px}.qd-tb th:first-child,.qd-tb td:first-child{padding-left:2px}.qd-tb td.num{font-size:13px}
+.app .qd-n .pl-cob{display:inline-flex;margin:5px 0 1px;padding:3px 11px;font-size:12px;min-height:0}
+.qd-n{display:flex;align-items:flex-start;gap:9px;min-width:0}.qd-n>.legend-dot{flex-shrink:0;margin:6px 0 0}.qd-n>span:last-child{min-width:0}
+.qd-tb .rc-c-nome .qd-n b{display:block;line-height:1.3;overflow-wrap:break-word}.qd-tb .rc-c-nome .qd-n small{display:block;margin:1px 0 0}
+.qd-tb td.num,.qd-tb th.num{white-space:nowrap}
+.app.app .dgv-b>.work-card{border:0;box-shadow:none;background:transparent;border-radius:0;padding:0;overflow:visible}
+.app.app .dgv-b>.work-card::before{display:none}
+.app .dgv-b>.work-card .wr-vin:last-of-type{border-bottom:0}
 /* ===== B-FIM ===== */
 `}</style>
 

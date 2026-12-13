@@ -375,22 +375,23 @@ function QuemDeve({ itens = [], hojeIso, onCobrar }) {
   itens.forEach((it) => { const k = it.vinculoId; if (!mapa.has(k)) mapa.set(k, { k, nome: String(it.nome || "").split(" · ")[0], cor: it.cor, v: [0, 0, 0, 0], n: 0, tot: 0, pior: 0 }); const o = mapa.get(k), d = diasEntre(it.dateIso, hojeIso), i = FX.findIndex((f) => f[1](d)); o.v[i] += Number(it.net) || 0; o.tot += Number(it.net) || 0; o.n += 1; if (d > o.pior) o.pior = d; });
   const L = [...mapa.values()].sort((a, b) => (b.tot - b.v[0]) - (a.tot - a.v[0]) || b.tot - a.tot);
   const T = [0, 1, 2, 3].map((i) => L.reduce((a, o) => a + o.v[i], 0)), total = T.reduce((a, v) => a + v, 0), atrasado = total - T[0];
-  const cel = (v, i) => <td key={i} className={`num${i > 0 && v > 0.004 ? " qd-a" + i : ""}`}>{v > 0.004 ? fmtBRL(v) : "–"}</td>;
+  // 13/12/2026: faixa de atraso sem nenhum valor some (sobra lugar para o nome do hospital); "No prazo" fica sempre
+  const mostra = (i) => i === 0 || T[i] > 0.004;
+  const cel = (v, i) => (mostra(i) ? <td key={i} className={`num${i > 0 && v > 0.004 ? " qd-a" + i : ""}`}>{v > 0.004 ? String(fmtBRL(v)).replace(/^R\$\s*/, "") : "–"}</td> : null);
   return (
     <section className="card qd" id="quem-deve">
       <div className="card-head"><div><h3 className="card-title">Quem me deve</h3>{L.length > 0 && <span className="card-note">{atrasado > 0.004 ? <>{fmtBRL(atrasado)} em atraso</> : "Nada em atraso"}</span>}</div></div>
       {L.length === 0 ? <div className="empty-state">Nenhum hospital te deve nada.</div> : (
         <div className="an-rolo"><table className="rc-tb qd-tb" aria-label="Quem me deve, por hospital">
-          <thead><tr><th scope="col">Hospital</th>{FX.map((f) => <th key={f[0]} scope="col" className="num">{f[0]}</th>)}<th scope="col" className="num">Total</th><th scope="col"><span className="sr-only">Cobrar</span></th></tr></thead>
+          <thead><tr><th scope="col">Hospital</th>{FX.map((f, i) => (mostra(i) ? <th key={f[0]} scope="col" className="num">{f[0]}</th> : null))}<th scope="col" className="num">Total</th></tr></thead>
           <tbody>{L.map((o) => (
             <tr key={o.k} data-grupo={o.nome}>
-              <td className="rc-c-nome" role="rowheader"><span className="legend-dot" style={{ background: o.cor }} /><b title={o.nome}>{o.nome}</b>{o.pior > 0 && <small>há {o.pior} {o.pior === 1 ? "dia" : "dias"}</small>}</td>
+              <td className="rc-c-nome" role="rowheader"><span className="qd-n"><span className="legend-dot" style={{ background: o.cor }} /><span><b title={o.nome}>{o.nome}</b>{o.pior > 0 && <small>há {o.pior} {o.pior === 1 ? "dia" : "dias"}</small>}{onCobrar && o.tot - o.v[0] > 0.004 && <button type="button" className="pl-cob" onClick={() => onCobrar(o.k)} aria-label={"Cobrar " + o.nome}>Cobrar</button>}</span></span></td>
               {o.v.map(cel)}
               <td className="num rc-forte">{fmtBRL(o.tot)}</td>
-              <td className="qd-bt">{onCobrar && o.tot - o.v[0] > 0.004 && <button type="button" className="pl-cob" onClick={() => onCobrar(o.k)} aria-label={"Cobrar " + o.nome}>Cobrar</button>}</td>
             </tr>
           ))}</tbody>
-          {L.length > 1 && <tfoot><tr><th scope="row">Total</th>{T.map(cel)}<td className="num rc-forte">{fmtBRL(total)}</td><td /></tr></tfoot>}
+          {L.length > 1 && <tfoot><tr><th scope="row">Total</th>{T.map(cel)}<td className="num rc-forte">{fmtBRL(total)}</td></tr></tfoot>}
         </table></div>
       )}
     </section>
