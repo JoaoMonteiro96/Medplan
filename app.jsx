@@ -1986,7 +1986,7 @@ const AJUDA = [
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa?", p: ["Toque no + e escolha Despesa.", "Digite o nome, o valor e o dia do vencimento.", "Marque Todo mês. Ela volta sozinha nos próximos meses."], ir: "despesas" },
   { c: "contas", q: "Como marco uma conta como paga?", p: ["Em Contas, toque no dia em Esta semana ou procure em Todas as contas.", "Toque em Paguei. Dá para pagar antes do vencimento.", "Para desfazer, toque em Paga."], ir: "despesas" },
-  { c: "contas", q: "Como apago uma conta?", p: ["No celular, em Contas, arraste a conta para a esquerda e toque em Apagar. Arrastando até o fim, ela já é apagada.", "No computador, clique no lápis da conta e em Excluir.", "Apagou sem querer? Toque em Desfazer no aviso que aparece embaixo.", "Conta de todo mês para a partir do mês aberto. Os meses anteriores continuam como estão."], ir: "despesas" },
+  { c: "contas", q: "Como apago uma conta?", p: ["No celular, em Contas, arraste a conta para a esquerda e toque em Apagar.", "No computador, clique no lápis da conta e em Excluir.", "Apagou sem querer? Toque em Desfazer no aviso que aparece embaixo.", "Conta de todo mês para a partir do mês aberto. Os meses anteriores continuam como estão."], ir: "despesas" },
   { c: "contas", q: "O que é o Tenho agora?", p: ["Em Contas, Tenho agora é o que já caiu no mês, menos as contas já pagas, menos o que você investiu.", "Embaixo, Depois das contas mostra quanto fica quando você pagar as que ainda faltam.", "Toque na caixinha para ver a conta passo a passo."], ir: "despesas" },
   { c: "contas", q: "Como paro uma conta fixa, um salário ou uma receita de todo mês?", p: ["Vá até o mês em que ela deixa de existir.", "Abra a conta (em Contas) ou o cargo ou a receita (em Recebimentos, Recebimentos de todo mês) e toque em Excluir.", "Ela para a partir desse mês. Os meses anteriores, pagos ou recebidos, continuam como estão.", "Errou? Toque em Desfazer no aviso."], ir: "despesas" },
   { c: "contas", q: "Por que o saldo em caixa é diferente da sobra do mês?", p: ["A sobra conta só o mês que você está vendo.", "O saldo em caixa soma todos os meses desde que você começou a usar o app."] },
@@ -6024,8 +6024,8 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .xl-head, .xl-date, .xl-cat, .xl-tipo, .xl-st { display: none; }
         .xl-arr { position: relative; overflow: hidden; } .xl-arr.indo { animation: xlArrSome .2s ease .19s both; }
         .xl-arr-f { position: relative; background: var(--surface); touch-action: pan-y; -webkit-user-select: none; user-select: none; will-change: transform; }
-        .xl-arr-del { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; padding-right: 22px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; border: 0; background: #DC2626; color: #fff; font: 600 12px Inter, sans-serif; cursor: pointer; }
-        .xl-arr-del svg { margin-right: 9px; }
+        .xl-arr-del { position: absolute; top: 0; right: 0; bottom: 0; width: 88px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: #DC2626; color: #fff; font: 600 12px Inter, sans-serif; cursor: pointer; visibility: hidden; }
+        .xl-arr.ab .xl-arr-del { visibility: visible; } .xl-arr.indo .xl-arr-del { opacity: 0; transition: opacity .15s; }
         @keyframes xlArrSome { to { opacity: 0; } }
         .xl-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 10px; background: var(--surface-2); font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--border); }
         .xl-secbox:first-of-type .xl-sec, .xl-head + .xl-secbox .xl-sec { border-top: none; }
@@ -11999,30 +11999,32 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
 // Contas (13/12/2026, pedido do João): arrastar a conta para a esquerda mostra "Apagar"; arrastar até o fim apaga.
 // Sempre com Desfazer no aviso. A conta de todo mês para a partir do mês aberto (os meses de antes continuam).
 function ContaArrasta({ e, ativo = true, children }) {
+  // 13/12/2026 (pedido do João): a linha anda só o tamanho do botão vermelho (88 px), que fica escondido com a linha no lugar. Apagar é sempre tocando no botão.
   const [dx, setDx] = useState(0); const [indo, setIndo] = useState(false);
-  const ini = useRef(null), movido = useRef(false), caixa = useRef(null); const ABRE = 88;
-  if (!ativo || !e.apagar) return children;
+  const ini = useRef(null), movido = useRef(false), caixa = useRef(null); const ABRE = 88, FOLGA = 14;
+  const usa = ativo && !!e.apagar;
+  // aberta: tocar em qualquer outro lugar fecha
+  useEffect(() => {
+    if (!usa || !dx) return;
+    const fora = (ev) => { if (ini.current) return; if (caixa.current && !caixa.current.contains(ev.target)) setDx(0); };
+    document.addEventListener("pointerdown", fora, true); return () => document.removeEventListener("pointerdown", fora, true);
+  }, [usa, dx]);
+  if (!usa) return children;
   const apagar = () => { if (indo) return; setIndo(true); vibrar(12); setTimeout(() => { try { e.apagar(); } catch (er) {} }, prefersReducedMotion() ? 0 : 190); };
-  const down = (ev) => { if (indo || (ev.pointerType === "mouse" && ev.button !== 0)) return; if (ev.target.closest && ev.target.closest("button, a, input, select, textarea, label")) return; ini.current = { x: ev.clientX, y: ev.clientY, h: null, d0: dx, t: Date.now() }; movido.current = false; };
+  const down = (ev) => { if (indo || (ev.pointerType === "mouse" && ev.button !== 0)) return; if (ev.target.closest && ev.target.closest("button, a, input, select, textarea, label")) return; ini.current = { x: ev.clientX, y: ev.clientY, h: null, d0: dx }; movido.current = false; };
   const move = (ev) => {
     const c = ini.current; if (!c) return; const mx = ev.clientX - c.x, my = ev.clientY - c.y;
     if (c.h === null) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; c.h = Math.abs(mx) > Math.abs(my) * 1.2; if (!c.h) { ini.current = null; return; } try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (er) {} }
-    movido.current = true; const larg = (caixa.current && caixa.current.offsetWidth) || 320;
-    setDx(Math.max(-larg, Math.min(0, c.d0 + mx)));
+    movido.current = true;
+    setDx(Math.max(-ABRE - FOLGA, Math.min(0, c.d0 + mx)));
   };
-  const up = () => {
-    const c = ini.current; ini.current = null; if (!c || !c.h) return;
-    setTimeout(() => { movido.current = false; }, 320); // o toque que vem logo depois do arrasto é ignorado; os seguintes, não
-    const larg = (caixa.current && caixa.current.offsetWidth) || 320, rapido = Date.now() - c.t < 260 && dx < -70 && dx < c.d0 - 60;
-    if (dx < -larg * 0.55 || (rapido && dx < -larg * 0.3)) { apagar(); return; }
-    setDx(dx < -ABRE / 2 ? -ABRE : 0);
-  };
+  const solta = () => { const c = ini.current; ini.current = null; if (indo) return; if (c && c.h) setTimeout(() => { movido.current = false; }, 320); setDx((v) => (v < -ABRE / 2 ? -ABRE : 0)); };
   return (
-    <div className={`xl-arr ${indo ? "indo" : ""}`} ref={caixa} data-arr={e.description}>
+    <div className={`xl-arr${dx || indo ? " ab" : ""}${indo ? " indo" : ""}`} ref={caixa} data-arr={e.description}>
       <button type="button" className="xl-arr-del" aria-label={`Apagar ${e.description}`} tabIndex={dx ? 0 : -1} onClick={apagar}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>Apagar
       </button>
-      <div className="xl-arr-f" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { ini.current = null; movido.current = false; if (!indo) setDx(dx < -ABRE / 2 ? -ABRE : 0); }}
+      <div className="xl-arr-f" onPointerDown={down} onPointerMove={move} onPointerUp={solta} onPointerCancel={solta}
         onClickCapture={(ev) => { if (movido.current) { movido.current = false; ev.stopPropagation(); ev.preventDefault(); } else if (dx) { ev.stopPropagation(); ev.preventDefault(); setDx(0); } }}
         style={{ transform: indo ? "translateX(-100%)" : dx ? `translateX(${dx}px)` : undefined, transition: ini.current && !indo ? "none" : "transform .2s cubic-bezier(.2,.7,.2,1)" }}>{children}</div>
     </div>
