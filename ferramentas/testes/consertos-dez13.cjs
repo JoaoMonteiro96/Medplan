@@ -3,6 +3,7 @@
 // 2) carnê-leão do aluguel vence no último dia útil do mês (não no dia 31 de fim de semana ou sem banco);
 // 3) "puxar para atualizar" só fica travado no iPhone e no iPad (no Android volta a funcionar);
 // 4) repetição "a cada 4 semanas" no lugar de "todo mês"; prazo e repetição em botões iguais; cargo fixo sem texto quebrado.
+// 5) bolinhas do calendário na mesma linha quando o dia tem cargo lançado à mão e escala fixa.
 // Aceita "fotos" (salva em ferramentas/saida).
 const { chromium } = require('playwright');
 const path = require('path');
@@ -106,6 +107,25 @@ const FOTOS = process.argv.includes('fotos');
     const fq2 = await q.evaluate(() => [...document.querySelectorAll('.dia-cargo-form .esc-rep option')].map((o) => o.value).join(','));
     ok(fq2 === '1,2,3,4,mes', `${larg}: quem já tinha período "Mensal" continua com ele`, fq2);
     ok(!r.erros.length, `${larg}: sem erros ` + r.erros.join(' | ')); await r.ctx.close();
+  }
+  // ---- 5) bolinhas do calendário na mesma linha (dia lançado à mão + escala fixa no mesmo dia) ----
+  const hojeIso = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+  const doisNoDia = (d) => {
+    d.shifts = []; const todos = [0, 1, 2, 3, 4, 5, 6];
+    d.vinculos[0].escala = [{ id: 'a1', dias: todos, turno: 'manha', horas: 6 }];
+    d.vinculos[1].escala = [{ id: 'b1', dias: todos, turno: 'tarde', horas: 6 }];
+    d.presencas = [{ id: 'pz1', vinculoId: 'v2', date: hojeIso, hours: 4, turno: 'tarde' }];
+  };
+  for (const larg of [690, 412, 344]) {
+    const r = await abrirApp(nav, srv.url, { largura: larg, mexer: doisNoDia }); const q = r.p;
+    await irPara(q, 'calendario'); await q.waitForTimeout(500);
+    const cel = await q.evaluate(() => [...document.querySelectorAll('.cal-cell')].filter((c) => c.querySelector('.cal-dots')).map((c) => ({ dia: c.querySelector('.cal-day-num').textContent, tops: [...c.querySelectorAll('.cal-dot')].map((x) => Math.round(x.getBoundingClientRect().top * 2) / 2), esc: [...c.querySelectorAll('.cal-dot')].map((x) => x.classList.contains('esc')) })));
+    const misto = cel.find((c) => c.esc.includes(true) && c.esc.includes(false));
+    ok(!!misto, `${larg}: há um dia com cargo lançado à mão e escala fixa juntos`);
+    const tortos = cel.filter((c) => new Set(c.tops).size > 1 && c.tops.length <= 3);
+    ok(!tortos.length, `${larg}: bolinhas do mesmo dia na mesma linha`, JSON.stringify(tortos));
+    if (FOTOS) await (await q.$('.calendar-grid')).screenshot({ path: path.join(__dirname, `../saida/conserto-bolinhas-${larg}.png`) });
+    ok(!r.erros.length, `${larg}: sem erros no calendário ` + r.erros.join(' | ')); await r.ctx.close();
   }
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   console.log(falhas ? `${falhas} falha(s)` : 'Tudo certo'); await nav.close(); srv.fechar(); process.exit(falhas ? 1 : 0);

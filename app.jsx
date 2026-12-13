@@ -7768,7 +7768,8 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .app .cal-cell.fut .cal-day-num { color: var(--text-dim); }
         .app .cal-cell.today .cal-day-num { background: #0B3D2E; color: #fff; border-radius: 999px; padding: 1px 7px; }
         .app .cal-cell.selected, .app .cal-cell.selected[class*="fx-"] { box-shadow: 0 0 0 2px #0E5640; border-color: transparent; }
-        .app .cal-dot, .app .cal-dot.esc { width: 7px; height: 7px; border-radius: 50%; }
+        .app .cal-dots { align-items: center; }
+        .app .cal-dot, .app .cal-dot.esc { width: 7px; height: 7px; border-radius: 50%; margin: 0; flex: none; }
         .app .cal-dot.esc { opacity: 0.55; }
         .app .cal-hours, .app .cal-cell[class*="fx-"] .cal-hours { font-size: 11px; font-weight: 600; color: var(--text-dim); }
         /* modelo A: barra fina no pé do dia */
