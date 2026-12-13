@@ -4,7 +4,7 @@ Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), 
 
 ## No ar
 
-- Site e app em sallos.com.br (GitHub Pages, push no `main`), **versão 202612122256** (13/12/2026). Página de apresentação em `/conheca`, Política em `/privacidade`, Termos em `/termos`.
+- Site e app em sallos.com.br (GitHub Pages, push no `main`), **versão 202612130821** (13/12/2026). Página de apresentação em `/conheca`, Política em `/privacidade`, Termos em `/termos`.
 - Modos Simples e Completo, guia de abertura, Hoje, Contas em 3 passos, Impostos, Investimentos (cotações, cripto, fundos de investimento, análise de ações e FIIs, dividendos, vendas e imposto das vendas, comparação com CDI, IPCA e Ibovespa), Férias, Cobrar pelo WhatsApp, avisos no celular (Android e iPhone), retrospectiva do ano, excluir conta.
 - Desde 12 e 13/12: direção visual B e movimento, barra verde no celular, barra lateral nova e site do computador mais completo (Visão do ano, busca, Recebimentos em tabela, Quem me deve, plantões por hospital, planilhas), ajustes do iPhone (confirmados pelo João no aparelho), senha com olho e "Repita a senha", apagar conta arrastando, WhatsApp de cobrança com Salvar/Editar, fundos lidos do print.
 - Supabase "mediplan-sp": dados de cada pessoa, central de cotações, renda fixa, histórico de preços, proventos, notícias, avisos do iPhone, contagem anônima de uso. Pendências de painel do João no `CLAUDE.md`.
@@ -35,3 +35,7 @@ Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), 
 ## 13/12/2026: cinco consertos do diagnóstico, botões de prazo, "a cada 4 semanas" e barra do Início (publicados, versão 202612130821)
 
 JCP 17,5% no aviso do celular; carnê-leão no último dia útil; desconto simplificado do IR em R$ 17.640; colar valor em campo de dinheiro; "puxar para atualizar" de volta no Android e versão nova procurada com o app aberto (1 vez por hora). Teste novo: `ferramentas/testes/consertos-dez13.cjs`. No ar em sallos.com.br, conferido.
+
+## 13/12/2026: diagnóstico concluído
+
+Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do João. Cinco consertos feitos e no ar; cinco na fila esperando "pode fazer" (item vazio nos dados, "Sair da conta", Ajuda, primeiro plantão sem "No dia", contraste); quatro contas de imposto esperando contador; a venda depende das decisões do João. Também em 13/12: bolinhas do calendário na mesma linha (dia com cargo lançado à mão e escala fixa), pronto no ramo de trabalho, esperando o ok para publicar.
