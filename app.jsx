@@ -2892,12 +2892,16 @@ function App() {
         avisado = true; avisar("Nova versão do Sallos pronta", () => window.location.reload(), { acao: "Atualizar", fixo: true });
       }
     };
-    const checar = () => { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "sallos-checar" }); } catch (e) {} };
-    const visivel = () => { if (document.visibilityState === "visible") setTimeout(checar, 2500); };
+    // buscar: pede para procurar na internet uma versão mais nova (com o app aberto por horas, ninguém procurava). No máximo 1 vez por hora.
+    const checar = (buscar) => { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "sallos-checar", buscar: !!buscar }); } catch (e) {} };
+    let ultimaBusca = Date.now(); // ao abrir, a página já foi conferida
+    const horaDeBuscar = () => { if (Date.now() - ultimaBusca < 3600000) return false; ultimaBusca = Date.now(); return true; };
+    const visivel = () => { if (document.visibilityState === "visible") { const b = horaDeBuscar(); setTimeout(() => checar(b), 2500); } };
+    const tHora = setInterval(() => { if (document.visibilityState === "visible" && horaDeBuscar()) checar(true); }, 600000);
     navigator.serviceWorker.addEventListener("message", h);
     document.addEventListener("visibilitychange", visivel);
     const t1 = setTimeout(checar, 3000), t2 = setTimeout(checar, 9000);
-    return () => { navigator.serviceWorker.removeEventListener("message", h); document.removeEventListener("visibilitychange", visivel); clearTimeout(t1); clearTimeout(t2); };
+    return () => { navigator.serviceWorker.removeEventListener("message", h); document.removeEventListener("visibilitychange", visivel); clearTimeout(t1); clearTimeout(t2); clearInterval(tHora); };
   }, []);
   useEffect(() => {
     const t0 = setTimeout(enviarUso, 8000), t = setInterval(enviarUso, 120000);
@@ -8713,8 +8717,9 @@ button.hj-lin{cursor:pointer}
 }
 @media (prefers-reduced-motion:reduce){:root .app.app .topbar2 .tb-marca,:root .app.app .topbar2 .tb-title,:root .app.app .page>.pg-zona{transition:none}}
 @media print{:root .app.app .page>.pg-zona{display:none}:root .app.app .pg-tit h2{color:#000}}
-/* iPhone (12/12/2026): a tela não estica mais ao puxar (igual ao Android) e, se esticar num iPhone antigo, o verde continua acima da barra */
-html,body{overscroll-behavior-y:none}
+/* iPhone (12/12/2026): a tela não estica mais ao puxar e, se esticar num iPhone antigo, o verde continua acima da barra.
+   Só no iPhone e no iPad (classe ios, posta pelo index.html): no Android a regra tirava o "puxar para atualizar" */
+html.ios,html.ios body{overscroll-behavior-y:none}
 @media (max-width:1099px){:root .app.app .topwrap::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:60vh;background:#0B3D2E;pointer-events:none}}
 @media print{:root .app.app .topwrap::before{display:none}}
 /* revisão do print: nome que a pessoa escreve quando a leitura não achou (título grande da tela de um investimento) */
@@ -9358,7 +9363,11 @@ function QuickCargoFixo({ onClose, onSave, monthKey }) {
 // valor em reais com ponto de milhar enquanto digita: os números entram pela direita (12480 vira 124,80; 1248000 vira 12.480,00)
 function MoneyInput({ value, onChange, id, placeholder = "0,00", ...rest }) {
   const txt = value === "" || value === null || value === undefined ? "" : (Number(value) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return <input id={id} inputMode="numeric" autoComplete="off" value={txt} placeholder={placeholder} onChange={(e) => { const d = e.target.value.replace(/\D/g, "").replace(/^0+/, ""); onChange(d === "" ? "" : Number(d) / 100); }} {...rest} />;
+  // valor colado ("1500", "1.500,00", "R$ 1500,5") é lido como reais; digitado, os números continuam entrando pela direita (centavos primeiro)
+  const inteiro = (t) => { const n = Math.abs(parseAmountBR(t)); if (!isFinite(n)) return false; onChange(n > 0 ? Math.round(n * 100) / 100 : ""); return true; };
+  return <input id={id} inputMode="numeric" autoComplete="off" value={txt} placeholder={placeholder}
+    onPaste={(e) => { const t = e.clipboardData ? e.clipboardData.getData("text") : ""; if (/\d/.test(t)) { e.preventDefault(); inteiro(t); } }}
+    onChange={(e) => { const d = e.target.value.replace(/\D/g, "").replace(/^0+/, ""); onChange(d === "" ? "" : Number(d) / 100); }} {...rest} />;
 }
 
 function FormBtns({ label, onSubmit, onCancel, onDelete }) {
@@ -10847,7 +10856,7 @@ const fmtHoras = (h) => (Math.round((Number(h) || 0) * 10) / 10).toLocaleString(
 const ehDedutivel = (e) => (e.dedutivel !== undefined && e.dedutivel !== null ? !!e.dedutivel : ["saude", "educacao"].includes(e.category));
 // IRPF anual do ano-calendário 2026 (declaração de 2027), com a redução da Lei 15.270/2025
 const IRPF_ANUAL_2026 = [[29145.60, 0, 0], [33919.80, 7.5, 2185.92], [45012.60, 15, 4729.92], [55976.16, 22.5, 8105.88], [Infinity, 27.5, 10904.76]]; // = tabela mensal de 2026 x 12
-const IR_DEP_ANUAL = 2275.08, IR_EDU_LIMITE = 3561.50, IR_SIMPLIFICADO_LIMITE = 16754.34;
+const IR_DEP_ANUAL = 2275.08, IR_EDU_LIMITE = 3561.50, IR_SIMPLIFICADO_LIMITE = 17640; // desconto simplificado: R$ 17.640 a partir do ano-calendário de 2026 (Lei 9.250, art. 10, X, pela Lei 15.270/2025); era 16.754,34 até 2025
 function irAnual(rend, deducoes) {
   const simp = Math.min(rend * 0.2, IR_SIMPLIFICADO_LIMITE);
   const usaSimp = simp >= deducoes;
@@ -12925,7 +12934,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);

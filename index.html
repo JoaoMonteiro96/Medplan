@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-l3VRrErpplUu0l7pv/b2ZeFgFbeEBSRYXzlEEanVvHs=' 'sha256-9nHuB23ZEVemCd6ZIjrbG6zxF3RsWT43Eh4BHTD6AyU=' 'sha256-L5yp4fMxJF4VuypMIhersDfNza2Mm7oMgya4TrSVWVQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://brapi.dev https://economia.awesomeapi.com.br https://olinda.bcb.gov.br https://api.coingecko.com; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-7RaTmlpMKOPJCTBlJY3c680ToV+IKuGgXQSEikeDaoU=' 'sha256-9nHuB23ZEVemCd6ZIjrbG6zxF3RsWT43Eh4BHTD6AyU=' 'sha256-L5yp4fMxJF4VuypMIhersDfNza2Mm7oMgya4TrSVWVQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://brapi.dev https://economia.awesomeapi.com.br https://olinda.bcb.gov.br https://api.coingecko.com; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Sallos</title>
 <meta name="description" content="Gestão financeira para médicos: plantões, vínculos, despesas e investimentos." />
@@ -39,8 +39,8 @@
 @font-face{font-family:"Manrope Marca";font-style:normal;font-weight:800;font-display:swap;src:url(fontes/manrope-latin-800-normal.woff2) format("woff2")}
 
 body{margin:0;background:#F3F5F4;font-family:Inter,system-ui,sans-serif}
-/* a tela não estica ao puxar (iPhone), igual ao Android */
-html,body{overscroll-behavior-y:none}
+/* a tela não estica ao puxar, só no iPhone e no iPad (no Android a regra tirava o "puxar para atualizar") */
+html.ios,html.ios body{overscroll-behavior-y:none}
 /* abertura: o primeiro quadro é igual à tela do sistema (fundo verde liso e o ícone grande no centro); depois o ícone encolhe, sobe e o nome aparece */
 html:has(#splash){background:#0B3D2E}
 #splash{position:fixed;inset:0;z-index:9000;background:#0B3D2E;overflow:hidden;transition:opacity .5s cubic-bezier(.22,1,.36,1),visibility .5s}
@@ -78,7 +78,7 @@ html:has(#splash){background:#0B3D2E}
 <div id="splash" aria-hidden="true"><div class="sp-c"><div class="sp-luz"></div><svg class="sp-ic" viewBox="0 0 100 100"><rect width="100" height="100" rx="24" fill="#34D399"/><g transform="translate(0 4)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#0B3D2E"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#0B3D2E"/><circle cx="61.5" cy="17" r="7" fill="#FFFFFF"/></g></svg><div class="sp-nm">Sa<span>ll</span>os</div><div class="sp-bar"><i></i></div></div></div>
 <script>try{if(localStorage.getItem("mediplan-data-v2"))document.getElementById("splash").className="curta"}catch(e){}
 /* iPhone e iPad: ao tocar num campo o Safari aproximava a tela sozinho e não voltava */
-try{if(/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){var vp=document.querySelector('meta[name="viewport"]');if(vp&&!/maximum-scale/.test(vp.content))vp.setAttribute("content",vp.content+", maximum-scale=1")}}catch(e){}</script>
+try{if(/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){document.documentElement.className+=" ios";var vp=document.querySelector('meta[name="viewport"]');if(vp&&!/maximum-scale/.test(vp.content))vp.setAttribute("content",vp.content+", maximum-scale=1")}}catch(e){}</script>
 <div id="root"><div id="boot" aria-label="Carregando Sallos"><div class="sk" style="height:22px;width:46%;border-radius:8px"></div><div class="sk" style="height:200px;background-color:#0B3D2E"></div><div class="sk" style="height:120px"></div><div class="sk" style="height:180px"></div></div></div>
 <div id="error-banner" role="alert" style="display:none;position:fixed;left:16px;right:16px;bottom:24px;z-index:9999;max-width:480px;margin:0 auto;background:#fff;color:#17252A;border:1px solid #F3C4C4;border-top:3px solid #DC2626;border-radius:16px;padding:16px 18px;box-shadow:0 12px 32px rgba(15,30,24,.18);font:15px/1.4 Inter,system-ui,sans-serif"><b style="display:block;font-size:16px;margin-bottom:4px">Não deu para abrir o Sallos</b><span>Seus dados continuam guardados. Confira a internet e toque em Recarregar.</span><br><button type="button" id="error-recarregar" style="margin-top:12px;border:0;border-radius:12px;background:#16A34A;color:#fff;font:600 15px Inter,system-ui,sans-serif;padding:10px 18px">Recarregar</button><details style="margin-top:10px;color:#6F8480;font-size:12px"><summary>Detalhes para o suporte</summary><pre id="error-detalhe" style="white-space:pre-wrap;margin:6px 0 0;font-size:11px"></pre></details></div>
 <script>
@@ -89,9 +89,9 @@ try{if(/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==="MacInt
   setTimeout(function(){if(!window.__sallosAbriu)showError("o app não terminou de carregar");},20000);
   (function(){var b=document.getElementById("error-recarregar");if(b)b.addEventListener("click",function(){location.reload();});})();
 </script>
-<meta name="sallos-pedacos" content="js/computador-W5TPBQ5T.js js/importar-EAKGV4TZ.js js/impostos-ZLXOQF2D.js js/analise-UE5LTDIS.js js/retrospectiva-WWGUWLOM.js js/abertura-VADJ5VHM.js js/investimentos-3FTVPRBR.js js/metas-4D5EJDFH.js js/chunk-ZQDM3JP6.js" />
-<link rel="modulepreload" href="js/chunk-ZQDM3JP6.js" />
-<script type="module" src="app.js?v=202612122256"></script>
+<meta name="sallos-pedacos" content="js/computador-5XNJWXTY.js js/importar-MTOS5N34.js js/impostos-7US3LNRI.js js/analise-JNGJHE4N.js js/retrospectiva-7PD7W4D6.js js/abertura-ZMMWLP5F.js js/investimentos-ZBXO4FBP.js js/metas-4NQKLBBZ.js js/chunk-SESYAE7K.js" />
+<link rel="modulepreload" href="js/chunk-SESYAE7K.js" />
+<script type="module" src="app.js?v=202612130800"></script>
 <script>
   if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("service-worker.js").catch(function () {}); }); }
 </script>

@@ -82,7 +82,7 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
   ok(r.a[0] && /HGLG11/.test(r.a[0].titulo) && /Cai hoje: R\$ [\d.]+,\d\d de HGLG11/.test(r.a[0].titulo), 'dividendo de hoje: quanto cai na conta e de qual papel');
   const qH = r.qtd.HGLG11, qI = r.qtd.ITSA4, br = (v) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   ok(r.b.some((n) => n.titulo === 'HGLG11 anunciou rendimento: ' + br(1.17 * qH) + ' para você' && /Cai na sua conta dia 28\//.test(n.corpo) && n.corpo.includes('R$ 1,17 por cota × ' + qH.toLocaleString('pt-BR') + ' cotas')), 'anúncio de FII: quanto vai cair na conta, o dia e a conta feita');
-  ok(r.b.some((n) => n.titulo === 'ITSA4 anunciou JCP: ' + br(0.0255 * qI * 0.85) + ' para você' && /Data de pagamento ainda não marcada/.test(n.corpo) && /sem o imposto/.test(n.corpo)), 'anúncio de JCP: total já sem os 15% e sem data marcada');
+  ok(r.b.some((n) => n.titulo === 'ITSA4 anunciou JCP: ' + br(0.0255 * qI * 0.825) + ' para você' && /Data de pagamento ainda não marcada/.test(n.corpo) && /sem o imposto/.test(n.corpo)), 'anúncio de JCP: total já sem os 17,5% (regra de 2026) e sem data marcada');
   ok(r.b.some((n) => n.titulo === 'BBAS3 · Troca na diretoria' && /^Fato relevante de \d\d\//.test(n.corpo) && /rad\.cvm\.gov\.br/.test(n.url)), 'notícia nova: o assunto no título, e abre o documento oficial');
   ok(r.ds.length >= 2 && r.ds.every((n) => !/R\$ [\d.]+,\d\d (de|para|em)/.test(n.titulo) && !/×/.test(n.corpo)), 'com "Ocultar valores": dividendo e anúncio sem o total da pessoa');
   ok(!r.b.some((n) => /Comunicado/.test(n.titulo)), 'notícia que já existia na 1ª vez não vira aviso');

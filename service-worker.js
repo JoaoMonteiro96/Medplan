@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612122256";
+const CACHE_NAME = "mediplan-202612130800";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -28,6 +28,17 @@ self.addEventListener("install", (e) => {
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE_NAME && k !== REM_CACHE && k !== LIB_CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
+// busca a página na internet; se a versão mudou, guarda o app novo e avisa as telas abertas ("Nova versão pronta")
+const buscarNova = async (c, vVelha) => {
+  const res = await fetch("./index.html", { cache: "no-cache" });
+  if (!res.ok) return res;
+  const html = await res.clone().text();
+  const vNova = versaoDe(html);
+  if (vNova && vNova !== vVelha) await guardarApp(c, html); // só troca a página se o app novo (e todos os pedaços) veio junto
+  await c.put("./index.html", res.clone());
+  if (vVelha && vNova && vNova !== vVelha) (await self.clients.matchAll({ type: "window" })).forEach((cl) => cl.postMessage({ type: "sallos-nova-versao", v: vNova }));
+  return res;
+};
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -38,16 +49,7 @@ self.addEventListener("fetch", (e) => {
   // a página do app: abre a cópia guardada na hora e confere a nova por trás
   if (mesma && (url.pathname === raiz || url.pathname === raiz + "index.html")) {
     const pronto = caches.open(CACHE_NAME).then(async (c) => { const guardada = await c.match("./index.html"); return { c, guardada, vVelha: guardada ? versaoDe(await guardada.clone().text()) : "" }; });
-    const nova = pronto.then(async ({ c, vVelha }) => {
-      const res = await fetch("./index.html", { cache: "no-cache" });
-      if (!res.ok) return res;
-      const html = await res.clone().text();
-      const vNova = versaoDe(html);
-      if (vNova && vNova !== vVelha) await guardarApp(c, html); // só troca a página se o app novo (e todos os pedaços) veio junto
-      await c.put("./index.html", res.clone());
-      if (vVelha && vNova && vNova !== vVelha) (await self.clients.matchAll({ type: "window" })).forEach((cl) => cl.postMessage({ type: "sallos-nova-versao", v: vNova }));
-      return res;
-    });
+    const nova = pronto.then(({ c, vVelha }) => buscarNova(c, vVelha));
     e.waitUntil(nova.catch(() => {}));
     e.respondWith(pronto.then(({ guardada }) => guardada || nova).catch(() => caches.match("./index.html")).then((r) => r || new Response("Sem internet", { status: 503 })));
     return;
@@ -193,10 +195,11 @@ async function checarCarteira(now) {
       }));
     }
   }
-  // 12/12/2026: com a quantidade que a pessoa tem, diz quanto vai cair na conta (JCP já com os 15% de imposto)
+  // 12/12/2026: com a quantidade que a pessoa tem, diz quanto vai cair na conta (JCP já sem o imposto:
+  // 17,5% para pagamento a partir de 01/01/2026, 15% antes; sem data marcada, vale a regra nova). Igual ao provLiquido do app.
   const qtd = data.qtd || {};
   anunciados.slice(0, 3).forEach((a) => {
-    const q = Number(qtd[a.t]) || 0, liq = a.valor * q * (a.tipo === "JCP" ? 0.85 : 1);
+    const q = Number(qtd[a.t]) || 0, liq = a.valor * q * (a.tipo === "JCP" ? ((a.pag || "9999") >= "2026-01-01" ? 0.825 : 0.85) : 1);
     const unid = unidade(a.t) === "por cota" ? (q === 1 ? "cota" : "cotas") : (q === 1 ? "ação" : "ações");
     if (q > 0 && liq >= 0.01 && !data.discreto) out.push({ titulo: a.t + " anunciou " + a.tipo + ": " + reaisTotal(liq) + " para você", corpo: (a.pag ? "Cai na sua conta dia " + remDm(a.pag) + ". " : "Data de pagamento ainda não marcada. ") + reais(a.valor) + " " + unidade(a.t) + " × " + q.toLocaleString("pt-BR") + " " + unid + (a.tipo === "JCP" ? ", já sem o imposto." : "."), tag: "sallos-anuncio-" + a.t, url: "?atalho=dividendos" });
     else out.push({ titulo: a.t + " anunciou " + a.tipo, corpo: reais(a.valor) + " " + unidade(a.t) + (a.pag ? " · paga em " + remDm(a.pag) : " · data de pagamento ainda não marcada"), tag: "sallos-anuncio-" + a.t, url: "?atalho=dividendos" });
@@ -270,7 +273,13 @@ self.addEventListener("message", (e) => { if (e.data && e.data.type === "medipla
 // o app pergunta qual versão está guardada para a próxima abertura (se for mais nova, ele oferece "Atualizar")
 self.addEventListener("message", (e) => {
   if (!e.data || e.data.type !== "sallos-checar" || !e.source) return;
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.match("./index.html")).then((r) => r ? r.text() : "").then((html) => e.source.postMessage({ type: "sallos-versao", v: versaoDe(html) })).catch(() => {}));
+  // com "buscar" (app aberto há mais de 1 hora), procura antes a versão nova na internet
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE_NAME);
+    const ler = async () => { const r = await c.match("./index.html"); return r ? versaoDe(await r.text()) : ""; };
+    if (e.data.buscar) { try { await buscarNova(c, await ler()); } catch (err) {} }
+    e.source.postMessage({ type: "sallos-versao", v: await ler() });
+  })().catch(() => {}));
 });
 // Aviso pelo servidor (iPhone e Android): às 7h a função push-manha manda só um "toque", sem dado nenhum.
 // O resumo é montado aqui, com a lista guardada no próprio celular. O iPhone exige que todo toque mostre um aviso.

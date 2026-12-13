@@ -43,6 +43,18 @@ const srv = http.createServer((q, r) => {
   await p.waitForTimeout(3000);
   ok(await p.evaluate(() => /209912312359/.test([...document.scripts].map((s) => s.src).join())), 'depois de Atualizar, está na versão nova');
   ok(await p.evaluate(() => !!document.querySelector('.app')), 'versão nova abriu');
+  // 4) app aberto há horas (13/12/2026): ao voltar para a tela, procura a versão nova sozinho, no máximo 1 vez por hora
+  await p.waitForTimeout(9500); // passam as conferências da abertura
+  versaoFalsa = '210001010000';
+  const temAviso = () => p.evaluate(() => /Nova versão do Sallos pronta/.test(document.body.innerText));
+  await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(5000);
+  ok(!(await temAviso()), 'voltou para a tela logo depois de abrir: não procura de novo');
+  await p.evaluate(() => { const real = Date.now.bind(Date); Date.now = () => real() + 2 * 3600000; document.dispatchEvent(new Event('visibilitychange')); });
+  await p.waitForTimeout(6000);
+  ok(await temAviso(), 'app aberto há mais de 1 hora: ao voltar para a tela, achou a versão nova e avisou');
+  await p.evaluate(() => { const b = [...document.querySelectorAll('.aviso button')].find((x) => /Atualizar/.test(x.textContent)); b && b.click(); });
+  await p.waitForTimeout(3000);
+  ok(await p.evaluate(() => /210001010000/.test([...document.scripts].map((s) => s.src).join())), 'depois de Atualizar, está na versão mais nova');
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
   console.log(falhas ? `${falhas} falha(s)` : 'Tudo certo'); await nav.close(); srv.close();
 })();

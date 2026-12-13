@@ -1,6 +1,6 @@
 // ContabTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias, baixarCsv } from "../app.jsx";
+import { ultimoDiaUtil, MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias, baixarCsv } from "../app.jsx";
 
 const ANO_TABELAS = 2026; // ano das tabelas de imposto do app (INSS, IR, Simples, presumido). Ao atualizar as tabelas, mude aqui.
 // ================= Contabilidade (aba opcional): agenda de impostos, caixinha, notas e o ano =================
@@ -29,7 +29,7 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
   const prevTax = prevPJ.reduce((a, i) => a + Math.max(0, (Number(i.gross) || 0) - (Number(i.net) || 0)), 0);
   const prevPFtax = prevIncomeItems.filter((i) => i.forma === "aluguel").reduce((a, i) => a + Math.max(0, (Number(i.gross) || 0) - (Number(i.net) || 0)), 0);
   const guias = contabGuias(contab, viewYear, viewMonth, prevGross, prevTax);
-  if (prevPFtax > 0.004) { const dUlt = new Date(viewYear, viewMonth + 1, 0).getDate(); guias.push({ id: "carneleao", nome: "Carnê-leão do aluguel", dia: dUlt, data: dateStr(viewYear, viewMonth, dUlt), valor: prevPFtax, sub: "imposto do aluguel recebido no mês anterior, pago no site da Receita", estimado: true }); }
+  if (prevPFtax > 0.004) { const dtUlt = ultimoDiaUtil(viewYear, viewMonth), dUlt = Number(dtUlt.slice(8)); /* vence no último dia útil do mês */ guias.push({ id: "carneleao", nome: "Carnê-leão do aluguel", dia: dUlt, data: dtUlt, valor: prevPFtax, sub: "imposto do aluguel recebido no mês anterior, pago no site da Receita", estimado: true }); }
   const pagos = (contab.pagos && contab.pagos[mk]) || {};
   const totGuias = guias.reduce((a, g) => a + g.valor, 0);
   const totPago = guias.filter((g) => pagos[g.id]).reduce((a, g) => a + g.valor, 0);
@@ -121,7 +121,7 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
     ["socio", "Pix de empresa em que sou sócio", "socio", "#EDE9FE", () => "Nada a pagar. Entra como rendimento isento na declaração."],
     ["clt", "Carteira assinada", "clt", "#DCFCE7", () => "Nada a pagar. O imposto já vem descontado no holerite."],
     ["div", "Dividendos", "div", "#FEF3C7", () => "Isentos até R$ 50 mil por mês da mesma empresa; acima disso, 10% retidos na fonte."],
-    ["aluguel", "Aluguel", "aluguel", "#FCE7F3", (v) => "Carnê-leão estimado: " + fmtBRL(v.imp) + ", pago até o fim do mês seguinte."],
+    ["aluguel", "Aluguel", "aluguel", "#FCE7F3", (v) => "Carnê-leão estimado: " + fmtBRL(v.imp) + ", pago até o último dia útil do mês seguinte."],
     ["outro", "Outras receitas", "outro", "#F1F5F9", () => "Processo, Pix devolvido e restituição não têm imposto a pagar."],
   ];
   const resumoFormas = GRUPOS.map(([k, nome, ic, bg, oque]) => {
