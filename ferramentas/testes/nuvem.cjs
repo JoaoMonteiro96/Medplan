@@ -1,4 +1,4 @@
-// Teste da nuvem com um Supabase de mentira: envio, download só do que mudou, mudanças sem internet e excluir conta.
+// Teste da nuvem com um Supabase de mentira: envio, download só do que mudou, mudanças sem internet, sair da conta e excluir conta.
 const { chromium } = require('playwright');
 const { servidor, dadosDeTeste } = require('../comum.cjs');
 const DB = new Map(); let relogio = Date.parse('2026-11-22T10:00:00Z'); const consultas = [];
@@ -91,6 +91,32 @@ async function rota(r) {
   ok((cfg.ferias || []).length === 1 && (cfg.eventos || []).length === 1, 'nuvem ficou com as férias de B e o evento de A: ' + JSON.stringify({ f: cfg.ferias, e: cfg.eventos }).slice(0, 160));
   const cA = await A.p.evaluate(() => (JSON.parse(localStorage.getItem('mediplan-data-v2')).contab || {}));
   ok((cA.ferias || []).length === 1, 'A também ficou com as férias de B');
+  // 4b) sair da conta (13/12/2026): o aparelho fica limpo de verdade (notas guardadas, cópia de proteção, papéis, conta do "menos plantões") e a nuvem continua inteira
+  const C = await aparelho(null); const antesSair = DB.size;
+  C.p.on('dialog', (d) => d.accept());
+  await C.p.evaluate(() => new Promise((res) => {
+    ['mediplan-prov', 'mediplan-intradia', 'mediplan-menos-plantoes', 'mediplan-data-estragado', 'mediplan-avisos-fora'].forEach((k) => localStorage.setItem(k, JSON.stringify({ t: 'resto' })));
+    const r = indexedDB.open('mediplan-anexos', 1); r.onupgradeneeded = () => r.result.createObjectStore('f');
+    r.onsuccess = () => { const t = r.result.transaction('f', 'readwrite'); t.objectStore('f').put(new Blob(['nota']), 'n1'); t.oncomplete = () => res(); };
+  }));
+  await C.p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /engrenagem|Configura/i.test(x.getAttribute('aria-label') || '')); b && b.click(); });
+  await C.p.waitForTimeout(800);
+  await C.p.evaluate(() => { const r = [...document.querySelectorAll('button, [role=button]')].find((x) => /Nuvem e conta/.test(x.textContent)); r && r.click(); });
+  await C.p.waitForTimeout(800);
+  await C.p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /^Sair da conta$/.test(x.textContent.trim())); b && b.click(); });
+  await C.p.waitForTimeout(1500);
+  const restoC = await C.p.evaluate(() => new Promise((res) => {
+    const ls = ['mediplan-prov', 'mediplan-intradia', 'mediplan-menos-plantoes', 'mediplan-data-estragado', 'mediplan-avisos-fora', 'mediplan-owner', 'mediplan-sync-cursor', 'mediplan-synced'].filter((k) => localStorage.getItem(k));
+    const d = JSON.parse(localStorage.getItem('mediplan-data-v2') || '{}'); const itens = (d.shifts || []).length + (d.expenses || []).length + (d.investments || []).length;
+    const r = indexedDB.open('mediplan-anexos'); r.onupgradeneeded = () => r.result.createObjectStore('f');
+    r.onsuccess = () => { try { const q = r.result.transaction('f').objectStore('f').count(); q.onsuccess = () => res({ ls, itens, notas: q.result }); } catch (e) { res({ ls, itens, notas: 0 }); } };
+    r.onerror = () => res({ ls, itens, notas: 0 });
+  }));
+  ok(restoC.ls.length === 0 && restoC.itens === 0, 'sair da conta: nenhum dado nem resto no aparelho ' + JSON.stringify(restoC.ls));
+  ok(restoC.notas === 0, 'sair da conta: notas fiscais guardadas no aparelho foram apagadas (' + restoC.notas + ')');
+  ok(DB.size === antesSair && antesSair > 0, 'sair da conta não mexe na nuvem (' + DB.size + ' itens)');
+  ok(await C.p.evaluate(() => !!document.querySelector('#auth-senha, .auth-card, input[type=password]')), 'depois de sair aparece a tela de entrar');
+  ok(!C.erros.length, 'sair da conta sem erros ' + C.erros.join(' | ')); await C.ctx.close();
   // 5) excluir conta
   B.p.on('dialog', (d) => d.type() === 'prompt' ? d.accept('EXCLUIR') : d.accept());
   await B.p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /engrenagem|Configura/i.test(x.getAttribute('aria-label') || '')); b && b.click(); });

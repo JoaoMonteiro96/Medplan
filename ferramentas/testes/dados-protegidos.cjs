@@ -36,5 +36,18 @@ let falhas = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHOU ') + m
   const salvo = await a.p.evaluate(() => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2')); return (d.shifts || []).filter((s) => s.recebido).length + JSON.stringify(d).length; });
   ok(salvo > 0, 'com espaço de volta, "Tentar de novo" salva');
   ok(a.erros.length === 0, 'sem erros na página ' + a.erros.join(' | ')); await a.ctx.close();
+  // 4) item vazio (null) dentro das listas: o app pula o item e abre com o resto (13/12/2026; antes não abria)
+  a = await novo({ fn: (d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo');
+    ['vinculos', 'shifts', 'presencas', 'expenses', 'recurringExpenses', 'investments', 'goals', 'oneOffIncomes', 'extraRecurringIncomes'].forEach((k) => { d[k] = [null].concat(d[k] || [], [null, 7, 'x']); });
+    localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, arg: dadosDeTeste('completo') });
+  r = await a.p.evaluate(() => ({ dock: !!document.querySelector('.dock, .dsb'), txt: document.body.innerText.length, copia: localStorage.getItem('mediplan-data-estragado'), aviso: [...document.querySelectorAll('.aviso')].map((x) => x.innerText).join(' | ') }));
+  ok(r.dock && r.txt > 200 && !/não abriram/.test(r.aviso), 'item vazio nas listas: o app abre normalmente');
+  ok(!r.copia, 'item vazio não é tratado como dado estragado');
+  await a.p.evaluate(() => { const b = [...document.querySelectorAll('.dock button, .dock a')].find((x) => /Plantões/.test(x.textContent)); if (b) b.click(); }); await a.p.waitForTimeout(900);
+  await a.p.evaluate(() => { const b = [...document.querySelectorAll('.dock button, .dock a')].find((x) => /Contas/.test(x.textContent)); if (b) b.click(); }); await a.p.waitForTimeout(900);
+  await a.p.goto(srv.url + 'manifest.json'); await a.p.waitForTimeout(300);
+  const limpo = await a.p.evaluate(() => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2')); return ['vinculos', 'shifts', 'expenses', 'investments'].map((k) => (d[k] || []).length + ':' + (d[k] || []).filter((x) => !x || typeof x !== 'object').length).join(' '); });
+  ok(/^\d+:0 \d+:0 \d+:0 \d+:0$/.test(limpo) && !/^0:/.test(limpo), 'os itens bons continuam e os vazios saem da gravação: ' + limpo);
+  ok(a.erros.length === 0, 'sem erros na página ' + a.erros.join(' | ')); await a.ctx.close();
   await nav.close(); srv.fechar(); console.log(falhas ? falhas + ' falha(s)' : 'Tudo certo'); process.exit(falhas ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -24,6 +24,8 @@ const TELAS_DEPOIS = [ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVin
 
 const STORAGE_KEY = "mediplan-data-v2";
 const ESTRAGADO_KEY = "mediplan-data-estragado"; // cópia do texto que não abriu (12/12/2026)
+// 13/12/2026: item vazio (null) ou que não é um registro dentro de uma lista dos dados é pulado; antes o app não abria
+const soItens = (l) => (Array.isArray(l) ? l.filter((x) => x && typeof x === "object" && !Array.isArray(x)) : []);
 // as fontes Manrope e Inter ficam no próprio app (pasta fontes/, carregadas pelo index.html)
 const GOLD = "#F59E0B";
 const TEAL = "#16A34A";
@@ -2963,17 +2965,17 @@ function App() {
           return;
         }
         if (d.contab && (typeof d.contab !== "object" || Array.isArray(d.contab))) d.contab = {};
-        setVinculos(d.vinculos || []);
-        setShifts(d.shifts || []);
-        setPresencas(d.presencas || []);
-        setExtraRecurringIncomes(d.extraRecurringIncomes || []);
-        setExpenses(d.expenses || []);
-        setRecurringExpenses(d.recurringExpenses || []);
-        setInvestments(d.investments || []);
-        setCotacoes(d.cotacoes || {});
-        setBrapiToken(d.brapiToken || "");
-        setGoals(d.goals || []);
-        setOneOffIncomes(d.oneOffIncomes || []); setImportedKeys(d.importedKeys || {}); setImportLog(d.importLog || []); setLimits(d.limits || {}); setContab({ ...CONTAB_DEFAULT, ...(d.contab || {}) });
+        setVinculos(soItens(d.vinculos));
+        setShifts(soItens(d.shifts));
+        setPresencas(soItens(d.presencas));
+        setExtraRecurringIncomes(soItens(d.extraRecurringIncomes));
+        setExpenses(soItens(d.expenses));
+        setRecurringExpenses(soItens(d.recurringExpenses));
+        setInvestments(soItens(d.investments));
+        setCotacoes(d.cotacoes && typeof d.cotacoes === "object" && !Array.isArray(d.cotacoes) ? d.cotacoes : {});
+        setBrapiToken(typeof d.brapiToken === "string" ? d.brapiToken : "");
+        setGoals(soItens(d.goals));
+        setOneOffIncomes(soItens(d.oneOffIncomes)); setImportedKeys(d.importedKeys || {}); setImportLog(d.importLog || []); setLimits(d.limits || {}); setContab({ ...CONTAB_DEFAULT, ...(d.contab || {}) });
         setTaxRateGeral(d.taxRateGeral ?? 27.5);
         if (Array.isArray(d.__sujos)) sujosRef.current = new Set(d.__sujos);
       }
@@ -3387,6 +3389,15 @@ function App() {
     })().catch(() => {});
     return () => { vivo = false; };
   }, [cloud.status, session]);
+  // 13/12/2026: "Sair da conta" e "Excluir conta" tiram deste aparelho tudo o que é da pessoa: dados, cópia de proteção,
+  // notas fiscais guardadas, papéis e dividendos, a conta do "menos plantões" e a lista de lembretes do celular
+  const limparAparelho = () => {
+    [STORAGE_KEY, OWNER_KEY, SYNCED_KEY, CURSOR_KEY, ESTRAGADO_KEY, "mediplan-prov", "mediplan-intradia", "mediplan-menos-plantoes", "mediplan-resumo-visto", "mediplan-retro-visto",
+      "mediplan-lembrete-carteira", "mediplan-avisos-fora", "mediplan-rf-volta", "mediplan-push-em", "mediplan-inv-ordem", "mediplan-org-previstos"].forEach((k) => lsSet(k, null));
+    // esvazia a gaveta das notas antes de apagar o banco: com o banco ainda aberto nesta página, o apagar fica esperando
+    try { idbOp("readwrite", (st) => st.clear()).catch(() => {}).then(() => { try { indexedDB.deleteDatabase("mediplan-anexos"); } catch (e) {} }); } catch (e) {}
+    try { if (window.caches) window.caches.delete("mediplan-lembretes").catch(() => {}); } catch (e) {}
+  };
   const cloudActions = {
     connect: (cfg) => { lsSet(CLOUD_CFG_KEY, JSON.stringify(cfg)); lsSet(CLOUD_SKIP_KEY, null); pulledRef.current = false; syncedRef.current = null; setCloudSkip(false); setCloudCfg(cfg); },
     disconnect: () => { if (!window.confirm("Desconectar este banco? Os dados continuam salvos lá e neste aparelho.")) return; lsSet(CLOUD_CFG_KEY, null); _sb = null; pulledRef.current = false; syncedRef.current = null; setSession(null); setCloudCfg(CLOUD_DEFAULT.url ? CLOUD_DEFAULT : null); },
@@ -3401,7 +3412,7 @@ function App() {
       pulledRef.current = false; syncedRef.current = null;
       COLLECTIONS.forEach((c) => settersRef.current[c]([]));
       settersRef.current.settings({});
-      lsSet(STORAGE_KEY, null); lsSet(OWNER_KEY, null); lsSet(SYNCED_KEY, null); lsSet(CURSOR_KEY, null);
+      limparAparelho();
       setSession(null); setAuthNeeded(true);
     },
     // apaga a conta e tudo dela: na nuvem (dados, notas fiscais, login) e neste aparelho
@@ -3438,8 +3449,8 @@ function App() {
       pulledRef.current = false; syncedRef.current = null;
       COLLECTIONS.forEach((c) => settersRef.current[c]([]));
       settersRef.current.settings({});
-      [STORAGE_KEY, OWNER_KEY, SYNCED_KEY, CURSOR_KEY, "mediplan-resumo-visto", "mediplan-guia", "mediplan-guia-off"].forEach((k) => lsSet(k, null));
-      try { indexedDB.deleteDatabase("mediplan-anexos"); } catch (e) {}
+      limparAparelho();
+      ["mediplan-guia", "mediplan-guia-off", "mediplan-aceite"].forEach((k) => lsSet(k, null));
       setSaidaAviso(loginFicou ? "Seus dados foram apagados, mas o login não. Entre de novo e toque em Excluir outra vez para apagar também a cópia de segurança da nuvem (ela some sozinha em 60 dias)." : "Sua conta e seus dados foram excluídos.");
       setSession(null); setAuthNeeded(true);
       avisar(loginFicou ? "Seus dados foram apagados, mas o login não. Entre de novo e toque em Excluir outra vez." : "Conta e dados excluídos");
@@ -3962,8 +3973,15 @@ function App() {
 
   const addExpense = (description, amount, dueDate, category, extra) => setExpenses((prev) => [...prev, { id: uid(), description, category: category || guessExpCat(description), amount: Number(amount) || 0, dueDate, paid: false, paidDate: null, ...(extra || {}) }]);
   const toggleExpensePaid = (id) => setExpenses((prev) => prev.map((e) => e.id === id ? { ...e, paid: !e.paid, paidDate: !e.paid ? todayStr() : null } : e));
+  // 13/12/2026: a nota fiscal de uma conta apagada sai também do aparelho e da nuvem, mas só depois que o "Desfazer" passou
+  // (se a conta voltou, a nota fica)
+  const apagarNotasDepois = (anexos, colecao, id) => {
+    const l = (anexos || []).filter((a) => a && (a.path || a.id)); if (!l.length) return;
+    setTimeout(() => { const d = latestRef.current || {}; if ((d[colecao] || []).some((x) => x && x.id === id)) return; l.forEach((a) => apagarAnexo(a)); }, 20000);
+  };
   const removeExpense = (id, comDesfazer = false) => {
     const e0 = expenses.find((e) => e.id === id);
+    if (e0) apagarNotasDepois(e0.anexos, "expenses", id);
     setExpenses((prev) => prev.filter((e) => e.id !== id));
     if (comDesfazer && e0) avisar(`${e0.description} apagada`, () => setExpenses((prev) => (prev.some((e) => e.id === id) ? prev : [...prev, e0])));
   };
@@ -4043,7 +4061,7 @@ function App() {
     const encerra = mk && r0.startMonth && mk > r0.startMonth;
     if (!direto && !window.confirm(encerra ? `Parar "${r0.description}" a partir de ${mesRotulo(mk)}? Os meses anteriores continuam como estão.` : `Excluir a conta "${r0.description}"?`)) return;
     if (encerra) setRecurringExpenses((prev) => prev.map((r) => r.id === id ? { ...r, endMonth: shiftMonthKey(mk, -1) } : r));
-    else setRecurringExpenses((prev) => prev.filter((r) => r.id !== id));
+    else { setRecurringExpenses((prev) => prev.filter((r) => r.id !== id)); apagarNotasDepois(Object.values(r0.anexosMes || {}).flat(), "recurringExpenses", id); }
     avisar(encerra ? `${r0.description}: parada a partir de ${mesRotulo(mk)}` : `${r0.description} apagada`, () => setRecurringExpenses((prev) => [...prev.filter((r) => r.id !== id), r0]));
   };
   const toggleRecurringExpensePaid = (id, mk) => setRecurringExpenses((prev) => prev.map((r) => {
@@ -4727,12 +4745,12 @@ function App() {
   const BACKUP_LISTAS = ["vinculos", "shifts", "presencas", "extraRecurringIncomes", "expenses", "recurringExpenses", "investments", "goals", "oneOffIncomes"];
   const estadoBackup = () => ({ vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab });
   const aplicarBackup = (d) => {
-    setVinculos(d.vinculos || []); setShifts(d.shifts || []); setPresencas(d.presencas || []);
-    setExtraRecurringIncomes(d.extraRecurringIncomes || []); setExpenses(d.expenses || []);
-    setRecurringExpenses(d.recurringExpenses || []); setInvestments(d.investments || []);
+    setVinculos(soItens(d.vinculos)); setShifts(soItens(d.shifts)); setPresencas(soItens(d.presencas));
+    setExtraRecurringIncomes(soItens(d.extraRecurringIncomes)); setExpenses(soItens(d.expenses));
+    setRecurringExpenses(soItens(d.recurringExpenses)); setInvestments(soItens(d.investments));
     setCotacoes(d.cotacoes || {}); setBrapiToken(d.brapiToken || "");
-    setGoals(d.goals || []);
-    setOneOffIncomes(d.oneOffIncomes || []); setImportedKeys(d.importedKeys || {}); setImportLog(d.importLog || []); setLimits(d.limits || {}); setContab({ ...CONTAB_DEFAULT, ...(d.contab || {}) });
+    setGoals(soItens(d.goals));
+    setOneOffIncomes(soItens(d.oneOffIncomes)); setImportedKeys(d.importedKeys || {}); setImportLog(d.importLog || []); setLimits(d.limits || {}); setContab({ ...CONTAB_DEFAULT, ...(d.contab || {}) });
     setTaxRateGeral(d.taxRateGeral ?? 27.5);
   };
   const handleImportFile = (file) => {
