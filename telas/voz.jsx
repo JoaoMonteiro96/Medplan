@@ -244,17 +244,26 @@ export default function VozSheet({ vinculos = [], shifts = [], liquido, consulta
     y.dup = !!(y.data && shifts.some((s) => s.vinculoId === y.vid && s.date === y.data && (!y.periodo || !s.periodo || s.periodo === y.periodo)));
     return y;
   };
+  // por que a IA não ajudou (aparece embaixo do "Não entendi", para a pessoa saber o que fazer)
+  const iaMotivo = useRef("");
+  const MOTIVOS = { conta: "Entre na sua conta para a inteligência ajudar nas frases difíceis.", semnet: "Sem internet: usei só as regras simples.", login: "Sua conta não foi reconhecida. Saia e entre de novo.", uso: "A inteligência ainda não foi ligada (falta um passo no servidor).", limite: "Você chegou ao limite de frases com inteligência deste mês.", chave: "A chave da inteligência não foi aceita.", ia: "A inteligência não respondeu agora (pode ser falta de crédito).", ocupado: "A inteligência está ocupada. Tente de novo em instantes.", tempo: "A inteligência demorou demais. Tente de novo.", nada: "A inteligência também não entendeu essa frase.", fora: "Não consegui falar com a inteligência." };
   const pedirIA = async (frase) => {
-    if (!session || !_sb || (typeof navigator !== "undefined" && navigator.onLine === false)) return null;
+    iaMotivo.current = "";
+    if (!session || !_sb) { iaMotivo.current = "conta"; return null; }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) { iaMotivo.current = "semnet"; return null; }
+    let passou = false;
     try {
-      const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) return null;
+      const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) { iaMotivo.current = "conta"; return null; }
       const corpo = { frase: frase.slice(0, 300), hoje, hospitais: hospitais.slice(0, 30).map((v) => ({ nome: v.nome, apelidos: (v.apelidos || []).slice(0, 5) })),
         plantoes: shifts.filter((s) => s.date >= mais(hoje, -7) && s.date <= mais(hoje, 60)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 40).map((s) => ({ dia: s.date, hospital: (vMap[s.vinculoId] || {}).nome || "", turno: s.periodo || (Number(s.hours) === 24 ? "24h" : "") })) };
-      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 12000);
+      const ctl = new AbortController(), tm = setTimeout(() => { passou = true; ctl.abort(); }, 20000);
       const resp = await fetch(VOZ_URL, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: ctl.signal });
-      clearTimeout(tm); if (!resp.ok) return null;
-      const j = await resp.json(); return j && j.ficha ? j.ficha : null;
-    } catch (e) { return null; }
+      clearTimeout(tm);
+      let j = null; try { j = await resp.json(); } catch (e) {}
+      if (!resp.ok) { const m = j && j.erro; iaMotivo.current = MOTIVOS[m] ? m : "fora"; registrarUso("_voz:erro-" + iaMotivo.current); return null; }
+      if (j && j.ficha) return j.ficha;
+      iaMotivo.current = "nada"; return null;
+    } catch (e) { iaMotivo.current = passou ? "tempo" : "fora"; return null; }
   };
   const entender = async (frase0) => {
     const frase = String(frase0 === undefined ? txt : frase0).trim(); if (!frase || pensando) return;
@@ -264,9 +273,9 @@ export default function VozSheet({ vinculos = [], shifts = [], liquido, consulta
       setPensando(true);
       const f = (typeof window !== "undefined" && window.__sallosVozIA) ? await window.__sallosVozIA(frase, ctx) : await pedirIA(frase);
       setPensando(false);
-      if (f) { const y = deFicha(f, frase, ctx); if (y.acao) x = y; }
+      if (f) { const y = deFicha(f, frase, ctx); if (y.acao) x = y; else iaMotivo.current = "nada"; }
     }
-    if (!x.acao) { setR(null); setErro("Não entendi. Diga o que aconteceu, o hospital e o dia."); return; }
+    if (!x.acao) { setR(null); setErro("Não entendi. Diga o que aconteceu, o hospital e o dia." + (MOTIVOS[iaMotivo.current] ? "\n" + MOTIVOS[iaMotivo.current] : "")); return; }
     setR(completar(x));
   };
   const falar = () => {
@@ -353,7 +362,7 @@ export default function VozSheet({ vinculos = [], shifts = [], liquido, consulta
         </div>
         {ouvindo && <div className="fala-st" role="status">Ouvindo…</div>}
         {pensando && <div className="fala-st" role="status"><span className="giro" aria-hidden="true" /> Entendendo…</div>}
-        {erro && <div className="fala-erro" role="alert" id="voz-erro">{erro}</div>}
+        {erro && <div className="fala-erro" role="alert" id="voz-erro">{erro.split("\n").map((l, k) => (k ? <small key={k} id="voz-motivo" style={{ display: "block", marginTop: 4, fontWeight: 400 }}>{l}</small> : <span key={k}>{l}</span>))}</div>}
         {!r && !pensando && (
           <>
             <button type="button" className="btn btn-primary fala-ir" id="voz-entender" disabled={!txt.trim()} onClick={() => entender()}>Entender</button>
