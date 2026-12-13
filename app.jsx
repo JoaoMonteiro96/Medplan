@@ -215,6 +215,7 @@ const INV_CATEGORIES = [
   { id: "FII", color: "#2563EB", kind: "ticker", type: "F", hint: "Digite o fundo, ex: MXRF11" },
   { id: "ETF", color: "#8B5CF6", kind: "ticker", type: "E", hint: "Digite o ETF, ex: BOVA11" },
   { id: "Renda Fixa", color: "#F59E0B", kind: "list", hint: "Escolha ou digite o título" },
+  { id: "Fundos", color: "#C2410C", kind: "free", hint: "Nome do fundo de investimento" }, // fundos de investimento (não os imobiliários): saldo e rendimento digitados, como a renda fixa
   { id: "Reserva de oportunidade", color: "#0EA5E9", kind: "list", hint: "Onde está a reserva?" },
   { id: "Exterior", color: "#0F766E", kind: "free", moeda: "USD", hint: "Código no exterior, ex: VOO, AAPL" },
   { id: "Cripto", color: "#DB2777", kind: "cripto", hint: "Qual moeda?" },
@@ -254,7 +255,8 @@ const tdFamilia = (desc) => {
   return TD_FAMILIAS.find((f) => d.startsWith(f.toLowerCase())) || null;
 };
 const tdNome = (titulo, venc) => titulo.replace(" Aposentadoria Extra", "") + " " + String(venc || "").slice(0, 4);
-const ehRendaFixa = (cat) => cat === "Renda Fixa" || cat === "Reserva de oportunidade";
+// renda fixa, reserva e fundos de investimento: sem cotação automática; vale o valor investido e o saldo de hoje que a pessoa informa
+const ehRendaFixa = (cat) => cat === "Renda Fixa" || cat === "Reserva de oportunidade" || cat === "Fundos";
 const rfGet = (path) => fetch("https://hhqxkizvcgnohklztkef.supabase.co/rest/v1/" + path, { headers: { apikey: "sb_publishable_-UA-2TWP5dNL3NLhMjdRhQ_LcT7DWRV", Authorization: "Bearer sb_publishable_-UA-2TWP5dNL3NLhMjdRhQ_LcT7DWRV" } })
   .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
 // fator do CDI entre o dia seguinte à data e o último dia publicado, com X% do CDI
@@ -1822,8 +1824,16 @@ function useFundoVisivel() {
     sonda.style.cssText = "position:fixed;left:0;right:0;top:0;bottom:0;visibility:hidden;pointer-events:none;z-index:-1";
     document.body.appendChild(sonda);
     let ult = -1, rq = 0;
+    // app instalado (ícone na tela do celular): não existe barra do navegador embaixo, então não há o que compensar.
+    // Em 12/12/2026 a barra pulava para o meio da tela no iPhone: ao puxar a tela, o "elástico" do iOS desloca a
+    // parte visível e a medida lia isso como barra escondida.
+    const instalado = () => { try { return window.navigator.standalone === true || !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches); } catch (e) { return false; } };
     const medir = () => {
       rq = 0;
+      if (instalado()) { if (ult !== 0) { ult = 0; raiz.style.setProperty("--fundo-vv", "0px"); } return; }
+      // tela esticada pelo elástico (em cima ou embaixo): a medida não vale; fica a última
+      const fimY = Math.max(0, raiz.scrollHeight - window.innerHeight);
+      if (ult >= 0 && (window.scrollY < 0 || vv.offsetTop < 0 || window.scrollY > fimY + 1)) return;
       const ativo = document.activeElement; const digitando = ativo && /^(INPUT|TEXTAREA|SELECT)$/.test(ativo.tagName);
       let gap = Math.round(sonda.getBoundingClientRect().bottom - (vv.offsetTop + vv.height));
       if (!(gap > 0) || gap > 140 || digitando || vv.scale > 1.05) gap = 0;
@@ -1947,7 +1957,7 @@ const AJUDA = [
   { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["No calendário, toque no dia.", "Toque em Outro (ou em Lançar mais neste dia e depois Outro) e escolha Evento.", "Digite o nome e, se quiser, a hora.", "O evento aparece em roxo. Toque nele para mudar ou apagar."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["No calendário, toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar. Os dias ficam em azul no calendário."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
-  { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo investimento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, exterior, cripto) e o código.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
+  { c: "invest", q: "Como lanço um investimento?", m: "completo", p: ["Em Investimentos, toque em Novo investimento e escolha Compra.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, fundo de investimento, exterior, cripto) e o código ou o nome.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", m: "completo", p: ["Abra Importar e escolha Nota de corretagem ou Carteira.", "Envie o PDF, a planilha ou uma foto (print) da corretora.", "Confira o que o app leu e toque em Importar."], ir: "importar" },
   { c: "invest", q: "Como lanço cripto ou ações dos Estados Unidos?", m: "completo", p: ["Em Investimentos, toque em Novo investimento e escolha Compra.", "Cripto (Bitcoin ou Ethereum): digite a quantidade e quanto pagou em reais. A cotação atualiza sozinha.", "Exterior: digite a quantidade e o preço médio em dólar. O app guarda o dólar do dia de cada compra e mostra quanto o dólar fez você ganhar ou perder."], ir: "investimentos" },
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", m: "completo", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, indicadores (P/L, P/VP, rendimento), gráfico e proventos.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], ir: "investimentos" },
@@ -1956,7 +1966,7 @@ const AJUDA = [
   { c: "invest", q: "Como vejo quanto cada papel subiu ou caiu hoje?", m: "completo", p: ["Abra Investimentos › Ativos.", "No cartão Carteira, toque em Ver o dia de cada papel.", "Aparece cada ação, FII e ETF com quanto subiu ou caiu no dia, em R$ e em %, e o gráfico do dia.", "Filtre por Ações, FIIs ou ETFs e ordene por maior alta ou maior queda. Durante o pregão, atualiza sozinho a cada 5 minutos."], ir: "investimentos" },
   { c: "invest", q: "A quantidade de um papel está errada. Como corrijo?", m: "completo", p: ["Em Investimentos › Ativos, toque no papel.", "Toque em Quantidade e digite a quantidade certa.", "O preço médio continua o mesmo. Não conta como compra nem como venda.", "Errou? Toque em Desfazer no aviso."], ir: "investimentos" },
   { c: "invest", q: "Como mudo a ordem dos papéis na lista?", m: "completo", p: ["Em Investimentos › Ativos, abra a classe (Ações, FIIs...).", "Em Ordenar por, escolha Maior patrimônio, Maior valorização, Maior desvalorização ou Mais ações/cotas.", "Cada classe guarda a sua ordem."], ir: "investimentos" },
-  { c: "invest", q: "Como mostro o rendimento da renda fixa (Tesouro, CDB)?", m: "completo", p: ["Em Investimentos › Ativos, toque no título.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app: o app lê saldo, rendimento e vencimento de todos os títulos de uma vez.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
+  { c: "invest", q: "Como mostro o rendimento da renda fixa e dos fundos de investimento?", m: "completo", p: ["Em Investimentos › Ativos, toque no título ou no fundo.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app. O app lê o nome, o saldo e o rendimento da lista de renda fixa, da lista de fundos de investimento ou da tela de um título só.", "Se o título ou o fundo já está no app, o print só corrige o valor, sem somar.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", m: "completo", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa, toque em Valor investido e digite o valor certo.", "Para tirar um ativo que não foi vendido, toque em Remover. Tem Desfazer."], ir: "investimentos" },
   { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", m: "completo", p: ["Lance a venda em Investimentos › Novo investimento › Venda, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], ir: "investimentos" },
   { c: "invest", q: "Preciso pagar imposto sobre as vendas de ações?", m: "completo", p: ["Em Investimentos › Vendas, veja o quadro Imposto das vendas do mês.", "Ações em swing trade: se as vendas de ações do mês somam até R$ 20 mil, o lucro é isento; passou, paga 15% do lucro.", "Day trade paga 20%; FII paga 20%; ETF paga 15%, sem isenção. Prejuízo de um mês abate o lucro dos meses seguintes.", "O app mostra o valor do DARF (código 6015) e a data limite: último dia útil do mês seguinte. Confira com seu contador."], ir: "investimentos" },
@@ -1970,12 +1980,13 @@ const AJUDA = [
   { c: "avisos", q: "Como recebo o resumo do dia no celular?", p: ["Toque na engrenagem e abra Lembretes no celular.", "Toque em Ativar lembretes e permita os avisos.", "Todo dia de manhã chega um resumo: plantão do dia, contas que vencem hoje e amanhã, o que deve cair e o que atrasou.", "No Android, toque em Paguei ou Recebi no próprio aviso: o app marca e mostra Desfazer.", "No iPhone (iOS 16.4 ou mais novo): no Safari, toque em Compartilhar e em Adicionar à Tela de Início. Abra o Sallos pelo ícone e ligue os lembretes. O resumo chega às 7h."], ir: "backup" },
   { c: "avisos", q: "Como recebo aviso de dividendos e notícias dos meus papéis?", p: ["Toque na engrenagem e abra Lembretes no celular. Ligue os lembretes, se ainda não ligou.", "Em O que avisar, deixe marcado Dividendos e Notícias da sua carteira (cada um liga e desliga sozinho).", "Dividendos: aviso no dia em que cai e quando uma ação ou fundo seu anuncia um pagamento, com o valor por cota e a data.", "Notícias: fato relevante, comunicado ao mercado, aviso aos investidores e relatório gerencial dos papéis que você tem, direto da B3. Toque no aviso para ler o documento.", "Só no modo Completo, onde fica a carteira. Os avisos chegam de manhã, com o app fechado."], ir: "backup" },
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na tela Hoje, em Para confirmar, o app pergunta Caiu na conta?: toque em Sim.", "Ou vá em Plantões, aba Recebimentos, e toque em Recebi.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
-  { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro. O app guarda.", "A conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número: engrenagem, WhatsApp de cobrança."], ir: "faturamento" },
+  { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro e toque em Salvar.", "Toque em Enviar pelo WhatsApp: a conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número, toque em Editar ao lado dele (ali mesmo ou na engrenagem, em WhatsApp de cobrança)."], ir: "faturamento" },
   { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Recebimentos, abra Recebimentos de todo mês e toque no cargo ou na receita.", "Digite o valor novo.", "Escolha Só este mês (vale só para o mês que você está vendo), Daqui em diante ou Todos os meses. Os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
   { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Ao lançar o plantão, abra Mais opções.", "Em Quando você recebe, toque em Dia fixo do mês e escolha o dia (ex.: 15).", "Todos os plantões do mês caem juntos nesse dia do mês seguinte, numa linha só no calendário.", "Para mudar depois, use o prazo do hospital em Recebimentos: os plantões que ainda não caíram mudam junto."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa?", p: ["Toque no + e escolha Despesa.", "Digite o nome, o valor e o dia do vencimento.", "Marque Todo mês. Ela volta sozinha nos próximos meses."], ir: "despesas" },
   { c: "contas", q: "Como marco uma conta como paga?", p: ["Em Contas, toque no dia em Esta semana ou procure em Todas as contas.", "Toque em Paguei. Dá para pagar antes do vencimento.", "Para desfazer, toque em Paga."], ir: "despesas" },
+  { c: "contas", q: "Como apago uma conta?", p: ["No celular, em Contas, arraste a conta para a esquerda e toque em Apagar. Arrastando até o fim, ela já é apagada.", "No computador, clique no lápis da conta e em Excluir.", "Apagou sem querer? Toque em Desfazer no aviso que aparece embaixo.", "Conta de todo mês para a partir do mês aberto. Os meses anteriores continuam como estão."], ir: "despesas" },
   { c: "contas", q: "O que é o Tenho agora?", p: ["Em Contas, Tenho agora é o que já caiu no mês, menos as contas já pagas, menos o que você investiu.", "Embaixo, Depois das contas mostra quanto fica quando você pagar as que ainda faltam.", "Toque na caixinha para ver a conta passo a passo."], ir: "despesas" },
   { c: "contas", q: "Como paro uma conta fixa, um salário ou uma receita de todo mês?", p: ["Vá até o mês em que ela deixa de existir.", "Abra a conta (em Contas) ou o cargo ou a receita (em Recebimentos, Recebimentos de todo mês) e toque em Excluir.", "Ela para a partir desse mês. Os meses anteriores, pagos ou recebidos, continuam como estão.", "Errou? Toque em Desfazer no aviso."], ir: "despesas" },
   { c: "contas", q: "Por que o saldo em caixa é diferente da sobra do mês?", p: ["A sobra conta só o mês que você está vendo.", "O saldo em caixa soma todos os meses desde que você começou a usar o app."] },
@@ -2134,11 +2145,40 @@ function mensagemCobranca(itens) {
   const um = itens.length === 1;
   return `Olá, tudo bem? ${um ? "O pagamento" : "Os pagamentos"} ${partes.join(" e ")} (${um ? "" : "total de "}${fmtBRL(tot)}) ainda não ${um ? "caiu" : "caíram"} na minha conta. Consegue verificar, por favor? Obrigado!`;
 }
+// campo do WhatsApp de cobrança com Salvar e Editar (13/12/2026, pedido do João): o número salvo aparece escrito, com "Editar"
+function FoneCobranca({ id, salvo = "", nome = "", onSalvar, onMuda }) {
+  const dSalvo = soDigitos(salvo);
+  const [valor, setValor] = useState(() => fmtFone(salvo || ""));
+  const [editando, setEditando] = useState(!dSalvo);
+  const [erro, setErro] = useState("");
+  const ref = useRef(null);
+  const muda = (t) => { setValor(t); setErro(""); onMuda && onMuda(t); };
+  const salvar = () => {
+    const d = soDigitos(valor);
+    if (d && (d.length < 10 || d.length > 13)) { setErro("Coloque o número com DDD, como (71) 99999-9999."); return; }
+    if (d !== dSalvo) { onSalvar(d); avisar(d ? `WhatsApp${nome ? " de " + nome : ""} salvo` : `WhatsApp${nome ? " de " + nome : ""} apagado`); }
+    muda(fmtFone(d)); setEditando(!d);
+  };
+  if (!editando && dSalvo) return (
+    <div className="fone-cob salvo">
+      <span className="fone-cob-n mono" id={id + "-txt"}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>{fmtFone(salvo)}</span>
+      <button type="button" className="btn btn-ghost sm" id={id + "-editar"} aria-label={"Editar o WhatsApp" + (nome ? " de " + nome : "")} onClick={() => { muda(fmtFone(salvo)); setEditando(true); setTimeout(() => { try { ref.current && ref.current.focus(); } catch (e) {} }, 40); }}>Editar</button>
+    </div>
+  );
+  return (
+    <>
+      <div className="fone-cob">
+        <input ref={ref} id={id} type="tel" inputMode="tel" autoComplete="off" placeholder="(71) 99999-9999" value={valor} aria-invalid={erro ? "true" : undefined}
+          onChange={(e) => muda(e.target.value)} onBlur={() => muda(fmtFone(valor))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); salvar(); } }} />
+        <button type="button" className="btn btn-primary sm" id={id + "-salvar"} onClick={salvar}>Salvar</button>
+      </div>
+      {erro && <div className="field-hint fone-cob-erro" role="alert">{erro}</div>}
+    </>
+  );
+}
 // Configurações › WhatsApp de cobrança (28/11/2026): o número do financeiro de cada hospital, usado no botão Cobrar
 function CobrancaCard({ vinculos = [], onSalvar }) {
   const ativos = vinculos.filter((v) => !v.arquivado);
-  const [nums, setNums] = useState(() => Object.fromEntries(ativos.map((v) => [v.id, fmtFone(v.cobrarWhats || "")])));
-  const [salvo, setSalvo] = useState("");
   if (!ativos.length) return <div className="card"><div className="card-head"><h3 className="card-title">WhatsApp de cobrança</h3></div><div className="empty-state">Cadastre um hospital ou clínica para guardar o WhatsApp do financeiro.</div></div>;
   return (
     <div className="card cob-cfg" id="cfg-cobranca">
@@ -2147,11 +2187,7 @@ function CobrancaCard({ vinculos = [], onSalvar }) {
       {ativos.map((v) => (
         <div key={v.id} className="field cob-cfg-l">
           <label htmlFor={"cobw-" + v.id}><span className="legend-dot" style={{ background: v.cor }} />{v.nome}</label>
-          <div className="cob-cfg-in">
-            <input id={"cobw-" + v.id} type="tel" inputMode="tel" placeholder="(71) 99999-9999" value={nums[v.id] || ""} onChange={(e) => setNums((p) => ({ ...p, [v.id]: fmtFone(e.target.value) }))}
-              onBlur={() => { const d = soDigitos(nums[v.id] || ""); if (d !== soDigitos(v.cobrarWhats || "")) { onSalvar(v.id, d); setSalvo(v.id); avisar("WhatsApp de " + v.nome + " salvo"); } }} />
-            {salvo === v.id && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-label="Salvo"><path d="M20 6L9 17l-5-5" /></svg>}
-          </div>
+          <FoneCobranca id={"cobw-" + v.id} salvo={v.cobrarWhats || ""} nome={v.nome} onSalvar={(d) => onSalvar(v.id, d)} />
         </div>
       ))}
     </div>
@@ -2162,15 +2198,15 @@ function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onClose }) {
   const [num, setNum] = useState(fmtFone(vinculo.cobrarWhats || ""));
   const [texto, setTexto] = useState(() => mensagemCobranca(itens));
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
-  const enviar = () => { const d = soDigitos(num); if (d !== soDigitos(vinculo.cobrarWhats)) onSalvarNumero(vinculo.id, d); window.open(linkWhats(d, texto), "_blank", "noopener"); onClose(); };
+  const enviar = () => { const d = soDigitos(num); if (d !== soDigitos(vinculo.cobrarWhats) && (!d || (d.length >= 10 && d.length <= 13))) onSalvarNumero(vinculo.id, d); window.open(linkWhats(d, texto), "_blank", "noopener"); onClose(); };
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet cob" role="dialog" aria-modal="true" aria-label={"Cobrar " + vinculo.nome} id="cobrar-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="cob-h"><span className="legend-dot" style={{ background: vinculo.cor }} /><div className="sheet-title" style={{ margin: 0 }}>Cobrar {vinculo.nome}</div></div>
         <div className="cob-lista">{itens.map((it) => <div key={it.key}><span>{it.tipo === "plantao" ? "Plantão " + (String(it.dateLabel || "").match(/\d{2}\/\d{2}/) || [""])[0] : it.dateLabel}<small>devia ter caído em {fmtDatePt(it.dateIso).slice(0, 5)}</small></span><b className="mono">{fmtBRL(Number(it.gross) || Number(it.net) || 0)}</b></div>)}</div>
-        <div className="field"><label htmlFor="cob-num">WhatsApp do financeiro</label><input id="cob-num" type="tel" inputMode="tel" placeholder="(71) 99999-9999" value={num} onChange={(e) => setNum(e.target.value)} onBlur={() => setNum(fmtFone(num))} />
-          <div className="field-hint">{vinculo.cobrarWhats ? "Fica guardado para as próximas cobranças." : "Guardamos o número para a próxima vez. Sem número, você escolhe o contato no WhatsApp."}</div></div>
+        <div className="field"><label htmlFor="cob-num">WhatsApp do financeiro</label><FoneCobranca id="cob-num" salvo={vinculo.cobrarWhats || ""} nome={vinculo.nome} onSalvar={(d) => onSalvarNumero(vinculo.id, d)} onMuda={setNum} />
+          {!vinculo.cobrarWhats && <div className="field-hint">Sem número, você escolhe o contato no WhatsApp.</div>}</div>
         <div className="field"><label htmlFor="cob-txt">Mensagem</label><textarea id="cob-txt" rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
         <button type="button" className="btn btn-primary cob-env" id="cob-enviar" onClick={enviar}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20l1.3-5.1A8.4 8.4 0 1 1 21 11.5Z" /></svg>Enviar pelo WhatsApp</button>
       </div>
@@ -2629,6 +2665,10 @@ const AUTH_CSS = `
   .auth-card label { display: block; font-size: 12px; color: #566377; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin: 14px 0 6px; }
   .auth-card input:not([type=checkbox]) { width: 100%; box-sizing: border-box; height: 48px; border: 1px solid #D5DCE3; border-radius: 12px; padding: 0 14px; font-size: 16px; font-family: inherit; background: #fff; color: #0F172A; color-scheme: light; }
   .auth-card input:not([type=checkbox]):focus { outline: 2px solid #15803D; outline-offset: 1px; border-color: #15803D; }
+  .auth-senha { position: relative; }
+  .auth-card .auth-senha input:not([type=checkbox]) { padding-right: 52px; }
+  .auth-olho { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: #566377; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .auth-olho:focus-visible { outline: 2px solid #15803D; outline-offset: -2px; }
   .auth-btn { width: 100%; margin-top: 20px; height: 48px; border: none; border-radius: 14px; background: #15803D; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; font-family: inherit; }
   .auth-btn:disabled { opacity: .6; }
   .auth-link { background: none; border: none; color: #15803D; font-weight: 600; font-size: 14px; cursor: pointer; padding: 0; min-height: 44px; font-family: inherit; }
@@ -2649,16 +2689,29 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const [mode, setMode] = useState(recovery ? "nova" : "entrar");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState(""); // repetir a senha (ao criar a conta e ao trocar a senha)
+  const [verSenha, setVerSenha] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(aviso ? { text: aviso, err: false } : null);
   const [aceite, setAceite] = useState(false);
+  const trocarModo = (m) => { setMode(m); setMsg(null); setPw2(""); setVerSenha(false); };
+  const repete = mode === "criar" || mode === "nova";
+  const olho = (
+    <button type="button" className="auth-olho" onClick={() => setVerSenha((v) => !v)} aria-pressed={verSenha} aria-label={verSenha ? "Esconder a senha" : "Mostrar a senha"} title={verSenha ? "Esconder a senha" : "Mostrar a senha"}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z" /><circle cx="12" cy="12" r="3" />{verSenha && <line x1="3" y1="3" x2="21" y2="21" />}</svg>
+    </button>
+  );
   const run = async (fn) => { setBusy(true); setMsg(null); try { await fn(await getSupabase(cfg)); } catch (e) { setMsg({ err: true, text: authMsg(e) }); } finally { setBusy(false); } };
   const back = window.location.origin + window.location.pathname;
   const submit = () => {
+    const senhasDiferentes = () => setMsg({ err: true, text: "As duas senhas não são iguais. Digite de novo." });
+    if (mode === "nova" && pw.length >= 8 && pw !== pw2) return senhasDiferentes();
     if (mode === "nova") return run(async (sb) => { if (pw.length < 8) throw new Error("at least"); const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw error; setMsg({ text: "Senha alterada." }); onRecovered && onRecovered(); });
     if (!email) return setMsg({ err: true, text: "Digite seu e-mail." });
     if (mode === "esqueci") return run(async (sb) => { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back }); if (error) throw error; setMsg({ text: "Enviamos um link para criar uma nova senha. Abra o e-mail neste aparelho." }); });
     if (!pw) return setMsg({ err: true, text: "Digite sua senha." });
+    if (mode === "criar" && pw.length < 8) return setMsg({ err: true, text: "A senha precisa ter pelo menos 8 caracteres." });
+    if (mode === "criar" && pw !== pw2) return senhasDiferentes();
     if (mode === "criar" && !aceite) return setMsg({ err: true, text: "Marque que você leu e concorda com os Termos e a Política de privacidade." });
     if (mode === "criar") return run(async (sb) => {
       if (pw.length < 8) throw new Error("at least");
@@ -2677,16 +2730,17 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>
         {(mode === "entrar" || mode === "criar") && (
           <div className="auth-tabs">
-            <button className={mode === "entrar" ? "on" : ""} onClick={() => { setMode("entrar"); setMsg(null); }}>Entrar</button>
-            <button className={mode === "criar" ? "on" : ""} onClick={() => { setMode("criar"); setMsg(null); }}>Criar conta</button>
+            <button className={mode === "entrar" ? "on" : ""} onClick={() => trocarModo("entrar")}>Entrar</button>
+            <button className={mode === "criar" ? "on" : ""} onClick={() => trocarModo("criar")}>Criar conta</button>
           </div>
         )}
         {mode !== "nova" && (<><label htmlFor="auth-email">E-mail</label><input id="auth-email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
-        {mode !== "esqueci" && (<><label htmlFor="auth-senha">{mode === "nova" ? "Nova senha" : "Senha"}</label><input id="auth-senha" type="password" autoComplete={mode === "entrar" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={mode === "entrar" ? "" : "mínimo 8 caracteres"} /></>)}
+        {mode !== "esqueci" && (<><label htmlFor="auth-senha">{mode === "nova" ? "Nova senha" : "Senha"}</label><div className="auth-senha"><input id="auth-senha" type={verSenha ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete={mode === "entrar" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={mode === "entrar" ? "" : "mínimo 8 caracteres"} />{olho}</div></>)}
+        {repete && (<><label htmlFor="auth-senha2">Repita a senha</label><div className="auth-senha"><input id="auth-senha2" type={verSenha ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} aria-invalid={pw2.length > 0 && pw2 !== pw ? "true" : undefined} />{olho}</div></>)}
         {mode === "criar" && <label className="auth-aceite" htmlFor="auth-aceite"><input id="auth-aceite" type="checkbox" checked={aceite} onChange={(e) => { setAceite(e.target.checked); setMsg(null); }} /><span>Li e concordo com os <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de privacidade</a>.</span></label>}
         <button className="auth-btn" disabled={busy} onClick={submit}>{busy ? <span className="com-giro"><i className="giro claro" aria-hidden="true" />Aguarde</span> : mode === "entrar" ? "Entrar" : mode === "criar" ? "Criar conta" : mode === "esqueci" ? "Enviar link" : "Salvar nova senha"}</button>
-        {mode === "entrar" && <button className="auth-link" onClick={() => { setMode("esqueci"); setMsg(null); }}>Esqueci minha senha</button>}
-        {mode === "esqueci" && <button className="auth-link" onClick={() => { setMode("entrar"); setMsg(null); }}>Voltar para entrar</button>}
+        {mode === "entrar" && <button className="auth-link" onClick={() => trocarModo("esqueci")}>Esqueci minha senha</button>}
+        {mode === "esqueci" && <button className="auth-link" onClick={() => trocarModo("entrar")}>Voltar para entrar</button>}
         {msg && <div className={`auth-msg ${msg.err ? "err" : ""}`}>{msg.text}</div>}
         {mode !== "nova" && <div className="auth-foot">Prefere não usar conta agora? <button className="auth-link" onClick={onSkip}>Usar só neste aparelho</button></div>}
         {mode === "entrar" && <div className="auth-legal"><a href="/privacidade/" target="_blank" rel="noopener">Privacidade</a> <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a></div>}
@@ -3484,7 +3538,7 @@ function App() {
     const items = [];
     expenses.filter((e) => inMonth(e.dueDate, y, m)).forEach((e) => {
       items.push({ key: "exp-" + e.id, description: e.description, category: e.category || guessExpCat(e.description), amount: Number(e.amount || 0), dateLabel: fmtDatePt(e.dueDate), dateIso: e.dueDate, itens: Array.isArray(e.itens) && e.itens.length ? e.itens : null, ajuste: Number(e.ajuste) || 0,
-        tipo: "pontual", dedutivel: e.dedutivel, anexos: e.anexos || [], paid: !!e.paid, toggle: () => toggleExpensePaid(e.id), remove: () => removeExpense(e.id), ref: { t: "exp", id: e.id } });
+        tipo: "pontual", dedutivel: e.dedutivel, anexos: e.anexos || [], paid: !!e.paid, toggle: () => toggleExpensePaid(e.id), remove: () => removeExpense(e.id), apagar: () => removeExpense(e.id, true), ref: { t: "exp", id: e.id } });
     });
     recurringExpenses.filter((r) => r.startMonth <= mk && (!r.endMonth || mk <= r.endMonth)).forEach((r) => {
       const aj = (r.ajustes && r.ajustes[mk]) || {};
@@ -3492,7 +3546,7 @@ function App() {
       const info = r.paidMonths && r.paidMonths[mk];
       const desc = aj.description || r.description;
       items.push({ key: "rec-" + r.id + "-" + mk, description: desc, category: aj.category || r.category || guessExpCat(desc), amount: Number(aj.amount !== undefined ? aj.amount : r.amount || 0), dateLabel: fmtDatePt(dateStr(y, m, day)), dateIso: dateStr(y, m, day),
-        tipo: "recorrente", dedutivel: aj.dedutivel !== undefined ? aj.dedutivel : r.dedutivel, anexos: (r.anexosMes && r.anexosMes[mk]) || [], paid: !!(info && info.paid), toggle: () => toggleRecurringExpensePaid(r.id, mk), remove: () => removeRecurringExpense(r.id, mk), ref: { t: "rec", id: r.id, mk } });
+        tipo: "recorrente", dedutivel: aj.dedutivel !== undefined ? aj.dedutivel : r.dedutivel, anexos: (r.anexosMes && r.anexosMes[mk]) || [], paid: !!(info && info.paid), toggle: () => toggleRecurringExpensePaid(r.id, mk), remove: () => removeRecurringExpense(r.id, mk), apagar: () => removeRecurringExpense(r.id, mk, true), ref: { t: "rec", id: r.id, mk } });
     });
     items.forEach((it) => { it.toggle = comAviso(it.toggle, it.paid, "pag", it.description); });
     return items;
@@ -3864,7 +3918,11 @@ function App() {
 
   const addExpense = (description, amount, dueDate, category, extra) => setExpenses((prev) => [...prev, { id: uid(), description, category: category || guessExpCat(description), amount: Number(amount) || 0, dueDate, paid: false, paidDate: null, ...(extra || {}) }]);
   const toggleExpensePaid = (id) => setExpenses((prev) => prev.map((e) => e.id === id ? { ...e, paid: !e.paid, paidDate: !e.paid ? todayStr() : null } : e));
-  const removeExpense = (id) => setExpenses((prev) => prev.filter((e) => e.id !== id));
+  const removeExpense = (id, comDesfazer = false) => {
+    const e0 = expenses.find((e) => e.id === id);
+    setExpenses((prev) => prev.filter((e) => e.id !== id));
+    if (comDesfazer && e0) avisar(`${e0.description} apagada`, () => setExpenses((prev) => (prev.some((e) => e.id === id) ? prev : [...prev, e0])));
+  };
   // guia de imposto marcada como paga vira uma despesa paga em Impostos
   const pagarGuia = (mk, g) => {
     const id = uid();
@@ -3934,13 +3992,13 @@ function App() {
   const addRecurringExpense = (data) => setRecurringExpenses((prev) => [...prev, { id: uid(), description: data.description, category: data.category || guessExpCat(data.description), amount: Number(data.amount) || 0,
     diaVencimento: Number(data.diaVencimento) || 5, startMonth: data.startMonth || monthKey, paidMonths: {}, ...(data.dedutivel !== undefined ? { dedutivel: !!data.dedutivel } : {}), ...(data.anexos && data.anexos.length ? { anexosMes: { [data.startMonth || monthKey]: data.anexos } } : {}) }]);
   // conta fixa: a partir do mês aberto, encerra (os meses de antes, pagos ou não, continuam); no 1º mês dela, apaga. Com Desfazer
-  const removeRecurringExpense = (id, mk) => {
+  const removeRecurringExpense = (id, mk, direto = false) => {
     const r0 = recurringExpenses.find((r) => r.id === id); if (!r0) return;
     const encerra = mk && r0.startMonth && mk > r0.startMonth;
-    if (!window.confirm(encerra ? `Parar "${r0.description}" a partir de ${mesRotulo(mk)}? Os meses anteriores continuam como estão.` : `Excluir a conta "${r0.description}"?`)) return;
+    if (!direto && !window.confirm(encerra ? `Parar "${r0.description}" a partir de ${mesRotulo(mk)}? Os meses anteriores continuam como estão.` : `Excluir a conta "${r0.description}"?`)) return;
     if (encerra) setRecurringExpenses((prev) => prev.map((r) => r.id === id ? { ...r, endMonth: shiftMonthKey(mk, -1) } : r));
     else setRecurringExpenses((prev) => prev.filter((r) => r.id !== id));
-    avisar(encerra ? `Parada a partir de ${mesRotulo(mk)}` : `${r0.description} excluída`, () => setRecurringExpenses((prev) => [...prev.filter((r) => r.id !== id), r0]));
+    avisar(encerra ? `${r0.description}: parada a partir de ${mesRotulo(mk)}` : `${r0.description} apagada`, () => setRecurringExpenses((prev) => [...prev.filter((r) => r.id !== id), r0]));
   };
   const toggleRecurringExpensePaid = (id, mk) => setRecurringExpenses((prev) => prev.map((r) => {
     if (r.id !== id) return r;
@@ -4842,7 +4900,7 @@ function App() {
       ajustes.push({ id: uid() + "a" + ajustados, batch: bid, source: "print", description: r.existe.description, assetName: r.existe.assetName || "", category: r.existe.category, date: todayStr(), tipo: "ajuste", qty: 0, price: Number(r.inv) || 0, amount: 0, ajuste: delta });
     });
     const novos = rows.filter((r) => !(r.rf && r.existe)).map((r, n) => {
-      if (r.rf) return { id: uid() + n, batch: bid, description: r.ticker, assetName: "", category: "Renda Fixa", date: d, tipo: "compra", qty: 0, price: 0, amount: Math.round((Number(r.inv) || 0) * 100) / 100, source: "print", ...(modo === "inicial" ? { posicaoInicial: true } : {}) };
+      if (r.rf) return { id: uid() + n, batch: bid, description: r.ticker, assetName: "", category: r.cat || "Renda Fixa", date: d, tipo: "compra", qty: 0, price: 0, amount: Math.round((Number(r.inv) || 0) * 100) / 100, source: "print", ...(modo === "inicial" ? { posicaoInicial: true } : {}) };
       const comQtd = r.qty > 0 && r.pm > 0;
       if (r.price > 0 && comQtd) cot[r.ticker] = r.price;
       if (!comQtd && r.value > 0) cot[r.ticker] = r.value;
@@ -4851,7 +4909,7 @@ function App() {
         ...(ext ? { moeda: "USD" } : {}), ...(modo === "inicial" ? { posicaoInicial: true } : {}) };
     });
     // renda fixa com saldo (print da corretora): o saldo de hoje e o vencimento entram como lançamento do lote
-    const saldos = rows.filter((r) => r.rf && Number(r.saldo) > 0).map((r) => saldoRFItem(r.existe ? r.existe.description : r.ticker, r.existe ? r.existe.category : "Renda Fixa", r.existe ? r.existe.assetName : "", r.saldo, r.inv, r.venc, { batch: bid, source: "print" }));
+    const saldos = rows.filter((r) => r.rf && Number(r.saldo) > 0).map((r) => saldoRFItem(r.existe ? r.existe.description : r.ticker, r.existe ? r.existe.category : (r.cat || "Renda Fixa"), r.existe ? r.existe.assetName : "", r.saldo, r.inv, r.venc, { batch: bid, source: "print" }));
     const newInv = [...novos, ...ajustes, ...saldos];
     setInvestments((p) => [...p, ...newInv]);
 
@@ -5964,6 +6022,11 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .xl { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; }
         .xl-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 28px; align-items: center; gap: 10px; padding: 8px 10px; border-top: 1px solid var(--border); }
         .xl-head, .xl-date, .xl-cat, .xl-tipo, .xl-st { display: none; }
+        .xl-arr { position: relative; overflow: hidden; } .xl-arr.indo { animation: xlArrSome .2s ease .19s both; }
+        .xl-arr-f { position: relative; background: var(--surface); touch-action: pan-y; -webkit-user-select: none; user-select: none; will-change: transform; }
+        .xl-arr-del { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; padding-right: 22px; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px; border: 0; background: #DC2626; color: #fff; font: 600 12px Inter, sans-serif; cursor: pointer; }
+        .xl-arr-del svg { margin-right: 9px; }
+        @keyframes xlArrSome { to { opacity: 0; } }
         .xl-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 10px; background: var(--surface-2); font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--border); }
         .xl-secbox:first-of-type .xl-sec, .xl-head + .xl-secbox .xl-sec { border-top: none; }
         .xl-sec b { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--text); } .xl-sec.atrasadas b { color: var(--brick); } .xl-sec.pagas b { color: #15803D; }
@@ -7059,6 +7122,12 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .cob-lista small { display: block; font-size: 12px; color: var(--text-dim); } .cob-lista b { white-space: nowrap; }
         .cob textarea { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.45; background: var(--surface); color: var(--text); resize: vertical; }
         .cob-env { width: 100%; height: 48px; justify-content: center; gap: 8px; margin-top: 4px; }
+        .fone-cob { display: flex; align-items: center; gap: 8px; } .fone-cob input { flex: 1; min-width: 0; } .fone-cob .btn { flex: none; min-height: 44px; padding: 0 16px; font-size: 13.5px; }
+        .fone-cob.salvo { justify-content: space-between; min-height: 44px; padding: 0 4px 0 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+        .fone-cob-n { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text); min-width: 0; }
+        .fone-cob.salvo .btn { min-height: 36px; border: 0; background: none; color: var(--teal); font-weight: 600; }
+        .field-hint.fone-cob-erro { color: var(--brick, #B91C1C); }
+        .cob .field .fone-cob + .field-hint { margin-top: 6px; }
         /* modo Simples x Completo */
         .modo-esc { display: grid; gap: 10px; }
         @media (min-width: 560px) { .modo-esc { grid-template-columns: 1fr 1fr; } }
@@ -8568,6 +8637,19 @@ button.hj-lin{cursor:pointer}
 }
 @media (prefers-reduced-motion:reduce){:root .app.app .topbar2 .tb-marca,:root .app.app .topbar2 .tb-title,:root .app.app .page>.pg-zona{transition:none}}
 @media print{:root .app.app .page>.pg-zona{display:none}:root .app.app .pg-tit h2{color:#000}}
+/* iPhone (12/12/2026): a tela não estica mais ao puxar (igual ao Android) e, se esticar num iPhone antigo, o verde continua acima da barra */
+html,body{overscroll-behavior-y:none}
+@media (max-width:1099px){:root .app.app .topwrap::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:60vh;background:#0B3D2E;pointer-events:none}}
+@media print{:root .app.app .topwrap::before{display:none}}
+/* revisão do print: nome que a pessoa escreve quando a leitura não achou (título grande da tela de um investimento) */
+.ci-tk b{overflow-wrap:anywhere}
+.ci-nome{display:flex;flex-direction:column;gap:3px;min-width:0;margin-bottom:2px}
+.ci-nome small{font-size:12px;color:var(--text-dim)}
+.ci-nome input{width:100%;font:inherit;font-size:14px;font-weight:600;border:1px solid var(--border);border-radius:8px;padding:7px 8px;background:var(--surface);color:var(--text)}
+/* Configurações no celular: o "voltar" das telas de dentro fica sobre a faixa verde, então vai em branco; linhas do WhatsApp de cobrança com respiro */
+@media (max-width:720px){:root .app.app .cfg-back{color:#fff}}
+.cob-cfg .cob-cfg-l+.cob-cfg-l{margin-top:14px}
+.cob-cfg .cob-cfg-l>label{margin-bottom:6px}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -11437,7 +11519,9 @@ async function prepararPrint(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Não consegui abrir essa imagem.")); i.src = url; });
-    const esc = Math.min(3, Math.max(1, 1600 / Math.max(1, img.width)));
+    let esc = Math.min(3, Math.max(1, 1600 / Math.max(1, img.width)));
+    // imagem enorme (print comprido, foto de câmera): acima de uns 16 milhões de pontos o iPhone devolve a tela em branco; encolhe até caber
+    const area = img.width * img.height * esc * esc; if (area > 16e6) esc *= Math.sqrt(16e6 / area);
     const cv = document.createElement("canvas"); cv.width = Math.round(img.width * esc); cv.height = Math.round(img.height * esc);
     const cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, cv.width, cv.height);
     const d = cx.getImageData(0, 0, cv.width, cv.height), px = d.data; let soma = 0;
@@ -11447,12 +11531,32 @@ async function prepararPrint(file) {
     return cv;
   } finally { URL.revokeObjectURL(url); }
 }
-async function lerPrint(file, onProg) {
+// "nota" (opcional) diz se o texto lido serviu: 2 = achou tudo, 1 = achou algo incompleto, 0 = nada. Abaixo de 2, o app lê a
+// mesma foto de outro jeito (em coluna, com letras de tamanhos diferentes: a leitura em bloco às vezes pula o título grande
+// da tela de um investimento) e fica com o texto de nota maior.
+async function lerPrint(file, onProg, nota) {
   const imagem = await prepararPrint(file);
-  if (window.__mediplanOCR) return window.__mediplanOCR(imagem, file);
-  const T = await loadTesseract();
-  const worker = await T.createWorker("por", 1, { workerPath: libUrl("libs/tesseract-5.1.1/worker.min.js"), corePath: libUrl("libs/tesseract-core-5.1.1"), langPath: libUrl("libs/tessdata-por-best-int"), workerBlobURL: false, logger: (m) => { if (m && m.status === "recognizing text" && onProg) onProg(m.progress || 0); } });
-  try { const { data } = await worker.recognize(imagem); return (data && data.text) || ""; } finally { try { await worker.terminate(); } catch (e) {} }
+  let vez = 1, worker = null;
+  const ler = async (modo) => {
+    if (window.__mediplanOCR) return String((await window.__mediplanOCR(imagem, file, modo)) || "");
+    if (!worker) {
+      const T = await loadTesseract();
+      worker = await T.createWorker("por", 1, { workerPath: libUrl("libs/tesseract-5.1.1/worker.min.js"), corePath: libUrl("libs/tesseract-core-5.1.1"), langPath: libUrl("libs/tessdata-por-best-int"), workerBlobURL: false, logger: (m) => { if (m && m.status === "recognizing text" && onProg) onProg(m.progress || 0, vez); } });
+    }
+    if (modo) await worker.setParameters({ tessedit_pageseg_mode: modo });
+    const { data } = await worker.recognize(imagem);
+    return (data && data.text) || "";
+  };
+  try {
+    const t1 = await ler("");
+    if (!nota) return t1;
+    const n1 = nota(t1);
+    if (n1 >= 2) return t1;
+    vez = 2; if (onProg) onProg(0, 2);
+    let t2 = "";
+    try { t2 = await ler("4"); } catch (e) { return t1; }
+    return nota(t2) > n1 ? t2 : t1;
+  } finally { if (worker) { try { await worker.terminate(); } catch (e) {} } }
 }
 // encontra os ativos no texto do print: código (PETR4, HGLG11…), quantidade e preço médio
 const SUF_OK = /^(3|4|5|6|7|8|11|12|13|3[1-9])$/;
@@ -11892,6 +11996,39 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
   );
 }
 
+// Contas (13/12/2026, pedido do João): arrastar a conta para a esquerda mostra "Apagar"; arrastar até o fim apaga.
+// Sempre com Desfazer no aviso. A conta de todo mês para a partir do mês aberto (os meses de antes continuam).
+function ContaArrasta({ e, ativo = true, children }) {
+  const [dx, setDx] = useState(0); const [indo, setIndo] = useState(false);
+  const ini = useRef(null), movido = useRef(false), caixa = useRef(null); const ABRE = 88;
+  if (!ativo || !e.apagar) return children;
+  const apagar = () => { if (indo) return; setIndo(true); vibrar(12); setTimeout(() => { try { e.apagar(); } catch (er) {} }, prefersReducedMotion() ? 0 : 190); };
+  const down = (ev) => { if (indo || (ev.pointerType === "mouse" && ev.button !== 0)) return; if (ev.target.closest && ev.target.closest("button, a, input, select, textarea, label")) return; ini.current = { x: ev.clientX, y: ev.clientY, h: null, d0: dx, t: Date.now() }; movido.current = false; };
+  const move = (ev) => {
+    const c = ini.current; if (!c) return; const mx = ev.clientX - c.x, my = ev.clientY - c.y;
+    if (c.h === null) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; c.h = Math.abs(mx) > Math.abs(my) * 1.2; if (!c.h) { ini.current = null; return; } try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (er) {} }
+    movido.current = true; const larg = (caixa.current && caixa.current.offsetWidth) || 320;
+    setDx(Math.max(-larg, Math.min(0, c.d0 + mx)));
+  };
+  const up = () => {
+    const c = ini.current; ini.current = null; if (!c || !c.h) return;
+    setTimeout(() => { movido.current = false; }, 320); // o toque que vem logo depois do arrasto é ignorado; os seguintes, não
+    const larg = (caixa.current && caixa.current.offsetWidth) || 320, rapido = Date.now() - c.t < 260 && dx < -70 && dx < c.d0 - 60;
+    if (dx < -larg * 0.55 || (rapido && dx < -larg * 0.3)) { apagar(); return; }
+    setDx(dx < -ABRE / 2 ? -ABRE : 0);
+  };
+  return (
+    <div className={`xl-arr ${indo ? "indo" : ""}`} ref={caixa} data-arr={e.description}>
+      <button type="button" className="xl-arr-del" aria-label={`Apagar ${e.description}`} tabIndex={dx ? 0 : -1} onClick={apagar}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>Apagar
+      </button>
+      <div className="xl-arr-f" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { ini.current = null; movido.current = false; if (!indo) setDx(dx < -ABRE / 2 ? -ABRE : 0); }}
+        onClickCapture={(ev) => { if (movido.current) { movido.current = false; ev.stopPropagation(); ev.preventDefault(); } else if (dx) { ev.stopPropagation(); ev.preventDefault(); setDx(0); } }}
+        style={{ transform: indo ? "translateX(-100%)" : dx ? `translateX(${dx}px)` : undefined, transition: ini.current && !indo ? "none" : "transform .2s cubic-bezier(.2,.7,.2,1)" }}>{children}</div>
+    </div>
+  );
+}
+
 function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseItems, addExpense, addRecurringExpense, viewYear, viewMonth, totalPending, openSignal, limits, setLimit, updateExpense, updateRecurringExpense, desk, simples = false, history12 = [], chartMonths, setChartMonths, goMonth, goTab, topo = null, rodape = null }) {
   const [editKey, setEditKey] = useState(null);
   const gv = useGv();
@@ -11992,7 +12129,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
                 {(sec.id !== "pagas" || pagasAb) && sec.items.map((e) => {
                   const meta = EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros;
                   const di = dueInfo(e.dateIso, today, e.paid), dm = e.dateIso.slice(8, 10) + "/" + e.dateIso.slice(5, 7);
-                  const linha = (
+                  const linha0 = (
                     <div key={e.key} className={`xl-row ${e.paid ? "is-paid" : ""}`} data-exp={e.description}>
                       <button type="button" className={`xl-check ${e.paid ? "on" : ""}`} aria-pressed={e.paid} aria-label={e.paid ? `Desmarcar ${e.description} como paga` : `Marcar ${e.description} como paga`} onClick={(ev) => { try { localStorage.setItem("mediplan-dica-pagar", "1"); } catch {} if (e.paid) e.toggle(); else comSaida(ev, ".xl-row", "xl-indo", e.toggle); }}>
                         {e.paid && <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>}
@@ -12010,6 +12147,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
                       <button type="button" className={`fz-pen ${editKey === e.key ? "on" : ""}`} aria-label={`Editar ${e.description}`} aria-expanded={editKey === e.key} onClick={() => setEditKey(editKey === e.key ? null : e.key)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>
                     </div>
                   );
+                  const linha = <ContaArrasta key={e.key} e={e} ativo={!desk && editKey !== e.key}>{linha0}</ContaArrasta>;
                   const ed = editKey === e.key && e.ref ? (
                     <div className="xl-edit" key={e.key + "-ed"}><div className="fz-ed">
                       <div className="fz-tit">Editar {e.description}</div>
@@ -12398,6 +12536,9 @@ const chavesRF = (n) => {
   const ks = [chaveRF(n)];
   const m = String(n || "").match(/^NTN-?B1\s+(20\d{2})$/i);
   if (m) { const y = Number(m[1]); ks.push(chaveRF("Tesouro Educa+ " + (y - 4)), chaveRF("Tesouro Renda+ Aposentadoria Extra " + (y - 19)), chaveRF("Tesouro Renda+ " + (y - 19))); }
+  // códigos do Tesouro que a corretora mostra no lugar do nome (o ano é o mesmo)
+  const c = String(n || "").match(/^(NTN-?B\s+Principal|NTN-?B|NTN-?F|LTN|LFT)\s+(20\d{2})$/i);
+  if (c) { const cod = c[1].toUpperCase().replace(/\s+/g, " ").replace(/^NTN(?!-)/, "NTN-"); const nome = { "NTN-B PRINCIPAL": "Tesouro IPCA+", "NTN-B": "Tesouro IPCA+ com Juros Semestrais", "NTN-F": "Tesouro Prefixado com Juros Semestrais", LTN: "Tesouro Prefixado", LFT: "Tesouro Selic" }[cod]; if (nome) ks.push(chaveRF(nome + " " + c[2])); }
   return ks;
 };
 

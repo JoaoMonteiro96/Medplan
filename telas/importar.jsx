@@ -159,29 +159,71 @@ const LBL = {
 
 const temData = (l) => /\b\d{4}-\d{2}-\d{2}\b|\b\d{2}\/\d{2}\/\d{4}\b/.test(l);
 
-// Renda fixa em cartões (ex.: app da XP): título, "Saldo R$ x", "Rendimento R$ y", "Vencimento dd/mm/aaaa".
-// Devolve [{ ticker: nome com o ano, rf: true, saldo, ganho, inv: saldo − rendimento, venc }]
+// Cartões da corretora com o saldo de cada aplicação (ex.: app da XP):
+//  - lista de renda fixa: título, "Saldo R$ x", "Rendimento R$ y", "Vencimento dd/mm/aaaa";
+//  - lista de fundos de investimento: nome do fundo, "Fundo - Pós-Fixado", "Saldo", "Saldo líquido", "Rendimento";
+//  - tela de um título só: nome grande, "Saldo a mercado", "Valor aplicado", "Vencimento".
+// Devolve [{ ticker: nome (título com o ano), rf: true, cat: "Fundos" (só fundo), saldo, ganho, inv, venc, semNome }]
+// linha do tipo, logo abaixo do nome: "Tesouro Direto - Inflação", "Fundo - Pós-Fixado", "CDB - Prefixado"…
+const CARTAO_TIPO = /^([A-Za-zÀ-ú]+(?:\s+[A-Za-zÀ-ú]+){0,2})\s*[-–—]\s*(?:p[oó]s[\s-]?fixad|pr[eé][\s-]?fixad|infla[cç][aã]o|multimercado|a[cç][oõ]es|internacional|cambial|renda\s+fixa|h[ií]brid)\S*\s*$/i;
+const CARTAO_FUNDO = /^(?:fundos?(?!\s+imobili)|previd[eê]ncia)\b/i;
+// linhas que nunca são o nome da aplicação
+const CARTAO_ROTULO = /^(saldo|rendimento|rentabilidade|vencimento|cotiza|liquida|resgat|investir|aplicar|risco|atualizado|total\b|considera|meus\s+ativos|valor\s*aplicado|valor\s*investido)|R\s?\$|\bativo\(s\)|encontrad/i;
+// a leitura da foto às vezes põe um resto de ícone antes do rótulo ("x Saldo a mercado", "(CS Vencimento")
+const semLixoRotulo = (l) => l.replace(/^(?:\S{1,4}\s+){1,2}(?=(?:saldo|rendimento|vencimento|valor\s*aplicado|valor\s*investido)\b)/i, "");
+const temCartoes = (texto) => /\bsaldo\b/i.test(texto) && (/vencimento|valor\s*aplicado/i.test(texto) || String(texto || "").split(/\r?\n/).some((l) => { const m = l.trim().match(CARTAO_TIPO); return m && CARTAO_FUNDO.test(m[1]); }));
 function lerRendaFixaCartoes(linhas, loc) {
   const out = []; let cur = null;
   const din = (l) => { const m = l.match(/R\s?\$\s*-?\s*[\d][\d.,]*/); return m ? numLoc(m[0].replace(/[^\d.,]/g, ""), loc) : null; };
-  const codigo = (l) => { const m = l.match(/^(NTN-?\s?[A-Z]\s?\d?|LTN|LFT)\b/i); return m ? m[1].toUpperCase().replace(/\s+/g, "").replace(/^NTN(?!-)/, "NTN-") : ""; };
+  const codigo = (l) => { const m = l.match(/^(NTN-?\s?[A-Z]\s?\d?|LTN|LFT)\b/i); if (!m) return ""; const c = m[1].toUpperCase().replace(/\s+/g, "").replace(/^NTN(?!-)/, "NTN-"); return c + (c === "NTN-B" && /\bprinc/i.test(l) ? " Principal" : ""); };
+  const anoDe = (l) => (String(l).match(/\b(20\d{2})\b/) || ["", ""])[1];
+  // nome escrito na tela, sem o resto de ícone que a leitura deixa no fim (ex.: "… RL ” Õ")
+  const limpaNome = (l) => { let t = String(l || "").replace(/[“”"'`´‘’«»<>|•·€]+/g, " ").replace(/\s+/g, " ").trim(); for (let k = 0; k < 2; k++) { const n = t.replace(/\s+\S$/, ""); if (n === t) break; t = n; } return t.replace(/^[^A-Za-zÀ-ú0-9]+/, "").slice(0, 60).trim(); };
+  const serveNome = (bruta) => { const n = limpaNome(bruta); return n.length >= 4 && /[A-Za-zÀ-ú]{3}/.test(n) && !CARTAO_ROTULO.test(String(bruta || "").trim()) && !CARTAO_TIPO.test(String(bruta || "").trim()); };
+  // tela de um título só (sem a linha do tipo): se o nome grande não foi lido, o cartão entra mesmo assim, para a pessoa escrever o nome
+  const umSo = !linhas.some((l) => CARTAO_TIPO.test(l)) && linhas.some((l) => /saldo\s+a\s+mercado|valor\s*aplicado/i.test(l));
   const fecha = () => {
-    if (cur && cur.saldo > 0) {
-      let nome = cur.nome;
-      if (!/20\d{2}/.test(nome) && cur.venc) nome += " " + cur.venc.slice(0, 4);
-      const ganho = Number(cur.ganho) || 0;
-      out.push({ ticker: nome, rf: true, saldo: cur.saldo, value: cur.saldo, ganho, inv: Math.round((cur.saldo - ganho) * 100) / 100, ...(cur.venc ? { venc: cur.venc } : {}) });
+    const saldo = cur ? cur.saldo || cur.liq || 0 : 0;
+    if (cur && saldo > 0 && (cur.nome || cur.venc || cur.inv > 0 || (cur.tipo && cur.ganho !== undefined))) {
+      let nome = cur.nome || (cur.cat === "Fundos" ? "Fundo de investimento" : "Renda fixa");
+      const ano = cur.venc ? cur.venc.slice(0, 4) : cur.ano || "";
+      if (cur.cat !== "Fundos" && !/20\d{2}/.test(nome) && ano) nome += " " + ano;
+      if (!cur.nome) { const iguais = out.filter((o) => o.semNome && o.ticker.replace(/ \(\d+\)$/, "") === nome).length; if (iguais) nome += " (" + (iguais + 1) + ")"; }
+      const temInv = cur.inv > 0;
+      const ganho = temInv ? Math.round((saldo - cur.inv) * 100) / 100 : Number(cur.ganho) || 0;
+      out.push({ ticker: nome, rf: true, ...(cur.cat ? { cat: cur.cat } : {}), saldo, value: saldo, ganho, inv: temInv ? cur.inv : Math.round((saldo - ganho) * 100) / 100, ...(cur.venc ? { venc: cur.venc } : {}), ...(cur.nome ? {} : { semNome: true }) });
     }
     cur = null;
   };
-  linhas.forEach((l) => {
-    const nm = /tesouro direto\s*[-–]/i.test(l) ? "" : nomeRendaFixa(l) || codigo(l);
-    if (nm) { fecha(); cur = { nome: nm }; return; }
+  linhas.forEach((bruta, li) => {
+    const tp = bruta.match(CARTAO_TIPO);
+    if (tp) {
+      if (/imobili/i.test(tp[1])) return; // fundo imobiliário tem código da bolsa: é lido pela leitura normal
+      const fundo = CARTAO_FUNDO.test(tp[1]);
+      // título já reconhecido nas linhas de cima ("Tesouro Selic 2029", "NTN-B1"…): a linha do tipo só passa
+      if (!fundo && cur && !cur.saldo && !cur.liq && li - cur.li <= 2) return;
+      // senão, o nome é a linha de cima (o de fundo é sempre texto livre); nome comprido pode quebrar em duas linhas
+      let nome = li > 0 && serveNome(linhas[li - 1]) ? limpaNome(linhas[li - 1]) : "";
+      if (nome && nome.length <= 24 && li > 1 && serveNome(linhas[li - 2]) && (limpaNome(linhas[li - 2]).match(/(?:^|\s)[A-ZÀ-Ú][A-Za-zÀ-ú]{2,}/g) || []).length >= 2) nome = (limpaNome(linhas[li - 2]) + " " + nome).slice(0, 60).trim();
+      fecha();
+      cur = { nome, li, tipo: true, ...(fundo ? { cat: "Fundos" } : {}) };
+      return;
+    }
+    const nm = /tesouro direto\s*[-–]/i.test(bruta) ? "" : nomeRendaFixa(bruta) || codigo(bruta);
+    if (nm) { fecha(); cur = { nome: nm, li, ano: anoDe(bruta) }; return; }
+    const l = semLixoRotulo(bruta);
+    if (/^saldo\s+l[ií]quido\b/i.test(l)) { const v = din(l); if (cur && v > 0 && !cur.liq) cur.liq = v; return; }
+    if (/^saldo\b/i.test(l)) {
+      const v = din(l); if (!(v > 0)) return;
+      if (!cur && umSo) cur = { nome: "", li };
+      if (cur && !cur.saldo) cur.saldo = v; // "Saldo" (bruto) vem antes do "Saldo líquido"; vale o primeiro
+      return;
+    }
     if (!cur) return;
-    if (!cur.saldo && /juros\s+semestrais/i.test(l) && !/semestrais/i.test(cur.nome)) { const a = (l.match(/20\d{2}/) || [""])[0]; cur.nome = (cur.nome.replace(/\s+20\d{2}$/, "") + " com Juros Semestrais " + a).trim(); return; }
-    if (/^saldo\b/i.test(l)) { const v = din(l); if (v > 0) cur.saldo = v; return; }
-    if (/^rendimento\b/i.test(l)) { const v = din(l); if (v !== null) cur.ganho = /[-−▼▾]\s*R\s?\$|R\s?\$\s*-/.test(l) ? -v : v; return; }
-    if (/^vencimento\b/i.test(l)) { const m = l.match(/(\d{2})\/(\d{2})\/(\d{4})/); if (m) cur.venc = `${m[3]}-${m[2]}-${m[1]}`; fecha(); }
+    if (!cur.saldo && /juros\s+semestrais/i.test(l) && !/semestrais/i.test(cur.nome)) { const a = (l.match(/20\d{2}/) || [""])[0]; cur.nome = (cur.nome.replace(/\s+20\d{2}$/, "") + " com Juros Semestrais " + a).trim(); cur.li = li; return; }
+    if (/^valor\s*(aplicado|investido)\b/i.test(l)) { const v = din(l); if (v > 0 && !cur.inv) cur.inv = v; return; }
+    if (/^rendimento\b/i.test(l)) { const v = din(l); if (v !== null && cur.ganho === undefined) cur.ganho = /[-−▼▾]\s*R\s?\$|R\s?\$\s*-/.test(l) || /^rendimento\s+[vyw]\s+R\s?\$/i.test(l) ? -v : v; return; }
+    if (/^vencimento\b/i.test(l)) { const m = l.match(/(\d{2})\/(\d{2})\/(\d{4})/); if (m) cur.venc = `${m[3]}-${m[2]}-${m[1]}`; if (cur.saldo || cur.liq) fecha(); }
   });
   fecha();
   return out;
@@ -189,9 +231,11 @@ function lerRendaFixaCartoes(linhas, loc) {
 
 // Lê a carteira: devolve [{ticker, qty, pm, price, value, inv}]
 function lerCarteiraTexto(texto, ext) {
-  if (!ext && /\bsaldo\b/i.test(texto) && /vencimento/i.test(texto)) {
+  let semNome = [];
+  if (!ext && temCartoes(texto)) {
     const cartoes = lerRendaFixaCartoes(String(texto || "").split(/\r?\n/).map((l) => l.replace(/[|_]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean), detectLoc(texto));
-    if (cartoes.length) return cartoes;
+    if (cartoes.some((c) => !c.semNome)) return cartoes;
+    semNome = cartoes; // só cartões sem nome lido: valem se a leitura normal, abaixo, não achar nada
   }
   const linhas = String(texto || "").split(/\r?\n/).map((l) => l.replace(/[|_]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
   const loc = detectLoc(texto);
@@ -246,7 +290,8 @@ function lerCarteiraTexto(texto, ext) {
     linhas.forEach((l) => { const ms = l.match(/(?:US\$|R\$)\s*-?[\d][\d.,]*/g); if (ms && !Object.keys(LBL).some((k) => LBL[k].test(l))) ms.forEach((m) => vals.push({ v: dinheiro(m), neg: /[-−▼▾*]/.test(l) })); });
     if (vals.length === vazios.length * 2) vazios.forEach((r, i) => { r.value = vals[2 * i].v; const g = vals[2 * i + 1].v * (vals[2 * i + 1].neg ? -1 : 1); r.ganho = g; r.inv = Math.round((r.value - g) * 100) / 100; });
   }
-  return ordem.map((t) => mapa[t]).filter((r) => r.qty > 0 || r.value > 0 || r.inv > 0 || r.pm > 0);
+  const achados = ordem.map((t) => mapa[t]).filter((r) => r.qty > 0 || r.value > 0 || r.inv > 0 || r.pm > 0);
+  return achados.length ? achados : semNome;
 }
 
 // Planilha qualquer: acha as colunas pelo nome
@@ -278,7 +323,7 @@ function lerCarteiraTabelas(tables, ext) {
 // Junta o que veio de vários arquivos: o PDF traz a quantidade, o print traz o preço médio…
 function juntarCarteira(lista) {
   const m = {};
-  lista.forEach((r) => { const a = m[r.ticker] = m[r.ticker] || { ticker: r.ticker }; ["qty", "pm", "price", "value", "inv", "ganho", "rf", "saldo", "venc"].forEach((k) => { if (r[k] !== undefined && a[k] === undefined) a[k] = r[k]; }); });
+  lista.forEach((r) => { const a = m[r.ticker] = m[r.ticker] || { ticker: r.ticker }; ["qty", "pm", "price", "value", "inv", "ganho", "rf", "cat", "saldo", "venc", "semNome"].forEach((k) => { if (r[k] !== undefined && a[k] === undefined) a[k] = r[k]; }); });
   return Object.values(m).map((r) => {
     if (!(r.pm > 0) && r.inv > 0 && r.qty > 0) r.pm = Math.round((r.inv / r.qty) * 10000) / 10000;
     if (!(r.price > 0) && r.value > 0 && r.qty > 0) r.price = Math.round((r.value / r.qty) * 10000) / 10000;
@@ -410,10 +455,10 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
       try {
         setBusy("Lendo " + f.name + "…");
         let itens = [];
-        if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)) itens = lerCarteiraTexto(await lerPrint(f, (p) => setBusy(`Lendo ${f.name}… ${Math.round(p * 100)}%`)), ext);
+        if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)) itens = lerCarteiraTexto(await lerPrint(f, (p, vez) => setBusy(`${vez === 2 ? "Lendo de outro jeito" : "Lendo " + f.name}… ${Math.round(p * 100)}%`), (t) => { const it = lerCarteiraTexto(t, ext); return !it.length ? 0 : it.some((r) => r.semNome) ? 1 : 2; }), ext);
         else if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) itens = lerCarteiraTexto((await pdfToLines(await f.arrayBuffer(), senha)).join("\n"), ext);
         else itens = lerCarteiraTabelas(await fileToTables(f), ext);
-        if (!itens.length) setErro(`Não encontrei investimentos em “${f.name}”. ${/^image/.test(f.type) ? "Tente um print mais nítido, só da lista." : "Confira se é o arquivo da posição ou da carteira."}`);
+        if (!itens.length) setErro(`Não encontrei investimentos em “${f.name}”. ${/^image/.test(f.type) ? "O print precisa mostrar o nome e o valor de cada investimento." : "Confira se é o arquivo da posição ou da carteira."}`);
         else setLidos((p) => [...p, { nome: f.name, itens }]);
         setPwd({ file: null, val: "" });
       } catch (e) {
@@ -428,8 +473,9 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
   const rows = base.map((r) => {
     const e = edits[r.ticker] || {};
     const pmCalc = !(lidos.some((l) => l.itens.some((x) => x.ticker === r.ticker && x.pm > 0))) && r.pm > 0;
-    const existe = r.rf ? chavesRF(r.ticker).map((k) => rfTem.get(k)).find(Boolean) || null : null;
-    const o = { ...r, pmCalc, existe, on: r.rf ? true : !jaTem.has(r.ticker), ...e };
+    const nomeUse = r.semNome && e.nome !== undefined && String(e.nome).trim() ? String(e.nome).trim().slice(0, 60) : r.ticker;
+    const existe = r.rf ? chavesRF(nomeUse).map((k) => rfTem.get(k)).find(Boolean) || null : null;
+    const o = { ...r, pmCalc, existe, nomeUse, on: r.rf ? true : !jaTem.has(r.ticker), ...e };
     o.semQtd = !(Number(o.qty) > 0);
     if (o.rf) { o.invUse = e.inv !== undefined ? Number(e.inv) || 0 : Number(r.inv) > 0 ? Number(r.inv) : Number(r.value) || 0; o.falta = o.on && !(o.invUse > 0); }
     else o.falta = o.on && (o.semQtd ? !(Number(o.inv) > 0) : !(Number(o.pm) > 0));
@@ -439,13 +485,13 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
   const marcados = rows.filter((r) => r.on), faltando = marcados.filter((r) => r.falta);
   const adicionar = () => {
     if (!marcados.length || faltando.length) return;
-    const e = commitPrint(marcados.map((r) => r.rf ? { ticker: r.ticker, rf: true, inv: r.invUse, existe: r.existe, saldo: Number(r.saldo) || 0, venc: r.venc } : ({ ticker: r.ticker, qty: Number(r.qty) || 0, pm: Number(r.pm) || 0, inv: Number(r.inv) || 0, price: Number(r.price) || 0, value: Number(r.value) || 0 })), modo, modo === "aporte" ? data : todayStr(), ext);
+    const e = commitPrint(marcados.map((r) => r.rf ? { ticker: r.nomeUse, rf: true, cat: r.cat, inv: r.invUse, existe: r.existe, saldo: Number(r.saldo) || 0, venc: r.venc } : ({ ticker: r.ticker, qty: Number(r.qty) || 0, pm: Number(r.pm) || 0, inv: Number(r.inv) || 0, price: Number(r.price) || 0, value: Number(r.value) || 0 })), modo, modo === "aporte" ? data : todayStr(), ext);
     setFeito(e); setLidos([]); setEdits({});
   };
   const numIn = (v, on) => <input inputMode="decimal" value={v === undefined || v === "" ? "" : String(v).replace(".", ",")} onChange={(e) => { const t = e.target.value.replace(/[^\d,.]/g, ""); on(t === "" ? "" : (isNaN(numLoc(t, "br")) ? "" : t.endsWith(",") ? t : numLoc(t, "br"))); }} />;
   return (
     <div className="pr ci" data-fonte={fonte}>
-      {feito && <div className="note-info" role="status">{feito.investimentos - (feito.ajustados || 0) > 0 ? <>{feito.investimentos - (feito.ajustados || 0)} {feito.investimentos - (feito.ajustados || 0) === 1 ? "ativo adicionado" : "ativos adicionados"} {modo === "inicial" ? "como carteira inicial" : "como aporte"}{feito.ajustados ? "; " : ". "}</> : null}{feito.ajustados ? <>{feito.ajustados} {feito.ajustados === 1 ? "título de renda fixa corrigido" : "títulos de renda fixa corrigidos"}, sem somar. </> : null}Dá para desfazer no histórico de importações, abaixo.{goTab && <> <button className="link-btn" onClick={() => goTab("investimentos")}>Ver investimentos</button></>}</div>}
+      {feito && <div className="note-info" role="status">{feito.investimentos - (feito.ajustados || 0) > 0 ? <>{feito.investimentos - (feito.ajustados || 0)} {feito.investimentos - (feito.ajustados || 0) === 1 ? "ativo adicionado" : "ativos adicionados"} {modo === "inicial" ? "como carteira inicial" : "como aporte"}{feito.ajustados ? "; " : ". "}</> : null}{feito.ajustados ? <>{feito.ajustados} {feito.ajustados === 1 ? "investimento corrigido" : "investimentos corrigidos"}, sem somar. </> : null}Dá para desfazer no histórico de importações, abaixo.{goTab && <> <button className="link-btn" onClick={() => goTab("investimentos")}>Ver investimentos</button></>}</div>}
       {fonte === "colar" ? (<>
         <textarea className="cart-colar" rows={6} value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"Copie do site da corretora e cole aqui. Exemplo:\nITSA4  1.300  11,17\nHGLG11  180  165,00"} />
         <button className="btn btn-primary sm" style={{ marginTop: 8 }} disabled={!texto.trim()} onClick={lerTexto}>Ler lista</button>
@@ -468,7 +514,7 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
           {rows.map((r) => (
             <div key={r.ticker} className={`ci-row ${r.on ? "" : "off"} ${r.falta ? "falta" : ""}`} data-tk={r.ticker}>
               <input type="checkbox" checked={r.on} onChange={(e) => setRow(r.ticker, { on: e.target.checked })} aria-label={"Incluir " + r.ticker} />
-              <div className="ci-tk"><b>{r.ticker}</b><small>{r.rf ? (r.existe ? (chaveRF(r.existe.description) !== chaveRF(r.ticker) ? "é o seu " + r.existe.description : "já está na carteira") : "Renda fixa") : jaTem.has(r.ticker) ? "já está na carteira" : ext ? "Exterior" : b3Category(r.ticker)}</small></div>
+              <div className="ci-tk">{r.semNome ? <label className="ci-nome"><small>Não li o nome. Escreva:</small><input value={r.nome !== undefined ? r.nome : r.ticker} maxLength={60} aria-label="Nome do investimento" onChange={(e) => setRow(r.ticker, { nome: e.target.value })} /></label> : <b>{r.ticker}</b>}<small>{r.rf ? (r.existe ? (chaveRF(r.existe.description) !== chaveRF(r.nomeUse) ? "é o seu " + r.existe.description : "já está na carteira") : r.cat === "Fundos" ? "Fundo de investimento" : "Renda fixa") : jaTem.has(r.ticker) ? "já está na carteira" : ext ? "Exterior" : b3Category(r.ticker)}</small></div>
               {r.rf ? (
                 <div className="ci-semq" data-rf>
                   {r.saldo > 0 && <span className="ci-rf-saldo" data-rf-lido>Saldo <b>{fmtBRL(r.saldo)}</b> · Rendimento <b className={(Number(r.saldo) - r.invUse) >= 0 ? "up" : "down"}>{(Number(r.saldo) - r.invUse >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(Number(r.saldo) - r.invUse))}</b>{r.venc ? <> · vence {fmtDatePt(r.venc)}</> : null}</span>}
@@ -522,7 +568,7 @@ function ImportDicas({ source }) {
   const T = {
     nota: ["Serve para qualquer corretora", "Corretoras brasileiras como XP, Rico, Clear, BTG, Itaú, Bradesco, Ágora, Genial, Inter, Nubank e Toro.", "Aceita o PDF no padrão da B3 e o modelo próprio da corretora. Se a nota tiver senha, o app pede (em geral, os primeiros dígitos do CPF).", "Também lê foto ou print da nota. Nesse caso, confira os números antes de importar.", "Notas já importadas não entram de novo. O arquivo não sai do seu celular."],
     b3: ["Como baixar da B3", "1. Entre em investidor.b3.com.br com seu CPF.", "2. Em Extratos → Negociação, baixe todo o período desde a primeira compra, em Excel. É dela que sai o preço médio certo.", "3. Em Extratos → Posição, baixe a planilha de hoje para conferir as quantidades."],
-    print: ["Dica", "Tire o print na tela que mostra código, quantidade e preço médio. Pode mandar vários prints da mesma carteira.", "A imagem é lida no seu celular. Confira cada linha antes de salvar."],
+    print: ["Dica", "Ações e FIIs: tire o print na tela que mostra código, quantidade e preço médio.", "Renda fixa e fundos de investimento: o print da lista, com o nome e o saldo de cada um.", "Pode mandar vários prints. A imagem é lida no seu celular. Confira cada linha antes de salvar."],
     cpdf: ["Onde achar", "No app ou site da corretora, procure por Extrato de custódia, Posição consolidada ou Extrato mensal."],
     cplan: ["Formato", "Uma linha por investimento, com as colunas código, quantidade e preço médio. Os nomes das colunas podem variar; o app reconhece."],
     colar: ["Formato", "Uma linha por investimento: código, quantidade e preço médio. Você confere antes de salvar."],
