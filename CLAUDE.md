@@ -253,6 +253,8 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 ## Pendências do João
 
+- **Diagnóstico de 13/12/2026 (2ª rodada, 17 especialistas):** lista consolidada em `docs/agentes/RODADA-2026-12-13.md` (achados abertos, 20 sugestões e 19 decisões do João); segurança, negócio e uso só na página privada dele. Nada foi mudado no app por causa dele: cada conserto espera o "pode fazer". Primeiros da fila: JCP 17,5% no aviso do celular (`service-worker.js`, hoje 0,85), vencimento do carnê-leão no último dia útil, limite do desconto simplificado do IR (conferir na Receita antes), colar "1500" em campo de dinheiro, item vazio nos dados, "puxar para atualizar" no Android.
+
 - **Supabase (12/12/2026):** rodar o bloco "Proteções de 12/12/2026" do fim do `schema.sql`; publicar de novo `cotacoes`, `proventos`, `noticias` e `push-manha`; criar o segredo `sallos_relatorio` no Vault (fecha o `resumo_uso`); no painel: senha mínima 8 (**CAPTCHA não ligar ainda**: o app não tem o quadrinho e o login travaria; primeiro pôr no app), endereços de volta só `https://sallos.com.br/**`, verificação em duas etapas nas contas.
 - **Decidir (12/12/2026):** devolução proporcional do plano anual e 12 meses de guarda sem assinatura (estão nos Termos novos); a página /conheca anuncia preço e teste antes de a cobrança existir.
 

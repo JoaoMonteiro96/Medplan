@@ -1,41 +1,33 @@
 # Situação do projeto
 
-Atualizado em 26/11/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
 ## No ar
 
-- Site e app em sallos.com.br (GitHub Pages, push no `main`). Página de apresentação em `/conheca`, Política em `/privacidade`, Termos em `/termos`.
-- Modos Simples e Completo, guia de abertura, tela Hoje nova no celular, Contas em 3 passos, Impostos, Investimentos (com cotações, cripto, análise de ações e FIIs, comparação com CDI, IPCA e Ibovespa), Férias, Cobrar pelo WhatsApp, excluir conta.
-- Supabase "mediplan-sp": dados de cada pessoa, central de cotações, renda fixa, histórico de preços, proventos, contagem anônima de uso.
+- Site e app em sallos.com.br (GitHub Pages, push no `main`), **versão 202612122256** (13/12/2026). Página de apresentação em `/conheca`, Política em `/privacidade`, Termos em `/termos`.
+- Modos Simples e Completo, guia de abertura, Hoje, Contas em 3 passos, Impostos, Investimentos (cotações, cripto, fundos de investimento, análise de ações e FIIs, dividendos, vendas e imposto das vendas, comparação com CDI, IPCA e Ibovespa), Férias, Cobrar pelo WhatsApp, avisos no celular (Android e iPhone), retrospectiva do ano, excluir conta.
+- Desde 12 e 13/12: direção visual B e movimento, barra verde no celular, barra lateral nova e site do computador mais completo (Visão do ano, busca, Recebimentos em tabela, Quem me deve, plantões por hospital, planilhas), ajustes do iPhone (confirmados pelo João no aparelho), senha com olho e "Repita a senha", apagar conta arrastando, WhatsApp de cobrança com Salvar/Editar, fundos lidos do print.
+- Supabase "mediplan-sp": dados de cada pessoa, central de cotações, renda fixa, histórico de preços, proventos, notícias, avisos do iPhone, contagem anônima de uso. Pendências de painel do João no `CLAUDE.md`.
 - Relatório de uso em PDF a cada 3 dias (tarefa agendada "Relatório de uso do Sallos").
 
-## Testes que existem
+## Testes
 
-- `ferramentas/testes/larguras.cjs`: larguras, temas, modos e guia.
-- `ferramentas/testes/nuvem.cjs`: sincronização com um Supabase de mentira.
-- `ferramentas/testes/telas.cjs`: fotos das telas.
-- `ferramentas/testes/calculos.cjs` (novo, 26/11/2026): 27 verificações dos cálculos de dinheiro (imposto da empresa, pró-labore, Simples, presumido, metas em plantões, "Vale a pena", férias). Só lê o `app.jsx`. Na rodada de 26/11, `larguras.cjs`, `nuvem.cjs` e `calculos.cjs` terminaram com "Tudo certo" (rodados pelo testador); `telas.cjs completo` gerou as fotos (rodado pela tipografia).
-- **Não existem ainda:** testes de parcelas do cartão, dólar na tela e renda fixa, e teste com o modo offline (service worker) ligado.
+- 58 arquivos em `ferramentas/testes/`. Na rodada de 13/12 o testador rodou todos: **47 passaram**; só `explorar-2026-11-29` estoura o tempo (problema do teste, não do app). Novos: `computador.cjs`, `calculos-bordas.cjs` (36 verificações) e `backup-ida-volta.cjs` (33 verificações).
+- Dois testes conferem números de imposto que estão errados no app (`calculos.cjs`: desconto simplificado antigo; `avisos-carteira.cjs`: JCP com 15%): passam porque repetem o erro.
+- **Sem teste ainda:** Férias, Metas e "Quando posso dar menos plantões?", tela de Impostos, importar planilha da B3, OFX e PDF de extrato, importação repetida, plantão noturno na virada do mês, login e nuvem de verdade, iPhone real.
 
-## Equipe
+## Equipe e rodadas
 
-- 17 agentes e 18 comandos criados em 26/11/2026.
-- Primeira rodada geral de diagnóstico feita em 26/11/2026 (16 relatórios). Lista consolidada e os 10 primeiros itens em `docs/agentes/RODADA-2026-11-26.md`. O relatório de negócio está em `privado/` (fora do Git).
-- Segunda rodada (05/12/2026): performance, auditor e dados/crescimento (estes dois em `privado/`), mais a varredura do `app.jsx` pelo orquestrador. 10 achados em `docs/agentes/RODADA-2026-12-05.md`: os mais sérios são configurações perdidas entre dois aparelhos e apagar conta fixa, receita fixa ou hospital apagando os meses passados. Nada mudado no app; nenhum teste rodado pelo orquestrador.
+- 17 agentes e 18 comandos (26/11/2026).
+- Rodadas consolidadas: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA-2026-12-06.md` e **`RODADA-2026-12-13.md`** (2ª rodada do diagnóstico completo, 12 e 13/12, 15 relatórios).
+- Resumo da rodada de 13/12: app firme; achadas contas de imposto erradas e fáceis (JCP no aviso, desconto simplificado do IR do ano, vencimento do carnê-leão); o que atrapalha vender está em volta do app (página com teste e Pix sem cobrança, sem contato nem responsável, Termos prometendo e-mails que não existem); pessoa nova tropeça no "pago no dia" do primeiro plantão, no convite de avisos tardio e na falta de "Instalar"; Ajuda com 10 respostas desatualizadas. 19 decisões esperando o João.
+- Relatório de desempenho de 12/12 (`docs/performance/detalhes-2026-12-12.md`) **em andamento**: parte dos números ainda não preenchida.
+- Segurança e negócio ficam só em `privado/` (fora do Git); o João recebe por página privada.
 
 ## Ainda não existe
 
-- Cobrança (assinatura mensal planejada).
-- Canal de contato e ajuda (as páginas de Privacidade e Termos ainda dizem "será publicado em breve").
-- Instagram do Sallos (o João vai criar).
-- App nas lojas (App Store, Google Play).
-
-## Rodada de 12/12/2026: diagnóstico antes de vender
-
-Dezesseis especialistas, só leitura (nada alterado no app). Relatórios em `docs/*/rodada-2026-12-12.md`, `docs/frontend/experiencia-2026-12-12.md`, `docs/tipografia/premium-2026-12-12.md` e `docs/design/movimento-2026-12-12.md`. Segurança e negócio ficaram em `privado/` (fora do Git). O João recebeu duas páginas privadas: o diagnóstico e a apresentação para a equipe.
-
-Resumo: app sólido (47 de 49 testes, celular rápido, banco fechado). O que impede a venda está em volta: cobrança, empresa e contato nos textos legais, advogado, atendimento. Aguardando o João decidir a ordem e a direção visual (A, B ou C).
-
-### 12/12/2026 (tarde): correções do diagnóstico, aguardando o ok do João
-- Feito no ramo de trabalho (não publicado): direção visual B, movimento e toque, pontos que confundiam, acabamento (tela de entrar, engrenagem, guia, foco nas janelas), proteção dos dados do aparelho, segurança do app e da montagem, textos de finanças, Política e Termos novos. Resumo em `CLAUDE.md` (itens de 12/12/2026).
-- Depende do João: ver as fotos e dar o ok; rodar o SQL e publicar 4 funções no Supabase; contato e responsável da Política; advogado; decisão sobre a abertura curta e as regras de devolução.
+- Cobrança (assinatura mensal planejada; a página /conheca já anuncia teste e preço).
+- Canal de contato (Política e Termos dizem "será publicado em breve").
+- Envio de e-mail próprio (os Termos prometem avisos por e-mail).
+- Instagram do Sallos (rascunho de 30 dias em `docs/marketing/detalhes-2026-12-12.md`).
+- App nas lojas (App Store, Google Play); lista do que falta em `docs/publicacao/detalhes-2026-12-12.md`.
