@@ -9166,6 +9166,10 @@ html.ios,html.ios body{overscroll-behavior-y:none}
 .fala-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.app .fala-chips .preset-btn{padding:8px 12px;font-size:13.5px;border-radius:10px;min-height:40px}
 .fala-h{font-size:13px;color:var(--text-dim);font-weight:600}
 .fala-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+/* iPhone: o campo de data tem largura própria e saía da coluna, por cima do campo ao lado */
+.fala-2>.fala-l{overflow:hidden}
+html.ios .app .fala-l input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
+html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .fala-pl{display:flex;align-items:center;gap:10px}.fala-pl>i{width:10px;height:10px;border-radius:50%;flex-shrink:0}.fala-pl>span{flex:1;min-width:0}.fala-pl b{display:block;font-size:15px}.fala-pl small{display:block;font-size:13px;color:var(--text-dim)}
 .fala-esc{display:flex;flex-direction:column;gap:6px}.fala-esc>span{font-size:12px;color:var(--text-dim);font-weight:500}
 .fala-esc button{text-align:left;font:inherit;font-size:14px;color:var(--text);background:var(--surface,#fff);border:1.5px solid var(--border);border-radius:12px;padding:11px 12px;cursor:pointer}

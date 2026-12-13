@@ -33,6 +33,7 @@ const mexer = (d) => {
       L1: f('vou dar um plantão semana que vem no sábado Hospital Aliança 24 horas a cada 12 horas vou ganhar R$ 1.800'),
       L2: f('eu vou dar plantão no Hospital Santa Rita 24 horas e vou ganhar R$ 1.800 a cada 12 horas no dia 20'),
       L3: f('Gastei R$ 500 no mercado'), L4: window.__voz.deFicha({ acao: 'despesa', descricao: 'no mercado', valor: 500, pago: true }, 'x', ctx),
+      L6: f('Gastei R$30 num jogo americano preto'), L7: f('paguei 45 reais pelo almoço'),
       L5: f('Peguei um plantão SN na UPA Norte sexta por 1400'),
       k1: g('segunda que vem troquei o diarismo do norte com um colega para sexta-feira dia 12'),
       k2: g('Troquei o diarismo da clínica sul de sábado para o dia 20/12'),
@@ -69,6 +70,7 @@ const mexer = (d) => {
   eq('L1 frase comprida', [c.L1.acao, c.L1.nomeNovo, c.L1.data, c.L1.horas, c.L1.valor], ['novo', 'Hospital Aliança', '2026-12-19', 24, 3600]);
   eq('L2 frase comprida', [c.L2.nomeNovo, c.L2.data, c.L2.horas, c.L2.valor], ['Hospital Santa Rita', '2026-12-20', 24, 3600]);
   eq('L3 gasto sem "no"', [c.L3.desc, c.L3.valor, c.L4.desc], ['Mercado', 500, 'Mercado']);
+  eq('L6 gasto sem "num"/"pelo"', [c.L6.desc, c.L6.valor, c.L7.desc], ['Jogo americano preto', 30, 'Almoço']);
   eq('L5 valor normal não dobra', [c.L5.vid, c.L5.valor, c.L5.horas], ['v5', 1400, 12]);
   eq('k1 troca', [c.k1.acao, c.k1.modo, c.k1.cvid, c.k1.data, c.k1.para, c.k1.seguro], ['cargo', 'troca', 'v1', '2026-12-14', '2026-12-18', true]);
   eq('k2 troca com data', [c.k2.modo, c.k2.cvid, c.k2.data, c.k2.para, c.k2.seguro], ['troca', 'v2', '2026-12-19', '2026-12-20', true]);
