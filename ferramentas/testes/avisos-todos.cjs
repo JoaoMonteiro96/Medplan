@@ -68,7 +68,7 @@ const OUT = path.join(__dirname, '..', 'saida'); const FOTOS = process.argv.incl
       await p.evaluate(() => window.__recs[1].diz('amanhã à noite')); await p.waitForTimeout(300);
       ok(/plantão no Hospital Central amanhã à noite/.test(await p.inputValue('#voz-txt')), 'juntou as duas partes: ' + await p.inputValue('#voz-txt'));
       await p.waitForTimeout(2000); ok(!(await p.$('#voz-conf')), '2 s de silêncio ainda não conclui');
-      await p.waitForTimeout(2500); ok(!!(await p.$('#voz-conf')), 'depois de 3,5 s de silêncio conclui e mostra a confirmação');
+      await p.waitForTimeout(2500); ok(!!(await p.$('#voz-conf')), 'depois de 2,5 s de silêncio conclui e mostra a confirmação');
     }
     ok(!A.erros.length, 'voz: sem erros ' + A.erros.join(' | '));
     await A.ctx.close();

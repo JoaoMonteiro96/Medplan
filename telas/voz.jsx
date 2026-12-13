@@ -375,16 +375,17 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     try {
       // O navegador encerra sozinho depois de uma pausa curta. Para a pessoa poder falar devagar e pensando,
       // o app volta a ouvir e só conclui depois de PAUSA_MS sem nenhuma palavra nova (ou ao tocar no microfone de novo).
-      const PAUSA_MS = 3500, ESPERA_MS = 9000;
+      const PAUSA_MS = 2500, ESPERA_MS = 7000;
       let base = "", atual = "", parar = false, relogio = null, acabou = false, negado = false;
       const tudo = () => (base + " " + atual).replace(/\s+/g, " ").trim();
       const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else if (negado) { setMicFalhou(true); setErro("Não consegui ouvir por aqui. Toque no campo e use o microfone do teclado."); } else setErro("Não ouvi. Fale de novo ou escreva."); };
       const armar = (ms) => { clearTimeout(relogio); relogio = setTimeout(() => { parar = true; try { recRef.current.stop(); } catch (e) { concluir(); } }, ms); };
       const ouvir = () => {
-        const rec = new Rec(); recRef.current = rec; rec.lang = "pt-BR"; rec.interimResults = true; rec.maxAlternatives = 1;
+        const rec = new Rec(); recRef.current = rec; rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = ehIos; // iPhone: uma escuta só, começada no toque (voltar a ouvir sem toque o iPhone recusa)
+        rec.maxAlternatives = 1;
         rec.onresult = (e) => { let s = ""; for (let i = 0; i < e.results.length; i++) s += e.results[i][0].transcript; atual = s; setTxt(tudo()); armar(PAUSA_MS); };
         rec.onerror = (e) => { if (e && (e.error === "no-speech" || e.error === "aborted")) return; if (e && /not-allowed|service-not-allowed|audio-capture|language/.test(e.error || "")) negado = true; parar = true; if (ehIos) setTimeout(concluir, 400); };
-        rec.onend = () => { base = tudo(); atual = ""; if (parar || acabou) { concluir(); return; } try { ouvir(); } catch (e) { concluir(); } };
+        rec.onend = () => { base = tudo(); atual = ""; if (parar || acabou || ehIos) { concluir(); return; } try { ouvir(); } catch (e) { concluir(); } };
         rec.stop0 = rec.stop; rec.stop = () => { parar = true; rec.stop0(); };
         rec.abort0 = rec.abort; rec.abort = () => { acabou = true; clearTimeout(relogio); rec.abort0(); };
         rec.start();
