@@ -706,3 +706,34 @@ end $$;
 --    não existe no Vault. Para fechar: Supabase > Project Settings > Vault > New secret,
 --    nome sallos_relatorio, com uma senha longa escolhida por você (a mesma que o relatório
 --    automático usa no cabeçalho x-relatorio-key). Não há SQL para isso: é você quem digita.
+
+-- ============================================================
+-- Sallos Voice (13/12/2026): quantas frases de cada conta foram para a IA em cada mês.
+-- Só a função "voz" (com a chave do servidor) lê e grava; ninguém de fora enxerga.
+-- Rodar este bloco uma vez e depois publicar a função "voz" (Verify JWT desligado)
+-- com o segredo ANTHROPIC_API_KEY.
+-- ============================================================
+create table if not exists public.voz_uso (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  mes text not null,
+  n integer not null default 0,
+  primary key (user_id, mes)
+);
+alter table public.voz_uso enable row level security;
+revoke all on public.voz_uso from public, anon, authenticated;
+
+-- soma 1 e devolve o total do mês; devolve -1 (sem somar) se a conta já chegou ao limite
+create or replace function public.voz_contar(p_user uuid, p_mes text, p_limite integer)
+returns integer language plpgsql security definer set search_path = public as $$
+declare v integer;
+begin
+  insert into public.voz_uso (user_id, mes, n) values (p_user, p_mes, 1)
+  on conflict (user_id, mes) do update set n = public.voz_uso.n + 1
+    where public.voz_uso.n < p_limite
+  returning n into v;
+  return coalesce(v, -1);
+end $$;
+revoke execute on function public.voz_contar(uuid, text, integer) from public, anon, authenticated;
+
+select cron.unschedule(jobname) from cron.job where jobname = 'sallos-voz-limpar';
+select cron.schedule('sallos-voz-limpar', '40 6 1 * *', $$ delete from public.voz_uso where mes < to_char(now() - interval '400 days', 'YYYY-MM') $$);

@@ -122,6 +122,8 @@ priv = f"""
       <div><b>brapi, AwesomeAPI e CoinGecko</b><span>Cotações de ações, fundos, dólar e criptomoedas. Recebem só o código dos ativos (como PETR4 ou BTC), sem nada que identifique você.</span></div>
       <div><b>B3, CVM, Tesouro Direto e Banco Central</b><span>Preços, proventos, notícias dos papéis, CDI e IPCA. Quem busca esses dados é o servidor do Sallos, e não o seu aparelho; eles não recebem nada sobre você.</span></div>
       <div><b>Empresa de pagamentos</b><span>Quando a cobrança estiver ativa (o Mercado Pago): recebe o pagamento da assinatura e os dados necessários para isso.</span></div>
+      <div><b>Anthropic (inteligência artificial)</b><span>Só no Fale ou escreva, quando o app não entende a frase sozinho e você está com a conta aberta: recebe a frase, os nomes dos seus hospitais e os dias dos plantões próximos, e devolve o que entendeu. Não recebe valores nem seu nome.</span></div>
+      <div><b>Microfone do celular</b><span>Quando você fala em vez de escrever, quem transforma a voz em texto é o teclado ou o navegador do seu aparelho (Apple ou Google). O Sallos recebe só o texto.</span></div>
       <div><b>WhatsApp</b><span>Só quando você toca em Cobrar: o app abre o WhatsApp com a mensagem pronta, e quem envia é você.</span></div>
     </div>
     <p><b>Dados fora do Brasil.</b> Supabase, GitHub, Apple, Google e outros desses serviços são empresas de fora do Brasil e podem guardar ou tratar dados em outros países. Quando isso acontece, seguimos as regras da LGPD para transferência internacional (arts. 33 a 36), usando os contratos de proteção de dados desses fornecedores.</p>

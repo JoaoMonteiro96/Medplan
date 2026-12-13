@@ -20,7 +20,9 @@ const BuscaGeral = telaDepois(() => import("./telas/computador.jsx").then((m) =>
 const RecebimentosPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.RecebimentosPc })));
 const QuemDeve = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.QuemDeve })));
 const PlantoesResumoPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.PlantoesResumoPc })));
-const TELAS_DEPOIS = [ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
+// 13/12/2026: Sallos Voice (lançar por fala ou texto)
+const VozSheet = telaDepois(() => import("./telas/voz.jsx"));
+const TELAS_DEPOIS = [VozSheet, ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
 
 const STORAGE_KEY = "mediplan-data-v2";
 const ESTRAGADO_KEY = "mediplan-data-estragado"; // cópia do texto que não abriu (12/12/2026)
@@ -1957,6 +1959,10 @@ const IconSol = (p) => <Ico {...p}><circle cx="12" cy="12" r="4"/><line x1="12" 
 const AJUDA_CATS = [["comecar", "Começar"], ["plantoes", "Plantões"], ["receber", "Recebimentos"], ["contas", "Contas"], ["impostos", "Impostos"], ["invest", "Investimentos"], ["div", "Dividendos"], ["avisos", "Avisos"], ["conta", "Nuvem e conta"]];
 const AJUDA = [
   { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair ou você pagar uma conta, a Hoje pergunta Caiu na conta? ou Pagou esta conta?: toque em Sim.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
+  { c: "plantoes", q: "Como lançar falando (Fale ou escreva)?", p: ["Toque no botão verde + e em Fale ou escreva (ou em Falar, na Agenda e em Contas).", "Diga ou escreva numa frase: Peguei um plantão SN na UPA Norte sexta. No iPhone, use o microfone do teclado.", "Confira o que o Sallos entendeu, ajuste se precisar e toque em Confirmar. Nada é gravado antes disso.", "Hospital que você já usa traz o valor e o turno do último plantão. Errou? O aviso tem Desfazer."] },
+  { c: "plantoes", q: "Passei o plantão para um colega. Como aviso?", p: ["Abra Fale ou escreva (botão verde +).", "Diga: Passei o plantão do Hospital Central do dia 20. O plantão sai da agenda e dos recebimentos.", "Passou à vista (você pagou o colega)? Diga: Passei à vista o plantão do dia 20. O plantão continua na agenda, marcado como Passado à vista, porque o hospital ainda vai pagar você.", "Na hora sai do seu mês o valor líquido do plantão (dá para ajustar antes de confirmar). Ele não conta nas horas trabalhadas."] },
+  { c: "contas", q: "Como lançar um gasto falando?", p: ["Em Contas, toque em Falar (ou no botão verde + e em Fale ou escreva).", "Diga: Gastei 250 reais de gasolina hoje.", "Confira nome, valor, dia e categoria e toque em Confirmar.", "Ainda não pagou? Toque em Ainda vou pagar antes de confirmar."] },
+  { c: "conta", q: "O que eu falo vai para uma inteligência artificial?", p: ["Quase sempre não: o próprio app entende as frases simples, no aparelho.", "Só quando ele não entende, e você está com a conta aberta, a frase vai para um serviço de inteligência artificial que devolve uma ficha (ação, dia, hospital, valor).", "Junto vão só os nomes dos seus hospitais e os dias dos plantões próximos. Nenhum valor vai.", "A IA não mexe nos seus dados: quem grava é o app, depois do seu Confirmar."] },
   { c: "comecar", q: "O que o Sallos é e o que não é?", p: ["O Sallos organiza: plantões, recebimentos, contas, impostos e investimentos num lugar só.", "Não é contador: os impostos são estimativas. Confirme com seu contador antes de pagar ou declarar.", "Não é corretora nem consultoria: mostra números, não diz o que comprar ou vender.", "Simulações (metas, menos plantões, rendimento por ano) não são previsão: o passado não garante o futuro.", "Cotações e dividendos vêm da bolsa e de serviços de fora, e podem atrasar. Confira na sua corretora.", "O app não movimenta dinheiro nem entra na sua conta do banco."] },
   { c: "comecar", q: "Como instalo o Sallos no iPhone?", p: ["Abra sallos.com.br no Safari.", "Toque em Compartilhar e em Adicionar à Tela de Início.", "Já lançou dados pelo Safari? Crie a conta antes (engrenagem › Nuvem e conta): sem conta, eles não vão junto para o ícone.", "Abra o Sallos pelo ícone que apareceu. Ele funciona como um aplicativo.", "Não tem na loja de aplicativos: a instalação é pelo site."] },
   { c: "comecar", q: "Como instalo o Sallos no Android? Tem na loja de aplicativos?", p: ["Não tem na loja: o Sallos se instala pelo site.", "Abra sallos.com.br no Chrome.", "Toque nos três pontinhos, em cima, e em Instalar aplicativo (ou Adicionar à tela inicial).", "Abra pelo ícone. Segurando o dedo nele, aparecem os atalhos Lançar plantão e Pagar conta."] },
@@ -3006,6 +3012,7 @@ function App() {
   const [chartMonths, setChartMonths] = useState(12);
   const [quickOpen, setQuickOpen] = useState(false);
   const [valeAberto, setValeAberto] = useState(false);
+  const [vozAberta, setVozAberta] = useState(false);
   const [cobrarId, setCobrarId] = useState(null);
   const [instalar, setInstalar] = useState({ ab: false, ok: lsGet("mediplan-instalado") === "1" }); // "Ponha o Sallos na tela do celular" (Primeiros passos)
   const [feriasAberto, setFeriasAberto] = useState(false);
@@ -3596,7 +3603,7 @@ function App() {
       const delayed = payDateOf(s) !== s.date;
       items.push({ key: "shift-" + s.id, vinculoId: s.vinculoId, forma: formaDe(v), nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : GOLD,
         tipo: "plantao", dateIso: payDateOf(s), dateLabel: delayed ? `plantão ${fmtDatePt(s.date).slice(0, 5)} · paga em ${fmtDatePt(payDateOf(s))}` : fmtDatePt(s.date), gross: Number(s.gross || 0), net: liquidoVinc(v, s.gross),
-        recebido: !!s.recebido, toggle: () => toggleShiftReceived(s.id), removable: true, remove: () => removeShift(s.id), ref: { t: "shift", id: s.id } });
+        recebido: !!s.recebido, passado: s.passado || "", toggle: () => toggleShiftReceived(s.id), removable: true, remove: () => removeShift(s.id), ref: { t: "shift", id: s.id } });
     });
     const refLabel = (ck) => { const [cy, cm] = ck.split("-").map(Number); return MONTHS_ABBR_PT[cm - 1] + "/" + cy; };
     vinculos.filter((v) => v.tipo === "mensal").forEach((v) => {
@@ -3717,7 +3724,7 @@ function App() {
       buildIncomeItems(y, m).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso >= ini && i.dateIso <= fim) out.push({ key: i.key, date: i.dateIso, tipo: "receita", nome: i.nome, valor: i.net }); });
       if (k >= 0) vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).forEach((e) => { if (!e.off && e.date >= hoje && e.date <= fim) out.push({ key: "esc-" + e.id, date: e.date, tipo: "escala", nome: v.nome, turno: TURNOS[e.turno] || "", t0: "Escala hoje · " + v.nome, t1: "Escala amanhã · " + v.nome, body: TURNOS[e.turno] || "" }); }));
     }
-    shifts.forEach((x) => { if (x.date >= hoje && x.date <= fim) { const v = vinculoMap[x.vinculoId]; const nm = v ? v.nome : "Plantão", hr = x.periodo && PERIODO_HORA[x.periodo] ? PERIODO_HORA[x.periodo].ini : "", tt = [x.periodo, hr && "às " + hr].filter(Boolean).join(" "); out.push({ key: "pl-" + x.id, date: x.date, tipo: "plantao", nome: nm, periodo: x.periodo || "", hora: hr, t0: ["Plantão hoje", tt].filter(Boolean).join(" ") + " · " + nm, t1: ["Plantão amanhã", tt].filter(Boolean).join(" ") + " · " + nm, body: "" }); } });
+    shifts.forEach((x) => { if (x.date >= hoje && x.date <= fim && !x.passado) { const v = vinculoMap[x.vinculoId]; const nm = v ? v.nome : "Plantão", hr = x.periodo && PERIODO_HORA[x.periodo] ? PERIODO_HORA[x.periodo].ini : "", tt = [x.periodo, hr && "às " + hr].filter(Boolean).join(" "); out.push({ key: "pl-" + x.id, date: x.date, tipo: "plantao", nome: nm, periodo: x.periodo || "", hora: hr, t0: ["Plantão hoje", tt].filter(Boolean).join(" ") + " · " + nm, t1: ["Plantão amanhã", tt].filter(Boolean).join(" ") + " · " + nm, body: "" }); } });
     // dia 1 de cada mês: atualizar a carteira (só no modo Completo, onde a carteira aparece)
     if ((contab.modoApp || "completo") !== "simples") for (let k = 0; k < 2; k++) {
       const d1 = new Date(t.getFullYear(), t.getMonth() + k, 1), iso = dateStr(d1.getFullYear(), d1.getMonth(), 1);
@@ -4040,6 +4047,53 @@ function App() {
   const toggleExtraIncomeRecebido = (id, mk) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, recebidoMonths: { ...e.recebidoMonths, [mk]: !(e.recebidoMonths && e.recebidoMonths[mk]) } } : e));
 
   const addExpense = (description, amount, dueDate, category, extra) => setExpenses((prev) => [...prev, { id: uid(), description, category: category || guessExpCat(description), amount: Number(amount) || 0, dueDate, paid: false, paidDate: null, ...(extra || {}) }]);
+  // ---- Sallos Voice (13/12/2026): o que a janela "Fale ou escreva" pode fazer. Cada um devolve o texto do histórico; tudo com Desfazer ----
+  const vozOps = {
+    novo: ({ vid, nome, data, periodo, horas, valor, prazo, apelido }) => {
+      const v = vid ? vinculos.find((x) => x.id === vid) : null;
+      const ult = v ? shifts.filter((x) => x.vinculoId === v.id).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] : null;
+      const pz = v ? (ult ? Number(ult.prazoDias) || 0 : Number(v.prazoPadrao) || 0) : prazo; // igual ao último plantão do hospital
+      addPlantao({ local: v ? v.nome : nome, gross: valor, hours: horas || 12, prazoDias: pz, datas: [data], periodo: periodo || undefined });
+      if (apelido && v) setVinculos((prev) => prev.map((x) => (x.id === v.id ? { ...x, apelidos: [...new Set([...(x.apelidos || []), apelido])].slice(0, 8) } : x)));
+      return `Plantão lançado · ${v ? v.nome : nome} · ${fmtDatePt(data).slice(0, 5)}`;
+    },
+    passar: (id) => {
+      const s0 = shifts.find((x) => x.id === id); if (!s0) return "";
+      const nome = (vinculoMap[s0.vinculoId] || {}).nome || "Plantão";
+      removeShift(id);
+      avisar(`Plantão tirado da agenda · ${nome}`, () => setShifts((prev) => (prev.some((x) => x.id === id) ? prev : [...prev, s0])));
+      return `Plantão passado (tirado da agenda) · ${nome} · ${fmtDatePt(s0.date).slice(0, 5)}`;
+    },
+    // passado à vista: fica na agenda e nos recebimentos (o hospital ainda vai pagar), não conta como trabalhado,
+    // e sai do mês, hoje, o valor líquido que foi para o colega
+    vista: (id, valor) => {
+      const s0 = shifts.find((x) => x.id === id); if (!s0) return "";
+      const nome = (vinculoMap[s0.vinculoId] || {}).nome || "Plantão", did = uid(), hj = todayStr();
+      setShifts((prev) => prev.map((x) => (x.id === id ? { ...x, passado: "vista", passadoEm: hj, passadoDespesa: did, horasAntes: Number(x.hours) || 0, hours: 0 } : x)));
+      setExpenses((prev) => [...prev, { id: did, description: `Plantão passado à vista · ${nome}`, category: "outros", amount: Number(valor) || 0, dueDate: hj, paid: true, paidDate: hj, passadoDe: id }]);
+      avisar(`Passado à vista · ${fmtBRL(valor)}`, () => { setShifts((prev) => prev.map((x) => (x.id === id ? s0 : x))); setExpenses((prev) => prev.filter((e) => e.id !== did)); });
+      return `Passado à vista · ${nome} · ${fmtDatePt(s0.date).slice(0, 5)} · saída de ${fmtBRL(valor)}`;
+    },
+    mudar: (id, muda) => {
+      const s0 = shifts.find((x) => x.id === id); if (!s0) return "";
+      const nome = (vinculoMap[s0.vinculoId] || {}).nome || "Plantão", p = {};
+      if (muda.date) { p.date = muda.date; p.payDate = pagEm(muda.date, Number(s0.prazoDias) || 0); }
+      if (muda.hours) p.hours = Number(muda.hours);
+      if (muda.periodo !== undefined) p.periodo = muda.periodo || undefined;
+      if (muda.gross) p.gross = Number(muda.gross);
+      ajustarPlantao(id, p);
+      avisar(`Plantão mudado · ${nome}`, () => setShifts((prev) => prev.map((x) => (x.id === id ? s0 : x))));
+      return `Plantão mudado · ${nome} · ${fmtDatePt(p.date || s0.date).slice(0, 5)}`;
+    },
+    despesa: ({ desc, valor, data, pago, cat }) => {
+      const did = uid();
+      setExpenses((prev) => [...prev, { id: did, description: desc, category: cat || guessExpCat(desc), amount: Number(valor) || 0, dueDate: data, paid: !!pago, paidDate: pago ? data : null }]);
+      avisar(`Despesa lançada · ${desc}`, () => setExpenses((prev) => prev.filter((e) => e.id !== did)));
+      return `Despesa · ${desc} · ${fmtBRL(valor)}`;
+    },
+    anotar: (frase, feito) => setContab((c) => ({ ...c, vozHist: [{ em: new Date().toISOString(), frase: String(frase || "").slice(0, 120), feito }, ...(c.vozHist || [])].slice(0, 30) })),
+  };
+  const vozConsulta = () => { const t = new Date(), y = t.getFullYear(), m = t.getMonth(); return { horas: workStats(y, m).hours || 0, receber: buildIncomeItems(y, m).filter((i) => !i.recebido).reduce((a, i) => a + (Number(i.net) || 0), 0) }; };
   const toggleExpensePaid = (id) => setExpenses((prev) => prev.map((e) => e.id === id ? { ...e, paid: !e.paid, paidDate: !e.paid ? todayStr() : null } : e));
   // 13/12/2026: a nota fiscal de uma conta apagada sai também do aparelho e da nuvem, mas só depois que o "Desfazer" passou
   // (se a conta voltou, a nota fica)
@@ -4343,6 +4397,7 @@ function App() {
     let semHoras = 0, semHorasNet = 0;
     shifts.forEach((s) => {
       if (!inMonth(s.date, y, m)) return;
+      if (s.passado) return; // passado à vista (Voice): não foi trabalhado
       const v = vinculoMap[s.vinculoId], h = Number(s.hours || 0), net = liquidoVinc(v, s.gross);
       if (h <= 0) { semHoras += 1; semHorasNet += net; return; }
       const o = slot(s.vinculoId || "?", v); o.net += net; o.hours += h; o.turnos += 1; dias.add(s.date);
@@ -4535,7 +4590,7 @@ function App() {
     const dias = (iso) => Math.round((new Date(hoje + "T12:00:00") - new Date(iso + "T12:00:00")) / 86400000);
     const rotDia = (iso) => { const d = dias(iso); return d === 0 ? "Hoje" : d === 1 ? "Ontem" : d === -1 ? "Amanhã" : (new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long" }).replace(/^./, (c) => c.toUpperCase()) + ", " + dm(iso)); };
     const itens = [];
-    shifts.filter((x) => x.date === hoje || x.date === amanha).sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach((x) => {
+    shifts.filter((x) => (x.date === hoje || x.date === amanha) && !x.passado).sort((a, b) => String(a.date).localeCompare(String(b.date))).forEach((x) => {
       const v = vinculoMap[x.vinculoId];
       itens.push({ key: "pl-" + x.id, tipo: "plantao", ordem: 1, titulo: v ? v.nome : "Plantão", sub: `${x.date === hoje ? "Plantão hoje" : "Plantão amanhã"} · ${x.periodo ? x.periodo + " · " : ""}${fmtHoras(x.hours || 0)}`, cor: v ? v.cor : GOLD, valor: liquidoVinc(v, x.gross) });
     });
@@ -4560,7 +4615,7 @@ function App() {
     expCur.filter((e) => !e.paid && e.amount > 0).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).forEach((e) => { if (e.amount <= resta + 0.005) { resta -= e.amount; n++; total += e.amount; } });
     const abertas = expCur.filter((e) => !e.paid && e.amount > 0).length;
     // próximo plantão (de hoje em diante), para o bilhete da Hoje
-    const futuros = shifts.filter((x) => x.date >= hoje).map((x) => { const v = vinculoMap[x.vinculoId]; return { date: x.date, nome: v ? v.nome : "Plantão", cor: v ? v.cor : GOLD, horas: Number(x.hours) || 0, valor: liquidoVinc(v, x.gross), periodo: x.periodo || "" }; });
+    const futuros = shifts.filter((x) => x.date >= hoje && !x.passado).map((x) => { const v = vinculoMap[x.vinculoId]; return { date: x.date, nome: v ? v.nome : "Plantão", cor: v ? v.cor : GOLD, horas: Number(x.hours) || 0, valor: liquidoVinc(v, x.gross), periodo: x.periodo || "" }; });
     [[ty, tm], tm === 11 ? [ty + 1, 0] : [ty, tm + 1]].forEach(([y, m]) => vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).filter((e) => e.date >= hoje && !e.off).forEach((e) => futuros.push({ date: e.date, nome: v.nome, cor: v.cor, horas: e.hours, turno: TURNOS[e.turno] || "Escala", escala: true }))));
     futuros.sort((a, b) => a.date.localeCompare(b.date) || (a.escala ? 1 : 0) - (b.escala ? 1 : 0));
     const aneis = { recebido, previsto: incCur.reduce((a, i) => a + (Number(i.net) || 0), 0), pagas, contas: expCur.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, investido) };
@@ -9060,6 +9115,43 @@ html.ios,html.ios body{overscroll-behavior-y:none}
 .inst-t{font-size:15px;line-height:1.35;color:var(--text)}.inst-t b{font-weight:600}
 .inst-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--hair,var(--border));color:var(--text)}
 .inst-ic.inst-logo{background:none;border:0}.inst-ic.inst-logo img{border-radius:8px;display:block}
+/* Sallos Voice (13/12/2026) */
+.fala-bt.largo{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:16px;padding:12px 14px;margin-bottom:12px;background:#15803D;color:#fff;font:inherit;cursor:pointer}
+.fala-bt.largo>svg:first-child{justify-self:center}.fala-bt.largo b{display:block;font-size:15px;font-weight:700}.fala-bt.largo small{display:block;font-size:12.5px;opacity:.85;margin-top:1px}
+.desp-bts{display:flex;gap:8px}.app .fala-ct{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.cal-bts{display:flex;gap:8px;flex-shrink:0}
+.sheet.fala{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));max-height:92dvh;overflow-y:auto}
+@media (min-width:721px){.sheet.fala{width:min(480px,92vw)}}
+.fala-cx{display:flex;gap:8px;align-items:stretch;padding:0 4px}
+.app .fala-cx textarea{flex:1;min-width:0;resize:none;font:inherit;font-size:16px;line-height:1.35;padding:12px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface,#fff);color:var(--text)}
+.app .fala-cx textarea:focus{outline:none;border-color:#15803D}
+.fala-mic{width:52px;flex-shrink:0;border:0;border-radius:14px;background:#15803D;color:#fff;display:grid;place-items:center;cursor:pointer}
+.fala-mic.on{background:#B91C1C;animation:falaPulsa 1.1s ease-in-out infinite}
+@keyframes falaPulsa{50%{opacity:.6}}
+@media (prefers-reduced-motion:reduce){.fala-mic.on{animation:none}}
+.fala-st{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--text-dim);padding:10px 6px 0}
+.fala-erro,.fala-falta{font-size:13.5px;color:#B45309;padding:10px 6px 0;font-weight:600}
+:root[data-theme="dark"] .fala-erro,:root[data-theme="dark"] .fala-falta{color:#FBBF24}
+.app .fala-ir{width:calc(100% - 8px);margin:12px 4px 0}
+.fala-ex{display:flex;flex-direction:column;gap:6px;padding:14px 4px 0}
+.fala-ex button{text-align:left;font:inherit;font-size:13.5px;color:var(--text-dim);background:var(--surface-3,#F4F7F5);border:0;border-radius:10px;padding:9px 12px;cursor:pointer}
+.fala-dica{font-size:12.5px;color:var(--text-dim);padding:10px 6px 0}
+.fala-conf{margin:14px 4px 0;border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.fala-eti{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--verde-t)}
+.fala-l{display:flex;flex-direction:column;gap:5px;min-width:0}.fala-l>span{font-size:12px;color:var(--text-dim);font-weight:500}.fala-l>small{font-size:12px;color:var(--text-dim)}
+.app .fala-l input,.app .fala-l select{width:100%;min-width:0;font:inherit;font-size:16px;padding:11px 12px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface,#fff);color:var(--text);box-sizing:border-box;min-height:46px}.app .fala-l input:focus,.app .fala-l select:focus{outline:none;border-color:#15803D}
+.fala-chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.app .fala-chips .preset-btn{padding:8px 12px;font-size:13.5px;border-radius:10px;min-height:40px}
+.fala-h{font-size:13px;color:var(--text-dim);font-weight:600}
+.fala-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.fala-pl{display:flex;align-items:center;gap:10px}.fala-pl>i{width:10px;height:10px;border-radius:50%;flex-shrink:0}.fala-pl>span{flex:1;min-width:0}.fala-pl b{display:block;font-size:15px}.fala-pl small{display:block;font-size:13px;color:var(--text-dim)}
+.fala-esc{display:flex;flex-direction:column;gap:6px}.fala-esc>span{font-size:12px;color:var(--text-dim);font-weight:500}
+.fala-esc button{text-align:left;font:inherit;font-size:14px;color:var(--text);background:var(--surface,#fff);border:1.5px solid var(--border);border-radius:12px;padding:11px 12px;cursor:pointer}
+.fala-nota{font-size:13.5px;color:var(--text-dim);line-height:1.4}
+.fala-muda{font-size:15px;font-weight:600}
+.fala-resp{margin:14px 4px 0;border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}.fala-resp b{font-size:16px}.fala-resp span{font-size:14px;color:var(--text-dim)}
+.fala .fz-btns{margin-top:4px}.fala>.fz-btns{margin:12px 4px 0}
+.fala-hist{padding:14px 6px 0;display:flex;flex-direction:column;gap:8px}.fala-hi{display:flex;flex-direction:column;gap:1px;font-size:13.5px}.fala-hi small{color:var(--text-dim);font-size:12px}
+.pl-vista{font-style:normal;color:#B45309;font-weight:600}:root[data-theme="dark"] .pl-vista{color:#FBBF24}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -9152,7 +9244,7 @@ html.ios,html.ios body{overscroll-behavior-y:none}
           />
         )}
         {activeTab === "calendario" && (
-          <CalendarTab
+          <CalendarTab onFalar={() => setVozAberta(true)}
             cells={cells} entriesByDay={entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
             addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} updateShiftPrazo={updateShiftPrazo}
@@ -9163,7 +9255,7 @@ html.ios,html.ios body{overscroll-behavior-y:none}
           />
         )}
         {activeTab === "despesas" && (
-          <ExpensesTab
+          <ExpensesTab onFalar={() => setVozAberta(true)}
             monthExpenseItems={monthExpenseItems} addExpense={addExpense} addRecurringExpense={addRecurringExpense}
             viewYear={viewYear} viewMonth={viewMonth} totalPending={totalPendingExpenses} openSignal={signals.despesas} dedSignal={signals.dedutivel} limits={limits} setLimit={setLimit} updateExpense={updateExpense} updateRecurringExpense={updateRecurringExpense}
             desk={desk} simples={simples} history12={history12} chartMonths={chartMonths} setChartMonths={setChartMonths} goMonth={goMonth} goTab={goTab}
@@ -9228,9 +9320,10 @@ html.ios,html.ios body{overscroll-behavior-y:none}
       {instalar.ab && <InstalarSheet avisoConta={!session && shifts.length + expenses.length + recurringExpenses.length + investments.length > 0} onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={() => setInstalar((p) => ({ ...p, ab: false }))} />}
       {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
+      {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
-        <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)}
+        <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={vinculos} shifts={shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
           addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} />
       )}
@@ -9297,6 +9390,7 @@ const PRO_IC = {
   globo: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18" /></>,
   clipe: <path d="M21 11l-8.5 8.5a5 5 0 0 1-7-7L14 4a3.5 3.5 0 0 1 5 5l-8.5 8.5a2 2 0 0 1-3-3L15 7" />,
 };
+const IconMic = ({ size = 18 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block", flexShrink: 0 }}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
 const IC_TOM = { "#FEF3C7": "#B45309", "#DBEAFE": "#1D4ED8", "#EDE9FE": "#6D28D9", "#DCFCE7": "#15803D", "#FEE2E2": "#B91C1C", "#FCE7F3": "#BE185D", "#F1F5F9": "#334155" };
 const ProIc = ({ n, size = 22, color = "currentColor", sw = 1.8 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}>{PRO_IC[n]}</svg>;
 const ADD_OPCOES = [
@@ -9327,7 +9421,7 @@ function useVoltar(aberto, fechar) {
     };
   }, [aberto]);
 }
-function AddSheet({ inicial, onClose, onDespesa, onOutro, vinculos, shifts = [], taxaPadrao, monthKey, addPlantao, addVinculo, addExtra, addOneOff, simples = false }) {
+function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, vinculos, shifts = [], taxaPadrao, monthKey, addPlantao, addVinculo, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
   const [funcao, setFuncao] = useState("Diarismo");
@@ -9340,6 +9434,7 @@ function AddSheet({ inicial, onClose, onDespesa, onOutro, vinculos, shifts = [],
         <div className="add-top">{kind && !inicial && <button type="button" className="link-btn" onClick={() => setKind(null)}>‹ Voltar</button>}<div className="sheet-title" style={{ margin: 0 }}>{titulo}</div></div>
         {!kind && (
           <>
+            {onFalar && <button type="button" className="fala-bt largo" id="add-falar" onClick={onFalar}><IconMic size={18} /><span><b>Fale ou escreva</b><small>Plantão, passagem ou gasto, numa frase</small></span><IconChevronRight size={18} /></button>}
             {(simples ? ["plantao", "despesa", "unica", "cargo", "recorrente"].map((k) => ADD_OPCOES.find((o) => o[0] === k)) : ADD_OPCOES).map(([k, l, d, ic, bg]) => (
               <button key={k} type="button" className="add-op" data-add={k} onClick={() => (k === "despesa" ? onDespesa() : setKind(k))}>
                 <i style={{ background: bg }} aria-hidden="true"><ProIc n={ic} color={IC_TOM[bg]} /></i><span><b>{l}</b><small>{d}</small></span><IconChevronRight size={18} />
@@ -9985,7 +10080,7 @@ function FaturamentoTab({
           <React.Fragment key={it.key}>
             <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""}`} data-grupo={g.nome}>
               <span className="legend-dot" style={{ background: it.cor }} />
-              <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{(() => { const atr = atrasadoPl(it) ? <em className="conf-atr"> · atrasado</em> : null; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const r = rotuloPlantao(it), i = r.indexOf(" · paga em "); return <><b>{i > 0 ? r.slice(0, i) : r}</b><small>{g.nome}{i > 0 ? r.slice(i) : ""}{atr}</small></>; })()}</button>
+              <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{(() => { const atr = atrasadoPl(it) ? <em className="conf-atr"> · atrasado</em> : null; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const r = rotuloPlantao(it), i = r.indexOf(" · paga em "); return <><b>{i > 0 ? r.slice(0, i) : r}</b><small>{g.nome}{i > 0 ? r.slice(i) : ""}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}{atr}</small></>; })()}</button>
               {onCobrar && it.vinculoId && atrasadoPl(it) && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
               <b className="mono pl-v">{fmtBRL(it.net)}</b>
               {it.recebido
@@ -12043,7 +12138,7 @@ function parsePrintCarteira(texto) {
 
 
 
-function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
+function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
   addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null }) {
   const [modo, setModo] = useState("plantao");
@@ -12153,7 +12248,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
       {onFerias && (
         <div className="cal-acoes">
           <span className="cal-fer-txt">{feriasMes.length > 0 && <><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</>}</span>
-          <button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button>
+          <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>
         </div>
       )}
       <div className={`calendar-grid cal-m-a ${desk ? "cal-desk" : ""} ${desliza ? "cal-" + desliza : ""}`} onTouchStart={onTS} onTouchEnd={onTE}>
@@ -12170,13 +12265,13 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
               {dEntries.length > 0 && (
                 <div className="cal-dots">{dEntries.slice(0, 4).map((e) => { const v = vinculoMap[e.vinculoId]; return <span key={e.id} className={`cal-dot ${e._kind === "escala" ? "esc" : ""} ${e.off ? "off" : ""}`} style={{ background: v ? v.cor : GOLD }} />; })}</div>
               )}
-              {dEntries.some((e) => !e.off) && <span className="cal-hours">{(() => { const on = dEntries.filter((e) => !e.off); return on.length && on.every((e) => e.periodo) ? on.map((e) => e.periodo).join("+") : fmtHoras(dEntries.reduce((a, e) => a + Number(e.hours || 0), 0)); })()}</span>}
+              {dEntries.some((e) => !e.off) && <span className="cal-hours">{(() => { const on = dEntries.filter((e) => !e.off && !e.passado); if (!on.length) return "à vista"; return on.every((e) => e.periodo) ? on.map((e) => e.periodo).join("+") : fmtHoras(on.reduce((a, e) => a + Number(e.hours || 0), 0)); })()}</span>}
               {evs.length > 0 && !desk && <span className="cal-ev" title={evs.map((x) => x.titulo).join(", ")}>{evs.length > 1 ? evs.length + " eventos" : evs[0].titulo}</span>}
               {desk && (() => { const f = fluxoDia[day]; const trab = dEntries.filter((e) => !e.off); const its = f ? f.itens : [];
                 // computador (29/11/2026): cada plantão escrito com a cor do hospital; pagamentos em verde e contas em vermelho, sem + e −
                 const linhas = [
                   ...evs.slice(0, 2).map((x) => <span key={x.id} className="cl-ev">{x.hora ? x.hora + " " : ""}{x.titulo}</span>),
-                  ...trab.map((e) => { const v = vinculoMap[e.vinculoId]; const cor = v ? v.cor : GOLD; return <span key={e.id} className="cl-plt" style={{ "--c": cor }} role="button" tabIndex={0} data-plt={e.id} title={"Editar: " + (v ? v.nome : "") + (e.periodo ? " · " + e.periodo : "")} onClick={(ev) => { ev.stopPropagation(); abrirAoTrocar.current = e.id; if (selectedDay === day) setDiaAberto(e.id); else setSelectedDay(day); }} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.stopPropagation(); abrirAoTrocar.current = e.id; if (selectedDay === day) setDiaAberto(e.id); else setSelectedDay(day); } }}><i />{e._kind === "plantao" ? "Plantão " : ""}{v ? v.nome : "?"}{e.periodo ? " · " + e.periodo : ""}</span>; }),
+                  ...trab.map((e) => { const v = vinculoMap[e.vinculoId]; const cor = v ? v.cor : GOLD; return <span key={e.id} className="cl-plt" style={{ "--c": cor }} role="button" tabIndex={0} data-plt={e.id} title={"Editar: " + (v ? v.nome : "") + (e.periodo ? " · " + e.periodo : "")} onClick={(ev) => { ev.stopPropagation(); abrirAoTrocar.current = e.id; if (selectedDay === day) setDiaAberto(e.id); else setSelectedDay(day); }} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.stopPropagation(); abrirAoTrocar.current = e.id; if (selectedDay === day) setDiaAberto(e.id); else setSelectedDay(day); } }}><i />{e._kind === "plantao" ? "Plantão " : ""}{v ? v.nome : "?"}{e.passado ? " · à vista" : e.periodo ? " · " + e.periodo : ""}</span>; }),
                   ...its.reduce((acc, x) => { const g = acc.find((y) => y.in === x.in && y.nome === x.nome); if (g) g.n++; else acc.push({ ...x, n: 1 }); return acc; }, []).map((x) => <span key={x.k} className={x.in ? "cl-in" : "cl-out"} title={x.nome}>{x.in && (x.tipo === "plantao" || x.tipo === "mensal") ? "Pagamento " : ""}{x.nome}{x.n > 1 ? ` (${x.n} plantões)` : ""}</span>),
                 ];
                 return linhas.length ? <div className="cal-lines">{linhas.slice(0, 4)}{linhas.length > 4 && <span className="cl-more">mais {linhas.length - 4}</span>}</div> : null; })()}
@@ -12213,7 +12308,7 @@ function CalendarTab({ ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, en
                     <div key={e.id} className={`dia-it pl ${aberto ? "aberto" : ""}`}>
                       <button type="button" className="dia-row" aria-expanded={aberto} onClick={() => setDiaAberto(aberto ? null : e.id)}>
                         <i className="dia-dot" style={{ background: cor }} />
-                        <span className="dia-n"><b>{nome}</b><small>{e.periodo ? e.periodo + " · " : ""}{fmtHoras(e.hours || 0)} · cai {fmtDatePt(payDateOf(e)).slice(0, 5)}</small></span>
+                        <span className="dia-n"><b>{nome}</b><small>{e.passado ? <em className="pl-vista">Passado à vista</em> : <>{e.periodo ? e.periodo + " · " : ""}{fmtHoras(e.hours || 0)}</>} · cai {fmtDatePt(payDateOf(e)).slice(0, 5)}</small></span>
                       </button>
                       <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>
                       {aberto && (
@@ -12479,7 +12574,7 @@ function ContaArrasta({ e, ativo = true, children }) {
   );
 }
 
-function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseItems, addExpense, addRecurringExpense, viewYear, viewMonth, totalPending, openSignal, limits, setLimit, updateExpense, updateRecurringExpense, desk, simples = false, history12 = [], chartMonths, setChartMonths, goMonth, goTab, topo = null, rodape = null }) {
+function ExpensesTab({ onFalar, catAprendida = {}, aprenderCat, dedSignal, monthExpenseItems, addExpense, addRecurringExpense, viewYear, viewMonth, totalPending, openSignal, limits, setLimit, updateExpense, updateRecurringExpense, desk, simples = false, history12 = [], chartMonths, setChartMonths, goMonth, goTab, topo = null, rodape = null }) {
   const [editKey, setEditKey] = useState(null);
   const gv = useGv();
   const [showForm, setShowForm] = useState(false);
@@ -12652,7 +12747,7 @@ function ExpensesTab({ catAprendida = {}, aprenderCat, dedSignal, monthExpenseIt
           <div className="card-head" style={!showForm ? { display: "none" } : null}><h3 className="card-title">Nova despesa</h3>{showForm && <button className="btn-icon" onClick={() => setShowForm(false)}><IconX size={16} /></button>}</div>
           {!showForm ? (
             <div>
-              <button className="btn btn-primary" style={desk ? null : { width: "100%" }} onClick={() => setShowForm(true)}><IconPlus size={16} color="#fff" /> Nova despesa</button>
+              <div className="desp-bts"><button className="btn btn-primary" style={desk ? null : { flex: 1 }} onClick={() => setShowForm(true)}><IconPlus size={16} color="#fff" /> Nova despesa</button>{onFalar && <button type="button" className="btn btn-ghost fala-ct" id="contas-falar" onClick={onFalar} aria-label="Falar um gasto"><IconMic size={16} /> Falar</button>}</div>
             </div>
           ) : (
             <div>
@@ -13054,7 +13149,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
