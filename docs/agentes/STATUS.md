@@ -4,7 +4,7 @@ Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), 
 
 ## No ar
 
-- Site e app em sallos.com.br (GitHub Pages, push no `main`), **versão 202612130854** (13/12/2026). Página de apresentação em `/conheca`, Política em `/privacidade`, Termos em `/termos`.
+- Site e app em sallos.com.br (GitHub Pages, push no `main`), **versão 202612131013** (13/12/2026). Página de apresentação em `/conheca`, Política em `/privacidade`, Termos em `/termos`.
 - Modos Simples e Completo, guia de abertura, Hoje, Contas em 3 passos, Impostos, Investimentos (cotações, cripto, fundos de investimento, análise de ações e FIIs, dividendos, vendas e imposto das vendas, comparação com CDI, IPCA e Ibovespa), Férias, Cobrar pelo WhatsApp, avisos no celular (Android e iPhone), retrospectiva do ano, excluir conta.
 - Desde 12 e 13/12: direção visual B e movimento, barra verde no celular, barra lateral nova e site do computador mais completo (Visão do ano, busca, Recebimentos em tabela, Quem me deve, plantões por hospital, planilhas), ajustes do iPhone (confirmados pelo João no aparelho), senha com olho e "Repita a senha", apagar conta arrastando, WhatsApp de cobrança com Salvar/Editar, fundos lidos do print.
 - Supabase "mediplan-sp": dados de cada pessoa, central de cotações, renda fixa, histórico de preços, proventos, notícias, avisos do iPhone, contagem anônima de uso. Pendências de painel do João no `CLAUDE.md`.
@@ -40,9 +40,9 @@ JCP 17,5% no aviso do celular; carnê-leão no último dia útil; desconto simpl
 
 Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do João. Cinco consertos feitos e no ar; cinco na fila esperando "pode fazer" (item vazio nos dados, "Sair da conta", Ajuda, primeiro plantão sem "No dia", contraste); quatro contas de imposto esperando contador; a venda depende das decisões do João. Também em 13/12: bolinhas do calendário na mesma linha (dia com cargo lançado à mão e escala fixa), pronto no ramo de trabalho, esperando o ok para publicar.
 
-## 13/12/2026: correções do diagnóstico no ramo de trabalho (não publicadas)
+## 13/12/2026: correções do diagnóstico (publicadas com o ok do João)
 
 - Publicado antes (versão 202612130854): bolinha torta no calendário.
-- No ramo `claude/blissful-euler-ghex8i`, esperando o ok do João para ir ao ar: item vazio nos dados, "Sair da conta" que limpa o aparelho, nota de conta apagada, Ajuda em dia (86 perguntas) e quatro mudanças com imagem (primeiro plantão com "Quando esse hospital costuma pagar?", verde de texto mais escuro, convite de avisos depois do 1º plantão, "Ponha o Sallos na tela do celular" nos Primeiros passos).
-- Achados novos, ainda abertos: ficha do hospital sem caminho direto; "Apagar este e os N seguintes" sem Desfazer; "Apagar dados" com dois textos diferentes; imposto em branco de hospital novo vira 27,5% (Imposto padrão).
+- No ramo `claude/blissful-euler-ghex8i`, publicado: item vazio nos dados, "Sair da conta" que limpa o aparelho, nota de conta apagada, Ajuda em dia (86 perguntas) e quatro mudanças com imagem (primeiro plantão com "Quando esse hospital costuma pagar?", verde de texto mais escuro, convite de avisos depois do 1º plantão, "Ponha o Sallos na tela do celular" nos Primeiros passos).
+- Achados novos, ainda abertos: ficha do hospital sem caminho direto; "Apagar este e os N seguintes" sem Desfazer; "Apagar dados" com dois textos diferentes; (o imposto padrão de pessoa nova passou a 15%, pedido do João).
 - O passo de instalar no iPhone foi feito por análise (não há iPhone neste ambiente).
