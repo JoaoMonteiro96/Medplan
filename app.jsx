@@ -9455,6 +9455,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .cxp-d{flex:none;width:62px;font-size:12px;color:var(--text-dim)}.cxp-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cxp-l b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.cxp-l b.pos{color:var(--verde-t)}.cxp-l b.neg{color:var(--text)}
 .sheet.cxp{max-height:88dvh;overflow-y:auto}
 [data-theme="dark"] .cxp-res{background:rgba(22,163,74,.14);color:#BBF7D0}[data-theme="dark"] .cxp-res.neg{background:rgba(220,38,38,.16);color:#FECACA}
+.pat-um{display:flex;flex-direction:column;gap:4px;margin-top:2px}.pat-um .pat-d b{font-size:15px}.pat-um .pat-dia b{font-size:13px}
 /* ===== B-FIM ===== */
 `}</style>
 

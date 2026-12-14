@@ -165,7 +165,7 @@ function DvPapelMes({ lista = [], meses = [], hoje, abrir }) {
 }
 
 // patrimônio: só visualização (sem toque nos meses, a pedido do João em 28/11/2026); mostra sempre o mês atual
-function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBought = null, totalSold = 0, resumo = null, modo = "", cot = null }) {
+function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBought = null, totalSold = 0, resumo = null, modo = "", cot = null, dia = null }) {
   const comparar = modo === "comparar"; // aba Evolução: curvas da carteira e dos índices que a pessoa tocar
   const [faixa, setFaixa] = useState("6M");
   const [ativo, setAtivo] = useState(null);
@@ -288,8 +288,12 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         <div className="pat-top">
         <span className="pat-l">Patrimônio investido</span>
         <div className="pat-v mono">{comCentavos(fmtBRL(atual.v))}</div>
-        <div className={`pat-d ${Math.abs(pct) < 0.05 ? "zero" : sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+" : "−") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "de variação no último mês", "6M": "de variação em 6 meses", "1A": "de variação em 12 meses", Tudo: "de variação desde o começo" }[faixa]}</span></div>
-        {resumo && <div className="pat-res"><span><i className="ap" />Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span><span><i className={resumo.ganho >= 0 ? "gn" : "pd"} />Ganho desde a compra <b className={`mono ${resumo.ganho >= 0 ? "up" : "down"}`}>{(resumo.ganho >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(resumo.ganho))} ({(resumo.pct >= 0 ? "+" : "−") + Math.abs(resumo.pct).toFixed(2).replace(".", ",")}%)</b></span></div>}
+        {ativo !== null || !resumo ? <div className={`pat-d ${Math.abs(pct) < 0.05 ? "zero" : sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+" : "−") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "de variação no último mês", "6M": "de variação em 6 meses", "1A": "de variação em 12 meses", Tudo: "de variação desde o começo" }[faixa]}</span></div>
+        : <div className="pat-um" id="pat-um">
+            <div className={`pat-d ${resumo.ganho >= 0 ? "up" : "down"}`}><b className="mono">{(resumo.ganho >= 0 ? "+" : "−") + fmtBRL(Math.abs(resumo.ganho))} ({(resumo.pct >= 0 ? "+" : "−") + Math.abs(resumo.pct).toFixed(2).replace(".", ",")}%)</b><span>Ganho desde a compra</span></div>
+            {dia && <div className={`pat-d pat-dia ${Math.abs(dia.pct) < 0.005 ? "zero" : dia.v >= 0 ? "up" : "down"}`} id="pat-dia"><b className="mono">{(dia.v >= 0 ? "+" : "−") + fmtBRL(Math.abs(dia.v))} ({(dia.pct >= 0 ? "+" : "−") + Math.abs(dia.pct).toFixed(2).replace(".", ",")}%)</b><span>{dia.rot}</span></div>}
+          </div>}
+        {resumo && <div className="pat-res"><span><i className="ap" />Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span>{ativo === null && <span><i className={resumo.ganho >= 0 ? "gn" : "pd"} />{resumo.ganho >= 0 ? "Ganho" : "Perda"}</span>}{ativo !== null && <span><i className={resumo.ganho >= 0 ? "gn" : "pd"} />Ganho desde a compra <b className={`mono ${resumo.ganho >= 0 ? "up" : "down"}`}>{(resumo.ganho >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(resumo.ganho))}</b></span>}</div>}
       </div>
       </>)}
       {comparar ? (
@@ -1147,7 +1151,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {analise && <AnaliseAtivo p={analise} cotacoes={cotacoes} onClose={() => setAnalise(null)} />}
       {apagarInv && <ApagarLancSheet i={apagarInv} onCancel={() => setApagarInv(null)} onOk={() => { removeInvestment(apagarInv.id); setApagarInv(null); }} />}
       <div className="bp-linha"><BuscaPapel positions={positions} onAbrir={setAnalise} /><EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} /></div>
-      {positions.length > 0 && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} />}
+      {positions.length > 0 && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} dia={diaItens.length ? { v: diaVar, pct: diaPct, rot: diaRot } : null} />}
 
       <div className="subtabs-row">
         <div className="subtabs inv-tabs" role="tablist" ref={abasRef} onScroll={marcarRolagem}>
