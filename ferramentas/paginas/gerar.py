@@ -122,7 +122,7 @@ priv = f"""
       <div><b>brapi, AwesomeAPI e CoinGecko</b><span>Cotações de ações, fundos, dólar e criptomoedas. Recebem só o código dos ativos (como PETR4 ou BTC), sem nada que identifique você.</span></div>
       <div><b>B3, CVM, Tesouro Direto e Banco Central</b><span>Preços, proventos, notícias dos papéis, CDI e IPCA. Quem busca esses dados é o servidor do Sallos, e não o seu aparelho; eles não recebem nada sobre você.</span></div>
       <div><b>Empresa de pagamentos</b><span>Quando a cobrança estiver ativa (o Mercado Pago): recebe o pagamento da assinatura e os dados necessários para isso.</span></div>
-      <div><b>Anthropic (inteligência artificial)</b><span>Só no Fale ou escreva, quando o app não entende a frase sozinho e você está com a conta aberta: recebe a frase, os nomes dos seus hospitais e os dias dos plantões próximos, e devolve o que entendeu. Não recebe valores nem seu nome.</span></div>
+      <div><b>Anthropic (inteligência artificial)</b><span>Só no Fale ou escreva, com a sua conta aberta: recebe cada frase que você fala ou escreve ali, os nomes dos seus hospitais e cargos e os dias dos plantões próximos, e devolve o que entendeu. Não recebe seus saldos, suas contas nem seu nome.</span></div>
       <div><b>Microfone do celular</b><span>Quando você fala em vez de escrever, quem transforma a voz em texto é o teclado ou o navegador do seu aparelho (Apple ou Google). O Sallos recebe só o texto.</span></div>
       <div><b>WhatsApp</b><span>Só quando você toca em Cobrar: o app abre o WhatsApp com a mensagem pronta, e quem envia é você.</span></div>
     </div>

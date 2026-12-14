@@ -2,7 +2,7 @@
 // Etapa 1: regras no aparelho (interpretarFala). Etapa 2: se as regras não ficam seguras e a pessoa está logada, a função "voz"
 // do Supabase devolve só uma ficha. Etapa 3: o app confere a ficha e mostra a confirmação. Nada é gravado sem "Confirmar".
 import React, { useState, useEffect, useRef } from "react";
-import { EXP_CATS, IconCheck, MoneyInput, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
+import { EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
 
 const VOZ_URL = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/voz";
 const pad = (n) => String(n).padStart(2, "0");
@@ -20,16 +20,19 @@ const limpar = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[�
 // números por extenso ("mil e quinhentos" -> 1500). "um/uma" sozinho fica como está (é artigo)
 const NUM = { zero: 0, um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15, dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19,
   vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60, setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400, quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900 };
+// "e" que junta um número só: "vinte e dois", "cento e cinquenta", "mil e quinhentos". "doze e treze" são dois números
+const eJunta = (ult, prox) => ult === "mil" || (ult >= 100 && prox < 100) || (ult >= 20 && ult < 100 && ult % 10 === 0 && prox > 0 && prox < 10);
+const numPal = (w) => (w === "mil" ? "mil" : w in NUM ? NUM[w] : null);
 const extenso = (t) => {
   const p = t.split(" "), out = [];
   for (let i = 0; i < p.length; i++) {
     if (!(p[i] in NUM) && p[i] !== "mil") { out.push(p[i]); continue; }
-    let total = 0, cur = 0, j = i, n = 0;
+    let total = 0, cur = 0, j = i, n = 0, ult = 0;
     while (j < p.length) {
       const w = p[j];
-      if (w in NUM) { cur += NUM[w]; n++; j++; }
-      else if (w === "mil") { total += (cur || 1) * 1000; cur = 0; n++; j++; }
-      else if (w === "e" && j + 1 < p.length && (p[j + 1] in NUM || p[j + 1] === "mil") && n > 0) j++;
+      if (w in NUM) { cur += NUM[w]; ult = NUM[w]; n++; j++; }
+      else if (w === "mil") { total += (cur || 1) * 1000; cur = 0; ult = "mil"; n++; j++; }
+      else if (w === "e" && j + 1 < p.length && n > 0 && numPal(p[j + 1]) !== null && eJunta(ult, p[j + 1] === "mil" ? 1000 : NUM[p[j + 1]])) j++;
       else break;
     }
     if (n === 1 && (p[i] === "um" || p[i] === "uma")) { out.push(p[i]); continue; }
@@ -105,6 +108,8 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function acharHospital(t, hospitais) {
   let melhor = [], tam = 0;
   hospitais.forEach((v) => variantes(v).forEach((x) => { const m = new RegExp("\\b" + escRe(x) + "\\b").exec(t); if (!m) return; if (x.length > tam) { tam = x.length; melhor = [{ v, m }]; } else if (x.length === tam && !melhor.some((o) => o.v.id === v.id)) melhor.push({ v, m }); }));
+  // "a UPA", "na clínica": vale quando só um hospital tem essa palavra no nome e não vem outro nome depois ("UPA Sul" é outro)
+  if (!melhor.length) { const m = new RegExp("\\b(upa|clinica|maternidade|instituto|uti|samu)\\b(?= (?:dia|hoje|amanha|ontem|me|ja|por|sd|sn|a noite|de noite|de dia|" + DIAS.join("|") + ")\\b| \\d| r\\$| ?$)").exec(t); if (m) { const l = hospitais.filter((v) => limpar(v.nome).split(" ").includes(m[1])); if (l.length === 1) melhor = [{ v: l[0], m }]; } }
   if (!melhor.length) return { ids: [], resto: t };
   const m = melhor[0].m, r = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
   return { ids: melhor.map((o) => o.v.id), resto: r, dito: m[0] };
@@ -125,7 +130,63 @@ const RE_PASSAR = /\b(re)?pass(ei|ar|o|ando|ou|a)\b|\bvendi\b|\bnao vou (mais )?
 const RE_MUDAR = /\b(mud(a|ar|e|ei|ou)|troc(a|ar|o|ou)|troquei|alter(a|ar|e|ei)|corrig(e|ir|i|a)|ajust(a|ar|e|ei)|atualiz(a|ar|e|ei)|adi(a|ar|ei|e)|transfer(e|ir|i|a))\b/;
 const RE_GASTO = /\b(gast(ei|o|ar|amos)|pagu?ei|pagar|pago|comprei|compra|despesa|custo|custou|conta de|abasteci|vence|boleto|deu)\b/;
 const RE_NOVO = /\b(vou fazer|vou dar|vou pegar|peguei|pegar|marc(a|ar|quei|que)|adicion(a|ar|e|ei)|lanc(a|ar|e|ei)|coloc(a|ar|quei|que)|tenho|terei|novo plantao|mais um plantao|fiz|dei|fazer|farei)\b/;
-const RE_PERG = /^(qual|quais|quando|quanto|quantos|quantas|que horas|que dia|cade|onde|tenho plantao|tem plantao)\b/;
+const RE_PERG = /^(qual|quais|quando|quanto|quantos|quantas|quem|o que|oque|que horas|que dia|cade|onde|tenho plantao|tem plantao)\b/;
+// 14/12/2026: dar baixa falando ("caiu o pagamento do Central", "paguei a internet")
+const RE_RECEBI = /\b(recebi|recebemos|caiu|cairam|entrou|entraram|pagaram|depositaram|depositou|creditaram|creditou|me pagou|pingou)\b/;
+const RE_PAGUEI = /\b(paguei|pagamos|quitei|quitamos|acertei|dei baixa)\b|\b(esta|ta|foi|ficou) pag[ao]\b/;
+const RE_A_PAGAR = /\b(vou pagar|tenho que pagar|preciso pagar|para pagar|a pagar)\b/;
+const BAIXA_NAO = new Set("pagamento pagamentos dinheiro conta contas boleto boletos salario valor mes hoje ontem ja pelo pela pelos pelas num numa nos nas com sem tudo todos todas total inteiro inteira referente parcela fatura".split(" "));
+const CAT_BAIXA = new Set(["energia", "agua", "internet", "telefone", "cartao", "academia"]);
+const perto = (a, b) => Math.abs(Number(a) - Number(b)) <= Math.max(1, Number(b) * 0.01);
+// palavras que dizem alguma coisa (para casar com o nome de uma conta ou de uma receita)
+const sig = (t, deixa) => limpar(t).split(" ").filter((w) => w.length >= 3 && !/^\d/.test(w) && !SOBRA_NAO.has(w) && (!BAIXA_NAO.has(w) || (deixa && deixa.has(w))));
+const casaNome = (pal, nome) => { const n = sig(nome, new Set(["fatura", "salario"])); if (!pal.length || !n.length) return false; return pal.every((w) => n.includes(w)) || n.every((w) => pal.includes(w)); };
+// q: { vids, nome, data, valor, todos, soPlantao }. Preenche r.cands (o que está em aberto) e r.marc (o que já vem marcado)
+function resolverReceber(r, q, ctx) {
+  const hoje = ctx.hoje || todayStr(), rec = ((ctx.abertos || {}).rec || []).slice().sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)));
+  let l = rec, quem = false;
+  if (q.vids && q.vids.length) { l = rec.filter((i) => q.vids.includes(i.vinculoId)); quem = true; }
+  else {
+    const pal = sig(q.nome || ""), porNome = pal.length ? rec.filter((i) => casaNome(pal, i.nome)) : [];
+    if (porNome.length) { l = porNome; quem = true; }
+    else if (/\b(salario|pro labore|prolabore)\b/.test(q.nome || "")) { const m = rec.filter((i) => i.tipo === "mensal"); if (m.length) { l = m; quem = true; } }
+    else if (q.soPlantao) l = rec.filter((i) => i.tipo === "plantao");
+  }
+  let porDia = false;
+  if (q.data) { const l2 = l.filter((i) => i.trab === q.data || i.dateIso === q.data); if (l2.length) { l = l2; porDia = true; } }
+  let marc;
+  if (porDia || q.todos) marc = l;
+  else { const venc = l.filter((i) => i.dateIso <= hoje); marc = venc.length ? venc : l.slice(0, 1); if (!quem && marc.length !== 1) marc = []; }
+  if (q.valor && !porDia) {
+    const um = l.filter((i) => perto(i.net, q.valor) || perto(i.gross, q.valor));
+    if (um.length === 1) marc = um;
+    else { let a = 0, k = 0; while (k < l.length && a < q.valor - 1) a += l[k++].net; if (k && perto(a, q.valor)) marc = l.slice(0, k); }
+  }
+  r.acao = "receber"; r.cands = l.slice(0, 12).map((i) => i.key); r.marc = marc.slice(0, 12).map((i) => i.key); r.valor = q.valor || 0;
+  r.vid = q.vids && q.vids.length === 1 ? q.vids[0] : null;
+  return quem;
+}
+// q: { nome, valor, data }. Devolve true se a frase é a baixa de uma conta que existe
+function resolverPagar(r, q, ctx) {
+  const hoje = ctx.hoje || todayStr(), contas = ((ctx.abertos || {}).contas || []).slice().sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)));
+  const abertas = contas.filter((c) => !c.paga), pal = sig(q.nome || "", new Set(["fatura"])), valor = Number(q.valor) || 0;
+  r.desc = semPrep(String(q.nomeCru || q.nome || "").trim()); r.data = q.data || hoje; r.valor = valor; r.ja = "";
+  if (!pal.length) {
+    if (!q.generico || !abertas.length) return false;
+    r.acao = "pagar"; r.cands = abertas.filter((c) => c.dateIso <= mais(hoje, 10)).slice(0, 8).map((c) => c.key); r.marc = []; return r.cands.length > 0;
+  }
+  let l = abertas.filter((c) => casaNome(pal, c.nome));
+  if (!l.length) { const cat = guessExpCat(pal.join(" ")); if (CAT_BAIXA.has(cat)) l = abertas.filter((c) => c.cat === cat); }
+  if (valor && l.length) { l = l.filter((c) => valor >= c.valor * 0.5 && valor <= c.valor * 2); if (!l.length) return false; }
+  if (!l.length) {
+    const ja = contas.find((c) => c.paga && casaNome(pal, c.nome));
+    if (ja && !valor) { r.acao = "pagar"; r.ja = ja.nome; r.cands = []; r.marc = []; return true; }
+    return false;
+  }
+  const nomes = new Set(l.map((c) => limpar(c.nome)));
+  r.acao = "pagar"; r.cands = l.slice(0, 8).map((c) => c.key); r.marc = nomes.size === 1 ? [l[0].key] : [];
+  return true;
+}
 
 // ---- cargo fixo (13/12/2026): trocar o dia, "não trabalhei" e lançar horas num dia
 const CARGO_GEN = /^(hospital|hosp|upa|clinica|santa|casa|pronto|socorro|maternidade|instituto|centro|de|do|da|dos|das|e|no|na)$/;
@@ -186,8 +247,45 @@ export function interpretarFala(texto, ctx) {
   const cargos = ctx.cargos || [], cgIds = cargos.length ? acharCargo(t0, cargos) : [];
   if (RE_PERG.test(t0) || /\?\s*$/.test(cru)) {
     r.acao = "pergunta";
-    r.perg = /\bproximo\b/.test(t0) ? "proximo" : /\bhoras\b/.test(t0) && /\bquant/.test(t0) ? "horas" : /\breceb/.test(t0) || /\b(cair|entrar)\b/.test(t0) ? "receber" : /\bsemana\b/.test(t0) ? "semana" : /\b(hoje|amanha)\b/.test(t0) ? "proximo" : "";
+    const quemIds = hm0.ids.length === 1 ? hm0.ids : cgIds.length === 1 ? cgIds : [];
+    r.vid = quemIds[0] || null;
+    r.per = /\bmes passado\b|\bultimo mes\b/.test(t0) ? "passado" : /\bsemana\b/.test(t0) ? "semana" : /\bhoje\b/.test(t0) ? "hoje" : "mes";
+    const P = (re) => re.test(t0);
+    r.perg = P(/\bproximo\b/) ? "proximo"
+      : P(/\b(deve|devem|devendo)\b/) || (r.vid && P(/\b(falta|faltam|a receber|para receber|pra receber|cair|caiu|pagou|pagaram|atrasad\w*)\b/)) ? "deve"
+      : P(/\b(caixa|saldo)\b/) ? "caixa"
+      : P(/\bhoras\b/) && P(/\bquant/) ? "horas"
+      : P(/\b(falta|faltam|tenho|preciso|para|pra|vou|a) pagar\b/) || P(/\b(vence|vencem|vencendo|venceu|boletos?)\b/) || (P(/\bcontas?\b/) && !P(/\bna conta\b/) && !P(/\b(gastei|paguei)\b/)) ? "contas"
+      : P(/\b(gastei|gasto|gastos|gastamos|despesas?|paguei|saiu|sairam)\b/) ? "gasto"
+      : P(/\b(recebi|caiu|entrou|ganhei|faturei)\b/) ? "recebido"
+      : P(/\breceb/) || P(/\b(cair|entrar)\b/) ? "receber"
+      : P(/\bquanto (eu )?tenho\b/) || P(/\btenho (agora|na conta|em conta|disponivel|guardado)\b/) ? "caixa"
+      : P(/\bsemana\b/) ? "semana" : P(/\b(hoje|amanha)\b/) ? "proximo" : "";
+    if (r.perg === "gasto") { const resto = t0.replace(/\b(qual|quais|quanto|quantos|quantas|que|eu|ja|gastei|gasto|gastos|gastamos|despesas?|paguei|saiu|sairam|com|de|do|da|no|na|em|o|a|esse|essa|este|esta|neste|nesse|mes|passado|ultimo|semana|hoje|foi|meu|minha|total|ate|agora|r\$)\b/g, " ").replace(/\s+/g, " ").trim(); const c = resto ? guessExpCat(resto) : "outros"; r.cat = c !== "outros" ? c : ""; }
+    if (r.per === "semana" && r.perg !== "gasto" && r.perg !== "semana") r.per = "mes";
     r.seguro = !!r.perg; return r;
+  }
+  if (ctx.abertos && !RE_VISTA.test(t0) && !/\b(gastei|gastamos|comprei|abasteci)\b/.test(t0)) {
+    const eRec = (RE_RECEBI.test(t0) || (/\bpagou\b/.test(t0) && (hm0.ids.length > 0 || cgIds.length > 0))) && !RE_PASSAR.test(t0) && !RE_MUDAR.test(t0) && !/\b(vou|vai|para|pra|a) receber\b/.test(t0);
+    if (eRec) {
+      let t = t0.replace(RE_RECEBI, " ").replace(/\bpagou\b/, " ").replace(/\s+/g, " ").trim();
+      const h = acharHospital(t, hosp); t = h.resto; const cg = h.ids.length ? [] : acharCargo(t, cargos);
+      const v = acharValor(t, false); t = v.resto; const d = acharData(t, hoje, -1); t = d.resto;
+      const quem = resolverReceber(r, { vids: h.ids.length ? h.ids : cg, nome: t, data: d.data, valor: v.valor, todos: /\b(tudo|todos|todas)\b/.test(t0), soPlantao: temPl }, ctx);
+      r.data = d.data; r.dito = h.dito || "";
+      const nomesC = new Set(cargos.filter((c) => cg.includes(c.id)).flatMap((c) => limpar(c.nome).split(" ")));
+      r.sobra = quem ? sig(t).filter((w) => !nomesC.has(w) && !/^(plantao|plantoes|salario|diarismo)$/.test(w) && !(ctx.abertos.rec || []).some((i) => limpar(i.nome).split(" ").includes(w))).join(" ") : "";
+      r.seguro = !!(quem && r.marc.length && !r.sobra);
+      return r;
+    }
+    if (RE_PAGUEI.test(t0) && !RE_A_PAGAR.test(t0) && !temPl && !hm0.ids.length) {
+      let t = t0.replace(RE_PAGUEI, " ").replace(/\s+/g, " ").trim();
+      const v = acharValor(t, false); t = v.resto; const d = acharData(t, hoje, -1); t = d.resto;
+      let valor = v.valor; if (!valor) { const v2 = acharValor(t, true); valor = v2.valor; t = v2.resto; }
+      const fica = new Set(sig(t, new Set(["fatura"]))), nomeCru = cru.split(/\s+/).map((w) => w.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "")).filter((w) => w && fica.has(limpar(w))).join(" ");
+      const x = { ...r };
+      if (resolverPagar(x, { nome: t, nomeCru, valor, data: d.data, generico: /\b(contas?|boletos?)\b/.test(t) }, ctx)) { x.dataDita = !!d.data; x.seguro = x.marc.length === 1; return x; }
+    }
   }
   const temGasto = RE_GASTO.test(t0), temDinheiro = /\br\$|\b(reais|real|conto|contos|pila|pilas)\b/.test(t0);
   const deCargo = (RE_CARGO.test(t0) || cgIds.length > 0 || (cargos.length > 0 && !temPl && /\b(meu dia|minha escala|meu horario)\b/.test(t0))) && !temGasto && !temDinheiro && !RE_VISTA.test(t0);
@@ -245,7 +343,7 @@ export function interpretarFala(texto, ctx) {
   let valor = v.valor; if (!valor && temGasto) { const v2 = acharValor(t, true); valor = v2.valor; t = v2.resto; } // número solto só vale como valor com "gastei", "paguei"...
   if (!temGasto && !(valor && temDinheiro)) return r; // sem palavra de gasto nem de dinheiro não é despesa
   const nome = t.replace(RE_GASTO, " ").replace(/\b(vou|tenho que|preciso|uma?|com|no|na|em|de|do|da|o|a|para|pra|por|que|foi|eu|meu|minha|e|reais|real|hoje|dia)\b/g, " ").replace(/\s+/g, " ").trim();
-  r.acao = "despesa"; r.valor = valor; r.data = d.data || hoje; r.pago = !(aPagar && !pagoJa); // o nome sai das palavras como a pessoa escreveu (com acento)
+  r.acao = "despesa"; r.valor = valor; r.data = d.data || hoje; r.pago = !(aPagar && !pagoJa); r.dataDita = !!d.data; // o nome sai das palavras como a pessoa escreveu (com acento)
   const fica = new Set(nome.split(" ")), orig = cru.split(/\s+/).map((w) => w.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "")).filter((w) => w && fica.has(limpar(w)) && !/^\d/.test(w)).join(" ") || nome;
   r.desc = semPrep(orig);
   r.seguro = valor > 0 && nome.length >= 3;
@@ -270,11 +368,25 @@ export function deFicha(f, frase, ctx) {
     r.cvid = ids.length === 1 ? ids[0] : null; r.cargoCands = ids.length > 1 ? ids : [];
     return r;
   }
-  const acao = { novo: "novo", passar: "passar", vista: "vista", mudar: "mudar", despesa: "despesa", pergunta: "pergunta" }[f.acao]; if (!acao) return r;
+  if (f.acao === "receber" && ctx.abertos) {
+    const nomeR = limpar(String(f.hospital || "")), h = acharHospital(nomeR, hosp), cg = h.ids.length ? [] : acharCargo(nomeR, ctx.cargos || []);
+    resolverReceber(r, { vids: h.ids.length ? h.ids : cg, nome: limpar(String(f.descricao || "")) || nomeR, data: dOk(f.dia), valor: num(f.valor, 1e6), todos: false, soPlantao: false }, ctx);
+    r.data = dOk(f.dia); return r;
+  }
+  if ((f.acao === "pagar" || (f.acao === "despesa" && f.pago !== false)) && ctx.abertos) {
+    const cruN = String(f.descricao || "").trim().slice(0, 60), x = { ...r };
+    if (resolverPagar(x, { nome: limpar(cruN), nomeCru: cruN, valor: num(f.valor, 1e6), data: dOk(f.dia), generico: f.acao === "pagar" }, ctx)) return x;
+  }
+  const acao = { novo: "novo", passar: "passar", vista: "vista", mudar: "mudar", despesa: "despesa", pagar: "despesa", pergunta: "pergunta" }[f.acao]; if (!acao) return r;
   r.acao = acao; r.data = dOk(f.dia); r.periodo = tOk(f.turno); r.horas = f.turno === "24h" ? 24 : num(f.horas, 48) || (r.periodo ? 12 : 0); r.valor = num(f.valor, 1e6);
   const nome = String(f.hospital || "").trim().slice(0, 60);
   if (nome) { const h = acharHospital(limpar(nome), hosp); if (h.ids.length === 1) r.vid = h.ids[0]; else if (acao === "novo") r.nomeNovo = nome; r.dito = limpar(nome); }
-  if (acao === "pergunta") { r.perg = ["proximo", "horas", "receber", "semana"].includes(f.pergunta) ? f.pergunta : ""; return r; }
+  if (acao === "pergunta") {
+    r.perg = PERGS.includes(f.pergunta) ? f.pergunta : ""; r.per = ["mes", "passado", "semana", "hoje"].includes(f.periodo) ? f.periodo : "mes";
+    if (!r.vid && nome) { const cg = acharCargo(limpar(nome), ctx.cargos || []); if (cg.length === 1) r.vid = cg[0]; }
+    const c = String(f.descricao || "").trim(); r.cat = r.perg === "gasto" && c ? (EXP_CATS.find((k) => k.id === c || limpar(k.label) === limpar(c)) || { id: guessExpCat(c) }).id : ""; if (r.cat === "outros") r.cat = "";
+    return r;
+  }
   if (acao === "despesa") { r.desc = semPrep(String(f.descricao || "").trim().slice(0, 60)); r.pago = f.pago !== false; r.data = r.data || hoje; return r; }
   if (acao === "novo") { r.dup = !!(r.vid && r.data && shifts.some((s) => s.vinculoId === r.vid && s.date === r.data && (!r.periodo || !s.periodo || s.periodo === r.periodo))); return r; }
   const l = shifts.filter((s) => (!r.vid || s.vinculoId === r.vid) && (!r.data || s.date === r.data) && (!r.periodo || !s.periodo || s.periodo === r.periodo) && (r.data || s.date >= mais(hoje, -1)) && !(acao !== "mudar" && s.passado)).sort((a, b) => a.date.localeCompare(b.date));
@@ -283,13 +395,78 @@ export function deFicha(f, frase, ctx) {
   return r;
 }
 
-if (typeof window !== "undefined") window.__voz = { interpretarFala, deFicha }; // para os testes
-const EXEMPLOS = ["Peguei um plantão SN na UPA Norte sexta", "Passei o plantão do dia 20", "Troquei o diarismo de segunda para sexta", "Gastei 250 reais de gasolina hoje", "Qual meu próximo plantão?"];
-const ROT = { novo: "Novo plantão", passar: "Tirar plantão da agenda", vista: "Plantão passado à vista", mudar: "Mudar plantão", despesa: "Despesa do mês", pergunta: "", cargo: "Cargo fixo" };
-const MODOS_C = [["troca", "Troquei o dia"], ["falta", "Não trabalhei"], ["horas", "Lançar horas"]];
-const IcMic = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
+const PERGS = ["proximo", "horas", "receber", "semana", "gasto", "caixa", "deve", "contas", "recebido"];
 
-export default function VozSheet({ vinculos = [], shifts = [], presencas = [], liquido, consulta, session, historico = [], ops, onClose }) {
+// ---- várias coisas numa frase (14/12/2026): "gastei 50 no mercado e 30 na farmácia", "plantão sexta e sábado na UPA" ----
+// corta em ";", "," e "e" (menos o "e" de dentro de um número: "mil e quinhentos") e abre "dias 12, 13 e 14" em um dia por pedaço
+function pedacos(cru) {
+  const txt = String(cru || "").replace(/\bdias?\s+(\d{1,2})((?:\s*,\s*\d{1,2})*)\s+e\s+(\d{1,2})\b(?!\s*(?:horas?\b|hs?\b|reais\b|\/|:))/gi, (m, a, meio, z) => ["dia " + a, ...(meio.match(/\d{1,2}/g) || []).map((n) => "dia " + n), "dia " + z].join(", "));
+  const out = [];
+  txt.split(/\s*;\s*|,(?!\d)\s*|\s*\n\s*/).forEach((parte) => {
+    const tk = parte.split(/\s+/).filter(Boolean); let acc = [];
+    tk.forEach((w, i) => {
+      if (limpar(w) !== "e" || !acc.length) { acc.push(w); return; }
+      const a = limpar(tk[i - 1] || ""), d = limpar(tk[i + 1] || ""), na = numPal(a), nd = numPal(d);
+      if ((na !== null && nd !== null && eJunta(na, nd === "mil" ? 1000 : nd)) || (a === "mil" && /^\d/.test(d))) { acc.push(w); return; }
+      out.push(acc.join(" ")); acc = [];
+    });
+    if (acc.length) out.push(acc.join(" "));
+  });
+  return out.map((x) => x.trim()).filter(Boolean);
+}
+const RE_VERBOS = [RE_A_PAGAR, RE_RECEBI, RE_PAGUEI, RE_GASTO, RE_PASSAR, RE_MUDAR, RE_NOVO];
+const inteiro = (x) => (x.acao === "despesa" ? x.valor > 0 && !!x.desc : x.acao === "novo" ? !!(x.data && (x.vid || x.nomeNovo)) : x.acao === "receber" || x.acao === "pagar" ? x.cands.length > 0 : x.acao === "mudar" ? !!(x.alvo || x.cands.length) && Object.keys(x.muda).length > 0 : x.acao === "passar" || x.acao === "vista" ? !!(x.alvo || x.cands.length) : false);
+const temDup = (x, shifts) => !!(x.vid && x.data && shifts.some((s) => s.vinculoId === x.vid && s.date === x.data && (!x.periodo || !s.periodo || s.periodo === x.periodo)));
+// devolve sempre uma lista: [uma leitura] ou uma leitura por coisa dita. Na dúvida, vale a leitura única
+export function lerVarias(texto, ctx) {
+  const um = interpretarFala(texto, ctx);
+  if (um.acao === "pergunta" || um.acao === "cargo") return [um];
+  const ps = pedacos(texto); if (ps.length < 2 || ps.length > 6) return [um];
+  const out = []; let cabeca = "";
+  for (const p of ps) {
+    const k = extenso(limpar(p)); let m = null; for (const re of RE_VERBOS) { m = re.exec(k); if (m) break; }
+    let frase = p;
+    if (m) cabeca = m[0] + (/\bplanta(o|oes)\b/.test(k) ? " plantão" : "") + (RE_VISTA.test(k) ? " à vista" : "");
+    else if (cabeca) frase = cabeca + " " + p; else if (/\bplanta(o|oes)\b/.test(k)) cabeca = "plantão"; else return [um];
+    const x = interpretarFala(frase, ctx); if (!x.acao || x.acao === "pergunta" || x.acao === "cargo") return [um];
+    x.frase = um.frase; out.push(x);
+  }
+  // plantões novos: ou cada pedaço tem o seu dia (o hospital pode ser dito uma vez só), ou cada um tem o seu hospital (o dia dito uma vez)
+  const nv = out.filter((x) => x.acao === "novo"), temH = (x) => !!(x.vid || x.nomeNovo);
+  if (nv.length > 1) {
+    const todosDia = nv.every((x) => x.data), todosHosp = nv.every(temH); if (!todosDia && !todosHosp) return [um];
+    const viz = (i, ok) => nv.slice(i + 1).find(ok) || nv.slice(0, i).reverse().find(ok);
+    nv.forEach((x, i) => { if (!temH(x)) { const o = viz(i, temH); if (o) { x.vid = o.vid; x.nomeNovo = o.nomeNovo; x.dito = o.dito; x.sobra = ""; } } if (!x.data) { const o = viz(i, (y) => y.data); if (o) x.data = o.data; } });
+    const mesmo = (a, b) => (a.vid ? a.vid === b.vid : !!a.nomeNovo && limpar(a.nomeNovo) === limpar(b.nomeNovo));
+    nv.forEach((x, i) => { // valor e turno ditos uma vez valem para os plantões do mesmo hospital
+      if (!x.valor) { const o = viz(i, (y) => y.valor && mesmo(x, y)); if (o) x.valor = o.valor; }
+      if (!x.periodo && !x.horas) { const o = viz(i, (y) => (y.periodo || y.horas) && mesmo(x, y)); if (o) { x.periodo = o.periodo; x.horas = o.horas; } }
+      x.dup = temDup(x, ctx.shifts || []); x.seguro = !!(x.vid && x.data && !x.sobra && !x.dup);
+    });
+    if (nv.some((x, i) => nv.some((y, j) => j > i && mesmo(x, y) && x.data === y.data && (x.periodo || "") === (y.periodo || "")))) return [um];
+  }
+  if (!out.every(inteiro)) return [um];
+  // dia dito uma vez só vale para todos os gastos da frase
+  const ds = out.filter((x) => x.acao === "despesa"), ditos = ds.filter((x) => x.dataDita);
+  if (ds.length > 1 && ditos.length === 1) ds.forEach((x) => { x.data = ditos[0].data; });
+  return out;
+}
+
+if (typeof window !== "undefined") window.__voz = { interpretarFala, lerVarias, deFicha, catVoz: (d, a) => catVoz(d, a) }; // para os testes
+const EXEMPLOS = ["Peguei plantão sexta e sábado na UPA Norte", "Caiu o pagamento do Hospital Central", "Gastei 50 no mercado e 30 na farmácia", "Paguei a internet", "Quanto tenho em caixa?"];
+const ROT = { novo: "Novo plantão", passar: "Tirar plantão da agenda", vista: "Plantão passado à vista", mudar: "Mudar plantão", despesa: "Despesa do mês", pergunta: "", cargo: "Cargo fixo", receber: "Caiu na conta", pagar: "Conta paga" };
+const MODOS_C = [["troca", "Troquei o dia"], ["falta", "Não trabalhei"], ["horas", "Lançar horas"]];
+const PER_ROT = { mes: "neste mês", passado: "no mês passado", semana: "nos últimos 7 dias", hoje: "hoje" };
+const IcMic = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
+// categoria que a pessoa já corrigiu para um gasto com esse nome (mesma gaveta da fatura do cartão); sem isso, o palpite do app
+export const catVoz = (desc, apr) => {
+  const k = chaveLoja(desc), a = apr || {}; if (!k) return guessExpCat(desc);
+  if (a[k]) return a[k];
+  const w = k.split(" "); if (w.length >= 2) { const achou = Object.keys(a).find((c) => { const x = c.split(" "); return x.length >= 2 && (c.startsWith(k + " ") || k.startsWith(c + " ")); }); if (achou) return a[achou]; }
+  return guessExpCat(desc);
+};
+
+export default function VozSheet({ vinculos = [], shifts = [], presencas = [], liquido, consulta, abertos, catAprendida = {}, ouvirJa = false, session, historico = [], ops, onClose }) {
   useVoltar(true, onClose);
   const hoje = todayStr();
   const hospitais = vinculos.filter((v) => v.tipo === "plantao" || shifts.some((s) => s.vinculoId === v.id));
@@ -298,16 +475,19 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const escalaEm = (vid, dia) => { const v = vinculos.find((x) => x.id === vid); if (!v || !dia) return 0; const d = deIso(dia); return escalaDoMes(v, d.getFullYear(), d.getMonth()).filter((e) => e.date === dia && !e.off).reduce((a, e) => a + (Number(e.hours) || 0), 0); };
   const lancadoEm = (vid, dia) => presencas.filter((p) => p.vinculoId === vid && p.date === dia).reduce((a, p) => a + (Number(p.hours) || 0), 0);
   const horasEm = (vid, dia) => lancadoEm(vid, dia) || escalaEm(vid, dia);
-  const ctx = { hoje, hospitais, shifts, cargos, escalaEm: horasEm };
+  const ab = abertos ? abertos() : { rec: [], contas: [] };
+  const recMap = Object.fromEntries(ab.rec.map((i) => [i.key, i])), contaMap = Object.fromEntries(ab.contas.map((c) => [c.key, c]));
+  const ctx = { hoje, hospitais, shifts, cargos, escalaEm: horasEm, abertos: ab };
   const vMap = Object.fromEntries(vinculos.map((v) => [v.id, v]));
   const [txt, setTxt] = useState("");
-  const [r, setR] = useState(null);      // o que foi entendido (editável)
+  const [itens, setItens] = useState(null);   // o que foi entendido (uma ou várias coisas, editáveis)
+  const [aberto, setAberto] = useState(-1);    // com várias coisas: qual está aberta para ajustar
   const [pensando, setPensando] = useState(false);
   const [ouvindo, setOuvindo] = useState(false);
   const [erro, setErro] = useState("");
-  const [prazo, setPrazo] = useState(null);
+  const [nota, setNota] = useState("");        // a inteligência não ajudou nesta frase: diz por quê
   const [verHist, setVerHist] = useState(false);
-  const recRef = useRef(null), campo = useRef(null);
+  const recRef = useRef(null), campo = useRef(null), nasceu = useRef(Date.now());
   // iPhone (13/12/2026): o botão de microfone aparece também, igual ao Android. Se o iPhone não deixar ouvir (no app instalado
   // pela Tela de Início isso pode acontecer), o botão some e fica a dica do microfone do teclado.
   const ehIos = typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
@@ -315,9 +495,12 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const Rec0 = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
   const Rec = micFalhou ? null : Rec0;
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => { window.removeEventListener("keydown", k); try { recRef.current && recRef.current.abort(); } catch (e) {} }; }, []);
-  useEffect(() => { registrarUso("voz"); }, []);
+  useEffect(() => { registrarUso(ouvirJa ? "_voz:segurou" : "voz"); }, []);
+  const r = itens && itens.length === 1 ? itens[0] : null;
 
   const ultimoDe = (vid) => shifts.filter((s) => s.vinculoId === vid && !s.passado).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const alvoDe = (x) => (x && x.alvo ? shifts.find((s) => s.id === x.alvo) : null);
+  const liqDe = (x) => { const a = alvoDe(x); return a ? liquido(vMap[a.vinculoId], a.gross) : 0; };
   // completa o que a frase não disse com o último plantão do hospital
   const completar = (x) => {
     if (x.acao === "cargo") { // horas: as do dia que ia trabalhar; sem isso, as da escala do cargo
@@ -325,6 +508,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       const v = vMap[x.cvid] || {}, h = (x.modo !== "horas" && x.data && horasEm(x.cvid, x.data)) || Math.max(0, ...(v.escala || []).map((s) => Number(s.horas) || 0)) || 12;
       return { ...x, horas: h };
     }
+    if (x.acao === "vista") return x.alvo && !x.valor && !x.valorPosto ? { ...x, valor: Math.round(liqDe(x) * 100) / 100, valorPosto: true } : x;
     if (x.acao !== "novo") return x;
     if (!x.vid) return x.horas ? x : { ...x, horas: 12 };
     const u = ultimoDe(x.vid), y = { ...x };
@@ -335,7 +519,8 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   };
   // por que a IA não ajudou (aparece embaixo do "Não entendi", para a pessoa saber o que fazer)
   const iaMotivo = useRef("");
-  const MOTIVOS = { conta: "Entre na sua conta para a inteligência ajudar nas frases difíceis.", semnet: "Sem internet: usei só as regras simples.", login: "Sua conta não foi reconhecida. Saia e entre de novo.", uso: "A inteligência ainda não foi ligada (falta um passo no servidor).", limite: "Você chegou ao limite de frases com inteligência deste mês.", chave: "A chave da inteligência não foi aceita.", ia: "A inteligência não respondeu agora (pode ser falta de crédito).", ocupado: "A inteligência está ocupada. Tente de novo em instantes.", tempo: "A inteligência demorou demais. Tente de novo.", nada: "A inteligência também não entendeu essa frase.", fora: "Não consegui falar com a inteligência." };
+  const MOTIVOS = { conta: "Entre na sua conta para a inteligência conferir as frases.", semnet: "Sem internet: usei só as regras simples.", login: "Sua conta não foi reconhecida. Saia e entre de novo.", uso: "A inteligência ainda não foi ligada (falta um passo no servidor).", limite: "Você chegou ao limite de frases com inteligência deste mês.", chave: "A chave da inteligência não foi aceita.", ia: "A inteligência não respondeu agora (pode ser falta de crédito).", ocupado: "A inteligência está ocupada. Tente de novo em instantes.", tempo: "A inteligência demorou demais. Tente de novo.", nada: "A inteligência também não entendeu essa frase.", fora: "Não consegui falar com a inteligência." };
+  // devolve { fichas, v } (v = versão da função; a antiga manda só uma ficha e não conhece "recebi/paguei")
   const pedirIA = async (frase) => {
     iaMotivo.current = "";
     if (!session || !_sb) { iaMotivo.current = "conta"; return null; }
@@ -351,25 +536,38 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       clearTimeout(tm);
       let j = null; try { j = await resp.json(); } catch (e) {}
       if (!resp.ok) { const m = j && j.erro; iaMotivo.current = MOTIVOS[m] ? m : "fora"; registrarUso("_voz:erro-" + iaMotivo.current); return null; }
-      if (j && j.ficha) return j.ficha;
+      if (j && (j.ficha || (Array.isArray(j.fichas) && j.fichas.length))) return j;
       iaMotivo.current = "nada"; return null;
     } catch (e) { iaMotivo.current = passou ? "tempo" : "fora"; return null; }
   };
+  // 14/12/2026 (pedido do João): toda frase passa pela inteligência; as regras do aparelho são a reserva (sem conta, sem internet
+  // ou quando a inteligência falha). Pergunta que as regras leram com certeza é respondida na hora.
   const entender = async (frase0) => {
     const frase = String(frase0 === undefined ? txt : frase0).trim(); if (!frase || pensando) return;
-    setErro(""); setPrazo(null);
-    let x = interpretarFala(frase, ctx);
-    if (x.acao === "cargo" && !cargos.length) { setR(null); setErro("Você ainda não tem cargo fixo cadastrado.\nCadastre pelo botão + › Cargo fixo."); return; }
-    if (!x.seguro) {
+    setErro(""); setNota(""); setAberto(-1);
+    const regras = lerVarias(frase, ctx), r0 = regras[0];
+    let lista = regras;
+    if (!(regras.length === 1 && r0.acao === "pergunta" && r0.seguro)) {
       setPensando(true);
-      const f = (typeof window !== "undefined" && window.__sallosVozIA) ? await window.__sallosVozIA(frase, ctx) : await pedirIA(frase);
+      const j0 = (typeof window !== "undefined" && window.__sallosVozIA) ? await window.__sallosVozIA(frase, ctx) : await pedirIA(frase);
       setPensando(false);
-      if (f) { const y = deFicha(f, frase, ctx); if (x.acao === "cargo" && y.acao !== "cargo") { /* frase de cargo: fica o que as regras leram */ } else if (y.acao) x = y; else iaMotivo.current = "nada"; }
+      const j = !j0 ? null : Array.isArray(j0) ? { fichas: j0 } : j0.fichas || j0.ficha ? j0 : { ficha: j0 };
+      if (j) {
+        const nova = Number(j.v) >= 2, fichas = (Array.isArray(j.fichas) && j.fichas.length ? j.fichas : [j.ficha]).slice(0, 6);
+        let ys = fichas.map((f) => deFicha(f, frase, ctx)).filter((y) => y.acao);
+        if (ys.length > 1) ys = ys.filter((y) => y.acao !== "pergunta");
+        // a função antiga não conhece "recebi/paguei", as perguntas novas nem várias coisas: aí fica o que as regras leram
+        const soRegras = !nova && (regras.length > 1 || regras.some((x) => x.acao === "receber" || x.acao === "pagar" || (x.acao === "pergunta" && x.perg && !["proximo", "horas", "receber", "semana"].includes(x.perg)) || (x.acao === "cargo" && !ys.some((y) => y.acao === "cargo"))));
+        if (ys.length && !soRegras) lista = ys; else if (!ys.length) iaMotivo.current = "nada";
+      }
     }
-    if (!x.acao) { setR(null); setErro("Não entendi. Diga o que aconteceu, o hospital e o dia." + (MOTIVOS[iaMotivo.current] ? "\n" + MOTIVOS[iaMotivo.current] : "")); return; }
-    setR(completar(x));
+    lista = lista.filter((x) => x.acao);
+    if (lista.some((x) => x.acao === "cargo") && !cargos.length) { setItens(null); setErro("Você ainda não tem cargo fixo cadastrado.\nCadastre pelo botão + › Cargo fixo."); return; }
+    if (!lista.length) { setItens(null); setErro("Não entendi. Diga o que aconteceu, o hospital e o dia." + (MOTIVOS[iaMotivo.current] ? "\n" + MOTIVOS[iaMotivo.current] : "")); return; }
+    if (session && iaMotivo.current && iaMotivo.current !== "conta" && lista === regras) setNota(MOTIVOS[iaMotivo.current] || "");
+    setItens(lista.map(completar));
   };
-  const falar = () => {
+  const falar = (auto) => {
     if (!Rec) { campo.current && campo.current.focus(); return; }
     if (ouvindo) { try { recRef.current.stop(); } catch (e) {} return; }
     try {
@@ -378,7 +576,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       const PAUSA_MS = 2500, ESPERA_MS = 7000;
       let base = "", atual = "", parar = false, relogio = null, acabou = false, negado = false;
       const tudo = () => (base + " " + atual).replace(/\s+/g, " ").trim();
-      const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else if (negado) { setMicFalhou(true); setErro("Não consegui ouvir por aqui. Toque no campo e use o microfone do teclado."); } else setErro("Não ouvi. Fale de novo ou escreva."); };
+      const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else if (negado && auto === true) { /* abriu ouvindo e o aparelho não deixou: fica o botão do microfone para a pessoa tocar */ } else if (negado) { setMicFalhou(true); setErro("Não consegui ouvir por aqui. Toque no campo e use o microfone do teclado."); } else setErro("Não ouvi. Fale de novo ou escreva."); };
       const armar = (ms) => { clearTimeout(relogio); relogio = setTimeout(() => { parar = true; try { recRef.current.stop(); } catch (e) { concluir(); } }, ms); };
       const ouvir = () => {
         const rec = new Rec(); recRef.current = rec; rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = ehIos; // iPhone: uma escuta só, começada no toque (voltar a ouvir sem toque o iPhone recusa)
@@ -390,154 +588,260 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
         rec.abort0 = rec.abort; rec.abort = () => { acabou = true; clearTimeout(relogio); rec.abort0(); };
         rec.start();
       };
-      setErro(""); setR(null); setOuvindo(true); ouvir(); armar(ESPERA_MS);
-    } catch (e) { setOuvindo(false); setMicFalhou(true); campo.current && campo.current.focus(); }
+      setErro(""); setItens(null); setOuvindo(true); ouvir(); armar(ESPERA_MS);
+    } catch (e) { setOuvindo(false); if (auto !== true) setMicFalhou(true); campo.current && campo.current.focus(); }
   };
+  // aberto segurando o +: começa a ouvir quando o dedo solta (o microfone só pode começar num toque); se já soltou, tenta na hora
+  useEffect(() => {
+    if (!ouvirJa) return;
+    let feito = false; const ir = (auto) => { if (feito) return; feito = true; falar(auto); };
+    const h = () => ir(false); window.addEventListener("sallos-voz-ouvir", h);
+    const t = setTimeout(() => ir(true), typeof window !== "undefined" && window.__vozSoltou ? 60 : 1500);
+    return () => { window.removeEventListener("sallos-voz-ouvir", h); clearTimeout(t); };
+  }, []);
 
-  const set = (p) => setR((x) => completar({ ...x, ...p }));
-  const alvo = r && r.alvo ? shifts.find((s) => s.id === r.alvo) : null;
+  const upd = (k, fn) => setItens((l) => (l ? l.map((x, i) => (i === k ? fn(x) : x)) : l));
+  const tirar = (k) => { setItens((l) => { const n = l.filter((x, i) => i !== k); return n.length ? n : null; }); setAberto(-1); };
   const nomeDe = (s) => (vMap[s.vinculoId] || {}).nome || "Plantão";
   const linhaPl = (s) => `${nomeDe(s)} · ${diaRot(s.date)}${s.periodo ? " · " + s.periodo : s.hours ? " · " + fmtHoras(s.hours) : ""}`;
-  const liqAlvo = alvo ? liquido(vMap[alvo.vinculoId], alvo.gross) : 0;
-  useEffect(() => { if (r && r.acao === "vista" && alvo && !r.valor) setR((x) => ({ ...x, valor: Math.round(liqAlvo * 100) / 100 })); }, [r && r.alvo, r && r.acao]);
+  const dm = (d) => fmtDatePt(d).slice(0, 5);
+  const catDe = (x) => x.cat || catVoz(x.desc, catAprendida);
+  // hospital novo dito em dois plantões da mesma frase: a resposta de "quando paga" vale para os dois
+  const prazoDe = (x) => { if (x.prazo !== undefined && x.prazo !== null) return x.prazo; const o = (itens || []).find((y) => y !== x && y.acao === "novo" && !y.vid && y.prazo !== undefined && y.prazo !== null && limpar(y.nomeNovo) === limpar(x.nomeNovo)); return o ? o.prazo : null; };
+  const somaRec = (x) => x.marc.reduce((a, k) => a + ((recMap[k] || {}).net || 0), 0);
 
   // o que falta para poder confirmar
-  const falta = (() => {
-    if (!r || r.acao === "pergunta") return "";
-    if (r.acao === "novo") {
-      if (!r.vid && !r.nomeNovo.trim()) return "Escolha o hospital.";
-      if (!r.data) return "Diga o dia do plantão.";
-      if (r.dup) return "Esse plantão já está na agenda.";
-      if (!r.vid && prazo === null) return "Diga quando esse hospital costuma pagar.";
+  const faltaDe = (x) => {
+    if (!x || x.acao === "pergunta") return "";
+    const alvo = alvoDe(x);
+    if (x.acao === "novo") {
+      if (!x.vid && !x.nomeNovo.trim()) return "Escolha o hospital.";
+      if (!x.data) return "Diga o dia do plantão.";
+      if (x.dup) return "Esse plantão já está na agenda.";
+      if (!x.vid && prazoDe(x) === null) return "Diga quando esse hospital costuma pagar.";
       return "";
     }
-    if (r.acao === "cargo") {
-      if (!r.cvid) return "Escolha o cargo.";
-      if (!r.modo) return "Escolha o que aconteceu.";
-      if (!r.data) return r.modo === "troca" ? "Diga o dia que você ia trabalhar." : "Diga o dia.";
-      if (r.modo !== "horas" && !horasEm(r.cvid, r.data)) return "Esse cargo não tem trabalho marcado nesse dia.";
-      if (r.modo === "troca" && !r.para) return "Diga o novo dia.";
-      if (r.modo === "troca" && r.para === r.data) return "O novo dia é o mesmo.";
-      if (r.modo !== "falta" && !(Number(r.horas) > 0)) return "Diga as horas.";
+    if (x.acao === "cargo") {
+      if (!x.cvid) return "Escolha o cargo.";
+      if (!x.modo) return "Escolha o que aconteceu.";
+      if (!x.data) return x.modo === "troca" ? "Diga o dia que você ia trabalhar." : "Diga o dia.";
+      if (x.modo !== "horas" && !horasEm(x.cvid, x.data)) return "Esse cargo não tem trabalho marcado nesse dia.";
+      if (x.modo === "troca" && !x.para) return "Diga o novo dia.";
+      if (x.modo === "troca" && x.para === x.data) return "O novo dia é o mesmo.";
+      if (x.modo !== "falta" && !(Number(x.horas) > 0)) return "Diga as horas.";
       return "";
     }
-    if (r.acao === "despesa") return !(Number(r.valor) > 0) ? "Diga o valor." : !r.desc.trim() ? "Diga com o que foi o gasto." : "";
-    if (!alvo) return r.cands.length ? "Escolha o plantão." : "Não achei esse plantão na agenda.";
-    if (alvo.passado && r.acao !== "mudar") return "Esse plantão já foi passado à vista.";
-    if (r.acao === "mudar" && !Object.keys(r.muda).length) return "Diga o que muda: dia, turno ou valor.";
+    if (x.acao === "despesa") return !(Number(x.valor) > 0) ? "Diga o valor." : !x.desc.trim() ? "Diga com o que foi o gasto." : "";
+    if (x.acao === "receber") return x.marc.length ? "" : x.cands.length ? "Marque o que caiu." : "Não achei nada em aberto para receber.";
+    if (x.acao === "pagar") return x.marc.length ? "" : x.ja ? `${x.ja} já está paga neste mês.` : x.cands.length ? "Marque a conta que você pagou." : "Não achei essa conta em aberto.";
+    if (!alvo) return x.cands.length ? "Escolha o plantão." : "Não achei esse plantão na agenda.";
+    if (alvo.passado && x.acao !== "mudar") return "Esse plantão já foi passado à vista.";
+    if (x.acao === "mudar" && !Object.keys(x.muda).length) return "Diga o que muda: dia, turno ou valor.";
     return "";
-  })();
+  };
+  const opDe = (x) => {
+    const alvo = alvoDe(x);
+    if (x.acao === "novo") return { op: "novo", arg: { vid: x.vid, nome: x.vid ? vMap[x.vid].nome : x.nomeNovo.trim(), data: x.data, periodo: x.periodo, horas: x.horas, valor: x.valor, prazo: x.vid ? undefined : prazoDe(x), apelido: x.vid && x.dito && x.ensinar ? x.dito : "" } };
+    if (x.acao === "passar") return { op: "passar", arg: alvo.id };
+    if (x.acao === "vista") return { op: "vista", arg: { id: alvo.id, valor: Number(x.valor) || 0 } };
+    if (x.acao === "mudar") return { op: "mudar", arg: { id: alvo.id, muda: x.muda } };
+    if (x.acao === "cargo") return { op: "cargo", arg: { vid: x.cvid, modo: x.modo, de: x.data, para: x.para, horas: Number(x.horas) || 0 } };
+    if (x.acao === "despesa") return { op: "despesa", arg: { desc: x.desc.trim(), valor: Number(x.valor) || 0, data: x.data || hoje, pago: x.pago, cat: catDe(x) } };
+    if (x.acao === "receber") return { op: "receber", arg: { marcas: x.marc.map((k) => (recMap[k] || {}).marca), nomes: x.marc.map((k) => (recMap[k] || {}).nome) } };
+    if (x.acao === "pagar") return { op: "pagar", arg: { data: x.data || hoje, contas: x.marc.map((k) => { const c = contaMap[k] || {}; return { ref: c.ref, nome: c.nome, valor: x.marc.length === 1 && Number(x.valor) > 0 ? Number(x.valor) : 0 }; }) } };
+    return null;
+  };
+  const faltas = (itens || []).map(faltaDe), travado = !itens || faltas.some(Boolean);
   const confirmar = () => {
-    if (!r || falta) return;
-    let feito = "";
-    if (r.acao === "novo") { feito = ops.novo({ vid: r.vid, nome: r.vid ? vMap[r.vid].nome : r.nomeNovo.trim(), data: r.data, periodo: r.periodo, horas: r.horas, valor: r.valor, prazo: r.vid ? undefined : prazo, apelido: r.vid && r.dito && r.ensinar ? r.dito : "" }); }
-    else if (r.acao === "passar") feito = ops.passar(alvo.id);
-    else if (r.acao === "vista") feito = ops.vista(alvo.id, Number(r.valor) || 0);
-    else if (r.acao === "mudar") feito = ops.mudar(alvo.id, r.muda);
-    else if (r.acao === "cargo") feito = ops.cargo({ vid: r.cvid, modo: r.modo, de: r.data, para: r.para, horas: Number(r.horas) || 0 });
-    else if (r.acao === "despesa") feito = ops.despesa({ desc: r.desc.trim(), valor: Number(r.valor) || 0, data: r.data || hoje, pago: r.pago, cat: r.cat || guessExpCat(r.desc) });
-    if (feito) ops.anotar(r.frase, feito);
+    if (travado) return;
+    const lista = itens.filter((x) => x.acao !== "pergunta");
+    const feitos = ops.fazer(lista.map(opDe).filter(Boolean));
+    lista.forEach((x) => { if (x.acao === "despesa" && x.catMudou && x.cat) ops.aprenderCat(x.desc.trim(), x.cat); });
+    if (feitos.length) ops.anotar(lista[0].frase, feitos.join(" + "));
     onClose();
   };
+  // uma linha para cada coisa, quando a frase trouxe várias
+  const resumoDe = (x) => {
+    const alvo = alvoDe(x);
+    if (x.acao === "novo") return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [x.data ? diaRot(x.data) : "sem dia", x.periodo || fmtHoras(x.horas || 12), x.valor ? fmtBRL(x.valor) : ""].filter(Boolean).join(" · ")];
+    if (x.acao === "despesa") return [x.desc || "Gasto", [fmtBRL(x.valor), x.data === hoje ? "hoje" : dm(x.data), (EXP_CAT_MAP[catDe(x)] || {}).label, x.pago ? "" : "a pagar"].filter(Boolean).join(" · ")];
+    if (x.acao === "receber") { const n = x.marc.length, p = recMap[x.marc[0]] || recMap[x.cands[0]] || {}; return [n > 1 ? `${n} recebimentos` : p.nome || "Recebimento", n ? fmtBRL(somaRec(x)) : ""]; }
+    if (x.acao === "pagar") { const c = contaMap[x.marc[0]] || contaMap[x.cands[0]] || {}; return [x.marc.length > 1 ? `${x.marc.length} contas` : c.nome || x.desc || "Conta", x.marc.length ? fmtBRL(x.marc.length === 1 && x.valor ? x.valor : x.marc.reduce((a, k) => a + ((contaMap[k] || {}).valor || 0), 0)) : ""]; }
+    if (x.acao === "cargo") return [(vMap[x.cvid] || {}).nome || "Cargo", [(MODOS_C.find((m) => m[0] === x.modo) || [])[1], x.data ? dm(x.data) : "", x.modo === "troca" && x.para ? "→ " + dm(x.para) : ""].filter(Boolean).join(" · ")];
+    return [alvo ? nomeDe(alvo) : "Plantão", alvo ? [diaRot(alvo.date), x.acao === "vista" ? "saída de " + fmtBRL(x.valor) : ""].filter(Boolean).join(" · ") : ""];
+  };
 
+  const C = consulta ? consulta() : null;
   const resposta = (() => {
     if (!r || r.acao !== "pergunta") return null;
     const fut = shifts.filter((s) => s.date >= hoje && !s.passado).sort((a, b) => a.date.localeCompare(b.date));
+    const quando = PER_ROT[r.per] || PER_ROT.mes, per = r.per === "passado" ? -1 : 0, de = r.vid && vMap[r.vid] ? vMap[r.vid].nome : "";
     if (r.perg === "proximo") return fut.length ? { t: "Seu próximo plantão", l: fut.slice(0, 1).map(linhaPl) } : { t: "Nenhum plantão na agenda daqui para frente", l: [] };
     if (r.perg === "semana") { const l = fut.filter((s) => s.date <= mais(hoje, 6)); return { t: l.length ? `${l.length} ${l.length === 1 ? "plantão" : "plantões"} nos próximos 7 dias` : "Nenhum plantão nos próximos 7 dias", l: l.map(linhaPl) }; }
-    const c = consulta ? consulta() : {};
-    if (r.perg === "horas") return { t: `${fmtHoras(c.horas || 0)} trabalhadas neste mês`, l: [] };
-    if (r.perg === "receber") return { t: `${fmtBRL(c.receber || 0)} ainda para receber neste mês`, l: [] };
-    return { t: "Posso responder: próximo plantão, plantões da semana, horas do mês e quanto falta receber.", l: [] };
+    if (!C) return { t: "Não consegui consultar agora.", l: [] };
+    if (r.perg === "horas") return { t: `${fmtHoras(C.horas(per))} trabalhadas ${per ? PER_ROT.passado : PER_ROT.mes}`, l: [] };
+    if (r.perg === "receber") return { t: `${fmtBRL(C.receber(r.vid))} ainda para receber neste mês`, l: de ? [de] : [] };
+    if (r.perg === "recebido") { const x = C.recebido(per, r.vid); return { t: `${fmtBRL(x.caiu)} já caíram ${per ? PER_ROT.passado : PER_ROT.mes}`, l: [de, x.falta > 0.004 ? `Ainda falta cair ${fmtBRL(x.falta)}` : ""].filter(Boolean) }; }
+    if (r.perg === "caixa") return { t: `${fmtBRL(C.caixa())} em caixa hoje`, l: [] };
+    if (r.perg === "gasto") { const x = C.gasto(r.per || "mes", r.cat), rot = r.cat ? " com " + ((EXP_CAT_MAP[r.cat] || {}).label || "") : ""; return { t: `${fmtBRL(x.pago)} pagos${rot} ${quando}`, l: x.aberto > 0.004 ? [`Ainda falta pagar ${fmtBRL(x.aberto)}`] : [] }; }
+    if (r.perg === "contas") { const l = C.contas(), tot = l.reduce((a, c) => a + c.valor, 0); return l.length ? { t: `${fmtBRL(tot)} em contas para pagar`, l: l.slice(0, 5).map((c) => `${c.nome} · ${c.dateIso < hoje ? "venceu " : "vence "}${c.dateIso === hoje ? "hoje" : dm(c.dateIso)} · ${fmtBRL(c.valor)}`).concat(l.length > 5 ? [`e mais ${l.length - 5}`] : []) } : { t: "Nenhuma conta em aberto", l: [] }; }
+    if (r.perg === "deve") {
+      const l = C.deve(r.vid), tot = l.reduce((a, i) => a + i.net, 0), atr = l.filter((i) => i.dateIso < hoje).reduce((a, i) => a + i.net, 0);
+      if (!l.length) return { t: de ? `${de} não deve nada a você agora` : "Ninguém deve nada a você agora", l: [] };
+      const por = {}; l.forEach((i) => { const n = (vMap[i.vinculoId] || {}).nome || i.nome; por[n] = (por[n] || 0) + i.net; });
+      const linhas = de ? l.slice().sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).slice(0, 5).map((i) => `${i.dateIso < hoje ? "Devia ter caído " : i.dateIso === hoje ? "Cai hoje, " : "Cai "}${i.dateIso === hoje ? "" : dm(i.dateIso)} · ${fmtBRL(i.net)}`.replace("hoje,  ·", "hoje ·")) : Object.entries(por).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => `${n} · ${fmtBRL(v)}`);
+      return { t: de ? `${de} deve ${fmtBRL(tot)} a você` : `${fmtBRL(tot)} para receber de trabalho já feito`, l: (atr > 0.004 ? [`Em atraso: ${fmtBRL(atr)}`] : []).concat(linhas) };
+    }
+    return { t: "Posso responder: próximo plantão, horas do mês, quanto falta receber, quanto um hospital deve, saldo em caixa, quanto gastou e contas para pagar.", l: [] };
   })();
   const TURNOS = [["SD", "SD · dia", 12], ["SN", "SN · noite", 12], ["", "24h", 24]];
-  const mudaTxt = r && r.acao === "mudar" ? [r.muda.date && `Dia: ${alvo ? fmtDatePt(alvo.date).slice(0, 5) + " → " : ""}${diaRot(r.muda.date)}`, (r.muda.periodo !== undefined || r.muda.hours) && `Turno: ${r.muda.periodo || fmtHoras(r.muda.hours || 0)}`, r.muda.gross && `Valor: ${fmtBRL(r.muda.gross)}`].filter(Boolean) : [];
+  const limparTudo = () => { setItens(null); setTxt(""); setErro(""); setNota(""); setAberto(-1); campo.current && campo.current.focus(); };
+  const quandoCai = (i) => (i.dateIso < hoje ? "devia cair " + dm(i.dateIso) : i.dateIso === hoje ? "cai hoje" : "cai " + dm(i.dateIso));
+  const marcar = (k, key) => upd(k, (x) => ({ ...x, marc: x.marc.includes(key) ? x.marc.filter((y) => y !== key) : [...x.marc, key], valor: x.acao === "pagar" ? 0 : x.valor }));
+  // "paguei X" que na verdade é um gasto novo: lê de novo sem olhar as contas que existem
+  const viraGasto = (k) => upd(k, (x) => { const y = interpretarFala(/\b(gast|pagu|compr)/i.test(x.frase) && (itens || []).length === 1 ? x.frase : "paguei " + (x.valor || "") + " " + x.desc, { ...ctx, abertos: null }); return y.acao === "despesa" ? { ...y, frase: x.frase } : { ...x, acao: "despesa", pago: true, desc: x.desc || "", valor: x.valor || 0, data: x.data || hoje, cands: [], marc: [] }; });
+
+  // os campos de uma coisa entendida. k = posição na lista
+  const campos = (x, k) => {
+    const set = (p) => upd(k, (y) => completar({ ...y, ...p })), setR = (fn) => upd(k, fn);
+    const alvo = alvoDe(x), liqAlvo = liqDe(x), falta = faltas[k];
+    const mudaTxt = x.acao === "mudar" ? [x.muda.date && `Dia: ${alvo ? dm(alvo.date) + " → " : ""}${diaRot(x.muda.date)}`, (x.muda.periodo !== undefined || x.muda.hours) && `Turno: ${x.muda.periodo || fmtHoras(x.muda.hours || 0)}`, x.muda.gross && `Valor: ${fmtBRL(x.muda.gross)}`].filter(Boolean) : [];
+    const umaConta = x.acao === "pagar" && x.marc.length === 1 ? contaMap[x.marc[0]] : null;
+    return (
+      <>
+        {x.acao === "novo" && (
+          <>
+            <div className="fala-l"><span>Hospital</span>
+              <div className="fala-chips">{hospitais.slice(0, 6).map((v) => <button key={v.id} type="button" className={`preset-btn ${x.vid === v.id ? "on" : ""}`} aria-pressed={x.vid === v.id} onClick={() => set({ vid: v.id, valor: 0, ensinar: x.ensinar || (!x.vid && !!x.dito) })}>{v.nome}</button>)}</div>
+              {!x.vid && <input type="text" id="voz-hosp" value={x.nomeNovo} maxLength={60} placeholder="Nome do hospital novo" aria-label="Nome do hospital" onChange={(e) => set({ nomeNovo: e.target.value })} />}
+            </div>
+            <label className="fala-l"><span>Dia</span><input type="date" id="voz-dia" value={x.data} onChange={(e) => set({ data: e.target.value })} />{x.data && <small>{diaRot(x.data)}</small>}</label>
+            <div className="fala-l"><span>Turno</span><div className="fala-chips">{TURNOS.map(([p, rot, h]) => { const on = p ? x.periodo === p : !x.periodo && x.horas === h; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => set({ periodo: p, horas: h })}>{rot}</button>; })}{!x.periodo && x.horas !== 24 && <b className="fala-h">{fmtHoras(x.horas)}</b>}</div></div>
+            <label className="fala-l"><span>Valor do plantão (R$)</span><MoneyInput id="voz-valor" value={x.valor || ""} onChange={(v) => setR((y) => ({ ...y, valor: Number(v) || 0 }))} /></label>
+            {!x.vid && x.nomeNovo.trim() && <div className="fala-l" id="voz-prazo"><span>Quando esse hospital costuma pagar?</span><PrazoPicker unit="dias" value={prazoDe(x)} onChange={(v) => setR((y) => ({ ...y, prazo: v }))} /></div>}
+          </>
+        )}
+        {(x.acao === "passar" || x.acao === "vista" || x.acao === "mudar") && (
+          <>
+            {alvo ? <div className="fala-pl" id="voz-alvo"><i style={{ background: (vMap[alvo.vinculoId] || {}).cor || "#94A3B8" }} /><span><b>{nomeDe(alvo)}</b><small>{diaRot(alvo.date)}{alvo.periodo ? " · " + alvo.periodo : ""} · {fmtBRL(liqAlvo)}</small></span>{x.cands.length > 1 && <button type="button" className="link-btn" onClick={() => setR((y) => ({ ...y, alvo: null, valor: 0, valorPosto: false }))}>trocar</button>}</div>
+              : x.cands.length ? <div className="fala-esc" id="voz-escolha"><span>Qual plantão?</span>{x.cands.map((id) => { const s = shifts.find((y) => y.id === id); return s ? <button key={id} type="button" onClick={() => set({ alvo: id, valor: 0, valorPosto: false })}>{linhaPl(s)}</button> : null; })}</div> : null}
+            {x.acao === "passar" && alvo && <div className="fala-nota">Sai da agenda e dos recebimentos.</div>}
+            {x.acao === "vista" && alvo && (
+              <>
+                <div className="fala-nota">Continua na agenda, marcado como passado à vista. Sai do seu mês o valor abaixo.</div>
+                <label className="fala-l"><span>Saída de hoje (R$)</span><MoneyInput id="voz-saida" value={x.valor || ""} onChange={(v) => setR((y) => ({ ...y, valor: Number(v) || 0 }))} /></label>
+              </>
+            )}
+            {x.acao === "mudar" && mudaTxt.map((m) => <div key={m} className="fala-muda">{m}</div>)}
+          </>
+        )}
+        {x.acao === "cargo" && (
+          <>
+            <div className="fala-l"><span>Cargo</span><div className="fala-chips" id="voz-cargos">{cargos.slice(0, 6).map((v) => <button key={v.id} type="button" className={`preset-btn ${x.cvid === v.id ? "on" : ""}`} aria-pressed={x.cvid === v.id} onClick={() => set({ cvid: v.id, horas: 0 })}>{v.nome}</button>)}</div></div>
+            <div className="fala-l"><span>O que aconteceu</span><div className="fala-chips" id="voz-modos">{MODOS_C.map(([m, rot]) => <button key={m} type="button" data-modo={m} className={`preset-btn ${x.modo === m ? "on" : ""}`} aria-pressed={x.modo === m} onClick={() => set({ modo: m })}>{rot}</button>)}</div></div>
+            {x.modo === "troca" ? (
+              <div className="fala-2">
+                <label className="fala-l"><span>Ia trabalhar</span><input type="date" id="voz-dia" value={x.data} onChange={(e) => set({ data: e.target.value, horas: 0 })} />{x.data && <small>{diaRot(x.data)}</small>}</label>
+                <label className="fala-l"><span>Vou trabalhar</span><input type="date" id="voz-para" value={x.para || ""} onChange={(e) => set({ para: e.target.value })} />{x.para && <small>{diaRot(x.para)}</small>}</label>
+              </div>
+            ) : <label className="fala-l"><span>Dia</span><input type="date" id="voz-dia" value={x.data} onChange={(e) => set({ data: e.target.value, horas: x.modo === "falta" ? 0 : x.horas })} />{x.data && <small>{diaRot(x.data)}</small>}</label>}
+            {x.modo && x.modo !== "falta" && <label className="fala-l"><span>Horas</span><input type="number" id="voz-ch" inputMode="decimal" min="1" max="48" step="0.5" value={x.horas || ""} onChange={(e) => setR((y) => ({ ...y, horas: Number(e.target.value) || 0 }))} /></label>}
+            {x.modo === "troca" && !falta && <div className="fala-nota">{diaRot(x.data)} fica como não trabalhado e as horas vão para {diaRot(x.para)}.</div>}
+            {x.modo === "falta" && !falta && <div className="fala-nota">O dia fica marcado como não trabalhado ({fmtHoras(horasEm(x.cvid, x.data))} a menos no mês).</div>}
+          </>
+        )}
+        {x.acao === "despesa" && (
+          <>
+            <label className="fala-l"><span>Com o quê</span><input type="text" id="voz-desc" value={x.desc} maxLength={60} onChange={(e) => setR((y) => ({ ...y, desc: e.target.value }))} /></label>
+            <label className="fala-l"><span>Valor (R$)</span><MoneyInput id="voz-valor" value={x.valor || ""} onChange={(v) => setR((y) => ({ ...y, valor: Number(v) || 0 }))} /></label>
+            <div className="fala-2">
+              <label className="fala-l"><span>Dia</span><input type="date" id="voz-dia" value={x.data} onChange={(e) => setR((y) => ({ ...y, data: e.target.value }))} /></label>
+              <label className="fala-l"><span>Categoria</span><select id="voz-cat" value={catDe(x)} onChange={(e) => setR((y) => ({ ...y, cat: e.target.value, catMudou: true }))}>{EXP_CATS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+            </div>
+            <div className="fala-chips"><button type="button" className={`preset-btn ${x.pago ? "on" : ""}`} aria-pressed={x.pago} onClick={() => setR((y) => ({ ...y, pago: true }))}>Já paguei</button><button type="button" className={`preset-btn ${!x.pago ? "on" : ""}`} aria-pressed={!x.pago} onClick={() => setR((y) => ({ ...y, pago: false }))}>Ainda vou pagar</button></div>
+          </>
+        )}
+        {x.acao === "receber" && x.cands.length > 0 && (
+          <>
+            <div className="fala-cks" id="voz-rec">{x.cands.map((key) => { const i = recMap[key]; if (!i) return null; const on = x.marc.includes(key); return (
+              <button key={key} type="button" role="checkbox" aria-checked={on} className={`fala-ck ${on ? "on" : ""}`} onClick={() => marcar(k, key)}><i aria-hidden="true">{on && <IconCheck size={13} color="#fff" />}</i><span><b>{i.nome}</b><small>{i.trab ? "plantão " + dm(i.trab) + " · " : ""}{quandoCai(i)}</small></span><em>{fmtBRL(i.net)}</em></button>); })}</div>
+            {x.marc.length > 1 && <div className="fala-tot"><span>{x.marc.length} marcados</span><b>{fmtBRL(somaRec(x))}</b></div>}
+          </>
+        )}
+        {x.acao === "pagar" && (
+          <>
+            {x.cands.length > 0 && <div className="fala-cks" id="voz-contas">{x.cands.map((key) => { const c = contaMap[key]; if (!c) return null; const on = x.marc.includes(key); return (
+              <button key={key} type="button" role="checkbox" aria-checked={on} className={`fala-ck ${on ? "on" : ""}`} onClick={() => marcar(k, key)}><i aria-hidden="true">{on && <IconCheck size={13} color="#fff" />}</i><span><b>{c.nome}</b><small>{c.dateIso < hoje ? "venceu " + dm(c.dateIso) : c.dateIso === hoje ? "vence hoje" : "vence " + dm(c.dateIso)}</small></span><em>{fmtBRL(c.valor)}</em></button>); })}</div>}
+            {umaConta && (
+              <div className="fala-2">
+                <label className="fala-l"><span>Valor pago (R$)</span><MoneyInput id="voz-pago" value={x.valor || umaConta.valor || ""} onChange={(v) => setR((y) => ({ ...y, valor: Number(v) || 0 }))} /></label>
+                <label className="fala-l"><span>Dia que pagou</span><input type="date" id="voz-dia" value={x.data || hoje} max={hoje} onChange={(e) => setR((y) => ({ ...y, data: e.target.value }))} /></label>
+              </div>
+            )}
+            {(x.desc || x.valor > 0) && <button type="button" className="link-btn fala-troca" id="voz-gasto-novo" onClick={() => viraGasto(k)}>É um gasto novo, não uma conta que já existe</button>}
+          </>
+        )}
+        {falta && <div className="fala-falta" id="voz-falta">{falta}</div>}
+      </>
+    );
+  };
+  const toque = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.innerWidth < 1100;
+  const jaSegurou = (() => { try { return localStorage.getItem("mediplan-voz-segurou") === "1"; } catch (e) { return true; } })();
+  const fecharFora = () => { if (ouvirJa && Date.now() - nasceu.current < 700) return; onClose(); };
 
   return (
-    <div className="sheet-backdrop" onClick={onClose}>
+    <div className="sheet-backdrop" onClick={fecharFora}>
       <div className="sheet fala" id="voz-sheet" role="dialog" aria-modal="true" aria-label="Fale ou escreva" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sheet-title">Fale ou escreva</div>
         <div className="fala-cx">
           <textarea ref={campo} id="voz-txt" rows={2} value={txt} placeholder="Ex.: Peguei um plantão SN na UPA Norte sexta" enterKeyHint="send" aria-label="O que aconteceu"
-            onChange={(e) => { setTxt(e.target.value); if (r) setR(null); setErro(""); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); entender(); } }} />
-          {Rec && <button type="button" className={`fala-mic ${ouvindo ? "on" : ""}`} id="voz-mic" aria-pressed={ouvindo} aria-label={ouvindo ? "Parar de ouvir" : "Falar"} onClick={falar}><IcMic /></button>}
+            onChange={(e) => { setTxt(e.target.value); if (itens) setItens(null); setErro(""); setNota(""); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); entender(); } }} />
+          {Rec && <button type="button" className={`fala-mic ${ouvindo ? "on" : ""}`} id="voz-mic" aria-pressed={ouvindo} aria-label={ouvindo ? "Parar de ouvir" : "Falar"} onClick={() => falar()}><IcMic /></button>}
         </div>
         {ouvindo && <div className="fala-st" role="status">Ouvindo…</div>}
         {pensando && <div className="fala-st" role="status"><span className="giro" aria-hidden="true" /> Entendendo…</div>}
         {erro && <div className="fala-erro" role="alert" id="voz-erro">{erro.split("\n").map((l, k) => (k ? <small key={k} id="voz-motivo" style={{ display: "block", marginTop: 4, fontWeight: 400 }}>{l}</small> : <span key={k}>{l}</span>))}</div>}
-        {!r && !pensando && (
+        {!itens && !pensando && (
           <>
             <button type="button" className="btn btn-primary fala-ir" id="voz-entender" disabled={!txt.trim()} onClick={() => entender()}>Entender</button>
-            {!txt.trim() && <div className="fala-ex">{EXEMPLOS.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>}
+            {!txt.trim() && !ouvindo && <div className="fala-ex">{EXEMPLOS.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>}
             {!Rec && !txt.trim() && <div className="fala-dica">Para falar, toque no microfone do teclado.</div>}
+            {Rec && toque && !jaSegurou && !txt.trim() && !ouvindo && <div className="fala-dica" id="voz-dica-segurar">Segure o botão + para abrir já ouvindo.</div>}
           </>
         )}
         {resposta && <div className="fala-resp" id="voz-resposta"><b>{resposta.t}</b>{resposta.l.map((x) => <span key={x}>{x}</span>)}</div>}
         {r && r.acao !== "pergunta" && (
           <div className="fala-conf" id="voz-conf" data-acao={r.acao}>
             <div className="fala-eti">{ROT[r.acao]}</div>
-            {r.acao === "novo" && (
-              <>
-                <div className="fala-l"><span>Hospital</span>
-                  <div className="fala-chips">{hospitais.slice(0, 6).map((v) => <button key={v.id} type="button" className={`preset-btn ${r.vid === v.id ? "on" : ""}`} aria-pressed={r.vid === v.id} onClick={() => set({ vid: v.id, valor: 0, ensinar: r.ensinar || (!r.vid && !!r.dito) })}>{v.nome}</button>)}</div>
-                  {!r.vid && <input type="text" id="voz-hosp" value={r.nomeNovo} maxLength={60} placeholder="Nome do hospital novo" aria-label="Nome do hospital" onChange={(e) => set({ nomeNovo: e.target.value })} />}
-                </div>
-                <label className="fala-l"><span>Dia</span><input type="date" id="voz-dia" value={r.data} onChange={(e) => set({ data: e.target.value })} />{r.data && <small>{diaRot(r.data)}</small>}</label>
-                <div className="fala-l"><span>Turno</span><div className="fala-chips">{TURNOS.map(([p, rot, h]) => { const on = p ? r.periodo === p : !r.periodo && r.horas === h; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => set({ periodo: p, horas: h })}>{rot}</button>; })}{!r.periodo && r.horas !== 24 && <b className="fala-h">{fmtHoras(r.horas)}</b>}</div></div>
-                <label className="fala-l"><span>Valor do plantão (R$)</span><MoneyInput id="voz-valor" value={r.valor || ""} onChange={(v) => setR((x) => ({ ...x, valor: Number(v) || 0 }))} /></label>
-                {!r.vid && r.nomeNovo.trim() && <div className="fala-l" id="voz-prazo"><span>Quando esse hospital costuma pagar?</span><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} /></div>}
-              </>
-            )}
-            {(r.acao === "passar" || r.acao === "vista" || r.acao === "mudar") && (
-              <>
-                {alvo ? <div className="fala-pl" id="voz-alvo"><i style={{ background: (vMap[alvo.vinculoId] || {}).cor || "#94A3B8" }} /><span><b>{nomeDe(alvo)}</b><small>{diaRot(alvo.date)}{alvo.periodo ? " · " + alvo.periodo : ""} · {fmtBRL(liqAlvo)}</small></span>{r.cands.length > 1 && <button type="button" className="link-btn" onClick={() => setR((x) => ({ ...x, alvo: null, valor: 0 }))}>trocar</button>}</div>
-                  : r.cands.length ? <div className="fala-esc" id="voz-escolha"><span>Qual plantão?</span>{r.cands.map((id) => { const s = shifts.find((x) => x.id === id); return s ? <button key={id} type="button" onClick={() => setR((x) => ({ ...x, alvo: id, valor: 0 }))}>{linhaPl(s)}</button> : null; })}</div> : null}
-                {r.acao === "passar" && alvo && <div className="fala-nota">Sai da agenda e dos recebimentos.</div>}
-                {r.acao === "vista" && alvo && (
-                  <>
-                    <div className="fala-nota">Continua na agenda, marcado como passado à vista. Sai do seu mês o valor abaixo.</div>
-                    <label className="fala-l"><span>Saída de hoje (R$)</span><MoneyInput id="voz-saida" value={r.valor || ""} onChange={(v) => setR((x) => ({ ...x, valor: Number(v) || 0 }))} /></label>
-                  </>
-                )}
-                {r.acao === "mudar" && mudaTxt.map((x) => <div key={x} className="fala-muda">{x}</div>)}
-              </>
-            )}
-            {r.acao === "cargo" && (
-              <>
-                <div className="fala-l"><span>Cargo</span><div className="fala-chips" id="voz-cargos">{cargos.slice(0, 6).map((v) => <button key={v.id} type="button" className={`preset-btn ${r.cvid === v.id ? "on" : ""}`} aria-pressed={r.cvid === v.id} onClick={() => set({ cvid: v.id, horas: 0 })}>{v.nome}</button>)}</div></div>
-                <div className="fala-l"><span>O que aconteceu</span><div className="fala-chips" id="voz-modos">{MODOS_C.map(([k, rot]) => <button key={k} type="button" data-modo={k} className={`preset-btn ${r.modo === k ? "on" : ""}`} aria-pressed={r.modo === k} onClick={() => set({ modo: k })}>{rot}</button>)}</div></div>
-                {r.modo === "troca" ? (
-                  <div className="fala-2">
-                    <label className="fala-l"><span>Ia trabalhar</span><input type="date" id="voz-dia" value={r.data} onChange={(e) => set({ data: e.target.value, horas: 0 })} />{r.data && <small>{diaRot(r.data)}</small>}</label>
-                    <label className="fala-l"><span>Vou trabalhar</span><input type="date" id="voz-para" value={r.para || ""} onChange={(e) => set({ para: e.target.value })} />{r.para && <small>{diaRot(r.para)}</small>}</label>
-                  </div>
-                ) : <label className="fala-l"><span>Dia</span><input type="date" id="voz-dia" value={r.data} onChange={(e) => set({ data: e.target.value, horas: r.modo === "falta" ? 0 : r.horas })} />{r.data && <small>{diaRot(r.data)}</small>}</label>}
-                {r.modo && r.modo !== "falta" && <label className="fala-l"><span>Horas</span><input type="number" id="voz-ch" inputMode="decimal" min="1" max="48" step="0.5" value={r.horas || ""} onChange={(e) => setR((x) => ({ ...x, horas: Number(e.target.value) || 0 }))} /></label>}
-                {r.modo === "troca" && !falta && <div className="fala-nota">{diaRot(r.data)} fica como não trabalhado e as horas vão para {diaRot(r.para)}.</div>}
-                {r.modo === "falta" && !falta && <div className="fala-nota">O dia fica marcado como não trabalhado ({fmtHoras(horasEm(r.cvid, r.data))} a menos no mês).</div>}
-              </>
-            )}
-            {r.acao === "despesa" && (
-              <>
-                <label className="fala-l"><span>Com o quê</span><input type="text" id="voz-desc" value={r.desc} maxLength={60} onChange={(e) => setR((x) => ({ ...x, desc: e.target.value }))} /></label>
-                <label className="fala-l"><span>Valor (R$)</span><MoneyInput id="voz-valor" value={r.valor || ""} onChange={(v) => setR((x) => ({ ...x, valor: Number(v) || 0 }))} /></label>
-                <div className="fala-2">
-                  <label className="fala-l"><span>Dia</span><input type="date" id="voz-dia" value={r.data} onChange={(e) => setR((x) => ({ ...x, data: e.target.value }))} /></label>
-                  <label className="fala-l"><span>Categoria</span><select id="voz-cat" value={r.cat || guessExpCat(r.desc)} onChange={(e) => setR((x) => ({ ...x, cat: e.target.value }))}>{EXP_CATS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
-                </div>
-                <div className="fala-chips"><button type="button" className={`preset-btn ${r.pago ? "on" : ""}`} aria-pressed={r.pago} onClick={() => setR((x) => ({ ...x, pago: true }))}>Já paguei</button><button type="button" className={`preset-btn ${!r.pago ? "on" : ""}`} aria-pressed={!r.pago} onClick={() => setR((x) => ({ ...x, pago: false }))}>Ainda vou pagar</button></div>
-              </>
-            )}
-            {falta && <div className="fala-falta" id="voz-falta">{falta}</div>}
+            {campos(r, 0)}
+            {nota && <div className="fala-nota" id="voz-nota">{nota} Confira com atenção.</div>}
             <div className="fz-btns">
-              <button type="button" className="btn btn-primary" id="voz-ok" disabled={!!falta} onClick={confirmar}><IconCheck size={15} color="#fff" /> Confirmar</button>
-              <button type="button" className="btn btn-ghost" id="voz-outra" onClick={() => { setR(null); setTxt(""); setErro(""); campo.current && campo.current.focus(); }}>Outra frase</button>
+              <button type="button" className="btn btn-primary" id="voz-ok" disabled={travado} onClick={confirmar}><IconCheck size={15} color="#fff" /> Confirmar</button>
+              <button type="button" className="btn btn-ghost" id="voz-outra" onClick={limparTudo}>Outra frase</button>
             </div>
           </div>
         )}
-        {resposta && <div className="fz-btns"><button type="button" className="btn btn-ghost" id="voz-outra" onClick={() => { setR(null); setTxt(""); campo.current && campo.current.focus(); }}>Outra pergunta</button></div>}
-        {!r && historico.length > 0 && (
+        {itens && itens.length > 1 && (
+          <div className="fala-varios" id="voz-lista">
+            <div className="fala-eti">{itens.length} coisas nesta frase</div>
+            {itens.map((x, k) => { const [t, s] = resumoDe(x), f = faltas[k], ab1 = aberto === k; return (
+              <div key={k} className={`fala-it ${ab1 ? "ab" : ""} ${f ? "falta" : ""}`} data-acao={x.acao}>
+                <div className="fala-it-c">
+                  <button type="button" className="fala-it-t" aria-expanded={ab1} onClick={() => setAberto(ab1 ? -1 : k)}><small>{ROT[x.acao]}</small><b>{t}</b>{s && <span>{s}</span>}{f && !ab1 && <em>{f}</em>}</button>
+                  <button type="button" className="fala-it-x" aria-label={`Tirar ${t} da lista`} onClick={() => tirar(k)}><IconX size={16} /></button>
+                </div>
+                {ab1 && <div className="fala-it-e">{campos(x, k)}</div>}
+              </div>); })}
+            {nota && <div className="fala-nota" id="voz-nota">{nota} Confira com atenção.</div>}
+            <div className="fz-btns">
+              <button type="button" className="btn btn-primary" id="voz-ok" disabled={travado} onClick={confirmar}><IconCheck size={15} color="#fff" /> Confirmar os {itens.length}</button>
+              <button type="button" className="btn btn-ghost" id="voz-outra" onClick={limparTudo}>Outra frase</button>
+            </div>
+          </div>
+        )}
+        {resposta && <div className="fz-btns"><button type="button" className="btn btn-ghost" id="voz-outra" onClick={limparTudo}>Outra pergunta</button></div>}
+        {!itens && historico.length > 0 && (
           <div className="fala-hist">
             <button type="button" className="link-btn" id="voz-hist-bt" aria-expanded={verHist} onClick={() => setVerHist(!verHist)}>Feito por voz ({historico.length})</button>
             {verHist && historico.slice(0, 10).map((h) => <div key={h.em} className="fala-hi"><small>{fmtDatePt(String(h.em).slice(0, 10)).slice(0, 5)} · “{h.frase}”</small><span>{h.feito}</span></div>)}

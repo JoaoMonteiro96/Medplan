@@ -12,7 +12,9 @@ const mexer = (d) => {
     { id: 'b', vinculoId: 'v4', date: isoDaqui(3), gross: 1500, hours: 12, periodo: 'SN', recebido: false, prazoDias: 30, payDate: isoDaqui(33) },
     { id: 'c', vinculoId: 'v5', date: isoDaqui(5), gross: 1400, hours: 12, periodo: 'SN', recebido: false, prazoDias: 0, payDate: isoDaqui(5) },
     { id: 'e', vinculoId: 'v3', date: isoDaqui(10), gross: 1600, hours: 12, periodo: 'SD', recebido: false, prazoDias: 30, payDate: isoDaqui(40) },
+    { id: 'rc1', vinculoId: 'v3', date: isoDaqui(-32), gross: 1600, hours: 12, periodo: 'SD', recebido: false, prazoDias: 30, payDate: isoDaqui(-2) },
   ];
+  d.expenses.push({ id: 'cx', description: 'Condomínio', category: 'moradia', amount: 620, dueDate: isoDaqui(1), paid: false, paidDate: null });
 };
 (async () => {
   const s = await servidor(); const nav = await chromium.launch(); let ok = true;
@@ -62,6 +64,24 @@ const mexer = (d) => {
       d3: f('Comprei um estetoscópio por 600 reais'),
       d4: f('Tenho que pagar o boleto do congresso de 1.200,50 dia 20'),
       q1: f('Qual meu próximo plantão?'),
+      ...(() => {
+        const A = { ...ctx, abertos: { rec: [{ key: 'shift-r1', nome: 'Hospital Central', vinculoId: 'v3', tipo: 'plantao', dateIso: '2026-12-10', trab: '2026-11-10', net: 1280, gross: 1600 }, { key: 'shift-r2', nome: 'Hospital Central', vinculoId: 'v3', tipo: 'plantao', dateIso: '2026-12-28', trab: '2026-11-28', net: 1280, gross: 1600 }, { key: 'shift-u1', nome: 'UPA Norte', vinculoId: 'v5', tipo: 'plantao', dateIso: '2026-12-12', trab: '2026-12-12', net: 1100, gross: 1400 }],
+          contas: [{ key: 'exp-e9', nome: 'Internet', cat: 'internet', valor: 149.9, dateIso: '2026-12-14', paga: false }, { key: 'rec-r2', nome: 'Escola', cat: 'educacao', valor: 2900, dateIso: '2026-12-25', paga: false }, { key: 'rec-r1', nome: 'Aluguel', cat: 'moradia', valor: 3200, dateIso: '2026-12-05', paga: true }, { key: 'exp-en', nome: 'Energia', cat: 'energia', valor: 300, dateIso: '2026-12-20', paga: false }, { key: 'exp-ft', nome: 'Fatura do cartão', cat: 'cartao', valor: 6480, dateIso: '2026-12-18', paga: false }] } };
+        const a = (t) => window.__voz.interpretarFala(t, A), v = (t, c) => window.__voz.lerVarias(t, c || ctx);
+        return {
+          b1: a('Caiu o pagamento do Hospital Central'), b2: a('Recebi tudo do Central'), b3: a('A UPA me pagou'), b4: a('Paguei a internet'), b5: a('Paguei a luz'),
+          b6: a('Paguei 80 de estacionamento ontem'), b7: a('Paguei o aluguel'), b8: a('Paguei 30 de internet'), b9: a('Paguei 150 de internet'), b10: a('Paguei a fatura do cartão'),
+          b11: a('Recebi 1100 da UPA'), b12: a('Peguei um plantão no Hospital Central dia 20 vou receber 1800'), b13: a('Tenho que pagar a escola dia 25'), b14: a('Gastei 50 na internet'),
+          w1: v('Gastei 50 no mercado e 30 na farmácia'), w2: v('Peguei plantão sexta e sábado na UPA Norte'), w3: v('Peguei plantão dia 20 e 21 no Hospital Central'),
+          w4: v('eu vou dar plantão no Hospital Santa Rita 24 horas e vou ganhar R$ 1.800 a cada 12 horas no dia 20'), w5: v('Paguei a internet e a escola', A),
+          w6: v('Gastei cento e cinquenta no mercado'), w7: v('Recebi o plantão do Central e gastei 40 de gasolina', A), w8: v('Plantão SD no Central e SN na UPA amanhã'),
+          w9: v('Gastei 200 com pão e leite'), w10: v('Gastei 50 no mercado, 30 na farmácia e 20 de estacionamento ontem'),
+          q3: f('Quanto tenho em caixa?'), q4: f('Quanto gastei esse mês?'), q5: f('Quanto gastei com mercado mês passado?'), q6: f('Quanto o Hospital Central me deve?'), q7: f('Quanto falta pagar?'), q8: f('Quanto já recebi esse mês?'), q9: f('Quem me deve?'), q10: f('Quanto falta receber?'),
+          f1: window.__voz.deFicha({ acao: 'receber', dia: '', hospital: 'Hospital Central', valor: 0, descricao: '' }, 'x', A), f2: window.__voz.deFicha({ acao: 'pagar', dia: '', hospital: '', valor: 0, descricao: 'internet' }, 'x', A),
+          f3: window.__voz.deFicha({ acao: 'pagar', dia: '', hospital: '', valor: 90, descricao: 'almoço', pago: true }, 'x', A), f4: window.__voz.deFicha({ acao: 'pergunta', pergunta: 'caixa', hospital: '', descricao: '' }, 'x', A),
+          c1: window.__voz.catVoz('Jogo americano', { 'jogo americano preto': 'compras' }), c2: window.__voz.catVoz('Jogo', { 'jogo americano preto': 'compras' }), c3: window.__voz.catVoz('Gasolina', {}),
+        };
+      })(),
       q2: f('Quantas horas trabalhei esse mês'),
       nada: f('asdf qwer zxcv'),
     };
@@ -104,6 +124,36 @@ const mexer = (d) => {
   eq('q1', [c.q1.acao, c.q1.perg], ['pergunta', 'proximo']);
   eq('q2', [c.q2.acao, c.q2.perg], ['pergunta', 'horas']);
   eq('nada', [c.nada.acao], [null]);
+  // recebi e paguei falando
+  eq('b1 caiu o pagamento', [c.b1.acao, c.b1.marc, c.b1.cands.length, c.b1.seguro], ['receber', ['shift-r1'], 2, true]);
+  eq('b2 recebi tudo', [c.b2.acao, c.b2.marc], ['receber', ['shift-r1', 'shift-r2']]);
+  eq('b3 a UPA me pagou', [c.b3.acao, c.b3.marc, c.b3.seguro], ['receber', ['shift-u1'], true]);
+  eq('b4 paguei a internet', [c.b4.acao, c.b4.marc, c.b4.seguro], ['pagar', ['exp-e9'], true]);
+  eq('b5 paguei a luz (pela categoria)', [c.b5.acao, c.b5.marc], ['pagar', ['exp-en']]);
+  eq('b6 gasto novo continua despesa', [c.b6.acao, c.b6.valor, c.b6.desc], ['despesa', 80, 'Estacionamento']);
+  eq('b7 conta já paga', [c.b7.acao, c.b7.ja, c.b7.marc], ['pagar', 'Aluguel', []]);
+  eq('b8 valor muito diferente é gasto novo', [c.b8.acao, c.b8.valor], ['despesa', 30]);
+  eq('b9 valor pago', [c.b9.acao, c.b9.marc, c.b9.valor], ['pagar', ['exp-e9'], 150]);
+  eq('b10 fatura do cartão', [c.b10.acao, c.b10.marc], ['pagar', ['exp-ft']]);
+  eq('b11 recebi com valor', [c.b11.acao, c.b11.marc], ['receber', ['shift-u1']]);
+  eq('b12 "vou receber" é plantão novo', [c.b12.acao, c.b12.valor], ['novo', 1800]);
+  eq('b13 "tenho que pagar" não dá baixa', [c.b13.acao, c.b13.pago], ['despesa', false]);
+  eq('b14 "gastei" nunca dá baixa', [c.b14.acao, c.b14.valor], ['despesa', 50]);
+  // várias coisas numa frase
+  const L = (l) => l.map((x) => [x.acao, x.valor || 0, x.desc || x.vid || x.nomeNovo || '', x.data]);
+  eq('w1 dois gastos', L(c.w1), [['despesa', 50, 'Mercado', '2026-12-13'], ['despesa', 30, 'Farmácia', '2026-12-13']]);
+  eq('w2 sexta e sábado', L(c.w2), [['novo', 0, 'v5', '2026-12-18'], ['novo', 0, 'v5', '2026-12-19']]);
+  eq('w3 dia 20 e 21', L(c.w3), [['novo', 0, 'v3', '2026-12-20'], ['novo', 0, 'v3', '2026-12-21']]);
+  eq('w4 um plantão só (frase comprida)', [c.w4.length, c.w4[0].valor, c.w4[0].horas], [1, 3600, 24]);
+  eq('w5 duas contas', c.w5.map((x) => [x.acao, x.marc]), [['pagar', ['exp-e9']], ['pagar', ['rec-r2']]]);
+  eq('w6 "cento e cinquenta" é um número', [c.w6.length, c.w6[0].valor], [1, 150]);
+  eq('w7 recebi e gastei', c.w7.map((x) => x.acao), ['receber', 'despesa']);
+  eq('w8 dois hospitais no mesmo dia', L(c.w8).map((x) => [x[2], x[3]]).concat([c.w8.map((x) => x.periodo)]), [['v3', '2026-12-14'], ['v5', '2026-12-14'], ['SD', 'SN']]);
+  eq('w9 "pão e leite" é um gasto só', [c.w9.length, c.w9[0].valor], [1, 200]);
+  eq('w10 três gastos, dia dito uma vez', L(c.w10).map((x) => [x[1], x[3]]), [[50, '2026-12-12'], [30, '2026-12-12'], [20, '2026-12-12']]);
+  eq('perguntas novas', [c.q3.perg, c.q4.perg, [c.q5.perg, c.q5.cat, c.q5.per], [c.q6.perg, c.q6.vid], c.q7.perg, c.q8.perg, c.q9.perg, c.q10.perg], ['caixa', 'gasto', ['gasto', 'mercado', 'passado'], ['deve', 'v3'], 'contas', 'recebido', 'deve', 'receber']);
+  eq('fichas novas da IA', [[c.f1.acao, c.f1.marc], [c.f2.acao, c.f2.marc], [c.f3.acao, c.f3.valor, c.f3.desc], [c.f4.acao, c.f4.perg]], [['receber', ['shift-r1']], ['pagar', ['exp-e9']], ['despesa', 90, 'Almoço'], ['pergunta', 'caixa']]);
+  eq('categoria aprendida', [c.c1, c.c2, c.c3], ['compras', 'lazer', 'transporte']);
   if (!/congresso/i.test(c.d4.desc)) falha('d4: nome da despesa veio ' + c.d4.desc);
 
   // ---- 2) a janela ----
@@ -114,6 +164,7 @@ const mexer = (d) => {
   const foto = async (n) => { if (FOTOS) await p.screenshot({ path: path.join(OUT, 'voz-' + n + '.png') }); };
   const DM = (iso) => iso.slice(8, 10) + '/' + iso.slice(5, 7);
   const dia8 = isoDaqui(8);
+  const hojeApp = await p.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
 
   await abrir(); await foto('1-vazio');
   if (await sobra(p) > 1) falha('janela vazia sai da tela');
@@ -182,7 +233,7 @@ const mexer = (d) => {
   await dizer('Gastei 250 reais de gasolina hoje'); await foto('8-despesa');
   await p.click('#voz-ok'); await p.waitForTimeout(1000);
   d = await dados(); const g = d.expenses.find((e) => e.description === 'Gasolina');
-  if (!g || g.amount !== 250 || !g.paid || g.dueDate !== isoDaqui(0)) falha('despesa por voz: ' + JSON.stringify(g));
+  if (!g || g.amount !== 250 || !g.paid || g.dueDate !== hojeApp) falha('despesa por voz: ' + JSON.stringify(g));
   await desfazer(); d = await dados(); if (d.expenses.some((e) => e.description === 'Gasolina')) falha('Desfazer não tirou a despesa');
   await p.waitForTimeout(5500);
   // cargo fixo: trocar o dia, não trabalhei e lançar horas, com Desfazer
@@ -228,6 +279,90 @@ const mexer = (d) => {
   const rsp = await p.evaluate(() => (document.querySelector('#voz-resposta') || {}).textContent || '');
   if (!/próximo plantão/.test(rsp) || !/Hospital/.test(rsp)) falha('pergunta do próximo plantão: ' + rsp);
   await foto('9-pergunta');
+  for (const [frase, re] of [['Quanto tenho em caixa?', /em caixa hoje/], ['Quanto gastei esse mês?', /pagos neste mês/], ['Quanto o Hospital Central me deve?', /Hospital Central deve/], ['Quanto falta pagar?', /contas para pagar/], ['Quanto já recebi esse mês?', /já caíram neste mês/]]) {
+    await p.click('#voz-outra'); await dizer(frase);
+    const t = await p.evaluate(() => (document.querySelector('#voz-resposta') || {}).textContent || ''); if (!re.test(t)) falha(`pergunta "${frase}": ${t}`);
+    if (/deve/.test(frase)) await foto('12-pergunta-deve');
+  }
+  // várias coisas numa frase: lista, um Confirmar e um Desfazer para tudo
+  let nDesp = (await dados()).expenses.length;
+  await p.click('#voz-outra'); await dizer('Gastei 50 no mercado e 30 na farmácia'); await foto('13-varios');
+  const vz = await p.evaluate(() => ({ n: document.querySelectorAll('#voz-lista .fala-it').length, bt: (document.querySelector('#voz-ok') || {}).textContent || '', off: document.querySelector('#voz-ok').disabled }));
+  if (vz.n !== 2 || !/Confirmar os 2/.test(vz.bt) || vz.off) falha('duas coisas na frase: ' + JSON.stringify(vz));
+  if (await sobra(p) > 1) falha('lista de várias coisas sai da tela');
+  await p.click('#voz-lista .fala-it-t'); await p.waitForTimeout(200); await foto('14-varios-aberto');
+  if (!(await p.$('#voz-lista #voz-desc'))) falha('abrir uma coisa da lista não mostra os campos');
+  await p.click('#voz-ok'); await p.waitForTimeout(1000);
+  d = await dados(); if (d.expenses.length !== nDesp + 2 || !d.expenses.some((e) => e.description === 'Farmácia' && e.amount === 30)) falha('os dois gastos não foram lançados');
+  if ((d.contab.vozHist || [])[0].feito.split(' + ').length !== 2) falha('histórico das duas coisas: ' + JSON.stringify(d.contab.vozHist[0]));
+  await desfazer(); d = await dados(); if (d.expenses.length !== nDesp) falha('Desfazer não tirou os dois gastos');
+  await p.waitForTimeout(5500);
+  // dois plantões num hospital novo: o hospital é criado uma vez só
+  let nV = (await dados()).vinculos.length, nS = (await dados()).shifts.length;
+  await abrir(); await dizer(`Peguei plantão dia ${DM(isoDaqui(12))} e dia ${DM(isoDaqui(13))} no Hospital Boa Vista`);
+  await p.click('#voz-lista .fala-it-t'); await p.waitForTimeout(200);
+  await p.evaluate(() => { const b = [...document.querySelectorAll('#voz-prazo button')].find((x) => /30/.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(200);
+  if (await p.evaluate(() => document.querySelector('#voz-ok').disabled)) falha('prazo do hospital novo deveria valer para os dois plantões: ' + (await p.evaluate(() => document.querySelector('#voz-lista').textContent)));
+  await p.click('#voz-ok'); await p.waitForTimeout(1000);
+  d = await dados(); if (d.vinculos.length !== nV + 1 || d.shifts.length !== nS + 2 || new Set(d.shifts.slice(-2).map((x) => x.vinculoId)).size !== 1) falha(`hospital novo com dois plantões: hospitais ${d.vinculos.length - nV}, plantões ${d.shifts.length - nS}`);
+  await desfazer(); d = await dados(); if (d.vinculos.length !== nV || d.shifts.length !== nS) falha('Desfazer dos dois plantões no hospital novo');
+  await p.waitForTimeout(5500);
+  // caiu o pagamento: marca recebido, com Desfazer
+  await abrir(); await dizer('Caiu o pagamento do Hospital Central'); await foto('15-recebi');
+  const rc = await p.evaluate(() => ({ acao: (document.querySelector('#voz-conf') || {}).dataset?.acao, on: document.querySelectorAll('#voz-rec .fala-ck.on').length, n: document.querySelectorAll('#voz-rec .fala-ck').length, off: document.querySelector('#voz-ok').disabled }));
+  if (rc.acao !== 'receber' || rc.on !== 1 || rc.n < 2 || rc.off) falha('caiu o pagamento: ' + JSON.stringify(rc));
+  await p.click('#voz-ok'); await p.waitForTimeout(1000);
+  d = await dados(); if (!d.shifts.find((x) => x.id === 'rc1').recebido || d.shifts.find((x) => x.id === 'e').recebido) falha('recebido marcado errado');
+  await desfazer(); d = await dados(); if (d.shifts.find((x) => x.id === 'rc1').recebido) falha('Desfazer do recebido');
+  await p.waitForTimeout(5500);
+  // paguei a conta: dá baixa, com o valor pago, e Desfazer devolve o valor
+  await abrir(); await dizer('Paguei 640 de condomínio'); await foto('16-paguei');
+  const pg = await p.evaluate(() => ({ acao: (document.querySelector('#voz-conf') || {}).dataset?.acao, on: document.querySelectorAll('#voz-contas .fala-ck.on').length, v: (document.querySelector('#voz-pago') || {}).value }));
+  if (pg.acao !== 'pagar' || pg.on !== 1 || !/640/.test(pg.v || '')) falha('paguei a conta: ' + JSON.stringify(pg));
+  await p.click('#voz-ok'); await p.waitForTimeout(1000);
+  d = await dados(); let cx = d.expenses.find((e) => e.id === 'cx'); if (!cx.paid || cx.amount !== 640 || cx.paidDate !== hojeApp) falha('baixa da conta: ' + JSON.stringify(cx));
+  await desfazer(); d = await dados(); cx = d.expenses.find((e) => e.id === 'cx'); if (cx.paid || cx.amount !== 620) falha('Desfazer da baixa: ' + JSON.stringify(cx));
+  await p.waitForTimeout(5500);
+  // conta fixa (Escola): baixa no mês certo. E "é um gasto novo" troca para despesa
+  await abrir(); await dizer('Paguei a escola');
+  const escK = await p.evaluate(() => document.querySelectorAll('#voz-contas .fala-ck.on').length);
+  await p.click('#voz-ok'); await p.waitForTimeout(1000);
+  d = await dados(); const esc2 = d.recurringExpenses.find((x) => x.description === 'Escola'), pagos = Object.entries(esc2.paidMonths || {}).filter(([, v]) => v && v.paid && v.paidDate === hojeApp);
+  if (escK !== 1 || pagos.length !== 1) falha('baixa da conta fixa: ' + JSON.stringify([escK, esc2.paidMonths]));
+  await desfazer(); d = await dados(); if (Object.values(d.recurringExpenses.find((x) => x.description === 'Escola').paidMonths || {}).some((v) => v && v.paidDate === hojeApp)) falha('Desfazer da conta fixa');
+  await p.waitForTimeout(5500);
+  await abrir(); await dizer('Paguei o condomínio'); await p.click('#voz-gasto-novo'); await p.waitForTimeout(200);
+  if (await p.evaluate(() => (document.querySelector('#voz-conf') || {}).dataset?.acao !== 'despesa' || !/Condom/.test((document.querySelector('#voz-desc') || {}).value || ''))) falha('"É um gasto novo" não virou despesa');
+  // categoria corrigida fica aprendida
+  await p.click('#voz-outra'); await dizer('Gastei 30 num jogo americano preto');
+  await p.selectOption('#voz-cat', 'compras'); await p.click('#voz-ok'); await p.waitForTimeout(1000);
+  d = await dados(); if ((d.contab.catAprendida || {})['jogo americano preto'] !== 'compras') falha('categoria não foi aprendida: ' + JSON.stringify(d.contab.catAprendida));
+  await p.waitForTimeout(5500);
+  await abrir(); await dizer('Gastei 20 num jogo americano');
+  if (await p.evaluate(() => document.querySelector('#voz-cat').value) !== 'compras') falha('categoria aprendida não voltou');
+  // a inteligência (nova) manda várias fichas: vale o que ela mandou, mesmo quando as regras leram outra coisa
+  await p.evaluate(() => { window.__sallosVozIA = async () => ({ v: 2, fichas: [{ acao: 'despesa', dia: '', hospital: '', turno: '', horas: 0, valor: 70, descricao: 'pedágio', pago: true }, { acao: 'pagar', dia: '', hospital: '', turno: '', horas: 0, valor: 0, descricao: 'condomínio', pago: true }] }); });
+  await p.click('#voz-outra'); await dizer('acertei o condomínio e ainda deixei setenta no pedágio');
+  const ia2 = await p.evaluate(() => [...document.querySelectorAll('#voz-lista .fala-it')].map((x) => x.dataset.acao));
+  if (JSON.stringify(ia2) !== JSON.stringify(['despesa', 'pagar'])) falha('fichas da IA nova: ' + JSON.stringify(ia2));
+  // a inteligência antiga (uma ficha, sem versão) não derruba um "caiu o pagamento" lido pelas regras
+  await p.evaluate(() => { window.__sallosVozIA = async () => ({ acao: 'despesa', dia: '', hospital: '', turno: '', horas: 0, valor: 0, descricao: 'pagamento', pago: true }); });
+  await p.click('#voz-outra'); await dizer('Caiu o pagamento do Hospital Central');
+  if (await p.evaluate(() => (document.querySelector('#voz-conf') || {}).dataset?.acao) !== 'receber') falha('função antiga derrubou o "caiu o pagamento"');
+  await p.evaluate(() => { delete window.__sallosVozIA; });
+  await p.keyboard.press('Escape'); await p.waitForTimeout(600);
+  // segurar o + abre o Voice já ouvindo; o toque curto continua abrindo o menu
+  await p.evaluate(() => { window.__ouviu = 0; window.SpeechRecognition = class { start() { window.__ouviu++; } stop() { this.onend && this.onend(); } abort() {} }; localStorage.removeItem('mediplan-voz-segurou'); });
+  const mais = await p.$('button[aria-label="Novo lançamento"]'), cx0 = await mais.boundingBox();
+  await p.mouse.move(cx0.x + cx0.width / 2, cx0.y + cx0.height / 2); await p.mouse.down(); await p.waitForTimeout(650);
+  const abriu = !!(await p.$('#voz-sheet')); await p.mouse.up(); await p.waitForTimeout(500);
+  const seg = await p.evaluate(() => ({ voz: !!document.querySelector('#voz-sheet'), ouviu: window.__ouviu, ouvindo: /Ouvindo/.test(document.querySelector('#voz-sheet')?.textContent || ''), menu: !!document.querySelector('#add-falar'), guardou: localStorage.getItem('mediplan-voz-segurou') }));
+  if (!abriu || !seg.voz || seg.ouviu !== 1 || !seg.ouvindo || seg.menu || seg.guardou !== '1') falha('segurar o +: ' + JSON.stringify({ abriu, ...seg }));
+  await foto('17-segurou');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(700);
+  await p.click('button[aria-label="Novo lançamento"]'); await p.waitForTimeout(500);
+  if (!(await p.$('#add-falar')) || (await p.$('#voz-sheet'))) falha('toque curto no + deveria abrir o menu de lançar');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
   if (erros.length) falha('erros na página: ' + erros.join(' | '));
   await p.context().close();
 
@@ -239,7 +374,7 @@ const mexer = (d) => {
     if (!(await q.$('#cal-falar'))) { falha(`${larg}: sem o botão Falar na Agenda`); await r.ctx.close(); continue; }
     if (FOTOS) await q.screenshot({ path: path.join(OUT, `voz-agenda-${larg}-${tema}.png`) });
     await q.click('#cal-falar'); await q.waitForSelector('#voz-sheet', { timeout: 8000 }); await q.waitForTimeout(300);
-    for (const [n, frase] of [['novo', `Peguei um plantão SN na UPA Norte dia ${DM(dia8)}`], ['vista', `Passei à vista o plantão do Hospital Central do dia ${DM(isoDaqui(3))}`], ['despesa', 'Gastei 250 reais de gasolina hoje'], ['cargo', 'Trabalhei 6 horas no diarismo do norte hoje']]) {
+    for (const [n, frase] of [['novo', `Peguei um plantão SN na UPA Norte dia ${DM(dia8)}`], ['vista', `Passei à vista o plantão do Hospital Central do dia ${DM(isoDaqui(3))}`], ['despesa', 'Gastei 250 reais de gasolina hoje'], ['cargo', 'Trabalhei 6 horas no diarismo do norte hoje'], ['varios', 'Gastei 50 no mercado e 30 na farmácia'], ['recebi', 'Caiu o pagamento do Hospital Central'], ['paguei', 'Paguei o condomínio']]) {
       await q.fill('#voz-txt', frase); await q.click('#voz-entender'); await q.waitForTimeout(500);
       const m = await q.evaluate(() => { const sh = document.querySelector('#voz-sheet'), fora = [...sh.querySelectorAll('*')].filter((e) => e.offsetParent && e.getBoundingClientRect().right > sh.getBoundingClientRect().right + 1).length; return { fora, ok: !!document.querySelector('#voz-ok') && !document.querySelector('#voz-ok').disabled, larg: sh.getBoundingClientRect().right - innerWidth }; });
       if (m.fora || !m.ok || m.larg > 1 || await sobra(q) > 1) falha(`${larg} ${tema} ${n}: ${JSON.stringify(m)}`);

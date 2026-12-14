@@ -1875,7 +1875,17 @@ function useFundoVisivel() {
   }, []);
 }
 
-function Dock({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, semMais = false }) {
+// 14/12/2026: segurar o + (450 ms) abre o Voice já ouvindo. Ao soltar o dedo o app avisa a janela ("sallos-voz-ouvir"),
+// porque o microfone só pode começar num toque. O clique que vem logo depois de soltar é engolido (cairia na janela nova).
+const segurarMais = {
+  t: null, foi: false,
+  engole: (e) => { e.stopPropagation(); e.preventDefault(); },
+  fim: () => { const g = segurarMais; clearTimeout(g.t); window.removeEventListener("pointerup", g.fim, true); window.removeEventListener("pointercancel", g.fim, true); if (!g.foi) return; window.__vozSoltou = Date.now(); try { window.dispatchEvent(new CustomEvent("sallos-voz-ouvir")); } catch (e) {} setTimeout(() => { document.removeEventListener("click", g.engole, true); g.foi = false; }, 450); },
+  ini: (abrir) => { const g = segurarMais; clearTimeout(g.t); g.foi = false; window.addEventListener("pointerup", g.fim, true); window.addEventListener("pointercancel", g.fim, true);
+    g.t = setTimeout(() => { g.foi = true; vibrar(14); try { localStorage.setItem("mediplan-voz-segurou", "1"); } catch (e) {} window.__vozSoltou = 0; document.addEventListener("click", g.engole, true); abrir(); }, 450); },
+  limpa: () => { const g = segurarMais; clearTimeout(g.t); document.removeEventListener("click", g.engole, true); window.removeEventListener("pointerup", g.fim, true); window.removeEventListener("pointercancel", g.fim, true); },
+};
+function Dock({ active, onPick, onNovo, onFalar, onVale, ocultar = [], modo, onModo, semMais = false }) {
   const [mais, setMais] = useState(false);
   useFundoVisivel();
   useVoltar(mais, () => setMais(false));
@@ -1885,6 +1895,8 @@ function Dock({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, semM
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [mais]);
   const ir = (id) => { setMais(false); onPick(id); };
+  const segIni = () => { if (onFalar) segurarMais.ini(() => { setMais(false); onFalar(); }); };
+  useEffect(() => () => segurarMais.limpa(), []);
   const emMais = DOCK_MAIS.includes(active);
   const icone = { inicio: IconHome, calendario: IconCalendar, despesas: IconWallet };
   return (
@@ -1907,7 +1919,7 @@ function Dock({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, semM
       )}
       <nav className="dock v2" aria-label="Páginas">
         {DOCK_GRUPOS.map((g, i) => {
-          if (!g) return <button key="novo" type="button" className="dk-novo" aria-label="Novo lançamento" onClick={() => { setMais(false); onNovo && onNovo(); }}><IconPlus size={24} color="#fff" /></button>;
+          if (!g) return <button key="novo" type="button" className="dk-novo" aria-label="Novo lançamento" onPointerDown={segIni} onPointerLeave={() => { if (!segurarMais.foi) clearTimeout(segurarMais.t); }} onContextMenu={(e) => e.preventDefault()} onClick={() => { if (segurarMais.foi) return; setMais(false); onNovo && onNovo(); }}><IconPlus size={24} color="#fff" /></button>;
           const [id, rot, grupo] = g; const on = grupo.includes(active) && !mais; const Ic = icone[id];
           return <button key={id} type="button" data-tab={id} className={`dk-btn ${on ? "on" : ""}`} aria-current={on ? "page" : undefined} onClick={() => ir(grupo.includes(active) ? active : id)}><i className="dk-ic"><Ic size={21} /></i><span className="dk-rot">{rot}</span></button>;
         })}
@@ -1964,10 +1976,13 @@ const IconSol = (p) => <Ico {...p}><circle cx="12" cy="12" r="4"/><line x1="12" 
 const AJUDA_CATS = [["comecar", "Começar"], ["plantoes", "Plantões"], ["receber", "Recebimentos"], ["contas", "Contas"], ["impostos", "Impostos"], ["invest", "Investimentos"], ["div", "Dividendos"], ["avisos", "Avisos"], ["conta", "Nuvem e conta"]];
 const AJUDA = [
   { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair ou você pagar uma conta, a Hoje pergunta Caiu na conta? ou Pagou esta conta?: toque em Sim.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
-  { c: "plantoes", q: "Como lançar falando (Fale ou escreva)?", p: ["Toque no botão verde + e em Fale ou escreva (ou em Falar, na Agenda e em Contas).", "Diga ou escreva numa frase: Peguei um plantão SN na UPA Norte sexta. No iPhone, use o microfone do teclado.", "Confira o que o Sallos entendeu, ajuste se precisar e toque em Confirmar. Nada é gravado antes disso.", "Hospital que você já usa traz o valor e o turno do último plantão. Errou? O aviso tem Desfazer."] },
+  { c: "plantoes", q: "Como lançar falando (Fale ou escreva)?", p: ["Toque no botão verde + e em Fale ou escreva (ou em Falar, na Agenda e em Contas).", "Diga ou escreva numa frase: Peguei um plantão SN na UPA Norte sexta. No iPhone, use o microfone do teclado.", "Confira o que o Sallos entendeu, ajuste se precisar e toque em Confirmar. Nada é gravado antes disso.", "Hospital que você já usa traz o valor e o turno do último plantão. Errou? O aviso tem Desfazer.", "Pode dizer várias coisas de uma vez: Peguei plantão sexta e sábado na UPA Norte. Aparece a lista, você confere e confirma tudo junto.", "Atalho: segure o botão verde + e ele já abre ouvindo."] },
+  { c: "receber", q: "Como marcar que o dinheiro caiu falando?", p: ["Abra Fale ou escreva (botão verde +).", "Diga: Caiu o pagamento do Hospital Central.", "O Sallos mostra o que está para receber desse hospital, com o que já devia ter caído marcado. Marque ou desmarque e toque em Confirmar.", "Marcou errado? Toque em Desfazer no aviso."] },
+  { c: "contas", q: "Como dar baixa numa conta falando?", p: ["Abra Fale ou escreva (botão verde +, ou Falar em Contas).", "Diga: Paguei a internet. O Sallos acha a conta em aberto e marca como paga.", "Pagou um valor diferente? Diga: Paguei 150 de internet, ou ajuste o Valor pago antes de confirmar.", "Era um gasto novo e não uma conta que já existe? Toque em É um gasto novo."] },
+  { c: "comecar", q: "O que posso perguntar ao Sallos falando?", p: ["Abra Fale ou escreva (botão verde +).", "Pergunte: Quanto tenho em caixa? Quanto gastei esse mês? Quanto gastei com mercado? Quanto o Hospital Central me deve? Quanto falta pagar? Quanto já recebi esse mês? Qual meu próximo plantão?", "A resposta aparece na hora. Com Ocultar valores ligado, os valores ficam escondidos."] },
   { c: "plantoes", q: "Passei o plantão para um colega. Como aviso?", p: ["Abra Fale ou escreva (botão verde +).", "Diga: Passei o plantão do Hospital Central do dia 20. O plantão sai da agenda e dos recebimentos.", "Passou à vista (você pagou o colega)? Diga: Passei à vista o plantão do dia 20. O plantão continua na agenda, marcado como Passado à vista, porque o hospital ainda vai pagar você.", "Na hora sai do seu mês o valor líquido do plantão (dá para ajustar antes de confirmar). Ele não conta nas horas trabalhadas."] },
   { c: "plantoes", q: "Troquei o dia do meu cargo fixo com um colega. Como aviso falando?", p: ["Abra Fale ou escreva (botão verde +, ou Falar na Agenda).", "Diga: Troquei o diarismo de segunda para sexta. O dia antigo fica como não trabalhado e as horas vão para o novo dia.", "Não vai trabalhar num dia? Diga: Não vou trabalhar no diarismo na quarta. Trabalhou num dia a mais? Diga: Trabalhei 6 horas no diarismo hoje.", "Confira o cargo, os dias e as horas e toque em Confirmar. O aviso tem Desfazer."] },
-  { c: "contas", q: "Como lançar um gasto falando?", p: ["Em Contas, toque em Falar (ou no botão verde + e em Fale ou escreva).", "Diga: Gastei 250 reais de gasolina hoje.", "Confira nome, valor, dia e categoria e toque em Confirmar.", "Ainda não pagou? Toque em Ainda vou pagar antes de confirmar."] },
+  { c: "contas", q: "Como lançar um gasto falando?", p: ["Em Contas, toque em Falar (ou no botão verde + e em Fale ou escreva).", "Diga: Gastei 250 reais de gasolina hoje.", "Confira nome, valor, dia e categoria e toque em Confirmar. Se você trocar a categoria, o Sallos lembra dela na próxima vez.", "Ainda não pagou? Toque em Ainda vou pagar antes de confirmar.", "Dois gastos de uma vez: Gastei 50 no mercado e 30 na farmácia."] },
   { c: "conta", q: "O que eu falo vai para uma inteligência artificial?", p: ["Quase sempre não: o próprio app entende as frases simples, no aparelho.", "Só quando ele não entende, e você está com a conta aberta, a frase vai para um serviço de inteligência artificial que devolve uma ficha (ação, dia, hospital, valor).", "Junto vão só os nomes dos seus hospitais e os dias dos plantões próximos. Nenhum valor vai.", "A IA não mexe nos seus dados: quem grava é o app, depois do seu Confirmar."] },
   { c: "comecar", q: "O que o Sallos é e o que não é?", p: ["O Sallos organiza: plantões, recebimentos, contas, impostos e investimentos num lugar só.", "Não é contador: os impostos são estimativas. Confirme com seu contador antes de pagar ou declarar.", "Não é corretora nem consultoria: mostra números, não diz o que comprar ou vender.", "Simulações (metas, menos plantões, rendimento por ano) não são previsão: o passado não garante o futuro.", "Cotações e dividendos vêm da bolsa e de serviços de fora, e podem atrasar. Confira na sua corretora.", "O app não movimenta dinheiro nem entra na sua conta do banco."] },
   { c: "comecar", q: "Como instalo o Sallos no iPhone?", p: ["Abra sallos.com.br no Safari.", "Toque em Compartilhar e em Adicionar à Tela de Início.", "Já lançou dados pelo Safari? Crie a conta antes (engrenagem › Nuvem e conta): sem conta, eles não vão junto para o ícone.", "Abra o Sallos pelo ícone que apareceu. Ele funciona como um aplicativo.", "Não tem na loja de aplicativos: a instalação é pelo site."] },
@@ -3610,7 +3625,7 @@ function App() {
       const delayed = payDateOf(s) !== s.date;
       items.push({ key: "shift-" + s.id, vinculoId: s.vinculoId, forma: formaDe(v), nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : GOLD,
         tipo: "plantao", dateIso: payDateOf(s), dateLabel: delayed ? `plantão ${fmtDatePt(s.date).slice(0, 5)} · paga em ${fmtDatePt(payDateOf(s))}` : fmtDatePt(s.date), gross: Number(s.gross || 0), net: liquidoVinc(v, s.gross),
-        recebido: !!s.recebido, passado: s.passado || "", toggle: () => toggleShiftReceived(s.id), removable: true, remove: () => removeShift(s.id), ref: { t: "shift", id: s.id } });
+        recebido: !!s.recebido, passado: s.passado || "", toggle: () => toggleShiftReceived(s.id), removable: true, remove: () => removeShift(s.id), ref: { t: "shift", id: s.id }, marca: { t: "shift", id: s.id }, trab: s.date });
     });
     const refLabel = (ck) => { const [cy, cm] = ck.split("-").map(Number); return MONTHS_ABBR_PT[cm - 1] + "/" + cy; };
     vinculos.filter((v) => v.tipo === "mensal").forEach((v) => {
@@ -3619,11 +3634,11 @@ function App() {
       if (v.startMonth > ck || !ativoAte(v, ck)) return;
       items.push({ key: "mensal-" + v.id + "-" + ck, vinculoId: v.id, forma: formaDe(v), nome: v.nome, cor: v.cor, tipo: "mensal", dateIso: dateStr(y, m, clampDay(y, m, v.diaRecebimento || 5)),
         dateLabel: d > 0 ? `dia ${v.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${v.diaRecebimento || 5} · mensal fixo`, gross: valorNoMes(v, "valorMensal", ck), net: liquidoVinc(v, valorNoMes(v, "valorMensal", ck)),
-        recebido: !!(v.recebidoMonths && v.recebidoMonths[ck]), toggle: () => toggleVinculoMensalRecebido(v.id, ck), removable: false, ref: { t: "vinculo", id: v.id } });
+        recebido: !!(v.recebidoMonths && v.recebidoMonths[ck]), toggle: () => toggleVinculoMensalRecebido(v.id, ck), removable: false, ref: { t: "vinculo", id: v.id }, marca: { t: "mensal", id: v.id, ck } });
       if (formaDe(v) === "clt") {
         const sal = valorNoMes(v, "valorMensal", mk);
         const extraClt = (k, nome, valor, dia) => items.push({ key: "clt-" + v.id + "-" + mk + "-" + k, vinculoId: v.id, forma: "clt", nome: v.nome + " · " + nome, cor: v.cor, tipo: "mensal", dateIso: dateStr(y, m, clampDay(y, m, dia)),
-          dateLabel: nome, gross: valor, net: valor, recebido: !!(v.recebidoMonths && v.recebidoMonths[mk + "-" + k]), toggle: () => toggleVinculoMensalRecebido(v.id, mk + "-" + k), removable: false, ref: { t: "vinculo", id: v.id } });
+          dateLabel: nome, gross: valor, net: valor, recebido: !!(v.recebidoMonths && v.recebidoMonths[mk + "-" + k]), toggle: () => toggleVinculoMensalRecebido(v.id, mk + "-" + k), removable: false, ref: { t: "vinculo", id: v.id }, marca: { t: "mensal", id: v.id, ck: mk + "-" + k } });
         if (v.clt13 && m === 10) extraClt("13a", "13º salário (1ª parcela)", sal / 2, 30);
         if (v.clt13 && m === 11) extraClt("13b", "13º salário (2ª parcela)", sal / 2, 20);
         if (v.feriasMes !== null && v.feriasMes !== undefined && v.feriasMes !== "" && Number(v.feriasMes) === m) extraClt("ferias", "1/3 de férias", sal / 3, v.diaRecebimento || 5);
@@ -3635,12 +3650,12 @@ function App() {
       if (e.startMonth > ck || !ativoAte(e, ck)) return;
       items.push({ key: "extra-" + e.id + "-" + ck, vinculoId: null, forma: e.tipoReceita === "dividendos" ? "div" : e.tipoReceita === "prolabore" ? "clt" : e.tipoReceita === "aluguel" ? "aluguel" : e.tipoReceita ? "outro" : formaDe(e), nome: e.description, cor: SLATE, tipo: "extra", dateIso: dateStr(y, m, clampDay(y, m, e.diaRecebimento || 5)),
         dateLabel: d > 0 ? `dia ${e.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${e.diaRecebimento || 5} · recorrente`, gross: valorNoMes(e, "amount", ck), net: e.tipoReceita ? liquidoReceita(e, valorNoMes(e, "amount", ck), netOf) : netOf(valorNoMes(e, "amount", ck), e.taxOverride), tipoReceita: e.tipoReceita,
-        recebido: !!(e.recebidoMonths && e.recebidoMonths[ck]), toggle: () => toggleExtraIncomeRecebido(e.id, ck), removable: true, remove: () => removeExtraRecurringIncome(e.id, ck), ref: { t: "extra", id: e.id } });
+        recebido: !!(e.recebidoMonths && e.recebidoMonths[ck]), toggle: () => toggleExtraIncomeRecebido(e.id, ck), removable: true, remove: () => removeExtraRecurringIncome(e.id, ck), ref: { t: "extra", id: e.id }, marca: { t: "extra", id: e.id, ck } });
     });
     oneOffIncomes.filter((o) => inMonth(o.date, y, m)).forEach((o) => {
       items.push({ key: "one-" + o.id, vinculoId: null, forma: o.tipoReceita === "13" ? "clt" : "outro", tipoReceita: o.tipoReceita, nome: o.description, cor: "#3B82C4", tipo: "avulsa", dateIso: o.date, dateLabel: fmtDatePt(o.date) + " · receita extra",
         gross: Number(o.amount || 0), net: o.tipoReceita ? liquidoReceita(o, o.amount, netOf) : o.taxOverride !== undefined && o.taxOverride !== null && String(o.taxOverride) !== "" ? netOf(o.amount, o.taxOverride) : Number(o.amount || 0), recebido: !!o.recebido, toggle: () => setOneOffIncomes((prev) => prev.map((x) => x.id === o.id ? { ...x, recebido: !x.recebido } : x)),
-        removable: true, removeOne: () => setOneOffIncomes((prev) => prev.filter((x) => x.id !== o.id)), ref: { t: "avulsa", id: o.id } });
+        removable: true, removeOne: () => setOneOffIncomes((prev) => prev.filter((x) => x.id !== o.id)), ref: { t: "avulsa", id: o.id }, marca: { t: "avulsa", id: o.id } });
     });
     // dividendos já pagos entram sozinhos, um por dia de pagamento
     if (provNosRecebimentos) {
@@ -3990,18 +4005,18 @@ function App() {
   };
   const removeShift = (id) => setShifts((prev) => prev.filter((s) => s.id !== id));
   // Plantão lançado direto pelo nome do local: o local é criado na hora se ainda não existir. Várias datas = plantão que se repete (uma série)
-  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, periodo, base: baseDado }) => {
+  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, periodo, base: baseDado, vidNovo }) => {
     const tx = taxa === undefined || taxa === null || String(taxa).trim() === "" ? undefined : Number(taxa);
     const nome = String(local || "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (!nome || !datas || !datas.length) return null;
     const prazo = Number(prazoDias) < 0 ? Math.round(Number(prazoDias)) : Math.max(0, Number(prazoDias) || 0), chave = stripAcc(nome);
     const ja = vinculos.find((v) => v.tipo === "plantao" && stripAcc(v.nome).replace(/\s+/g, " ").trim() === chave);
-    const vid = ja ? ja.id : uid();
+    const vid = ja ? ja.id : vidNovo || uid();
     const extra = { ...(forma ? { forma } : {}) };
     const socio = (forma || (ja && formaDe(ja))) === "socio";
     const txCampo = tx === undefined ? {} : socio ? { taxSocio: tx } : { taxOverride: tx };
     if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(fixo ? { fixos: [...(v.fixos || []), fixo] } : {}) } : v)));
-    else setVinculos((prev) => [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? tx : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
+    else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? tx : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
     const serie = fixo ? fixo.id : datas.length > 1 ? uid() : null, base = baseDado || uid();
     setShifts((prev) => [...prev, ...datas.map((date, n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
     // 13/12/2026: um plantão só: o aviso já diz o dia em que o dinheiro cai
@@ -4054,53 +4069,89 @@ function App() {
   const toggleExtraIncomeRecebido = (id, mk) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, recebidoMonths: { ...e.recebidoMonths, [mk]: !(e.recebidoMonths && e.recebidoMonths[mk]) } } : e));
 
   const addExpense = (description, amount, dueDate, category, extra) => setExpenses((prev) => [...prev, { id: uid(), description, category: category || guessExpCat(description), amount: Number(amount) || 0, dueDate, paid: false, paidDate: null, ...(extra || {}) }]);
-  // ---- Sallos Voice (13/12/2026): o que a janela "Fale ou escreva" pode fazer. Cada um devolve o texto do histórico; tudo com Desfazer ----
-  const vozOps = {
-    novo: ({ vid, nome, data, periodo, horas, valor, prazo, apelido }) => {
-      const v = vid ? vinculos.find((x) => x.id === vid) : null;
+  // ---- Sallos Voice (13/12/2026): o que a janela "Fale ou escreva" pode fazer. 14/12/2026: cada operação devolve
+  // { feito (texto do histórico), aviso, desfazer } e "fazer" roda uma ou várias com um aviso e um Desfazer só ----
+  const vozNucleo = {
+    novo: ({ vid, nome, data, periodo, horas, valor, prazo, apelido }, lote) => {
+      const v = vid ? vinculos.find((x) => x.id === vid) : null, local = v ? v.nome : nome, chave = stripAcc(local).replace(/\s+/g, " ").trim();
+      const ja = vinculos.find((x) => x.tipo === "plantao" && stripAcc(x.nome).replace(/\s+/g, " ").trim() === chave);
       const ult = v ? shifts.filter((x) => x.vinculoId === v.id).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] : null;
       const pz = v ? (ult ? Number(ult.prazoDias) || 0 : Number(v.prazoPadrao) || 0) : prazo; // igual ao último plantão do hospital
-      addPlantao({ local: v ? v.nome : nome, gross: valor, hours: horas || 12, prazoDias: pz, datas: [data], periodo: periodo || undefined });
+      // dois plantões no mesmo hospital novo, na mesma frase: o hospital é criado uma vez só
+      const base = uid(), vidNovo = ja ? undefined : (lote.novos[chave] = lote.novos[chave] || uid()), criou = !ja && !lote.criados[chave]; lote.criados[chave] = 1;
+      const id = addPlantao({ local, gross: valor, hours: horas || 12, prazoDias: pz, datas: [data], periodo: periodo || undefined, base, vidNovo });
       if (apelido && v) setVinculos((prev) => prev.map((x) => (x.id === v.id ? { ...x, apelidos: [...new Set([...(x.apelidos || []), apelido])].slice(0, 8) } : x)));
-      return `Plantão lançado · ${v ? v.nome : nome} · ${fmtDatePt(data).slice(0, 5)}`;
+      return { feito: `Plantão lançado · ${local} · ${fmtDatePt(data).slice(0, 5)}`, aviso: `Plantão lançado · cai dia ${fmtDatePt(pagEm(data, Number(pz) || 0)).slice(0, 5)}`,
+        desfazer: () => { setShifts((prev) => prev.filter((x) => !String(x.id).startsWith(base + "-"))); if (criou) setVinculos((prev) => prev.filter((x) => x.id !== id)); } };
     },
     passar: (id) => {
-      const s0 = shifts.find((x) => x.id === id); if (!s0) return "";
+      const s0 = shifts.find((x) => x.id === id); if (!s0) return null;
       const nome = (vinculoMap[s0.vinculoId] || {}).nome || "Plantão";
       removeShift(id);
-      avisar(`Plantão tirado da agenda · ${nome}`, () => setShifts((prev) => (prev.some((x) => x.id === id) ? prev : [...prev, s0])));
-      return `Plantão passado (tirado da agenda) · ${nome} · ${fmtDatePt(s0.date).slice(0, 5)}`;
+      return { feito: `Plantão passado (tirado da agenda) · ${nome} · ${fmtDatePt(s0.date).slice(0, 5)}`, aviso: `Plantão tirado da agenda · ${nome}`, desfazer: () => setShifts((prev) => (prev.some((x) => x.id === id) ? prev : [...prev, s0])) };
     },
     // passado à vista: fica na agenda e nos recebimentos (o hospital ainda vai pagar), não conta como trabalhado,
     // e sai do mês, hoje, o valor líquido que foi para o colega
-    vista: (id, valor) => {
-      const s0 = shifts.find((x) => x.id === id); if (!s0) return "";
+    vista: ({ id, valor }) => {
+      const s0 = shifts.find((x) => x.id === id); if (!s0) return null;
       const nome = (vinculoMap[s0.vinculoId] || {}).nome || "Plantão", did = uid(), hj = todayStr();
       setShifts((prev) => prev.map((x) => (x.id === id ? { ...x, passado: "vista", passadoEm: hj, passadoDespesa: did, horasAntes: Number(x.hours) || 0, hours: 0 } : x)));
       setExpenses((prev) => [...prev, { id: did, description: `Plantão passado à vista · ${nome}`, category: "outros", amount: Number(valor) || 0, dueDate: hj, paid: true, paidDate: hj, passadoDe: id }]);
-      avisar(`Passado à vista · ${fmtBRL(valor)}`, () => { setShifts((prev) => prev.map((x) => (x.id === id ? s0 : x))); setExpenses((prev) => prev.filter((e) => e.id !== did)); });
-      return `Passado à vista · ${nome} · ${fmtDatePt(s0.date).slice(0, 5)} · saída de ${fmtBRL(valor)}`;
+      return { feito: `Passado à vista · ${nome} · ${fmtDatePt(s0.date).slice(0, 5)} · saída de ${fmtBRL(valor)}`, aviso: `Passado à vista · ${fmtBRL(valor)}`, desfazer: () => { setShifts((prev) => prev.map((x) => (x.id === id ? s0 : x))); setExpenses((prev) => prev.filter((e) => e.id !== did)); } };
     },
-    mudar: (id, muda) => {
-      const s0 = shifts.find((x) => x.id === id); if (!s0) return "";
+    mudar: ({ id, muda }) => {
+      const s0 = shifts.find((x) => x.id === id); if (!s0) return null;
       const nome = (vinculoMap[s0.vinculoId] || {}).nome || "Plantão", p = {};
       if (muda.date) { p.date = muda.date; p.payDate = pagEm(muda.date, Number(s0.prazoDias) || 0); }
       if (muda.hours) p.hours = Number(muda.hours);
       if (muda.periodo !== undefined) p.periodo = muda.periodo || undefined;
       if (muda.gross) p.gross = Number(muda.gross);
       ajustarPlantao(id, p);
-      avisar(`Plantão mudado · ${nome}`, () => setShifts((prev) => prev.map((x) => (x.id === id ? s0 : x))));
-      return `Plantão mudado · ${nome} · ${fmtDatePt(p.date || s0.date).slice(0, 5)}`;
+      return { feito: `Plantão mudado · ${nome} · ${fmtDatePt(p.date || s0.date).slice(0, 5)}`, aviso: `Plantão mudado · ${nome}`, desfazer: () => setShifts((prev) => prev.map((x) => (x.id === id ? s0 : x))) };
     },
     despesa: ({ desc, valor, data, pago, cat }) => {
       const did = uid();
       setExpenses((prev) => [...prev, { id: did, description: desc, category: cat || guessExpCat(desc), amount: Number(valor) || 0, dueDate: data, paid: !!pago, paidDate: pago ? data : null }]);
-      avisar(`Despesa lançada · ${desc}`, () => setExpenses((prev) => prev.filter((e) => e.id !== did)));
-      return `Despesa · ${desc} · ${fmtBRL(valor)}`;
+      return { feito: `Despesa · ${desc} · ${fmtBRL(valor)}`, aviso: `Despesa lançada · ${desc}`, desfazer: () => setExpenses((prev) => prev.filter((e) => e.id !== did)) };
+    },
+    // "caiu o pagamento": marca como recebido o que a pessoa conferiu na lista
+    receber: ({ marcas, nomes }) => {
+      const l = (marcas || []).filter(Boolean); if (!l.length) return null;
+      const por = (t) => l.filter((m) => m.t === t);
+      const marcar = (val) => {
+        const sh = new Set(por("shift").map((m) => m.id)), av = new Set(por("avulsa").map((m) => m.id)), me = por("mensal"), ex = por("extra");
+        const meses = (o, lista) => { const rm = { ...(o.recebidoMonths || {}) }; lista.forEach((m) => { rm[m.ck] = val; }); return { ...o, recebidoMonths: rm }; };
+        if (sh.size) setShifts((prev) => prev.map((s) => (sh.has(s.id) ? { ...s, recebido: val } : s)));
+        if (me.length) setVinculos((prev) => prev.map((v) => { const q = me.filter((m) => m.id === v.id); return q.length ? meses(v, q) : v; }));
+        if (ex.length) setExtraRecurringIncomes((prev) => prev.map((e) => { const q = ex.filter((m) => m.id === e.id); return q.length ? meses(e, q) : e; }));
+        if (av.size) setOneOffIncomes((prev) => prev.map((o) => (av.has(o.id) ? { ...o, recebido: val } : o)));
+      };
+      marcar(true);
+      const quem = [...new Set(nomes || [])].slice(0, 2).join(", ");
+      return { feito: `${l.length === 1 ? "Recebido" : l.length + " recebidos"}${quem ? " · " + quem : ""}`, aviso: l.length === 1 ? `Recebido${quem ? ": " + quem : ""}` : `${l.length} recebimentos confirmados`, desfazer: () => marcar(false) };
+    },
+    // "paguei a internet": dá baixa na conta que já existe. valor diferente do da conta vale só para aquele mês
+    pagar: ({ contas, data }) => {
+      const l = (contas || []).filter((c) => c && c.ref); if (!l.length) return null;
+      const dia = data || todayStr(), e0 = expenses, r0 = recurringExpenses, ids = new Set(l.filter((c) => c.ref.t === "exp").map((c) => c.ref.id)), fx = l.filter((c) => c.ref.t === "rec");
+      const vDe = (c) => (Number(c.valor) > 0 ? Number(c.valor) : null);
+      if (ids.size) setExpenses((prev) => prev.map((e) => { if (!ids.has(e.id)) return e; const c = l.find((x) => x.ref.t === "exp" && x.ref.id === e.id), v = vDe(c); return { ...e, paid: true, paidDate: dia, ...(v !== null && Math.abs(v - Number(e.amount || 0)) > 0.004 ? { amount: v } : {}) }; }));
+      if (fx.length) setRecurringExpenses((prev) => prev.map((r) => {
+        const q = fx.filter((c) => c.ref.id === r.id); if (!q.length) return r;
+        const pm = { ...(r.paidMonths || {}) }, aj = { ...(r.ajustes || {}) };
+        q.forEach((c) => { const mk = c.ref.mk, v = vDe(c), a = aj[mk] || {}, atual = Number(a.amount !== undefined ? a.amount : r.amount || 0); pm[mk] = { paid: true, paidDate: dia }; if (v !== null && Math.abs(v - atual) > 0.004) aj[mk] = { ...a, amount: v }; });
+        return { ...r, paidMonths: pm, ajustes: aj };
+      }));
+      const nomes = l.map((c) => c.nome).filter(Boolean).slice(0, 2).join(", ");
+      return { feito: `${l.length === 1 ? "Conta paga" : l.length + " contas pagas"}${nomes ? " · " + nomes : ""}`, aviso: l.length === 1 ? `Conta paga${nomes ? ": " + nomes : ""}` : `${l.length} contas pagas`,
+        desfazer: () => {
+          if (ids.size) setExpenses((prev) => prev.map((e) => (ids.has(e.id) ? e0.find((x) => x.id === e.id) || e : e)));
+          if (fx.length) setRecurringExpenses((prev) => prev.map((r) => { const a = r0.find((x) => x.id === r.id); if (!a || !fx.some((c) => c.ref.id === r.id)) return r; const pm = { ...(r.paidMonths || {}) }, aj = { ...(r.ajustes || {}) }; fx.filter((c) => c.ref.id === r.id).forEach((c) => { const mk = c.ref.mk; if (a.paidMonths && a.paidMonths[mk]) pm[mk] = a.paidMonths[mk]; else delete pm[mk]; if (a.ajustes && a.ajustes[mk]) aj[mk] = a.ajustes[mk]; else delete aj[mk]; }); return { ...r, paidMonths: pm, ajustes: aj }; }));
+        } };
     },
     // cargo fixo por voz: "não trabalhei" marca o dia (e tira horas lançadas à mão nele); "horas" lança no dia; "troca" faz os dois
     cargo: ({ vid, modo, de, para, horas }) => {
-      const v0 = vinculos.find((x) => x.id === vid); if (!v0) return "";
+      const v0 = vinculos.find((x) => x.id === vid); if (!v0) return null;
       const p0 = presencas, pid = uid(), d5 = (d) => fmtDatePt(d).slice(0, 5);
       if (modo !== "horas") {
         setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, escalaOff: { ...(v.escalaOff || {}), [de]: true } } : v)));
@@ -4108,15 +4159,49 @@ function App() {
       }
       if (modo !== "falta") setPresencas((prev) => [...prev, { id: pid, date: modo === "troca" ? para : de, vinculoId: vid, hours: Number(horas) || 0 }]);
       const txt = modo === "troca" ? `Dia trocado · ${v0.nome} · ${d5(de)} → ${d5(para)}` : modo === "falta" ? `Não trabalhei · ${v0.nome} · ${d5(de)}` : `${fmtHoras(horas)} lançadas · ${v0.nome} · ${d5(de)}`;
-      avisar(txt, () => {
+      return { feito: txt, aviso: txt, desfazer: () => {
         if (modo !== "horas") setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, escalaOff: v0.escalaOff || {} } : v)));
         setPresencas((prev) => { const sem = prev.filter((p) => p.id !== pid); const falt = p0.filter((p) => p.vinculoId === vid && p.date === de && !sem.some((q) => q.id === p.id)); return modo !== "horas" ? [...sem, ...falt] : sem; });
-      });
-      return txt;
+      } };
+    },
+  };
+  const vozOps = {
+    // lista: [{ op, arg }]. Devolve os textos do histórico
+    fazer: (lista) => {
+      const lote = { novos: {}, criados: {} }, res = (lista || []).map(({ op, arg }) => (vozNucleo[op] ? vozNucleo[op](arg, lote) : null)).filter((x) => x && x.feito);
+      if (!res.length) return [];
+      avisar(res.length === 1 ? res[0].aviso : `${res.length} lançamentos feitos`, () => res.slice().reverse().forEach((x) => x.desfazer()));
+      return res.map((x) => x.feito);
     },
     anotar: (frase, feito) => setContab((c) => ({ ...c, vozHist: [{ em: new Date().toISOString(), frase: String(frase || "").slice(0, 120), feito }, ...(c.vozHist || [])].slice(0, 30) })),
+    // categoria que a pessoa corrigiu na confirmação: fica aprendida, na mesma gaveta da fatura do cartão
+    aprenderCat: (desc, cat) => { const k = chaveLoja(desc); if (k && cat) setContab((p) => ({ ...p, catAprendida: { ...(p.catAprendida || {}), [k]: cat } })); },
   };
-  const vozConsulta = () => { const t = new Date(), y = t.getFullYear(), m = t.getMonth(); return { horas: workStats(y, m).hours || 0, receber: buildIncomeItems(y, m).filter((i) => !i.recebido).reduce((a, i) => a + (Number(i.net) || 0), 0) }; };
+  // o que está em aberto, para "caiu o pagamento" e "paguei a conta" (de 6 meses atrás até o mês que vem)
+  const vozAbertos = () => {
+    const t = new Date(), rec = [], contas = [], vr = new Set(), vc = new Set();
+    for (let k = -6; k <= 1; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (i.recebido || i.auto || !i.marca || !(i.net > 0) || vr.has(i.key)) return; vr.add(i.key); rec.push({ key: i.key, nome: i.nome, vinculoId: i.vinculoId, tipo: i.tipo, dateIso: i.dateIso, trab: i.trab || "", net: i.net, gross: i.gross, marca: i.marca }); }); }
+    for (let k = -2; k <= 1; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); buildExpenseItems(d.getFullYear(), d.getMonth()).forEach((e) => { if (!(e.amount > 0) || vc.has(e.key) || (e.paid && k !== 0)) return; vc.add(e.key); contas.push({ key: e.key, nome: e.description, cat: e.category, valor: e.amount, dateIso: e.dateIso, paga: !!e.paid, ref: e.ref }); }); }
+    return { rec, contas };
+  };
+  // números para as perguntas do Voice
+  const vozConsulta = () => {
+    const t = new Date(), hoje = todayStr(), mes = (d) => { const x = new Date(t.getFullYear(), t.getMonth() + (d || 0), 1); return [x.getFullYear(), x.getMonth()]; };
+    const soma = (l, c) => l.reduce((a, i) => a + (Number(i[c]) || 0), 0);
+    const porCat = (its, cat) => (!cat ? its : its.flatMap((e) => (e.itens ? faturaGrupos(e.itens, contab.catAprendida).filter((g) => g.id === cat).map((g) => ({ amount: g.valor, paid: e.paid, dateIso: e.dateIso })) : e.category === cat ? [e] : [])));
+    return {
+      horas: (d) => workStats(...mes(d)).hours || 0,
+      receber: (vid) => soma(buildIncomeItems(...mes(0)).filter((i) => !i.recebido && (!vid || i.vinculoId === vid)), "net"),
+      recebido: (d, vid) => { const l = buildIncomeItems(...mes(d)).filter((i) => !vid || i.vinculoId === vid); return { caiu: soma(l.filter((i) => i.recebido), "net"), falta: soma(l.filter((i) => !i.recebido), "net") }; },
+      gasto: (periodo, cat) => {
+        if (periodo === "hoje" || periodo === "semana") { const de = periodo === "hoje" ? hoje : addDaysIso(hoje, -6), l = porCat([...buildExpenseItems(...mes(-1)), ...buildExpenseItems(...mes(0))], cat).filter((e) => e.paid && e.dateIso >= de && e.dateIso <= hoje); return { pago: soma(l, "amount"), aberto: 0 }; }
+        const l = porCat(buildExpenseItems(...mes(periodo === "passado" ? -1 : 0)), cat); return { pago: soma(l.filter((e) => e.paid), "amount"), aberto: soma(l.filter((e) => !e.paid), "amount") };
+      },
+      caixa: () => saldoRealizado,
+      deve: (vid) => quemDeve().filter((i) => !vid || i.vinculoId === vid).map((i) => ({ nome: i.nome, vinculoId: i.vinculoId, dateIso: i.dateIso, net: i.net })),
+      contas: () => { const vistos = new Set(), l = []; [-2, -1, 0].forEach((k) => buildExpenseItems(...mes(k)).forEach((e) => { if (e.paid || !(e.amount > 0) || vistos.has(e.key)) return; vistos.add(e.key); l.push({ nome: e.description, dateIso: e.dateIso, valor: e.amount }); })); return l.sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))); },
+    };
+  };
   const toggleExpensePaid = (id) => setExpenses((prev) => prev.map((e) => e.id === id ? { ...e, paid: !e.paid, paidDate: !e.paid ? todayStr() : null } : e));
   // 13/12/2026: a nota fiscal de uma conta apagada sai também do aparelho e da nuvem, mas só depois que o "Desfazer" passou
   // (se a conta voltou, a nota fica)
@@ -9177,6 +9262,24 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .fala-muda{font-size:15px;font-weight:600}
 .fala-resp{margin:14px 4px 0;border:1px solid var(--border);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}.fala-resp b{font-size:16px}.fala-resp span{font-size:14px;color:var(--text-dim)}
 .fala .fz-btns{margin-top:4px}.fala>.fz-btns{margin:12px 4px 0}
+.fala-cks{display:flex;flex-direction:column;gap:6px}
+.app .fala-ck{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;font:inherit;color:var(--text);background:var(--surface,#fff);border:1.5px solid var(--border);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:52px}
+.fala-ck>i{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--border);display:grid;place-items:center;background:transparent}
+.app .fala-ck.on{border-color:#15803D}.fala-ck.on>i{background:#15803D;border-color:#15803D}
+.fala-ck>span{min-width:0}.fala-ck b{display:block;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fala-ck small{display:block;font-size:12.5px;color:var(--text-dim)}
+.fala-ck>em{font-style:normal;font-family:Manrope,sans-serif;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fala-tot{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px;color:var(--text-dim);padding:0 2px}.fala-tot b{font-family:Manrope,sans-serif;font-size:16px;color:var(--text);font-variant-numeric:tabular-nums}
+.app .fala-troca{align-self:flex-start;font-size:13px;text-align:left}
+.fala-varios{margin:14px 4px 0;display:flex;flex-direction:column;gap:8px}
+.fala-it{border:1px solid var(--border);border-radius:14px;overflow:hidden}.fala-it.ab{border-color:#15803D}
+.fala-it-c{display:flex;align-items:stretch}
+.app .fala-it-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;font:inherit;color:var(--text);background:transparent;border:0;padding:10px 4px 10px 14px;cursor:pointer}
+.fala-it-t>small{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--verde-t)}
+.fala-it-t>b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fala-it-t>span{font-size:13px;color:var(--text-dim)}
+.fala-it-t>em{font-style:normal;font-size:12.5px;font-weight:600;color:#B45309;margin-top:2px}:root[data-theme="dark"] .fala-it-t>em{color:#FBBF24}
+.app .fala-it-x{flex:0 0 46px;display:grid;place-items:center;background:transparent;border:0;color:var(--text-dim);cursor:pointer}
+.fala-it-e{border-top:1px solid var(--border);padding:12px 14px 14px;display:flex;flex-direction:column;gap:12px}
+.app .dk-novo{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .fala-hist{padding:14px 6px 0;display:flex;flex-direction:column;gap:8px}.fala-hi{display:flex;flex-direction:column;gap:1px;font-size:13.5px}.fala-hi small{color:var(--text-dim);font-size:12px}
 .pl-vista{font-style:normal;color:#B45309;font-weight:600}:root[data-theme="dark"] .pl-vista{color:#FBBF24}
 /* 13/12/2026: enquadramento no computador (prints do João): saldo aberto em duas colunas, nome do hospital no "Quem me deve" e ganho por hora sem caixa dentro de caixa */
@@ -9269,7 +9372,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
         </header>
         <NavStrip items={NAV_ALL.filter((t) => !["backup", "importar", "visao", "ano"].includes(t.id) && !ocultasNav.includes(t.id))} active={activeTab} onPick={goTab} />
       </div>
-      <Dock active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={() => setValeAberto(true)} ocultar={ocultasNav} semMais={simples} />
+      <Dock active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onFalar={() => { setQuickOpen(false); setVozAberta("ouvir"); }} onVale={() => setValeAberto(true)} ocultar={ocultasNav} semMais={simples} />
       <DSide active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={() => setValeAberto(true)} ocultar={ocultasNav} onAjuda={() => setAjudaAberta(true)} nuvem={cloud.status} nuvemTxt={cloudLabel} />
 
       <div className="page">
@@ -9398,7 +9501,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {instalar.ab && <InstalarSheet avisoConta={!session && shifts.length + expenses.length + recurringExpenses.length + investments.length > 0} onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={() => setInstalar((p) => ({ ...p, ab: false }))} />}
       {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
-      {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
+      {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
         <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
@@ -9512,7 +9615,7 @@ function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, vinculos, shi
         <div className="add-top">{kind && !inicial && <button type="button" className="link-btn" onClick={() => setKind(null)}>‹ Voltar</button>}<div className="sheet-title" style={{ margin: 0 }}>{titulo}</div></div>
         {!kind && (
           <>
-            {onFalar && <button type="button" className="fala-bt largo" id="add-falar" onClick={onFalar}><IconMic size={18} /><span><b>Fale ou escreva</b><small>Plantão, passagem ou gasto, numa frase</small></span><IconChevronRight size={18} /></button>}
+            {onFalar && <button type="button" className="fala-bt largo" id="add-falar" onClick={onFalar}><IconMic size={18} /><span><b>Fale ou escreva</b><small>Plantão, gasto, recebi ou paguei, numa frase</small></span><IconChevronRight size={18} /></button>}
             {(simples ? ["plantao", "despesa", "unica", "cargo", "recorrente"].map((k) => ADD_OPCOES.find((o) => o[0] === k)) : ADD_OPCOES).map(([k, l, d, ic, bg]) => (
               <button key={k} type="button" className="add-op" data-add={k} onClick={() => (k === "despesa" ? onDespesa() : setKind(k))}>
                 <i style={{ background: bg }} aria-hidden="true"><ProIc n={ic} color={IC_TOM[bg]} /></i><span><b>{l}</b><small>{d}</small></span><IconChevronRight size={18} />
