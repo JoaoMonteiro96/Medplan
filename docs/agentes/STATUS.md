@@ -59,4 +59,4 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 
 - 13/12/2026 (tarde): Voice passou a entender cargo fixo (trocar o dia, não trabalhei, lançar horas). Falta o João publicar de novo a função `voz`.
 
-- 14/12/2026: Voice com IA primeiro (toda frase passa pela IA com a conta aberta; regras do aparelho de reserva) e cinco melhorias (várias coisas numa frase, recebi/paguei falando, categoria aprendida, segurar o + abre ouvindo, perguntas novas). No ramo de trabalho, esperando o ok do João. Falta o João publicar de novo a função `voz`.
+- 14/12/2026: Voice com IA primeiro (toda frase passa pela IA com a conta aberta; regras do aparelho de reserva) e cinco melhorias (várias coisas numa frase, recebi/paguei falando, categoria aprendida, segurar o + abre ouvindo, perguntas novas). Publicado em 14/12/2026 (versão 202612132125). Falta o João publicar de novo a função `voz`.
