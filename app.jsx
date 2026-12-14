@@ -2398,12 +2398,13 @@ function CaixaSheet({ c, onClose }) {
           <div><small>Em 30 dias</small><b className={"mono" + (fim.saldo < 0 ? " neg" : "")}>{fmtBRL(fim.saldo)}</b></div>
         </div>
         {!DISCRETO.on && <div className="cxp-graf" aria-hidden="true">
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+          <div className="cxp-g"><svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
             {Y0 === null && <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} className="cxp-zero" />}
             <path d={`${linha} L${W} ${(Y0 === null ? Y(0) : Y0).toFixed(1)} L0 ${(Y0 === null ? Y(0) : Y0).toFixed(1)} Z`} className={"cxp-area" + (neg ? " neg" : "")} />
             <path d={linha} className={"cxp-traco" + (neg ? " neg" : "")} />
           </svg>
           <i className={"cxp-pt" + (neg ? " neg" : "")} style={{ left: `${(X(ia) / W) * 100}%`, top: `${(Y(aperto.saldo) / H) * 100}%` }} />
+          </div>
           <div className="cxp-x"><span>hoje</span><span>{diaMes(dias[15].iso)}</span><span>{diaMes(fim.iso)}</span></div>
         </div>}
         <label className="cxp-se"><span>E se eu gastar hoje</span><MoneyInput id="cxp-gasto" value={gasto} onChange={setGasto} /></label>
@@ -9439,11 +9440,11 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 @media (max-width:720px){.app .dmes-txt{flex-wrap:wrap}.app .dmes-ch{padding-left:44px}.dmes-gr,.app .dmes-med{left:44px}}
 .cxp-lin{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--surface-2);border-radius:12px;padding:10px 12px;margin:0 0 14px;font:inherit;color:var(--text);cursor:pointer;text-align:left}
 .cxp-lin span{flex:1;font-size:13px;font-weight:600;color:var(--text-dim)}.cxp-lin b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}.cxp-lin b.neg,.cxp b.neg{color:#B91C1C}.cxp-lin svg{color:var(--text-dim);flex:none}
-.cxp-lin.desk{width:auto;margin:8px 0 0;padding:8px 12px;flex-basis:100%}.cxp-lin.desk span{flex:none}
+.cxp-lin.desk{display:inline-flex;width:auto;margin:8px 0 0;padding:8px 12px;gap:10px}.cxp-lin.desk span{flex:none}
 .cxp-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px}.cxp-3>div{display:flex;flex-direction:column;min-width:0;background:var(--surface-2);border-radius:12px;padding:10px}
 .cxp-3 small{font-size:11px;font-weight:600;color:var(--text-dim);line-height:1.25}.cxp-3 b{font-size:15px;font-weight:700;margin-top:4px;white-space:nowrap;font-variant-numeric:tabular-nums}.cxp-3 em{font-style:normal;font-size:11px;color:var(--text-dim)}
 @media (max-width:380px){.cxp-3 b{font-size:13px}.cxp-3>div{padding:8px 6px}}
-.cxp-graf{position:relative;margin:0 0 12px}.cxp-graf svg{display:block;width:100%;height:96px}.cxp-zero{stroke:var(--border);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.cxp-graf{margin:0 0 12px}.cxp-g{position:relative}.cxp-graf svg{display:block;width:100%;height:96px}.cxp-zero{stroke:var(--border);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
 .cxp-traco{fill:none;stroke:#16A34A;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.cxp-traco.neg{stroke:#DC2626}.cxp-area{fill:rgba(22,163,74,.10);stroke:none}.cxp-area.neg{fill:rgba(220,38,38,.08)}
 .cxp-pt{position:absolute;width:10px;height:10px;border-radius:50%;background:#16A34A;border:2px solid var(--surface);transform:translate(-50%,-50%)}.cxp-pt.neg{background:#DC2626}
 .cxp-x{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);margin-top:4px}
