@@ -4380,8 +4380,8 @@ function App() {
     (data || []).forEach((r) => { if (Number(r.preco) > 0) { novo[r.ticker] = Number(r.preco); em[r.ticker] = r.atualizado; if (Number(r.anterior) > 0) ant[r.ticker] = { a: Number(r.anterior), d: diaBahia(r.atualizado) }; if (r.atualizado > ultima) ultima = r.atualizado; } });
     // 14/12/2026: papel que a central não atualiza há mais de 1 dia (ex.: RDOR3 parada em 04/12) pega o preço
     // da lista pública da brapi (a mesma da busca, sem chave); cada papel no máximo a cada 15 min
-    const parados = tickers.filter((t) => (!em[t] || Date.now() - new Date(em[t]).getTime() > 26 * 3600e3) && !(Date.now() - (COT_RESERVA[t] || 0) < 15 * 60e3)).slice(0, 12);
-    await Promise.all(parados.map(async (t) => {
+    const parados = tickers.filter((t) => (!em[t] || Date.now() - new Date(em[t]).getTime() > 26 * 3600e3) && !(Date.now() - (COT_RESERVA[t] || 0) < 15 * 60e3)).slice(0, 30);
+    const buscarUm = async (t) => {
       COT_RESERVA[t] = Date.now();
       try {
         const r = await fetch("https://brapi.dev/api/v2/tickers?search=" + encodeURIComponent(t), { signal: AbortSignal.timeout(8000) });
@@ -4389,7 +4389,8 @@ function App() {
         const v = Number(x && x.quote && x.quote.lastPrice), cp = Number(x && x.quote && x.quote.changePercent);
         if (v > 0) { const agora = new Date().toISOString(); novo[t] = Math.round(v * 100) / 100; em[t] = agora; if (Number.isFinite(cp) && cp > -100) ant[t] = { a: Math.round((v / (1 + cp / 100)) * 100) / 100, d: diaBahia(agora) }; }
       } catch (e) { /* sem internet: fica o que tinha */ }
-    }));
+    };
+    for (let i = 0; i < parados.length; i += 6) await Promise.all(parados.slice(i, i + 6).map(buscarUm)); // de 6 em 6
     if (Object.keys(novo).length) setCotacoes((prev) => ({ ...prev, ...novo, __ANT: { ...(prev.__ANT || {}), ...ant }, __EM: { ...(prev.__EM || {}), ...em }, __centralEm: ultima || prev.__centralEm }));
     return { n: tickers.length, ok: Object.keys(novo).length, ultima, faltam: tickers.filter((t) => !novo[t]) };
   };
