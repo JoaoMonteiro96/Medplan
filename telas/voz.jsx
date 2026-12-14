@@ -461,7 +461,7 @@ export function lerVarias(texto, ctx) {
 
 if (typeof window !== "undefined") window.__voz = { interpretarFala, lerVarias, deFicha, catVoz: (d, a) => catVoz(d, a) }; // para os testes
 const EXEMPLOS = ["Peguei plantão sexta e sábado na UPA Norte", "Caiu o pagamento do Hospital Central", "Gastei 50 no mercado e 30 na farmácia", "Paguei a internet"];
-const PERG_EX = ["Quanto tenho de folga?", "Qual hospital paga melhor por hora?", "Gastei mais que no mês passado?", "Quanto sobrou este mês?"];
+const PERG_EX = ["Quanto ganho por hora?", "Quanto sobrou este mês?", "Qual hospital paga melhor?", "Gastei mais que no mês passado?"];
 const IcFoto = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
 // foto para a inteligência: JPEG de no máximo 1600 px no lado maior (menos dados e mais rápido)
 function fotoJpeg(file) {
@@ -874,8 +874,6 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
           <>
             <button type="button" className="btn btn-primary fala-ir" id="voz-entender" disabled={!txt.trim()} onClick={() => entender()}>Entender</button>
             {!txt.trim() && !ouvindo && <>
-              <button type="button" className="fala-foto" id="voz-foto" onClick={() => fotoRef.current && fotoRef.current.click()}><IcFoto /><span><b>Ler foto</b><small>Comprovante, recibo, boleto ou holerite</small></span></button>
-              <input ref={fotoRef} type="file" accept="image/*" id="voz-foto-arq" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; entenderFoto(f); }} />
               <div className="fala-ex-t">Pergunte ao seu dinheiro</div>
               <div className="fala-ex">{PERG_EX.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>
               <div className="fala-ex-t">Ou lance algo</div>

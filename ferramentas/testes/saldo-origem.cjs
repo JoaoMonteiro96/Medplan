@@ -22,6 +22,9 @@ const OUT = path.join(__dirname, '..', 'saida');
     await p.goto(s.url); await p.waitForTimeout(2600); await p.addStyleTag({ content: '#splash{display:none!important}' });
     if (erros.length) console.log('ERROS', erros); if (cel) await p.click('.hj-saldo-bt'); else await p.click('.hj-conta-ver');
     await p.waitForTimeout(500);
+    const curta = await p.evaluate(() => { const c = document.querySelector('#saldo-conta.curta'); return c ? c.innerText.split('\n').filter(Boolean).length : 0; });
+    ok(curta > 0 && curta <= 8, w + ': a conta abre curta (entrou, saiu, fim do mês), ' + curta + ' linhas');
+    await p.click('#saldo-det'); await p.waitForTimeout(300);
     const r = await p.evaluate(() => {
       const c = document.querySelector('#saldo-conta'); if (!c) return null;
       const num = (t) => { const n = Number(t.replace(/[^\d,]/g, '').replace(',', '.')); return /−/.test(t) ? -n : n; };
