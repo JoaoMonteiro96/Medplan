@@ -1,6 +1,6 @@
 # Guia da equipe
 
-17 agentes (`.claude/agents/`) e 18 comandos (`.claude/skills/`). O João chama um comando digitando, por exemplo, `/corrigir-bug o total de março está errado`. Os agentes só entram quando um comando ou o pedido precisa deles.
+18 agentes (`.claude/agents/`) e 19 comandos (`.claude/skills/`). O João chama um comando digitando, por exemplo, `/corrigir-bug o total de março está errado`. Os agentes só entram quando um comando ou o pedido precisa deles.
 
 ## Quem faz o quê
 
@@ -9,6 +9,7 @@
 | orquestrador | opus | Planeja pedidos amplos: quem entra, em que ordem, com que critério. Não altera código. | docs/agentes/ |
 | auditor | sonnet | Segurança, dados das pessoas, contas de dinheiro e riscos de publicação. Não altera código. | docs/auditoria/ |
 | testador | sonnet | Roda e cria testes (telas, nuvem, cálculos). Não altera o app. | docs/testes/, ferramentas/testes/ |
+| testador-iphone | sonnet | Só iPhone (Safari e Tela de Início): simula, lista o que só o aparelho mostra e monta o roteiro para o João. Não altera o app. | docs/iphone/, ferramentas/testes/ |
 | frontend | sonnet | Telas no celular e no computador. Edita o `app.jsx` só em tarefa aprovada. | docs/frontend/ |
 | performance | sonnet | Mede velocidade e peso e propõe melhorias. | docs/performance/ |
 | privacidade-lgpd | sonnet | LGPD, consentimento, exclusão e exportação de dados. | docs/privacidade/ |
@@ -35,6 +36,7 @@
 | `/otimizar-performance` | performance | Mede e propõe. |
 | `/revisar-privacidade` | privacidade-lgpd | Mapa de dados e checklist. |
 | `/validar-financas` | especialista-financas | Confere cálculos e textos financeiros. |
+| `/testar-iphone` | testador-iphone (+ frontend) | Confere uma mudança só no iPhone e entrega o roteiro para o aparelho. |
 | `/preparar-release` | testador + auditor | Confere se a versão pode ir ao ar, sem publicar. |
 | `/preparar-publicacao` | gestor-release | Prepara site ou lojas, sem publicar. |
 | `/marketing-instagram` | diretor-marketing | Campanha em rascunho. |

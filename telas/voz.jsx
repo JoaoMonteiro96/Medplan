@@ -493,7 +493,24 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const ehIos = typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
   const [micFalhou, setMicFalhou] = useState(false);
   const Rec0 = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
-  const Rec = micFalhou ? null : Rec0;
+  // iPhone com o Sallos aberto pelo ícone da Tela de Início: o reconhecimento do navegador liga o microfone mas não devolve
+  // nenhuma palavra (vídeo do João, 14/12/2026). Ali o botão do microfone abre o teclado e a pessoa usa o ditado do iPhone,
+  // que funciona; quando ela para de falar, o app entende sozinho.
+  const iosApp = ehIos && typeof window !== "undefined" && (navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches));
+  const Rec = micFalhou || iosApp ? null : Rec0;
+  const [ditando, setDitando] = useState(false);
+  const ditou = useRef(false), ditT = useRef(null);
+  useEffect(() => () => clearTimeout(ditT.current), []);
+  const ditar = () => { setErro(""); setNota(""); setItens(null); ditou.current = false; setDitando(true); campo.current && campo.current.focus(); };
+  const aoDigitar = (e) => {
+    const v = e.target.value, tipo = (e.nativeEvent && e.nativeEvent.inputType) || "";
+    if (ditando) {
+      if (v.length - txt.length >= 2 || /dictation/i.test(tipo)) ditou.current = true; // o ditado entra de palavra em palavra; o dedo, letra a letra
+      clearTimeout(ditT.current);
+      if (ditou.current && v.trim().length >= 3) ditT.current = setTimeout(() => { setDitando(false); try { campo.current && campo.current.blur(); } catch (er) {} entender(v); }, 2500);
+    }
+    setTxt(v); if (itens) setItens(null); setErro(""); setNota("");
+  };
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => { window.removeEventListener("keydown", k); try { recRef.current && recRef.current.abort(); } catch (e) {} }; }, []);
   useEffect(() => { registrarUso(ouvirJa ? "_voz:segurou" : "voz"); }, []);
   const r = itens && itens.length === 1 ? itens[0] : null;
@@ -568,7 +585,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     setItens(lista.map(completar));
   };
   const falar = (auto) => {
-    if (!Rec) { campo.current && campo.current.focus(); return; }
+    if (!Rec) { ditar(); return; }
     if (ouvindo) { try { recRef.current.stop(); } catch (e) {} return; }
     try {
       // O navegador encerra sozinho depois de uma pausa curta. Para a pessoa poder falar devagar e pensando,
@@ -576,7 +593,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       const PAUSA_MS = 2500, ESPERA_MS = 7000;
       let base = "", atual = "", parar = false, relogio = null, acabou = false, negado = false;
       const tudo = () => (base + " " + atual).replace(/\s+/g, " ").trim();
-      const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else if (negado && auto === true) { /* abriu ouvindo e o aparelho não deixou: fica o botão do microfone para a pessoa tocar */ } else if (negado) { setMicFalhou(true); setErro("Não consegui ouvir por aqui. Toque no campo e use o microfone do teclado."); } else setErro("Não ouvi. Fale de novo ou escreva."); };
+      const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else if (negado && auto === true) { /* abriu ouvindo e o aparelho não deixou: fica o botão do microfone para a pessoa tocar */ } else if (negado) { setMicFalhou(true); setErro("Não consegui ouvir por aqui. Toque no campo e use o microfone do teclado."); } else if (ehIos) { setMicFalhou(true); setErro("Não consegui ouvir por aqui. Toque no microfone de novo e fale pelo microfone do teclado."); } else setErro("Não ouvi. Fale de novo ou escreva."); };
       const armar = (ms) => { clearTimeout(relogio); relogio = setTimeout(() => { parar = true; try { recRef.current.stop(); } catch (e) { concluir(); } }, ms); };
       const ouvir = () => {
         const rec = new Rec(); recRef.current = rec; rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = ehIos; // iPhone: uma escuta só, começada no toque (voltar a ouvir sem toque o iPhone recusa)
@@ -796,17 +813,18 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
         <div className="sheet-title">Fale ou escreva</div>
         <div className="fala-cx">
           <textarea ref={campo} id="voz-txt" rows={2} value={txt} placeholder="Ex.: Peguei um plantão SN na UPA Norte sexta" enterKeyHint="send" aria-label="O que aconteceu"
-            onChange={(e) => { setTxt(e.target.value); if (itens) setItens(null); setErro(""); setNota(""); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); entender(); } }} />
-          {Rec && <button type="button" className={`fala-mic ${ouvindo ? "on" : ""}`} id="voz-mic" aria-pressed={ouvindo} aria-label={ouvindo ? "Parar de ouvir" : "Falar"} onClick={() => falar()}><IcMic /></button>}
+            onChange={aoDigitar} onBlur={() => { if (!ditou.current) setDitando(false); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); entender(); } }} />
+          {(Rec || ehIos) && <button type="button" className={`fala-mic ${ouvindo || ditando ? "on" : ""}`} id="voz-mic" aria-pressed={ouvindo || ditando} aria-label={ouvindo ? "Parar de ouvir" : "Falar"} onClick={() => falar()}><IcMic /></button>}
         </div>
         {ouvindo && <div className="fala-st" role="status">Ouvindo…</div>}
+        {ditando && !ouvindo && <div className="fala-st" role="status" id="voz-ditar">Toque no microfone do teclado e fale.</div>}
         {pensando && <div className="fala-st" role="status"><span className="giro" aria-hidden="true" /> Entendendo…</div>}
         {erro && <div className="fala-erro" role="alert" id="voz-erro">{erro.split("\n").map((l, k) => (k ? <small key={k} id="voz-motivo" style={{ display: "block", marginTop: 4, fontWeight: 400 }}>{l}</small> : <span key={k}>{l}</span>))}</div>}
         {!itens && !pensando && (
           <>
             <button type="button" className="btn btn-primary fala-ir" id="voz-entender" disabled={!txt.trim()} onClick={() => entender()}>Entender</button>
             {!txt.trim() && !ouvindo && <div className="fala-ex">{EXEMPLOS.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>}
-            {!Rec && !txt.trim() && <div className="fala-dica">Para falar, toque no microfone do teclado.</div>}
+            {!Rec && !ehIos && !txt.trim() && <div className="fala-dica">Para falar, toque no microfone do teclado.</div>}
             {Rec && toque && !jaSegurou && !txt.trim() && !ouvindo && <div className="fala-dica" id="voz-dica-segurar">Segure o botão + para abrir já ouvindo.</div>}
           </>
         )}
