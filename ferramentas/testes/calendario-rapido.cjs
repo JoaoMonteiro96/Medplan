@@ -35,6 +35,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   if (voltou !== antes + 1) { ok = false; console.log('Desfazer não devolveu', voltou); }
   await p.waitForTimeout(6000); await p.evaluate(() => { const sh = document.querySelector('.sheet.tall'); if (sh) sh.scrollTop = 9999; }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(OUT, 'calendario-rapido-3.png') });
   // formulário enxuto: abre pelo "Outro plantão" com o hospital mais usado já escolhido
+  await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b && !document.querySelector('.dia-rap-b.outro')) b.click(); }); await p.waitForTimeout(300);
   await p.evaluate(() => { const b = document.querySelector('.dia-rap-b.outro'); if (b) b.click(); }); await p.waitForTimeout(600);
   const form = await p.evaluate(() => ({ hosp: (document.querySelector('.plf-h.on') || {}).textContent || '', valor: (document.querySelector('#pl-valor') || {}).value || '' }));
   if (!form.hosp || !form.valor) { ok = false; console.log('formulário sem hospital ou valor', JSON.stringify(form)); }
