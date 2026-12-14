@@ -404,7 +404,7 @@ function buildMonthlyReport(doc, D) {
     D.aportes.map((a) => [a.data, a.ativo, a.classe, a.operacao, a.qtd, a.preco, money(a.total)]),
     ["Aportes menos vendas", "", "", "", "", "", money(D.investido)], (r, i) => (i === 3 && r[3] === "Venda" ? RED : null));
   if (D.carteira.length) {
-    title("Carteira na data do relatório", `${D.carteira.length} ativo(s)`);
+    title("Carteira na data do relatório", `${D.carteira.length} ${D.carteira.length === 1 ? "ativo" : "ativos"}`);
     table([{ t: "Ativo", w: 2.8 }, { t: "Qtd.", w: 2.2, a: "r" }, { t: "Preço médio", w: 3, a: "r" }, { t: "Cotação", w: 3, a: "r" }, { t: "Investido", w: 3.6, a: "r" }, { t: "Valor atual", w: 3.6, a: "r" }, { t: "Resultado", w: 3.6, a: "r" }, { t: "Rent.", w: 2, a: "r" }],
       D.carteira.map((p) => [p.ativo, p.qtd, p.pm, p.cotacao, money(p.custo), money(p.valor), (p.resultado >= 0 ? "+" : "-") + money(Math.abs(p.resultado)), p.pct !== null ? pdfTxt(fmtPct(p.pct)) : "-"]),
       ["Total", "", "", "", money(D.carteiraCusto), money(D.carteiraValor), (D.carteiraValor - D.carteiraCusto >= 0 ? "+" : "-") + money(Math.abs(D.carteiraValor - D.carteiraCusto)), D.carteiraCusto > 0 ? pdfTxt(fmtPct(((D.carteiraValor - D.carteiraCusto) / D.carteiraCusto) * 100)) : "-"],
@@ -1991,6 +1991,7 @@ const AJUDA = [
   { c: "comecar", q: "O Sallos funciona sem internet?", p: ["Sim. Depois da primeira vez, o app abre e mostra os seus dados sem internet.", "Dá para lançar plantões e contas e marcar o que caiu e o que foi pago. Fica salvo no aparelho e vai para a nuvem quando a internet voltar.", "Precisam de internet: entrar na conta, a nuvem, cotações, dividendos e a busca e a análise de papéis."] },
   { c: "comecar", q: "Apareceu \"Não deu para abrir esta tela agora\" ou \"Nova versão do Sallos pronta\". O que faço?", p: ["Não deu para abrir esta tela agora: a tela não baixou. Confira a internet e toque em Atualizar.", "Nova versão do Sallos pronta: toque em Atualizar para usar a versão nova. Os seus dados continuam."] },
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, impostos (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
+  { c: "comecar", q: "O que é a folga que aparece embaixo do saldo?", p: ["É o saldo em caixa menos as contas que vencem antes do seu próximo recebimento. Só conta dinheiro que já caiu.", "Na Hoje, toque em Folga até (a data) para abrir Seu caixa nos próximos 30 dias.", "Ali aparecem a folga, o dia mais apertado (o dia em que o caixa fica mais baixo), quanto deve ter em 30 dias e a lista do que entra e do que sai.", "Em E se eu gastar hoje, escreva um valor para ver como ficam a folga e o dia mais apertado. Nada é lançado.", "É uma conta com o que está marcado no app. Recebimento atrasado fica de fora até você marcar que caiu.", "No Voice, pergunte: quanto tenho de folga?"], ir: "inicio" },
   { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em De onde vem?, ao lado do Saldo em caixa (no computador, De onde vem o saldo?).", "Aparece de onde veio o saldo desde o começo (plantões e salário, outras receitas, vendas, contas pagas e investido) e o que ainda vai entrar e sair até o fim do mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
   { c: "comecar", q: "Como baixo o PDF do mês? Como escolho os quadros de \"Seu mês\"?", p: ["PDF: no modo Completo, no fim da Hoje, toque em Baixar relatório do mês (PDF). Sai o mês que você está vendo.", "Seu mês: no celular, na Hoje, toque em Editar ao lado de Seu mês.", "Escolha até 2 quadros e toque em Pronto."], ir: "inicio" },
@@ -2361,6 +2362,63 @@ const INST_IC = {
   pontos: <><circle cx="12" cy="5" r="1.4" fill="currentColor" /><circle cx="12" cy="12" r="1.4" fill="currentColor" /><circle cx="12" cy="19" r="1.4" fill="currentColor" /></>,
   safari: <><circle cx="12" cy="12" r="9" /><path d="M15.5 8.5l-2 5-5 2 2-5z" /></>,
 };
+// Folga até a próxima entrada (14/12/2026): linha no cartão do saldo da Hoje; tocar abre o caixa dos próximos 30 dias
+const diaMes = (iso) => fmtDatePt(iso).slice(0, 5);
+function FolgaLinha({ c, onAbrir, desk = false }) {
+  if (!c || !c.temAlgo) return null;
+  return (
+    <button type="button" className={"cxp-lin" + (desk ? " desk" : "")} id="hoje-folga" onClick={onAbrir} aria-haspopup="dialog">
+      <span>Folga até {diaMes(c.ate)}</span><b className={"mono" + (c.folga < 0 ? " neg" : "")}>{fmtBRL(Math.round(c.folga)).replace(/,00$/, "")}</b>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+    </button>
+  );
+}
+function CaixaSheet({ c, onClose }) {
+  useVoltar(true, onClose);
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const [gasto, setGasto] = useState("");
+  const [todos, setTodos] = useState(false);
+  const g = Math.max(0, numOf(gasto) || 0);
+  const dias = c.dias.map((d) => ({ ...d, saldo: d.saldo - g }));
+  const aperto = dias.reduce((m, x) => (x.saldo < m.saldo - 0.005 ? x : m), dias[0]);
+  const folga = c.folga - g, fim = dias[dias.length - 1];
+  const W = 320, H = 96, vals = dias.map((d) => d.saldo), vmx = Math.max(...vals), vmn = Math.min(...vals), fx = Math.max(vmx - vmn, Math.abs(vmx) * 0.02, 1), mx = vmn < 0 ? Math.max(vmx, 0) : vmx + fx * 0.15, mn = vmn < 0 ? vmn : Math.max(0, vmn - fx * 0.9), amp = mx - mn || 1, Y0 = vmn < 0 ? null : H;
+  const X = (i) => (i / (dias.length - 1)) * W, Y = (v) => 6 + (1 - (v - mn) / amp) * (H - 12);
+  const linha = dias.map((d, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(d.saldo).toFixed(1)}`).join(" ");
+  const ia = dias.indexOf(aperto), neg = aperto.saldo < 0;
+  const lista = todos ? c.itens : c.itens.slice(0, 6);
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet cxp" role="dialog" aria-modal="true" aria-label="Seu caixa nos próximos 30 dias" id="caixa-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>Seu caixa nos próximos 30 dias</div>
+        <div className="cxp-3">
+          <div><small>Folga até {diaMes(c.ate)}</small><b className={"mono" + (folga < 0 ? " neg" : "")} id="cxp-folga">{fmtBRL(folga)}</b></div>
+          <div><small>Dia mais apertado</small><b className={"mono" + (neg ? " neg" : "")} id="cxp-aperto">{fmtBRL(aperto.saldo)}</b><em>{ia === 0 ? "hoje" : diaMes(aperto.iso)}</em></div>
+          <div><small>Em 30 dias</small><b className={"mono" + (fim.saldo < 0 ? " neg" : "")}>{fmtBRL(fim.saldo)}</b></div>
+        </div>
+        {!DISCRETO.on && <div className="cxp-graf" aria-hidden="true">
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+            {Y0 === null && <line x1="0" x2={W} y1={Y(0)} y2={Y(0)} className="cxp-zero" />}
+            <path d={`${linha} L${W} ${(Y0 === null ? Y(0) : Y0).toFixed(1)} L0 ${(Y0 === null ? Y(0) : Y0).toFixed(1)} Z`} className={"cxp-area" + (neg ? " neg" : "")} />
+            <path d={linha} className={"cxp-traco" + (neg ? " neg" : "")} />
+          </svg>
+          <i className={"cxp-pt" + (neg ? " neg" : "")} style={{ left: `${(X(ia) / W) * 100}%`, top: `${(Y(aperto.saldo) / H) * 100}%` }} />
+          <div className="cxp-x"><span>hoje</span><span>{diaMes(dias[15].iso)}</span><span>{diaMes(fim.iso)}</span></div>
+        </div>}
+        <label className="cxp-se"><span>E se eu gastar hoje</span><MoneyInput id="cxp-gasto" value={gasto} onChange={setGasto} /></label>
+        {g > 0 && <div className={"cxp-res" + (aperto.saldo < 0 ? " neg" : "")} id="cxp-res">{aperto.saldo < 0 ? <>Faltam <b className="mono">{fmtBRL(-aperto.saldo)}</b> {ia === 0 ? "hoje" : "no dia " + diaMes(aperto.iso)}</> : <>No dia mais apertado ficam <b className="mono">{fmtBRL(aperto.saldo)}</b></>}</div>}
+        {c.prox && <div className="cxp-prox">Próxima entrada: <b>{c.prox.nome}</b> · {diaMes(c.prox.iso)} · <span className="mono">{fmtBRL(c.prox.v)}</span></div>}
+        {c.naoCaiu > 0 && <div className="cxp-prox" id="cxp-naocaiu">Fora da conta: <span className="mono">{fmtBRL(c.naoCaiu)}</span> que ainda não caiu</div>}
+        <ul className="cxp-l">
+          {lista.map((it) => <li key={it.k}><span className="cxp-d">{it.iso === c.hoje ? (it.atras ? "atrasada" : "hoje") : diaMes(it.iso)}</span><span className="cxp-n">{it.nome}</span><b className={"mono " + (it.in ? "pos" : "neg")}>{it.in ? "+ " : "− "}{fmtBRL(it.v)}</b></li>)}
+        </ul>
+        {c.itens.length > 6 && <button type="button" className="btn btn-ghost sm" id="cxp-mais" style={{ width: "100%" }} onClick={() => setTodos(!todos)}>{todos ? "Ver menos" : `Ver os outros ${c.itens.length - 6}`}</button>}
+      </div>
+    </div>
+  );
+}
+
 function InstalarSheet({ avisoConta = false, onFeito, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
@@ -4199,6 +4257,7 @@ function App() {
         const l = porCat(buildExpenseItems(...mes(periodo === "passado" ? -1 : 0)), cat); return { pago: soma(l.filter((e) => e.paid), "amount"), aberto: soma(l.filter((e) => !e.paid), "amount") };
       },
       caixa: () => saldoRealizado,
+      folga: () => caixaPrev,
       deve: (vid) => quemDeve().filter((i) => !vid || i.vinculoId === vid).map((i) => ({ nome: i.nome, vinculoId: i.vinculoId, dateIso: i.dateIso, net: i.net })),
       contas: () => { const vistos = new Set(), l = []; [-2, -1, 0].forEach((k) => buildExpenseItems(...mes(k)).forEach((e) => { if (e.paid || !(e.amount > 0) || vistos.has(e.key)) return; vistos.add(e.key); l.push({ nome: e.description, dateIso: e.dateIso, valor: e.amount }); })); return l.sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))); },
     };
@@ -4934,6 +4993,37 @@ function App() {
   // investimento com data antes do primeiro mês de uso já era carteira: não saiu do caixa do app
   const invAntesDoUso = inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0;
   const saldoRealizado = totalRecebidoAllTime - totalPagoAllTime - (totalInvestedAllTime - invAntesDoUso);
+  // Caixa dos próximos 30 dias (14/12/2026): saldo de hoje + o que está marcado para cair − as contas em aberto, dia a dia.
+  // "Folga" = o que sobra do saldo depois das contas que vencem antes da próxima entrada. Dinheiro que já devia ter caído
+  // e ainda não foi marcado fica de fora (a conta só confia no que caiu).
+  const [caixaAb, setCaixaAb] = useState(false); // janela "Seu caixa nos próximos 30 dias"
+  const caixaPrev = (() => {
+    const t = new Date(), ty = t.getFullYear(), tm = t.getMonth(), hoje = todayStr(), fim = addDaysIso(hoje, 30);
+    const prox = tm === 11 ? [ty + 1, 0] : [ty, tm + 1], ant = tm === 0 ? [ty - 1, 11] : [ty, tm - 1];
+    const vistos = new Set(), um = (l) => l.filter((x) => x.key && !vistos.has(x.key) && vistos.add(x.key));
+    const inc = um([...buildIncomeItems(ty, tm), ...buildIncomeItems(...prox), ...atrasadosAnt]).filter((i) => !i.recebido && Number(i.net) > 0 && i.dateIso);
+    vistos.clear();
+    const exp = um([...buildExpenseItems(...ant), ...buildExpenseItems(ty, tm), ...buildExpenseItems(...prox)]).filter((e) => !e.paid && Number(e.amount) > 0 && e.dateIso);
+    const naoCaiu = inc.filter((i) => i.dateIso <= hoje), vem = inc.filter((i) => i.dateIso > hoje && i.dateIso <= fim).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)));
+    const sai = exp.filter((e) => e.dateIso <= fim).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)));
+    const dias = []; let saldo = saldoRealizado;
+    for (let d = 0; d <= 30; d++) {
+      const iso = addDaysIso(hoje, d);
+      const e = d === 0 ? [] : vem.filter((i) => i.dateIso === iso), s2 = sai.filter((x) => (d === 0 ? x.dateIso <= hoje : x.dateIso === iso));
+      const ve = e.reduce((a, i) => a + Number(i.net), 0), vs = s2.reduce((a, x) => a + Number(x.amount), 0);
+      saldo += ve - vs; dias.push({ iso, saldo, entra: ve, sai: vs });
+    }
+    const p1 = vem[0] || null, ate = p1 ? p1.dateIso : fim;
+    const antes = sai.filter((x) => x.dateIso < ate || x.dateIso <= hoje);
+    const aperto = dias.reduce((m, x) => (x.saldo < m.saldo - 0.005 ? x : m), dias[0]);
+    const itens = [...vem.map((i) => ({ k: "e" + i.key, iso: i.dateIso, nome: i.nome, v: Number(i.net), in: true })), ...sai.map((x) => ({ k: "s" + x.key, iso: x.dateIso < hoje ? hoje : x.dateIso, nome: x.description, v: Number(x.amount), atras: x.dateIso < hoje }))].sort((a, b) => a.iso.localeCompare(b.iso) || (a.in ? -1 : 1));
+    return { hoje, saldo: saldoRealizado, folga: saldoRealizado - antes.reduce((a, x) => a + Number(x.amount), 0), ate, prox: p1 ? { nome: p1.nome, v: Number(p1.net), iso: p1.dateIso } : null, nContas: antes.length, dias, aperto, itens, naoCaiu: naoCaiu.reduce((a, i) => a + Number(i.net), 0), nNaoCaiu: naoCaiu.length, temAlgo: itens.length > 0 };
+  })();
+  // número no ícone do app (onde o aparelho aceita): quantos recebimentos e contas esperam o "caiu?"/"paguei?" até hoje
+  const nConfirmar = caixaPrev.nNaoCaiu + caixaPrev.itens.filter((x) => !x.in && x.iso === caixaPrev.hoje).length;
+  useEffect(() => {
+    try { if (!navigator.setAppBadge) return; if (nConfirmar > 0) navigator.setAppBadge(nConfirmar).catch(() => {}); else navigator.clearAppBadge().catch(() => {}); } catch (e) { /* aparelho sem número no ícone */ }
+  }, [nConfirmar]);
   // investimentos que mexeram no caixa (depois do início do uso), separados em compras, vendas e ajustes, antes e no mês atual
   const origemCaixa = useMemo(() => {
     const por = { antes: { ...caixaTodos.por.antes }, mes: { ...caixaTodos.por.mes } }, mk = todayStr().slice(0, 7);
@@ -5149,7 +5239,7 @@ function App() {
       } else if (avgSave > 0) {
         const n = Math.ceil(falta / avgSave);
         const d = new Date(); d.setMonth(d.getMonth() + n);
-        list.push({ id: "meta" + g.id, tone: "info", title: `Meta "${g.nome}" em cerca de ${n} meses`, text: `Se você direcionar a sua sobra média (${fmtBRL(avgSave)}/mês), chega lá por volta de ${MONTHS_PT[d.getMonth()].toLowerCase()} de ${d.getFullYear()}.` });
+        list.push({ id: "meta" + g.id, tone: "info", title: `Meta "${g.nome}" em cerca de ${n} ${n === 1 ? "mês" : "meses"}`, text: `Se você direcionar a sua sobra média (${fmtBRL(avgSave)}/mês), chega lá por volta de ${MONTHS_PT[d.getMonth()].toLowerCase()} de ${d.getFullYear()}.` });
       }
     });
 
@@ -5159,7 +5249,7 @@ function App() {
       const topC = Object.entries(cls).sort((a, b) => b[1] - a[1])[0];
       if (topC && topC[1] / portfolio.totalValue >= 0.7 && Object.keys(cls).length >= 1) list.push({ id: "cart", tone: "info", title: `${pctTxt(topC[1] / portfolio.totalValue)} da carteira está em ${topC[0]}`, text: "Concentração alta numa classe aumenta o risco. Veja a distribuição em Investimentos." });
       const semCot = portfolio.positions.filter((p) => p.isQty && !(p.cotacao > 0)).length;
-      if (semCot > 0) list.push({ id: "cot", tone: "info", title: `${semCot} ativo(s) sem cotação atualizada`, text: "A rentabilidade fica pelo preço de compra. Importe a planilha de posição da B3 ou informe a cotação em Investimentos." });
+      if (semCot > 0) list.push({ id: "cot", tone: "info", title: `${semCot} ${semCot === 1 ? "ativo" : "ativos"} sem cotação atualizada`, text: "A rentabilidade fica pelo preço de compra. Importe a planilha de posição da B3 ou informe a cotação em Investimentos." });
     }
 
     // 13. contas fixas
@@ -8964,7 +9054,7 @@ button.hj-lin{cursor:pointer}
 :root .app.app .page>.pg-zona{--zh:142px;display:block;height:var(--zh);margin:-50px calc(50% - 50vw) calc(50px - var(--zh));background:linear-gradient(180deg,#0B3D2E,#0E5640);border-radius:0 0 28px 28px;transition:height .3s var(--ease),margin-bottom .3s var(--ease)}
 :root .app.app .page>.pg-zona.hoje{--zh:196px}
 :root .app.app .pg>.pg-tit{display:flex;align-items:center;justify-content:space-between;gap:12px;box-sizing:border-box;min-height:58px;padding:4px 2px 14px;margin:0 0 4px}
-:root .app.app .pg-tit h2{margin:0;min-width:0;font:700 28px/1.1 Manrope,sans-serif;letter-spacing:-.03em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root .app.app .pg-tit h2{margin:0;min-width:0;padding-bottom:3px;font:700 28px/1.2 Manrope,sans-serif;letter-spacing:-.03em;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root .app.app .pg-tit .olho-btn{flex:none;width:40px;height:40px;background:rgba(255,255,255,.12);border:0;color:#fff;box-shadow:none}
 :root .app.app .pg-tit .olho-btn[aria-pressed="true"]{background:rgba(255,255,255,.22)}
 :root .app.app .pg .olho-pag{display:none!important}
@@ -9347,6 +9437,23 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .dmes-med{left:54px}.app .dmes-med span{top:-8px;right:auto;left:6px;background:var(--surface,#fff);padding:0 5px}
 .app .dmes-col{z-index:2}.app .dmes-col i{max-width:28px;border-radius:5px 5px 2px 2px}
 @media (max-width:720px){.app .dmes-txt{flex-wrap:wrap}.app .dmes-ch{padding-left:44px}.dmes-gr,.app .dmes-med{left:44px}}
+.cxp-lin{display:flex;align-items:center;gap:8px;width:100%;border:0;background:var(--surface-2);border-radius:12px;padding:10px 12px;margin:0 0 14px;font:inherit;color:var(--text);cursor:pointer;text-align:left}
+.cxp-lin span{flex:1;font-size:13px;font-weight:600;color:var(--text-dim)}.cxp-lin b{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}.cxp-lin b.neg,.cxp b.neg{color:#B91C1C}.cxp-lin svg{color:var(--text-dim);flex:none}
+.cxp-lin.desk{width:auto;margin:8px 0 0;padding:8px 12px;flex-basis:100%}.cxp-lin.desk span{flex:none}
+.cxp-3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 12px}.cxp-3>div{display:flex;flex-direction:column;min-width:0;background:var(--surface-2);border-radius:12px;padding:10px}
+.cxp-3 small{font-size:11px;font-weight:600;color:var(--text-dim);line-height:1.25}.cxp-3 b{font-size:15px;font-weight:700;margin-top:4px;white-space:nowrap;font-variant-numeric:tabular-nums}.cxp-3 em{font-style:normal;font-size:11px;color:var(--text-dim)}
+@media (max-width:380px){.cxp-3 b{font-size:13px}.cxp-3>div{padding:8px 6px}}
+.cxp-graf{position:relative;margin:0 0 12px}.cxp-graf svg{display:block;width:100%;height:96px}.cxp-zero{stroke:var(--border);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.cxp-traco{fill:none;stroke:#16A34A;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}.cxp-traco.neg{stroke:#DC2626}.cxp-area{fill:rgba(22,163,74,.10);stroke:none}.cxp-area.neg{fill:rgba(220,38,38,.08)}
+.cxp-pt{position:absolute;width:10px;height:10px;border-radius:50%;background:#16A34A;border:2px solid var(--surface);transform:translate(-50%,-50%)}.cxp-pt.neg{background:#DC2626}
+.cxp-x{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);margin-top:4px}
+.cxp-se{display:flex;align-items:center;gap:10px;margin:0 0 8px}.cxp-se span{flex:1;font-size:14px;font-weight:600}.cxp-se input{width:130px;text-align:right;font-size:16px}
+.cxp-res{font-size:13px;background:#F0FDF4;color:#14532D;border-radius:10px;padding:9px 12px;margin:0 0 10px}.cxp-res.neg{background:#FEF2F2;color:#7F1D1D}
+.cxp-prox{font-size:13px;color:var(--text-dim);margin:0 0 6px}.cxp-prox b{color:var(--text);font-weight:600}
+.cxp-l{list-style:none;margin:8px 0 6px;padding:0}.cxp-l li{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--hair,var(--border));font-size:14px}
+.cxp-d{flex:none;width:62px;font-size:12px;color:var(--text-dim)}.cxp-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cxp-l b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}.cxp-l b.pos{color:var(--verde-t)}.cxp-l b.neg{color:var(--text)}
+.sheet.cxp{max-height:88dvh;overflow-y:auto}
+[data-theme="dark"] .cxp-res{background:rgba(22,163,74,.14);color:#BBF7D0}[data-theme="dark"] .cxp-res.neg{background:rgba(220,38,38,.16);color:#FECACA}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -9407,7 +9514,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             chartMonths={chartMonths} setChartMonths={setChartMonths} goMonth={goMonth} quickGo={quickGo}
             setup={{ vinculos: vinculos.length, shifts: shifts.length, expenses: expenses.length + recurringExpenses.length, investments: investments.length }}
             monthExpenseItems={monthExpenseItems} limits={limits} monthShiftsCount={monthShifts.length} insights={insights}
-            desk={desk} fluxoDia={fluxoDia} monthIncomeItems={monthIncomeItems} vincData={netByVinculo} history12={history12} hojeInfo={hojeInfo} simples={simples} onCobrar={setCobrarId} retro={retro && retroVisto !== String(retro.ano) ? retro : null} onRetro={() => { setRetroAberta(true); registrarUso("retro"); }} fecharRetro={fecharRetro} resumoMes={resumoMes} fecharResumo={fecharResumo}
+            desk={desk} fluxoDia={fluxoDia} monthIncomeItems={monthIncomeItems} vincData={netByVinculo} history12={history12} hojeInfo={hojeInfo} caixaPrev={caixaPrev} onCaixa={() => setCaixaAb(true)} simples={simples} onCobrar={setCobrarId} retro={retro && retroVisto !== String(retro.ano) ? retro : null} onRetro={() => { setRetroAberta(true); registrarUso("retro"); }} fecharRetro={fecharRetro} resumoMes={resumoMes} fecharResumo={fecharResumo}
             workPrev={workPrev} blocosHoje={contab.hojeBlocos} setBlocosHoje={(v) => setContab((p) => ({ ...p, hojeBlocos: v }))}
             instalar={desk || appInstalado() ? null : { ok: instalar.ok, abrir: async () => {
               if (instalarEv) { const ev = instalarEv; instalarEv = null; try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstalar({ ab: false, ok: true }); } } catch (e) { setInstalar((p) => ({ ...p, ab: true })); } return; }
@@ -9512,6 +9619,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {apagarPlId && vinculos.some((v) => v.id === apagarPlId) && <ApagarPlantoesSheet vinculo={vinculos.find((v) => v.id === apagarPlId)} shifts={shifts} onApagar={(modo) => apagarPlantoesDe(apagarPlId, modo)} onClose={() => setApagarPlId(null)} />}
       {backupPend && <BackupConfirma p={backupPend} atual={{ plantoes: shifts.length, contas: expenses.length + recurringExpenses.length, inv: investments.length }} onOk={confirmarBackup} onCancel={() => setBackupPend(null)} />}
       {feriasAberto && <FeriasSheet lista={contab.ferias || []} calcular={resumoFerias} onSalvar={salvarFerias} onApagar={apagarFerias} onTirar={tirarPlantoes} onClose={() => setFeriasAberto(false)} />}
+      {caixaAb && <CaixaSheet c={caixaPrev} onClose={() => setCaixaAb(false)} />}
       {instalar.ab && <InstalarSheet avisoConta={!session && shifts.length + expenses.length + recurringExpenses.length + investments.length > 0} onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={() => setInstalar((p) => ({ ...p, ab: false }))} />}
       {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
@@ -10261,6 +10369,7 @@ function FaturamentoTab({
   const antPl = grupoPlSel ? [] : (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).map((it) => ({ it, g: { nome: String(it.nome || "").split(" · ")[0], cor: it.cor }, ant: true }));
   const linhasPl = antPl.concat((grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g })))).sort((a, b) => (a.it.recebido ? 1 : 0) - (b.it.recebido ? 1 : 0) || (a.it.recebido ? diaPl(a.it).localeCompare(diaPl(b.it)) : String(a.it.dateIso || "").localeCompare(String(b.it.dateIso || ""))));
   const pendPl = linhasPl.filter((x) => !x.it.recebido);
+  const pendHoje = pendPl.filter((x) => !x.it.dateIso || x.it.dateIso <= todayStr()); // só o que já era para ter caído
   const atrasadoPl = (it) => !it.recebido && String(it.dateIso || "") < hojeIso;
   const listaPlantoes = gruposPl.length > 0 && (
     <div className="pl-bloco" id="fat-plantoes">
@@ -10315,7 +10424,7 @@ function FaturamentoTab({
       <div className={desk && !pc ? "dgrid dgrid-eq" : ""} style={desk && !pc ? { gridTemplateColumns: "1fr" } : null}>
       <div className={`card flush${pc ? " rc-card" : ""}`}>
         {pc ? <RecebimentosPc itens={monthIncomeItems} anteriores={(atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key))} shifts={shifts} mes={MONTHS_PT[viewMonth]} ano={Number(String(monthKey || "").slice(0, 4)) || 0} hojeIso={hojeIso} editKey={editKey} setEditKey={setEditKey} editor={editor} onCobrar={onCobrar} onApagarPlantoes={onApagarPlantoes} /> : (<>
-        <div className="card-head pad pl-cab"><div><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos")}<span className="pl-cab-mes">{" de " + MONTHS_PT[viewMonth].toLowerCase()}</span></h3>{gruposPl.length > 0 && <span className="card-note"><span className="pl-cab-mes2">{MONTHS_PT[viewMonth]} · </span>{pendPl.length ? pendPl.length + " a receber" : "tudo recebido"}</span>}</div>{gruposPl.length > 0 && pendPl.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = pendPl.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
+        <div className="card-head pad pl-cab"><div><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos")}<span className="pl-cab-mes">{" de " + MONTHS_PT[viewMonth].toLowerCase()}</span></h3>{gruposPl.length > 0 && <span className="card-note"><span className="pl-cab-mes2">{MONTHS_PT[viewMonth]} · </span>{pendPl.length ? pendPl.length + " a receber" : "tudo recebido"}</span>}</div>{gruposPl.length > 0 && pendHoje.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = pendHoje.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>{pendHoje.length === pendPl.length ? "Recebi todos" : `Recebi os ${pendHoje.length} até hoje`}</button>}</div>
         {sorted.length === 0 ? <div className="empty-state">Nenhuma receita neste mês ainda.</div> : (
           <div className="fg-list">
             {listaPlantoes}
@@ -11705,7 +11814,7 @@ function SaldoContaDesk({ conta, saldo, simples }) {
     {ver && <SaldoConta conta={conta} saldo={saldo} simples={simples} />}
   </>);
 }
-function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true, conta = null }) {
+function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true, conta = null, folga = null, onFolga }) {
   const [sel, setSel] = useState(null);
   const [verConta, setVerConta] = useState(false); // de onde vem o saldo em caixa // anel tocado: mostra a porcentagem no meio
   if (!a) return null;
@@ -11722,6 +11831,7 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
     <section className="hj-aneis" id="hoje-aneis" aria-label="Seu mês em três anéis">
       {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><button type="button" className="hj-saldo-bt" aria-expanded={verConta} disabled={!conta} onClick={() => setVerConta(!verConta)}><small>{saldoTit}{conta && <em className="hj-deonde">{verConta ? "Fechar" : "De onde vem?"}</em>}{conta && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: verConta ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}><CountUp value={Math.round(saldo)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b></button></div>}
       {saldo !== null && conta && verConta && <SaldoConta conta={conta} saldo={saldo} simples={simples} />}
+      {saldo !== null && folga && !verConta && <FolgaLinha c={folga} onAbrir={onFolga} />}
       <div className="hj-aneis-c">
       <svg className="hj-aneis-svg" viewBox="0 0 132 132" aria-hidden="true">
         <g fill="none" strokeLinecap="round" strokeWidth="13" transform="rotate(-90 66 66)">
@@ -11776,7 +11886,7 @@ function ParaConfirmar({ itens = [], pagar, onCobrar }) {
   if (!todos) return (
     <section className="hj-conf" id="hoje-card">
       {pergunta(top)}
-      {lista.length > 1 && <button type="button" className="link-btn hj-mais" onClick={() => setTodos(true)}>Mais {lista.length - 1} para confirmar</button>}
+      {lista.length > 1 && <button type="button" className="link-btn hj-mais" onClick={() => setTodos(true)}>{(() => { const r = lista.slice(1), nr = r.filter((x) => x.tipo === "receber").length, np = r.length - nr; return "Mais " + [nr ? nr + (nr === 1 ? " recebimento" : " recebimentos") : "", np ? np + (np === 1 ? " conta para pagar" : " contas para pagar") : ""].filter(Boolean).join(" e "); })()}</button>}
     </section>
   );
   const linha = (x, grande) => {
@@ -11962,7 +12072,7 @@ function ValePlantao({ vinculos = [], netOf, info, onClose }) {
   );
 }
 
-function DashboardTab({ instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
+function DashboardTab({ caixaPrev = null, onCaixa, instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
   const gv = useGv();
   const todayIso = todayStr();
   const h = new Date().getHours();
@@ -12038,7 +12148,7 @@ function DashboardTab({ instalar = null, olho = null, origemCaixa = null, retro 
     <div className="hj" id="hoje-novo">
       <div className="hj-ola"><div><small>{ehMesAtual ? dataHoje : `${MONTHS_PT[viewMonth]} de ${viewYear}`}</small><h2>{hello}</h2></div>{olho}</div>
       {guia}
-      <HojeAneis a={aneisMes} simples={simples} atual={ehMesAtual} conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
+      <HojeAneis folga={ehMesAtual ? caixaPrev : null} onFolga={() => onCaixa && onCaixa()} a={aneisMes} simples={simples} atual={ehMesAtual} conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
       {ehMesAtual && hojeInfo && <ProximoPlantao p={hojeInfo.proximo} onVer={() => setActiveTab("calendario")} />}
       {ehMesAtual && hojeInfo && <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} />}
       {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
@@ -12120,7 +12230,7 @@ function DashboardTab({ instalar = null, olho = null, origemCaixa = null, retro 
         <div className="greet"><h2>{hello}!</h2></div>
         {guia}
         <div className="dhero">
-          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
+          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small>{ehMesAtual && <FolgaLinha desk c={caixaPrev} onAbrir={() => onCaixa && onCaixa()} />}<SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
           <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} ant={{ receita: prevStats.net, despesas: prevStats.expTotal, nome: prevNome.slice(0, 3) }} />
         </div>
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}

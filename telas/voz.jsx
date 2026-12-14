@@ -130,6 +130,7 @@ const RE_PASSAR = /\b(re)?pass(ei|ar|o|ando|ou|a)\b|\bvendi\b|\bnao vou (mais )?
 const RE_MUDAR = /\b(mud(a|ar|e|ei|ou)|troc(a|ar|o|ou)|troquei|alter(a|ar|e|ei)|corrig(e|ir|i|a)|ajust(a|ar|e|ei)|atualiz(a|ar|e|ei)|adi(a|ar|ei|e)|transfer(e|ir|i|a))\b/;
 const RE_GASTO = /\b(gast(ei|o|ar|amos)|pagu?ei|pagar|pago|comprei|compra|despesa|custo|custou|conta de|abasteci|vence|boleto|deu)\b/;
 const RE_NOVO = /\b(vou fazer|vou dar|vou pegar|peguei|pegar|marc(a|ar|quei|que)|adicion(a|ar|e|ei)|lanc(a|ar|e|ei)|coloc(a|ar|quei|que)|tenho|terei|novo plantao|mais um plantao|fiz|dei|fazer|farei)\b/;
+const RE_FOLGA = /\bfolga (ate|de caixa|do caixa|no caixa|de dinheiro)\b|\bquanto (eu )?tenho de folga\b|\bda (para|pra) (cobrir|fechar|pagar as contas)\b|\bdia mais apertado\b|\bvai faltar (dinheiro|caixa)\b|\bproximos 30 dias\b|\b(fico|ficar|vou ficar) no vermelho\b/;
 const RE_PERG = /^(qual|quais|quando|quanto|quantos|quantas|quem|o que|oque|que horas|que dia|cade|onde|tenho plantao|tem plantao)\b/;
 // 14/12/2026: dar baixa falando ("caiu o pagamento do Central", "paguei a internet")
 const RE_RECEBI = /\b(recebi|recebemos|caiu|cairam|entrou|entraram|pagaram|depositaram|depositou|creditaram|creditou|me pagou|pingou)\b/;
@@ -245,13 +246,14 @@ export function interpretarFala(texto, ctx) {
   if (!t0) return r;
   const temPl = /\bplanta(o|oes)\b/.test(t0), hm0 = acharHospital(t0, hosp);
   const cargos = ctx.cargos || [], cgIds = cargos.length ? acharCargo(t0, cargos) : [];
-  if (RE_PERG.test(t0) || /\?\s*$/.test(cru)) {
+  if (RE_PERG.test(t0) || /\?\s*$/.test(cru) || RE_FOLGA.test(t0)) {
     r.acao = "pergunta";
     const quemIds = hm0.ids.length === 1 ? hm0.ids : cgIds.length === 1 ? cgIds : [];
     r.vid = quemIds[0] || null;
     r.per = /\bmes passado\b|\bultimo mes\b/.test(t0) ? "passado" : /\bsemana\b/.test(t0) ? "semana" : /\bhoje\b/.test(t0) ? "hoje" : "mes";
     const P = (re) => re.test(t0);
-    r.perg = P(/\bproximo\b/) ? "proximo"
+    r.perg = P(RE_FOLGA) ? "folga"
+      : P(/\bproximo\b/) ? "proximo"
       : P(/\b(deve|devem|devendo)\b/) || (r.vid && P(/\b(falta|faltam|a receber|para receber|pra receber|cair|caiu|pagou|pagaram|atrasad\w*)\b/)) ? "deve"
       : P(/\b(caixa|saldo)\b/) ? "caixa"
       : P(/\bhoras\b/) && P(/\bquant/) ? "horas"
@@ -395,7 +397,7 @@ export function deFicha(f, frase, ctx) {
   return r;
 }
 
-const PERGS = ["proximo", "horas", "receber", "semana", "gasto", "caixa", "deve", "contas", "recebido"];
+const PERGS = ["proximo", "horas", "receber", "semana", "gasto", "caixa", "deve", "contas", "recebido", "folga"];
 
 // ---- várias coisas numa frase (14/12/2026): "gastei 50 no mercado e 30 na farmácia", "plantão sexta e sábado na UPA" ----
 // corta em ";", "," e "e" (menos o "e" de dentro de um número: "mil e quinhentos") e abre "dias 12, 13 e 14" em um dia por pedaço
@@ -699,6 +701,12 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     if (r.perg === "horas") return { t: `${fmtHoras(C.horas(per))} trabalhadas ${per ? PER_ROT.passado : PER_ROT.mes}`, l: [] };
     if (r.perg === "receber") return { t: `${fmtBRL(C.receber(r.vid))} ainda para receber neste mês`, l: de ? [de] : [] };
     if (r.perg === "recebido") { const x = C.recebido(per, r.vid); return { t: `${fmtBRL(x.caiu)} já caíram ${per ? PER_ROT.passado : PER_ROT.mes}`, l: [de, x.falta > 0.004 ? `Ainda falta cair ${fmtBRL(x.falta)}` : ""].filter(Boolean) }; }
+    if (r.perg === "folga") {
+      const f = C.folga && C.folga(); if (!f) return { t: "Não consegui consultar agora.", l: [] };
+      const ap = f.aperto, l = [f.prox ? `Próxima entrada: ${f.prox.nome} · ${dm(f.prox.iso)}` : "Nenhuma entrada marcada nos próximos 30 dias", `Dia mais apertado: ${ap.iso === hoje ? "hoje" : dm(ap.iso)} · ${fmtBRL(ap.saldo)}`];
+      if (f.naoCaiu > 0.004) l.push(`Fora da conta: ${fmtBRL(f.naoCaiu)} que ainda não caiu`);
+      return { t: f.folga < 0 ? `Faltam ${fmtBRL(-f.folga)} até ${dm(f.ate)}` : `Folga de ${fmtBRL(f.folga)} até ${dm(f.ate)}`, l };
+    }
     if (r.perg === "caixa") return { t: `${fmtBRL(C.caixa())} em caixa hoje`, l: [] };
     if (r.perg === "gasto") { const x = C.gasto(r.per || "mes", r.cat), rot = r.cat ? " com " + ((EXP_CAT_MAP[r.cat] || {}).label || "") : ""; return { t: `${fmtBRL(x.pago)} pagos${rot} ${quando}`, l: x.aberto > 0.004 ? [`Ainda falta pagar ${fmtBRL(x.aberto)}`] : [] }; }
     if (r.perg === "contas") { const l = C.contas(), tot = l.reduce((a, c) => a + c.valor, 0); return l.length ? { t: `${fmtBRL(tot)} em contas para pagar`, l: l.slice(0, 5).map((c) => `${c.nome} · ${c.dateIso < hoje ? "venceu " : "vence "}${c.dateIso === hoje ? "hoje" : dm(c.dateIso)} · ${fmtBRL(c.valor)}`).concat(l.length > 5 ? [`e mais ${l.length - 5}`] : []) } : { t: "Nenhuma conta em aberto", l: [] }; }
@@ -709,7 +717,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       const linhas = de ? l.slice().sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).slice(0, 5).map((i) => `${i.dateIso < hoje ? "Devia ter caído " : i.dateIso === hoje ? "Cai hoje, " : "Cai "}${i.dateIso === hoje ? "" : dm(i.dateIso)} · ${fmtBRL(i.net)}`.replace("hoje,  ·", "hoje ·")) : Object.entries(por).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => `${n} · ${fmtBRL(v)}`);
       return { t: de ? `${de} deve ${fmtBRL(tot)} a você` : `${fmtBRL(tot)} para receber de trabalho já feito`, l: (atr > 0.004 ? [`Em atraso: ${fmtBRL(atr)}`] : []).concat(linhas) };
     }
-    return { t: "Posso responder: próximo plantão, horas do mês, quanto falta receber, quanto um hospital deve, saldo em caixa, quanto gastou e contas para pagar.", l: [] };
+    return { t: "Posso responder: próximo plantão, horas do mês, quanto falta receber, quanto um hospital deve, saldo em caixa, folga até a próxima entrada, quanto gastou e contas para pagar.", l: [] };
   })();
   const TURNOS = [["SD", "SD · dia", 12], ["SN", "SN · noite", 12], ["", "24h", 24]];
   const limparTudo = () => { setItens(null); setTxt(""); setErro(""); setNota(""); setAberto(-1); campo.current && campo.current.focus(); };

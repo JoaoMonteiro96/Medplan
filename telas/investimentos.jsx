@@ -1567,7 +1567,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {/* ---------- LANÇAMENTOS ---------- */}
       {tab === "lancamentos" && (
         <div className="card flush">
-          <div className="card-head pad"><h3 className="card-title">Histórico de lançamentos</h3><span className="card-note">{investments.length} registro(s)</span></div>
+          <div className="card-head pad"><h3 className="card-title">Histórico de lançamentos</h3><span className="card-note">{investments.length} {investments.length === 1 ? "lançamento" : "lançamentos"}</span></div>
           {investments.length === 0 ? <Vazio ic="lista" titulo="Nenhum lançamento ainda" acao="Novo investimento" onAcao={abrirNovo} /> : (
             <div className="table-wrap">
               <table className="tbl tbl-inv">
