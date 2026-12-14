@@ -44,6 +44,14 @@ const OUT = path.join(__dirname, '..', 'saida'), FOTOS = process.argv.includes('
       await p.keyboard.press('Escape'); await p.waitForTimeout(500);
       ok(!(await p.$('#caixa-sheet:not(.saindo)')) || !(await p.$('#caixa-sheet')), w + ': fecha');
     }
+    if (w === 412) { // Voice responde a pergunta da folga
+      await p.click('button[aria-label="Novo lançamento"]'); await p.waitForTimeout(500); await p.click('#add-falar'); await p.waitForSelector('#voz-sheet', { timeout: 8000 }); await p.waitForTimeout(300);
+      await p.fill('#voz-txt', 'quanto tenho de folga'); await p.click('#voz-entender'); await p.waitForTimeout(700);
+      const vt = (await p.innerText('#voz-sheet')).replace(/\s+/g, ' ');
+      ok(/Folga de R\$ [\d.]+,\d\d até \d\d\/\d\d/.test(vt) && /Dia mais apertado/.test(vt), w + ': o Voice responde "quanto tenho de folga"');
+      if (FOTOS) await p.screenshot({ path: path.join(OUT, 'folga-voz-412-claro.png') });
+      await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+    }
     ok(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, w + ': nada sai da tela');
     ok(!erros.length, w + ': sem erros ' + erros.join(' | '));
     await ctx.close();
