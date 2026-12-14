@@ -253,6 +253,11 @@ export function interpretarFala(texto, ctx) {
     r.per = /\bmes passado\b|\bultimo mes\b/.test(t0) ? "passado" : /\bsemana\b/.test(t0) ? "semana" : /\bhoje\b/.test(t0) ? "hoje" : "mes";
     const P = (re) => re.test(t0);
     r.perg = P(RE_FOLGA) ? "folga"
+      : P(/\b(por hora|a hora|valor da hora|hora (trabalhada|de plantao))\b/) || (P(/\b(paga|pagam|rende|vale)\b/) && P(/\bmelhor\b/)) ? "hora"
+      : P(/\b(investi|investido|aportei|apliquei)\b/) ? "investido"
+      : P(/\b(imposto|impostos|separar)\b/) ? "imposto"
+      : P(/\b(sobrou|sobra|sobrar)\b/) ? "sobra"
+      : P(/\b(mais|menos) (do )?que (o |no )?mes passado\b|\bcompar\w*/) ? "comparar"
       : P(/\bproximo\b/) ? "proximo"
       : P(/\b(deve|devem|devendo)\b/) || (r.vid && P(/\b(falta|faltam|a receber|para receber|pra receber|cair|caiu|pagou|pagaram|atrasad\w*)\b/)) ? "deve"
       : P(/\b(caixa|saldo)\b/) ? "caixa"
@@ -397,7 +402,7 @@ export function deFicha(f, frase, ctx) {
   return r;
 }
 
-const PERGS = ["proximo", "horas", "receber", "semana", "gasto", "caixa", "deve", "contas", "recebido", "folga"];
+const PERGS = ["proximo", "horas", "receber", "semana", "gasto", "caixa", "deve", "contas", "recebido", "folga", "hora", "investido", "imposto", "sobra", "comparar"];
 
 // ---- várias coisas numa frase (14/12/2026): "gastei 50 no mercado e 30 na farmácia", "plantão sexta e sábado na UPA" ----
 // corta em ";", "," e "e" (menos o "e" de dentro de um número: "mil e quinhentos") e abre "dias 12, 13 e 14" em um dia por pedaço
@@ -455,7 +460,19 @@ export function lerVarias(texto, ctx) {
 }
 
 if (typeof window !== "undefined") window.__voz = { interpretarFala, lerVarias, deFicha, catVoz: (d, a) => catVoz(d, a) }; // para os testes
-const EXEMPLOS = ["Peguei plantão sexta e sábado na UPA Norte", "Caiu o pagamento do Hospital Central", "Gastei 50 no mercado e 30 na farmácia", "Paguei a internet", "Quanto tenho em caixa?"];
+const EXEMPLOS = ["Peguei plantão sexta e sábado na UPA Norte", "Caiu o pagamento do Hospital Central", "Gastei 50 no mercado e 30 na farmácia", "Paguei a internet"];
+const PERG_EX = ["Quanto tenho de folga?", "Qual hospital paga melhor por hora?", "Gastei mais que no mês passado?", "Quanto sobrou este mês?"];
+const IcFoto = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>;
+// foto para a inteligência: JPEG de no máximo 1600 px no lado maior (menos dados e mais rápido)
+function fotoJpeg(file) {
+  return new Promise((ok, falha) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { try { const k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", 0.82).split(",")[1]); } catch (e) { falha(e); } };
+    im.onerror = (e) => { URL.revokeObjectURL(url); falha(e); };
+    im.src = url;
+  });
+}
 const ROT = { novo: "Novo plantão", passar: "Tirar plantão da agenda", vista: "Plantão passado à vista", mudar: "Mudar plantão", despesa: "Despesa do mês", pergunta: "", cargo: "Cargo fixo", receber: "Caiu na conta", pagar: "Conta paga" };
 const MODOS_C = [["troca", "Troquei o dia"], ["falta", "Não trabalhei"], ["horas", "Lançar horas"]];
 const PER_ROT = { mes: "neste mês", passado: "no mês passado", semana: "nos últimos 7 dias", hoje: "hoje" };
@@ -540,14 +557,14 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const iaMotivo = useRef("");
   const MOTIVOS = { conta: "Entre na sua conta para a inteligência conferir as frases.", semnet: "Sem internet: usei só as regras simples.", login: "Sua conta não foi reconhecida. Saia e entre de novo.", uso: "A inteligência ainda não foi ligada (falta um passo no servidor).", limite: "Você chegou ao limite de frases com inteligência deste mês.", chave: "A chave da inteligência não foi aceita.", ia: "A inteligência não respondeu agora (pode ser falta de crédito).", ocupado: "A inteligência está ocupada. Tente de novo em instantes.", tempo: "A inteligência demorou demais. Tente de novo.", nada: "A inteligência também não entendeu essa frase.", fora: "Não consegui falar com a inteligência." };
   // devolve { fichas, v } (v = versão da função; a antiga manda só uma ficha e não conhece "recebi/paguei")
-  const pedirIA = async (frase) => {
+  const pedirIA = async (frase, extra = null) => {
     iaMotivo.current = "";
     if (!session || !_sb) { iaMotivo.current = "conta"; return null; }
     if (typeof navigator !== "undefined" && navigator.onLine === false) { iaMotivo.current = "semnet"; return null; }
     let passou = false;
     try {
       const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) { iaMotivo.current = "conta"; return null; }
-      const corpo = { frase: frase.slice(0, 300), hoje, hospitais: hospitais.slice(0, 30).map((v) => ({ nome: v.nome, apelidos: (v.apelidos || []).slice(0, 5) })),
+      const corpo = { ...(extra || {}), frase: frase.slice(0, 300), hoje, hospitais: hospitais.slice(0, 30).map((v) => ({ nome: v.nome, apelidos: (v.apelidos || []).slice(0, 5) })),
         cargos: cargos.slice(0, 12).map((v) => ({ nome: v.nome, dias: [...new Set((v.escala || []).flatMap((s) => s.dias || []))].sort().map((d) => DIAS_PT[d]) })),
         plantoes: shifts.filter((s) => s.date >= mais(hoje, -7) && s.date <= mais(hoje, 60)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 40).map((s) => ({ dia: s.date, hospital: (vMap[s.vinculoId] || {}).nome || "", turno: s.periodo || (Number(s.hours) === 24 ? "24h" : "") })) };
       const ctl = new AbortController(), tm = setTimeout(() => { passou = true; ctl.abort(); }, 20000);
@@ -585,6 +602,25 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     if (!lista.length) { setItens(null); setErro("Não entendi. Diga o que aconteceu, o hospital e o dia." + (MOTIVOS[iaMotivo.current] ? "\n" + MOTIVOS[iaMotivo.current] : "")); return; }
     if (session && iaMotivo.current && iaMotivo.current !== "conta" && lista === regras) setNota(MOTIVOS[iaMotivo.current] || "");
     setItens(lista.map(completar));
+  };
+  // foto do comprovante, recibo, boleto ou holerite (14/12/2026): a inteligência lê e devolve fichas para conferir
+  const fotoRef = useRef(null);
+  const entenderFoto = async (file) => {
+    if (!file || pensando) return;
+    setErro(""); setNota(""); setAberto(-1); setItens(null); setTxt("");
+    if (!session && !(typeof window !== "undefined" && window.__sallosVozFoto)) { setErro("Para ler foto, entre na sua conta.\nA foto vai para a inteligência só para ler o valor e a data."); return; }
+    setPensando(true);
+    let j0 = null;
+    try {
+      const img = await fotoJpeg(file);
+      j0 = typeof window !== "undefined" && window.__sallosVozFoto ? await window.__sallosVozFoto(img, ctx) : await pedirIA("(foto)", { modo: "foto", imagem: img });
+    } catch (e) { j0 = null; }
+    setPensando(false);
+    const fichas = j0 ? (Array.isArray(j0) ? j0 : Array.isArray(j0.fichas) && j0.fichas.length ? j0.fichas : j0.ficha ? [j0.ficha] : []) : [];
+    const lista = fichas.slice(0, 6).map((f) => deFicha(f, String(f.descricao || f.hospital || ""), ctx)).filter((y) => y.acao && y.acao !== "pergunta");
+    registrarUso(lista.length ? "_voz:foto" : "_voz:foto-nada");
+    if (!lista.length) { setErro("Não consegui ler a foto. Tente com mais luz e o valor à vista." + (MOTIVOS[iaMotivo.current] && iaMotivo.current !== "nada" ? "\n" + MOTIVOS[iaMotivo.current] : "")); return; }
+    setNota("Lido da foto."); setItens(lista.map(completar));
   };
   const falar = (auto) => {
     if (!Rec) { ditar(); return; }
@@ -708,6 +744,12 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       return { t: f.folga < 0 ? `Faltam ${fmtBRL(-f.folga)} até ${dm(f.ate)}` : `Folga de ${fmtBRL(f.folga)} até ${dm(f.ate)}`, l };
     }
     if (r.perg === "caixa") return { t: `${fmtBRL(C.caixa())} em caixa hoje`, l: [] };
+    if (r.perg === "hora" && C.hora) { const x = C.hora(per); if (!(x.hora > 0)) return { t: `Sem horas de plantão ${per ? PER_ROT.passado : PER_ROT.mes}`, l: [] }; return { t: `${fmtBRL(x.hora)} por hora ${per ? PER_ROT.passado : PER_ROT.mes}`, l: x.hosp.length > 1 ? x.hosp.slice(0, 4).map((h, i) => `${i === 0 ? "Melhor: " : ""}${h.nome} · ${fmtBRL(h.hora)}/h`) : [`${fmtHoras(x.horas)} trabalhadas`] }; }
+    if (["investido", "imposto", "sobra"].includes(r.perg) && C.mes) { const x = C.mes(per), q = per ? PER_ROT.passado : PER_ROT.mes;
+      if (r.perg === "investido") return { t: `${fmtBRL(x.investido)} investidos ${q}`, l: [] };
+      if (r.perg === "imposto") return { t: `${fmtBRL(x.imposto)} de imposto ${q}`, l: [] };
+      return { t: `${x.sobra >= 0 ? "Sobram" : "Faltam"} ${fmtBRL(Math.abs(x.sobra))} ${q}`, l: [`Entra ${fmtBRL(x.entrou)} · contas ${fmtBRL(x.saiu)}`] }; }
+    if (r.perg === "comparar" && C.mes) { const a = C.mes(0), b = C.mes(-1), dg = a.saiu - b.saiu; return { t: Math.abs(dg) < 1 ? "Contas iguais às do mês passado" : `${fmtBRL(Math.abs(dg))} ${dg > 0 ? "a mais" : "a menos"} em contas que no mês passado`, l: [`Este mês: ${fmtBRL(a.saiu)}`, `Mês passado: ${fmtBRL(b.saiu)}`] }; }
     if (r.perg === "gasto") { const x = C.gasto(r.per || "mes", r.cat), rot = r.cat ? " com " + ((EXP_CAT_MAP[r.cat] || {}).label || "") : ""; return { t: `${fmtBRL(x.pago)} pagos${rot} ${quando}`, l: x.aberto > 0.004 ? [`Ainda falta pagar ${fmtBRL(x.aberto)}`] : [] }; }
     if (r.perg === "contas") { const l = C.contas(), tot = l.reduce((a, c) => a + c.valor, 0); return l.length ? { t: `${fmtBRL(tot)} em contas para pagar`, l: l.slice(0, 5).map((c) => `${c.nome} · ${c.dateIso < hoje ? "venceu " : "vence "}${c.dateIso === hoje ? "hoje" : dm(c.dateIso)} · ${fmtBRL(c.valor)}`).concat(l.length > 5 ? [`e mais ${l.length - 5}`] : []) } : { t: "Nenhuma conta em aberto", l: [] }; }
     if (r.perg === "deve") {
@@ -831,7 +873,14 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
         {!itens && !pensando && (
           <>
             <button type="button" className="btn btn-primary fala-ir" id="voz-entender" disabled={!txt.trim()} onClick={() => entender()}>Entender</button>
-            {!txt.trim() && !ouvindo && <div className="fala-ex">{EXEMPLOS.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>}
+            {!txt.trim() && !ouvindo && <>
+              <button type="button" className="fala-foto" id="voz-foto" onClick={() => fotoRef.current && fotoRef.current.click()}><IcFoto /><span><b>Ler foto</b><small>Comprovante, recibo, boleto ou holerite</small></span></button>
+              <input ref={fotoRef} type="file" accept="image/*" id="voz-foto-arq" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; entenderFoto(f); }} />
+              <div className="fala-ex-t">Pergunte ao seu dinheiro</div>
+              <div className="fala-ex">{PERG_EX.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>
+              <div className="fala-ex-t">Ou lance algo</div>
+              <div className="fala-ex">{EXEMPLOS.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>
+            </>}
             {!Rec && !ehIos && !txt.trim() && <div className="fala-dica">Para falar, toque no microfone do teclado.</div>}
             {Rec && toque && !jaSegurou && !txt.trim() && !ouvindo && <div className="fala-dica" id="voz-dica-segurar">Segure o botão + para abrir já ouvindo.</div>}
           </>

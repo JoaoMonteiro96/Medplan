@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612141855";
+const CACHE_NAME = "mediplan-202612141923";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -117,6 +117,12 @@ function montarResumo(items, hoje) {
   if (am.length) linhas.push("Amanhã: " + am.join(" e "));
   if (de("carteira", (d) => d === hoje).length) linhas.push("Dia de atualizar a carteira");
   if (!plHoje.length && !linhas.length) return null;
+  // 14/12/2026: linha do dia, sem valor, quando há mais de um tipo de coisa hoje ("Hoje: plantão, 1 conta e 1 recebimento")
+  const nC = venceHoje.length + atrasada.length, nR = caiHoje.length, dia = [];
+  if (plHoje.length) dia.push(plHoje.length === 1 ? "plantão" : plHoje.length + " plantões");
+  if (nC) dia.push(nC === 1 ? "1 conta" : nC + " contas");
+  if (nR) dia.push(nR === 1 ? "1 recebimento" : nR + " recebimentos");
+  if (dia.length >= 2) linhas.unshift("Hoje: " + dia.slice(0, -1).join(", ") + " e " + dia[dia.length - 1]);
   const primeiro = venceHoje[0] || atrasada[0] || caiHoje[0] || naoCaiu[0];
   const acao = primeiro ? { key: primeiro.key, tipo: primeiro.tipo, date: primeiro.date, nome: primeiro.nome } : null;
   const rot = (l) => l.replace(/^([^:]{1,20}):/, (m, r) => negrito(r) + ":");

@@ -780,7 +780,7 @@ function DividendosTab({ desk = false, inicio = "", lista: listaTodos = [], posi
   const temAtivos = positions.some((p) => PROV_CATS.includes(p.category) && p.isQty);
   if (!temAtivos) return <div className="card"><Vazio ic="dividendo" titulo="Sem ações, FIIs ou ETFs" texto="Os dividendos aparecem aqui sozinhos." acao="Lançar um ativo" onAcao={onNovo} /></div>;
   const detEl = det ? <DvDetalhe x={det} pm={(() => { const p = positions.find((q) => String(q.description || "").toUpperCase() === det.ticker && q.isQty && !q.usd); return p ? Number(p.avg) || 0 : 0; })()} onClose={() => setDet(null)} /> : null;
-  if (!listaTodos.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><Vazio ic="dividendo" titulo="Nenhum dividendo ainda" texto="Nenhum anunciado ainda." />{foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}</div>;
+  if (!listaTodos.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><Vazio ic="dividendo" titulo="Nenhum dividendo ainda" texto="Aparecem aqui quando um papel seu anunciar." />{foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}</div>;
   const salvarMeta = () => { const v = Number(String(metaTxt).replace(/\./g, "").replace(",", ".")) || 0; setMeta && setMeta(v); setEditMeta(false); };
   return (
     <div className="dv dv-grid" id="dividendos">
@@ -1136,7 +1136,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   // abas: quando não cabem (letra grande), rolam; o esmaecido na ponta mostra que há mais, e a aba escolhida vem para a vista
   const abasRef = useRef(null);
   const marcarRolagem = () => { const e = abasRef.current; if (!e) return; const rola = e.scrollWidth > e.clientWidth + 2; e.classList.toggle("rola", rola); e.classList.toggle("fim", rola && e.scrollLeft + e.clientWidth >= e.scrollWidth - 4); };
-  useEffect(() => { marcarRolagem(); const e = abasRef.current; const at = e && e.querySelector(".subtab.active"); if (at && e.scrollWidth > e.clientWidth + 2) { try { at.scrollIntoView({ block: "nearest", inline: "nearest" }); } catch (er) {} } window.addEventListener("resize", marcarRolagem); return () => window.removeEventListener("resize", marcarRolagem); }, [tab]);
+  useEffect(() => { marcarRolagem(); const e = abasRef.current; const at = e && e.querySelector(".subtab.active"); if (at && e.scrollWidth > e.clientWidth + 2) { try { at.scrollIntoView({ block: "nearest", inline: "center" }); } catch (er) {} } window.addEventListener("resize", marcarRolagem); return () => window.removeEventListener("resize", marcarRolagem); }, [tab]);
   const abrirNovo = () => { setShowForm(true); setTimeout(() => { try { formRef.current.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); } catch (e) {} }, 60); };
   const startTrade = (p, kind) => {
     setTipo(kind); setCategory(p.category); setScope("ativo"); setEntry(p.isQty ? "qtd" : "valor");

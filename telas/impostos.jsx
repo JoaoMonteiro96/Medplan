@@ -149,7 +149,7 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
         <div className="ct-list">
           {guias.map((g) => (
             <div key={g.id} className={`ct-row ${pagos[g.id] ? "pago" : ""}`} data-guia={g.id}>
-              <span className="ct-l"><b>{g.nome}</b>{stGuia(g)}<small>vence {fmtDatePt(g.data)}{g.sub ? " · " + g.sub : ""}</small></span>
+              <span className="ct-l"><b>{g.nome}</b>{stGuia(g)}<small>vence {fmtDatePt(g.data).slice(0, 5)}{g.sub ? " · " + g.sub : ""}</small></span>
               <b className="mono ct-v">{fmtBRL(g.valor)}</b>
               <button type="button" className={`btn ${pagos[g.id] ? "btn-ghost" : "btn-primary"} sm`} onClick={() => pagos[g.id] ? desfazerGuia(mk, g.id) : pagarGuia(mk, g)}>{pagos[g.id] ? "Desfazer" : "Paguei"}</button>
             </div>
@@ -166,7 +166,7 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
           {gruposCx.map((g) => { const ok = grupoSep(g); return (
             <label key={g.nome} className="ct-row ct-chk">
               <input type="checkbox" checked={ok} onChange={() => toggleGrupo(g)} />
-              <span className="ct-l"><b>{g.nome}{g.n > 1 ? <small style={{ display: "inline", marginLeft: 6 }}>({g.n})</small> : null}</b><small>{g.n > 1 ? "último em " : "recebido "}{fmtDatePt(g.ult)} · {fmtBRL(g.bruto)}</small></span>
+              <span className="ct-l"><b>{g.nome}{g.n > 1 ? <small style={{ display: "inline", marginLeft: 6 }}>({g.n})</small> : null}</b><small>{g.n > 1 ? "último em " : "recebido "}{fmtDatePt(g.ult).slice(0, 5)} · {fmtBRL(g.bruto)}</small></span>
               <b className="mono ct-v" style={{ color: ok ? "#15803D" : null }}>{ok ? "✓ " : "separe "}{fmtBRL(g.imp)}</b>
             </label>
           ); })}

@@ -61,6 +61,9 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
       const d = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).vinculos.filter((v) => v.cobrarWhats).map((v) => v.cobrarWhats));
       ok(d.length === 1 && d[0] === '11987654321', 'Salvar na janela Cobrar não guardou: ' + JSON.stringify(d));
       ok(await p.$('#cob-num-editar') && await p.$('#cobrar-sheet'), 'depois de salvar, a janela devia continuar aberta com Editar');
+      // tom da mensagem (14/12/2026): Cordial, Direto e Firme trocam o texto
+      ok(await p.$('#cob-tom [data-tom="firme"]'), 'janela Cobrar sem o tom da mensagem');
+      if (await p.$('#cob-tom [data-tom="firme"]')) { const t0 = await p.inputValue('#cob-txt'); await p.click('#cob-tom [data-tom="firme"]'); await p.waitForTimeout(200); const t1 = await p.inputValue('#cob-txt'); ok(t1 !== t0 && /em atraso/.test(t1) && /até amanhã/.test(t1), 'tom Firme não trocou o texto: ' + t1.slice(0, 80)); if (process.argv[2] === 'fotos') await p.screenshot({ path: 'ferramentas/saida/levas/cobranca-firme.png' }); await p.click('#cob-tom [data-tom="cordial"]'); await p.waitForTimeout(200); }
       if (process.argv[2] === 'fotos') await p.screenshot({ path: 'ferramentas/saida/cobranca-whats-janela.png' });
       await p.click('#cob-enviar'); await p.waitForTimeout(400);
       const u = await p.evaluate(() => window.__abriu);

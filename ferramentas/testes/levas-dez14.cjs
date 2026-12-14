@@ -1,0 +1,138 @@
+// Novidades de 14/12/2026 (leva 1 e leva 2 da avaliação): blocos novos de "Seu mês" (Carteira hoje, Plantões feitos,
+// Folga por dia), "E se o hospital atrasar?" na janela do caixa, "Outro valor?" depois do Recebi e "Como cada hospital paga",
+// plantões na agenda do celular (.ics), Voice com "Ler foto" e perguntas novas, "Sua semana" e o tom da cobrança.
+// Celular 412 claro e 344 escuro. Com "fotos", salva em ferramentas/saida/levas.
+const path = require('path'), fs = require('fs');
+const { chromium } = require('playwright');
+const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
+const OUT = path.join(__dirname, '..', 'saida', 'levas'), FOTOS = process.argv.includes('fotos');
+if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
+(async () => {
+  const s = await servidor(); const nav = await chromium.launch(); let falhas = 0;
+  const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA ') + m); if (!c) falhas++; };
+  const d = dadosDeTeste('completo');
+  const foto = async (p, n) => { if (FOTOS) await p.screenshot({ path: path.join(OUT, n + '.png') }); };
+  for (const [w, tema] of [[412, 'claro'], [344, 'escuro']]) {
+    const ctx = await nav.newContext({ viewport: { width: w, height: 915 }, deviceScaleFactor: FOTOS ? 2 : 1, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block', acceptDownloads: true });
+    await ctx.addInitScript(([d, tema]) => {
+      window.__sallosVozFoto = async () => [{ acao: 'despesa', descricao: 'Farmácia', valor: 87.5, dia: new Date().toISOString().slice(0, 10), pago: true, hospital: '', turno: '', horas: 0, novoDia: '', novoTurno: '', novoValor: 0, pergunta: '', periodo: '' }];
+      window.__sallosSemanaIA = async (n) => (typeof n.recebido === 'number' && !Object.values(n).some((v) => typeof v === 'string' && /Hospital|UPA/.test(v)) ? 'Semana com entradas. Nada atrasado. Olhe as contas.' : 'VAZOU NOME');
+      if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia-off', '1'); localStorage.setItem('mediplan-tema', tema); localStorage.setItem('mediplan-data-v2', JSON.stringify(d));
+    }, [d, tema]);
+    const p = await ctx.newPage(); const erros = []; p.on('pageerror', (e) => erros.push(e.message));
+    await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+    await p.goto(s.url); await p.waitForTimeout(2600); await p.addStyleTag({ content: '#splash{display:none!important}' });
+    const fora = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+
+    // 1) blocos novos
+    const ed = await p.$('#hoje-blocos .hj-sec .link-btn:not(#hoje-semana)');
+    ok(!!ed, w + ': "Seu mês" tem Editar'); 
+    if (ed) {
+      await ed.click(); await p.waitForTimeout(300);
+      const chips = await p.$$eval('.hj-bl-ed .chip', (l) => l.map((b) => b.innerText.trim()));
+      ok(['Carteira hoje', 'Plantões feitos', 'Folga por dia'].every((n) => chips.includes(n)), w + ': opções novas: Carteira hoje, Plantões feitos, Folga por dia');
+      for (const n of ['Ganho por hora', 'Meta']) { const b = await p.$(`.hj-bl-ed .chip.active:has-text("${n}")`); if (b) await b.click(); }
+      for (const n of ['Plantões feitos', 'Folga por dia']) { await p.click(`.hj-bl-ed .chip:has-text("${n}")`); await p.waitForTimeout(150); }
+      const feitos = (await p.innerText('[data-bloco="feitos"]').catch(() => '')).replace(/\s+/g, ' ');
+      const fdia = (await p.innerText('[data-bloco="folgaDia"]').catch(() => '')).replace(/\s+/g, ' ');
+      console.log('     ' + feitos + ' | ' + fdia);
+      ok(/\d+ de \d+|—/.test(feitos), w + ': Plantões feitos mostra "N de M"');
+      ok(/R\$|—/.test(fdia) && !/pode gastar/i.test(fdia), w + ': Folga por dia mostra valor, sem "pode gastar"');
+      await p.click('.hj-bl-ed .chip:has-text("Carteira hoje")'); await p.waitForTimeout(150);
+      ok(!!(await p.$('[data-bloco="carteiraDia"]')), w + ': Carteira hoje aparece no Completo');
+      await p.click('#hoje-blocos .hj-sec .link-btn:not(#hoje-semana)'); await p.waitForTimeout(200);
+      await p.$eval('#hoje-blocos', (e) => e.scrollIntoView({ block: 'center' })); await foto(p, `blocos-${w}-${tema}`);
+      ok(await p.$$eval('.hj-bl b', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), w + ': nenhum número cortado nos blocos');
+    }
+
+    // 2) Sua semana
+    const sem = await p.$('#hoje-semana');
+    ok(!!sem, w + ': "Sua semana" ao lado de Editar');
+    if (sem) {
+      await sem.click(); await p.waitForSelector('#semana-sheet', { timeout: 5000 }); await p.waitForTimeout(600);
+      const t = await p.innerText('#semana-texto');
+      ok(/Semana com entradas/.test(t), w + ': mostra o texto (a IA recebeu só números, sem nomes)');
+      ok(await p.$$eval('#semana-sheet .sm-4 b', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), w + ': números da semana sem corte');
+      await foto(p, `semana-${w}-${tema}`);
+      await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+    }
+
+    // 3) E se o hospital atrasar?
+    const lin = await p.$('#hoje-folga');
+    if (lin) {
+      await lin.click(); await p.waitForSelector('#caixa-sheet'); await p.waitForTimeout(500);
+      const chip = await p.$('#cxp-atrasa .chip');
+      ok(!!chip, w + ': janela do caixa tem "E se o hospital atrasar?"');
+      if (chip) {
+        const f0 = await p.innerText('#cxp-folga'); await chip.click(); await p.waitForTimeout(300);
+        ok(!!(await p.$('#cxp-atr-res')), w + ': tirar um recebimento mostra o dia mais apertado sem ele');
+        console.log('     folga ' + f0 + ' → ' + (await p.innerText('#cxp-folga')) + ' · ' + (await p.innerText('#cxp-atr-res')).replace(/\s+/g, ' '));
+        await p.$eval('#cxp-atrasa', (e) => e.scrollIntoView({ block: 'center' })); await foto(p, `atrasar-${w}-${tema}`);
+      }
+      await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+    } else ok(false, w + ': linha da folga');
+
+    // 4) Recebi + Outro valor? + Como cada hospital paga
+    await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(500);
+    await p.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.offsetParent && b.textContent.trim() === 'Recebimentos').click()); await p.waitForTimeout(700);
+    if (await p.$('#fat-plantoes .pl-mais')) { await p.click('#fat-plantoes .pl-mais'); await p.waitForTimeout(300); }
+    const rb = await p.$('#fat-plantoes .pl-rb');
+    ok(!!rb, w + ': Recebimentos tem "Recebi" num plantão');
+    if (rb) {
+      await rb.click(); await p.waitForTimeout(900);
+      const out = await p.$('#aviso-outro');
+      ok(!!out, w + ': o aviso tem "Outro valor?"');
+      if (out) {
+        await foto(p, `outro-valor-aviso-${w}-${tema}`);
+        await out.click(); await p.waitForSelector('#valor-caiu'); await p.waitForTimeout(300);
+        await p.click('#valor-caiu-v'); await p.keyboard.press('Control+A'); await p.keyboard.press('Backspace');
+        for (let i = 0; i < 12; i++) await p.keyboard.press('Backspace');
+        await p.keyboard.type('100000'); await p.waitForTimeout(200);
+        ok(/a menos|a mais/.test(await p.innerText('#valor-caiu-dif').catch(() => '')), w + ': mostra quanto veio diferente');
+        await foto(p, `outro-valor-${w}-${tema}`);
+        await p.click('#valor-caiu-ok'); await p.waitForTimeout(600);
+        const cp = await p.$('#como-paga');
+        ok(!!cp, w + ': aparece "Como cada hospital paga"');
+        if (cp) { await p.click('#como-paga .cp-h'); await p.waitForTimeout(300); const t = (await p.innerText('#como-paga')).replace(/\s+/g, ' '); console.log('     ' + t); ok(/a menos/.test(t), w + ': mostra o valor a menos do hospital'); await p.$eval('#como-paga', (e) => e.scrollIntoView({ block: 'center' })); await foto(p, `como-paga-${w}-${tema}`); }
+      }
+    }
+
+    // 5) Voice: Ler foto e perguntas novas
+    await p.click('button[aria-label="Novo lançamento"]'); await p.waitForTimeout(500); await p.click('#add-falar'); await p.waitForSelector('#voz-sheet', { timeout: 8000 }); await p.waitForTimeout(300);
+    ok(!!(await p.$('#voz-foto')), w + ': Voice tem "Ler foto"');
+    ok(/Pergunte ao seu dinheiro/i.test(await p.innerText('#voz-sheet')), w + ': Voice tem "Pergunte ao seu dinheiro"');
+    await foto(p, `voz-inicio-${w}-${tema}`);
+    const fc = await p.$('#voz-foto-arq');
+    p.on('console', (m) => { if (m.type() === 'error') console.log('     console: ' + m.text()); });
+    await fc.setInputFiles({ name: 'comprovante.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') });
+    await p.waitForTimeout(1200);
+    const vt = (await p.innerText('#voz-sheet')).replace(/\s+/g, ' ') + ' ' + (await p.$$eval('#voz-sheet input', (l) => l.map((i) => i.value).join(' ')));
+    if (!/Farm/.test(vt)) console.log('     ' + vt.slice(0, 300));
+    ok(/Farm[aá]cia/.test(vt) && /87,50/.test(vt) && /Lido da foto/.test(vt), w + ': a foto vira um gasto para conferir (Farmácia, R$ 87,50)');
+    await foto(p, `voz-foto-${w}-${tema}`);
+    await p.click('#voz-outra'); await p.waitForTimeout(300);
+    for (const [fr, re] of [['Qual hospital paga melhor por hora?', /por hora/], ['Gastei mais que no mês passado?', /mês passado/], ['Quanto sobrou este mês?', /(Sobram|Faltam) R\$/], ['Quanto investi este mês?', /investidos/]]) {
+      await p.fill('#voz-txt', fr); await p.click('#voz-entender'); await p.waitForTimeout(500);
+      const r = (await p.innerText('#voz-resposta').catch(() => '')).replace(/\s+/g, ' ');
+      ok(re.test(r), w + ': "' + fr + '" → ' + r.slice(0, 80));
+      if (fr.startsWith('Qual')) await foto(p, `voz-hora-${w}-${tema}`);
+    }
+    await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+
+    // 6) agenda do celular (.ics)
+    await p.click('button[aria-label="Configurações"]').catch(() => {}); await p.waitForTimeout(600);
+    const cal = await p.$('button:has-text("Calendário")'); if (cal) { await cal.click(); await p.waitForTimeout(500); }
+    const bt = await p.$('#cfg-agenda-bt');
+    ok(!!bt, w + ': Configurações › Calendário tem "Plantões na agenda do celular"');
+    if (bt) {
+      await p.$eval('#cfg-agenda', (e) => e.scrollIntoView({ block: 'center' })); await foto(p, `agenda-${w}-${tema}`);
+      const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 5000 }).catch(() => null), bt.click()]);
+      ok(!!dl, w + ': baixa o arquivo da agenda');
+      if (dl) { const f = await dl.path(); const t = fs.readFileSync(f, 'utf8'); ok(/BEGIN:VCALENDAR/.test(t) && (t.match(/BEGIN:VEVENT/g) || []).length > 0 && /SUMMARY:Plantão/.test(t) && /\r\n/.test(t), w + ': arquivo com ' + (t.match(/BEGIN:VEVENT/g) || []).length + ' plantões'); }
+    }
+    ok(await fora() <= 0, w + ': nada sai da tela');
+    ok(!erros.length, w + ': sem erros ' + erros.join(' | '));
+    await ctx.close();
+  }
+  console.log(falhas ? falhas + ' falha(s)' : 'Tudo certo'); await nav.close(); s.fechar(); process.exit(falhas ? 1 : 0);
+})();
