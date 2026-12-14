@@ -81,6 +81,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - Notas fiscais: banco `mediplan-anexos` no aparelho (IndexedDB) e pasta privada `notas` no Supabase.
 - `cotacoes.__hist`: um registro por dia do valor da carteira (gráfico de patrimônio).
 - `cotacoes.__USD` e `__USDauto`: cotação do dólar.
+- `cotacoes.__EM`: quando o preço de cada papel foi atualizado (`{ TICKER: data ISO }`, 14/12/2026). A Análise só chama de "agora" o preço com data de hoje; papel parado na central há mais de 26 h pega o preço da lista pública da brapi (`COT_RESERVA`, no máximo a cada 15 min).
 - `contab.catAprendida`: categoria que a pessoa escolheu para cada loja da fatura do cartão. Desde 27/11/2026 vale também na prévia do Importar, e escolher a categoria ali (ou no quadro "Revisar compras em Outros") muda todas as compras da mesma loja e fica aprendido. Quando o nome não diz nada, o app usa a coluna "Categoria" do CSV do banco (`catDoBanco`).
 - `contab.modoApp`: `"simples"` ou `"completo"`. Sem valor: quem já tem dados fica no Completo; quem não tem vê o guia de abertura.
 - `contab.ferias`: lista de férias salvas (`{ id, ini, fim }`, datas `AAAA-MM-DD`).

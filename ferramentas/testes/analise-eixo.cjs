@@ -9,7 +9,7 @@ const J = (b) => ({ contentType: 'application/json', headers: { 'access-control-
 (async () => {
   const s = await servidor(); const nav = await chromium.launch(); const falhas = [];
   for (const [w, h, nome, esc] of [[412, 915, 'celular', 2], [344, 882, 'fold', 2], [1440, 900, 'computador', 1]]) {
-    const d = dadosDeTeste('completo'); d.cotacoes = Object.assign({}, d.cotacoes, { __centralEm: new Date().toISOString() });
+    const d = dadosDeTeste('completo'); d.cotacoes = Object.assign({}, d.cotacoes, { __centralEm: new Date().toISOString(), RDOR3: 38.61, __EM: { RDOR3: new Date(Date.now() - 10 * 864e5).toISOString() } }); // preço parado há 10 dias: não pode aparecer como "agora"
     const ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: FOTOS ? esc : 1, isMobile: w < 900, hasTouch: w < 900, locale: 'pt-BR', serviceWorkers: 'block' });
     await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, d);
     const p = await ctx.newPage(); p.on('pageerror', (e) => falhas.push(nome + ' erro: ' + e.message));
@@ -27,6 +27,9 @@ const J = (b) => ({ contentType: 'application/json', headers: { 'access-control-
     if (w < 900) { await p.click('button[aria-label="Mais seções"]'); await p.waitForTimeout(300); await p.click('.dk-item[data-tab="investimentos"]'); await p.waitForTimeout(900); } else await irPara(p, 'investimentos');
     await p.fill('[data-busca-papel] input', 'rdor'); await p.waitForTimeout(900);
     await p.click('[data-busca="RDOR3"]'); await p.waitForTimeout(1500);
+    { const t = await p.evaluate(() => (document.querySelector('.anl-hero, .anl') || document.body).innerText);
+      if (/38,61/.test(t)) falhas.push(`${nome}: mostrou o preço parado (38,61)`);
+      if (!/36,40?/.test(t)) falhas.push(`${nome}: não mostrou o preço da busca (36,40)`); }
     for (const f of ['12M', '1M']) {
       await p.click(`.anl-graf .pat-f button:has-text("${f}")`); await p.waitForTimeout(300);
       await p.evaluate(() => document.querySelector('.anl-graf').scrollIntoView({ block: 'center' }));

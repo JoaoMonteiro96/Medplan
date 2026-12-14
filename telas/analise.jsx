@@ -163,8 +163,14 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   // série de preços: fechamentos da B3 + o preço de agora, se for mais novo
   const serie = useMemo(() => {
     const h = dados ? [...dados.hist] : [];
-    const ult = h[h.length - 1], agora = Number(cotacoes[t]) || Number(p.preco) || 0, diaAgora = cotacoes.__centralEm ? diaBahia(cotacoes.__centralEm) : hoje;
-    if (agora > 0 && (!ult || diaAgora > ult.d)) h.push({ d: diaAgora, v: agora, mx: agora, mn: agora, vivo: true });
+    // 14/12/2026: cada papel com a hora do próprio preço (__EM). Antes valia a hora do papel mais novo da carteira,
+    // e um preço parado havia dias aparecia como "agora". Sem hora própria, vale o preço que a busca acabou de trazer.
+    const ult = h[h.length - 1], emT = cotacoes.__EM && cotacoes.__EM[t];
+    const central = Number(cotacoes[t]) > 0 && emT ? { v: Number(cotacoes[t]), em: emT } : null;
+    const busca = Number(p.preco) > 0 ? { v: Number(p.preco), em: p.precoEm || new Date().toISOString() } : null;
+    const pr = central && (!busca || diaBahia(central.em) >= diaBahia(busca.em)) ? central : busca;
+    const diaAgora = pr ? diaBahia(pr.em) : "";
+    if (pr && (!ult || diaAgora > ult.d)) h.push({ d: diaAgora, v: pr.v, mx: pr.v, mn: pr.v, vivo: diaAgora === hoje, em: pr.em });
     return h;
   }, [dados, cotacoes, t]);
   const ult = serie[serie.length - 1];
@@ -210,8 +216,8 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   const tickTxt = (x) => (DISCRETO ? "••" : x.v.toFixed(x.dec).replace(".", ","));
   const datasX = pts.length > 2 ? [0, 1, 2, 3].map((k) => Math.round((k / 3) * (pts.length - 1))).filter((k, i, a) => a.indexOf(k) === i) : [];
   const dataX = (d) => { const [yy, mm, dd] = d.split("-").map(Number); const mes = MONTHS_ABBR_PT[mm - 1].toLowerCase(); return faixa === "1M" ? `${dd} ${mes}` : faixa === "5A" ? String(yy) : `${mes}/${String(yy).slice(2)}`; };
-  const vivo = ult && ult.vivo && cotacoes.__centralEm;
-  const horaViva = vivo ? new Date(cotacoes.__centralEm).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
+  const vivo = ult && ult.vivo && ult.em;
+  const horaViva = vivo ? new Date(ult.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
   const ia = ativo !== null && ativo < pts.length ? ativo : pts.length - 1, sel = pts[ia];
   const dif = sel && pts[0] ? sel.v - pts[0].v : 0, difPct = pts[0] && pts[0].v > 0 ? (dif / pts[0].v) * 100 : 0, sobe = dif >= 0;
   const cor = sobe ? "#16A34A" : "#DC2626";

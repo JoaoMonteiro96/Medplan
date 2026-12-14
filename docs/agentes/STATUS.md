@@ -32,6 +32,10 @@ Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), 
 - Instagram do Sallos (rascunho de 30 dias em `docs/marketing/detalhes-2026-12-12.md`).
 - App nas lojas (App Store, Google Play); lista do que falta em `docs/publicacao/detalhes-2026-12-12.md`.
 
+## 14/12/2026: cotação parada aparecia como "agora" (no ramo de trabalho, esperando o ok do João)
+
+- A Análise usava a hora do papel mais novo da carteira para todos; um preço parado desde 04/12 (RDOR3) aparecia como "agora". Agora cada papel tem a própria hora (`cotacoes.__EM`) e, se a central não atualiza um papel há mais de 26 h, o app pega o preço da lista pública da brapi. Testes: `analise-eixo.cjs` (com preço parado), `variacao-dia`, `busca-papel`, `nuvem`, `offline`, `telas-separadas`, `larguras`.
+
 ## 13/12/2026: cinco consertos do diagnóstico, botões de prazo, "a cada 4 semanas" e barra do Início (publicados, versão 202612130821)
 
 JCP 17,5% no aviso do celular; carnê-leão no último dia útil; desconto simplificado do IR em R$ 17.640; colar valor em campo de dinheiro; "puxar para atualizar" de volta no Android e versão nova procurada com o app aberto (1 vez por hora). Teste novo: `ferramentas/testes/consertos-dez13.cjs`. No ar em sallos.com.br, conferido.
