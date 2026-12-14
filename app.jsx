@@ -2441,7 +2441,7 @@ function ComoPaga({ lista = [] }) {
       <button type="button" className="cp-h" aria-expanded={aberto} onClick={() => setAberto(!aberto)}><span><b>Como cada hospital paga</b><small>{resumo}</small></span><IconChevronDown size={18} /></button>
       {aberto && <ul className="cp-l">{lista.map((h) => (
         <li key={h.id}><span className="legend-dot" style={{ background: h.cor }} /><span className="cp-n"><b>{h.nome}</b><small>{h.n} {h.n === 1 ? "plantão recebido" : "plantões recebidos"}</small></span>
-          <span className="cp-v"><b className={h.atraso >= 2 ? "atr" : ""}>{h.atraso >= 2 ? `paga em ${h.real} dias` : "no prazo"}</b><small>{[h.atraso >= 2 ? `diz ${h.dito}` : h.real > 0 ? `em ${h.real} dias` : "", h.nDif > 0 ? (h.dif < 0 ? fmtBRL(-h.dif) + " a menos" : fmtBRL(h.dif) + " a mais") : ""].filter(Boolean).join(" · ")}</small></span></li>
+          <span className="cp-v"><b className={h.atraso >= 2 ? "atr" : ""}>{h.atraso >= 2 ? `paga em ${h.real} dias` : "no prazo"}</b><small>{[h.atraso >= 2 ? (h.dito > 0 ? `combinado: ${h.dito} dias` : "combinado: no dia") : h.real > 0 ? `em ${h.real} dias` : "", h.nDif > 0 ? (h.dif < 0 ? fmtBRL(-h.dif) + " a menos" : fmtBRL(h.dif) + " a mais") : ""].filter(Boolean).join(" · ")}</small></span></li>
       ))}</ul>}
     </div>
   );
@@ -5129,6 +5129,8 @@ function App() {
     shifts.filter((x) => x.recebido && x.recebidoEm && !x.passado && vinculoMap[x.vinculoId]).sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach((x) => {
       const l = (por[x.vinculoId] = por[x.vinculoId] || []); if (l.length >= 8) return;
       const pr = payDateOf(x), esp = liquidoVinc(vinculoMap[x.vinculoId], x.gross);
+      // marcado como recebido muito depois (pondo o app em dia) ou antes do plantão: não diz nada sobre o hospital
+      const at0 = dd(x.recebidoEm, pr); if (at0 > 60 || dd(x.recebidoEm, x.date) < 0) return;
       l.push({ real: dd(x.recebidoEm, x.date), dito: dd(pr, x.date), atraso: dd(x.recebidoEm, pr), dif: Number(x.recebidoValor) > 0 ? Number(x.recebidoValor) - esp : 0 });
     });
     return Object.entries(por).map(([id, l]) => {
