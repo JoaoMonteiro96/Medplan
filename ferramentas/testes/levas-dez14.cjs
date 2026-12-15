@@ -67,12 +67,7 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
     }
 
     // 3) E se o hospital atrasar?
-    const lin = await p.$('#hoje-folga');
-    if (lin) {
-      await lin.click(); await p.waitForSelector('#caixa-sheet'); await p.waitForTimeout(500);
-      ok(!(await p.$('#cxp-atrasa')), w + ': janela do caixa sem "E se o hospital atrasar?"');
-      await p.keyboard.press('Escape'); await p.waitForTimeout(500);
-    } else ok(false, w + ': linha da folga');
+    ok(!(await p.$('#hoje-folga')), w + ': sem a linha da folga na Hoje');
 
     // 4) Recebi + Outro valor? + Como cada hospital paga
     await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(500);

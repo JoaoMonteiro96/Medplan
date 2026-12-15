@@ -1913,7 +1913,7 @@ function Dock({ active, onPick, onNovo, onFalar, onVale, ocultar = [], modo, onM
         <div className="dk-scrim" onClick={() => setMais(false)}>
           <div className="dk-sheet" role="dialog" aria-label="Todas as seções" onClick={(e) => e.stopPropagation()}>
             <h4>Mais</h4>
-            <div className={"dk-grid c" + (DOCK_MAIS.filter((id) => !ocultar.includes(id)).length + (onVale ? 1 : 0))}>
+            <div className="dk-grid">
               {DOCK_MAIS.filter((id) => !ocultar.includes(id)).map((id) => { const t = NAV_ALL.find((x) => x.id === id); const Ic = id === "backup" ? IconGear : t.icon; return (
                 <button key={id} type="button" data-tab={id} className={`dk-item ${active === id ? "on" : ""}`} aria-current={active === id ? "page" : undefined} onClick={() => ir(id)}>
                   <span><Ic size={22} /></span>{DOCK_NOMES[id]}
@@ -1998,12 +1998,11 @@ const AJUDA = [
   { c: "comecar", q: "O Sallos funciona sem internet?", p: ["Sim. Depois da primeira vez, o app abre e mostra os seus dados sem internet.", "Dá para lançar plantões e contas e marcar o que caiu e o que foi pago. Fica salvo no aparelho e vai para a nuvem quando a internet voltar.", "Precisam de internet: entrar na conta, a nuvem, cotações, dividendos e a busca e a análise de papéis."] },
   { c: "comecar", q: "Apareceu \"Não deu para abrir esta tela agora\" ou \"Nova versão do Sallos pronta\". O que faço?", p: ["Não deu para abrir esta tela agora: a tela não baixou. Confira a internet e toque em Atualizar.", "Nova versão do Sallos pronta: toque em Atualizar para usar a versão nova. Os seus dados continuam."] },
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, impostos (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
-  { c: "comecar", q: "O que é a folga que aparece embaixo do saldo?", p: ["É o saldo em caixa menos as contas que vencem antes do seu próximo recebimento. Só conta dinheiro que já caiu.", "Na Hoje, toque em Folga até (a data) para abrir Seu caixa nos próximos 30 dias.", "Ali aparecem a folga, o dia mais apertado (o dia em que o caixa fica mais baixo), quanto deve ter em 30 dias e a lista do que entra e do que sai.", "Em E se eu gastar hoje, escreva um valor para ver como ficam a folga e o dia mais apertado. Em E se o hospital atrasar?, toque num recebimento para ver o caixa sem ele. Nada é lançado.", "Hospital que costuma atrasar entra na conta com o atraso de costume.", "No Voice, pergunte: quanto tenho de folga?"], ir: "inicio" },
   { c: "receber", q: "O hospital pagou menos do que devia. Como anoto?", p: ["Toque em Recebi no plantão.", "No aviso que aparece embaixo, toque em Outro valor?.", "Escreva quanto caiu na conta e toque em Salvar. O saldo passa a usar esse valor.", "Com o tempo, Plantões › Recebimentos mostra em Atraso dos hospitais quem costuma pagar depois do combinado."], ir: "faturamento" },
   { c: "receber", q: "Como sei se um hospital costuma atrasar?", p: ["Em Plantões › Recebimentos, veja Atraso dos hospitais.", "Cada hospital mostra o combinado, quantos dias costuma atrasar (pelo dia em que você marcou Recebi) e quando o próximo pagamento deve cair de verdade.", "No topo aparece quanto do que você tem a receber deve cair depois do combinado.", "Marque Recebi no dia em que o dinheiro cai, para a conta ficar certa.", "Com dois ou mais plantões, a folga e o caixa dos próximos 30 dias já contam com o atraso de costume."], ir: "faturamento" },
   { c: "plantoes", q: "Como ponho meus plantões na agenda do celular?", p: ["Toque na engrenagem e abra Calendário.", "Em Plantões na agenda do celular, toque em Baixar.", "Abra o arquivo baixado: o celular pergunta em qual agenda colocar (Google Agenda ou Calendário do iPhone).", "Vão os plantões de hoje em diante. Lançou plantões novos? Baixe de novo."], ir: "backup" },
   { c: "comecar", q: "O que é Sua semana?", p: ["Na Hoje, em Seu mês, toque em Sua semana.", "Aparecem 3 frases sobre os últimos 7 dias (o que entrou e saiu, o ponto de atenção e o que olhar nos próximos dias) e os números da semana.", "Com a conta aberta, as frases são escritas pela inteligência, que recebe só os números, sem nomes de hospitais, contas ou lojas. Sem conta, o app escreve sozinho."], ir: "inicio" },
-  { c: "comecar", q: "Que perguntas posso fazer ao Voice?", p: ["Toque no botão + e em Fale ou escreva.", "Pergunte, por exemplo: quanto tenho de folga, qual hospital paga melhor por hora, gastei mais que no mês passado, quanto sobrou este mês, quanto investi, quem me deve, quanto falta pagar.", "A inteligência só entende a pergunta. A conta é feita no próprio app, com os seus dados."], ir: "inicio" },
+  { c: "comecar", q: "Que perguntas posso fazer ao Voice?", p: ["Toque no botão + e em Fale ou escreva.", "Pergunte, por exemplo: quanto ganho por hora, qual hospital paga melhor por hora, gastei mais que no mês passado, quanto sobrou este mês, quanto investi, quem me deve, quanto falta pagar.", "A inteligência só entende a pergunta. A conta é feita no próprio app, com os seus dados."], ir: "inicio" },
   { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em De onde vem?, ao lado do Saldo em caixa (no computador, De onde vem o saldo?).", "Aparece de onde veio o saldo desde o começo (plantões e salário, outras receitas, vendas, contas pagas e investido) e o que ainda vai entrar e sair até o fim do mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
   { c: "comecar", q: "Como baixo o PDF do mês? Como escolho os quadros de \"Seu mês\"?", p: ["PDF: no modo Completo, no fim da Hoje, toque em Baixar relatório do mês (PDF). Sai o mês que você está vendo.", "Seu mês: no celular, na Hoje, toque em Editar ao lado de Seu mês.", "Escolha até 2 quadros e toque em Pronto."], ir: "inicio" },
@@ -9614,7 +9613,6 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .pat-um{display:flex;flex-direction:column;gap:4px;margin-top:2px}.pat-um .pat-d b{font-size:15px}.pat-um .pat-dia b{font-size:13px}
 .fer-h .sheet-title{padding:0}
 .mp3-parar>b small{white-space:nowrap}
-.dk-grid.c5{grid-template-columns:repeat(6,1fr)}.dk-grid.c5>.dk-item{grid-column:span 2}.dk-grid.c5>.dk-item:nth-child(4){grid-column:2/span 2}
 .app .cxp-atr{margin:10px 0 4px;display:flex;flex-direction:column;gap:6px}
 .app .cxp-atr>span{font-size:13px;font-weight:600;color:var(--text)}
 .app .cxp-atr .chip-row{flex-wrap:wrap;gap:6px}
@@ -12065,7 +12063,6 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
     <section className="hj-aneis" id="hoje-aneis" aria-label="Seu mês em três anéis">
       {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><button type="button" className="hj-saldo-bt" aria-expanded={verConta} disabled={!conta} onClick={() => setVerConta(!verConta)}><small>{saldoTit}{conta && <em className="hj-deonde">{verConta ? "Fechar" : "De onde vem?"}</em>}{conta && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: verConta ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}><CountUp value={Math.round(saldo)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b></button></div>}
       {saldo !== null && conta && verConta && <SaldoConta conta={conta} saldo={saldo} simples={simples} />}
-      {saldo !== null && folga && !verConta && <FolgaLinha c={folga} onAbrir={onFolga} />}
       <div className="hj-aneis-c">
       <svg className="hj-aneis-svg" viewBox="0 0 132 132" aria-hidden="true">
         <g fill="none" strokeLinecap="round" strokeWidth="13" transform="rotate(-90 66 66)">
@@ -12212,7 +12209,7 @@ function semanaFrases(n) {
   const r = (v) => fmtBRL(Math.round(v)).replace(/,00$/, ""), f = [];
   f.push(n.recebido > 0 || n.pago > 0 ? `Na semana entraram ${r(n.recebido)} e saíram ${r(n.pago)}${n.recebidoAnt > 0 ? `; na anterior, entraram ${r(n.recebidoAnt)}` : ""}.` : "A semana passou sem dinheiro entrando ou saindo no app.");
   f.push(n.atrasado > 0 ? `Há ${r(n.atrasado)} atrasados para receber.` : n.gastoTop > 0 && n.gastoTopAnt > 0 && n.gastoTop > n.gastoTopAnt * 1.3 ? `${n.categoriaTop} subiu de ${r(n.gastoTopAnt)} para ${r(n.gastoTop)}.` : n.plantoes ? `Foram ${n.plantoes} ${n.plantoes === 1 ? "plantão" : "plantões"} e ${Math.round(n.horas)} horas de trabalho.` : "Nenhum recebimento atrasado.");
-  f.push(n.aReceber > 0 || n.contasAbertas > 0 ? `Nos próximos 7 dias: ${r(n.aReceber)} para receber e ${n.contasAbertas} ${n.contasAbertas === 1 ? "conta" : "contas"} para pagar.` : `Folga de ${r(n.folga)} até o próximo recebimento.`);
+  f.push(n.aReceber > 0 || n.contasAbertas > 0 ? `Nos próximos 7 dias: ${r(n.aReceber)} para receber e ${n.contasAbertas} ${n.contasAbertas === 1 ? "conta" : "contas"} para pagar.` : "Nada para receber nem pagar nos próximos 7 dias.");
   return f.join(" ");
 }
 function SemanaSheet({ numeros, logado, onClose }) {
@@ -12525,7 +12522,7 @@ function DashboardTab({ onSemana = null, carteiraDia = null, plantoesFeitos = nu
         <div className="greet"><h2>{hello}!</h2></div>
         {guia}
         <div className="dhero">
-          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small>{ehMesAtual && <FolgaLinha desk c={caixaPrev} onAbrir={() => onCaixa && onCaixa()} />}<SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
+          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
           <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} ant={{ receita: prevStats.net, despesas: prevStats.expTotal, nome: prevNome.slice(0, 3) }} />
         </div>
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}

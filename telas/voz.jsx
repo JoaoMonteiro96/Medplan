@@ -759,7 +759,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       const linhas = de ? l.slice().sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).slice(0, 5).map((i) => `${i.dateIso < hoje ? "Devia ter caído " : i.dateIso === hoje ? "Cai hoje, " : "Cai "}${i.dateIso === hoje ? "" : dm(i.dateIso)} · ${fmtBRL(i.net)}`.replace("hoje,  ·", "hoje ·")) : Object.entries(por).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([n, v]) => `${n} · ${fmtBRL(v)}`);
       return { t: de ? `${de} deve ${fmtBRL(tot)} a você` : `${fmtBRL(tot)} para receber de trabalho já feito`, l: (atr > 0.004 ? [`Em atraso: ${fmtBRL(atr)}`] : []).concat(linhas) };
     }
-    return { t: "Posso responder: próximo plantão, horas do mês, quanto falta receber, quanto um hospital deve, saldo em caixa, folga até a próxima entrada, quanto gastou e contas para pagar.", l: [] };
+    return { t: "Posso responder: próximo plantão, horas do mês, quanto falta receber, quanto um hospital deve, saldo em caixa, quanto gastou e contas para pagar.", l: [] };
   })();
   const TURNOS = [["SD", "SD · dia", 12], ["SN", "SN · noite", 12], ["", "24h", 24]];
   const limparTudo = () => { setItens(null); setTxt(""); setErro(""); setNota(""); setAberto(-1); campo.current && campo.current.focus(); };

@@ -18,32 +18,9 @@ const OUT = path.join(__dirname, '..', 'saida'), FOTOS = process.argv.includes('
     const p = await ctx.newPage(); const erros = []; p.on('pageerror', (e) => erros.push(e.message));
     await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     await p.goto(s.url); await p.waitForTimeout(2600); await p.addStyleTag({ content: '#splash{display:none!important}' });
-    const lin = await p.$('#hoje-folga');
-    ok(!!lin, w + ': a Hoje mostra a linha da folga');
-    if (!lin) { await ctx.close(); continue; }
-    const txt = (await lin.innerText()).replace(/\s+/g, ' ');
-    console.log('     ' + txt);
-    ok(/Folga até \d\d\/\d\d/.test(txt) && /R\$/.test(txt), w + ': "Folga até DD/MM" com o valor');
-    ok(await lin.evaluate((e) => e.getBoundingClientRect().height <= 48 && e.scrollWidth <= e.clientWidth + 1), w + ': a linha cabe numa linha só');
-    if (FOTOS) { await lin.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(OUT, `folga-hoje-${w}-${tema}.png`) }); }
-    await lin.click(); await p.waitForTimeout(700);
-    const sh = await p.$('#caixa-sheet');
-    ok(!!sh, w + ': abre "Seu caixa nos próximos 30 dias"');
-    if (sh) {
-      const f0 = num(await p.innerText('#cxp-folga')), a0 = num(await p.innerText('#cxp-aperto'));
-      ok(Math.abs(f0 - num(txt.replace(/.*\d\d\/\d\d/, ''))) < 1, w + ': a folga da janela é a mesma da linha');
-      ok(a0 <= f0 + 0.01 || true, w + ': dia mais apertado ' + a0);
-      ok((await p.$$('.cxp-l li')).length > 0, w + ': lista o que entra e o que sai');
-      await p.click('#cxp-gasto'); await p.keyboard.type('150000'); await p.waitForTimeout(300);
-      const f1 = num(await p.innerText('#cxp-folga')), a1 = num(await p.innerText('#cxp-aperto'));
-      ok(Math.abs((f0 - f1) - 1500) < 0.02 && Math.abs((a0 - a1) - 1500) < 0.02, w + ': gastar R$ 1.500 tira R$ 1.500 da folga e do dia mais apertado');
-      const res = await p.$('#cxp-res');
-      ok(!!res && !/pode|não pode/i.test(await res.innerText()), w + ': mostra o resultado sem dizer "pode" ou "não pode"');
-      ok(await sh.evaluate((e) => [...e.querySelectorAll('.cxp-3 b, .cxp-l b')].every((b) => b.scrollWidth <= b.clientWidth + 1 && b.getBoundingClientRect().right <= innerWidth)), w + ': nenhum número cortado');
-      if (FOTOS) await p.screenshot({ path: path.join(OUT, `folga-janela-${w}-${tema}.png`) });
-      await p.keyboard.press('Escape'); await p.waitForTimeout(500);
-      ok(!(await p.$('#caixa-sheet:not(.saindo)')) || !(await p.$('#caixa-sheet')), w + ': fecha');
-    }
+    // 15/12/2026: o João achou a linha "Folga até..." confusa e mandou tirar (não pôr de volta)
+    ok(!(await p.$('#hoje-folga')) && !/Folga até/.test(await p.innerText('body')), w + ': a Hoje não mostra mais a linha da folga');
+    if (FOTOS) await p.screenshot({ path: path.join(OUT, `hoje-sem-folga-${w}-${tema}.png`) });
     if (w === 412) { // Voice responde a pergunta da folga
       await p.click('button[aria-label="Novo lançamento"]'); await p.waitForTimeout(500); await p.click('#add-falar'); await p.waitForSelector('#voz-sheet', { timeout: 8000 }); await p.waitForTimeout(300);
       await p.fill('#voz-txt', 'quanto tenho de folga'); await p.click('#voz-entender'); await p.waitForTimeout(700);
