@@ -598,6 +598,8 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
         if (ys.length && !soRegras) lista = ys; else if (!ys.length) iaMotivo.current = "nada";
       }
     }
+    // 15/12/2026: se a inteligência leu a frase e não achou nada a fazer, o palpite das regras não vale (virava despesa com a frase inteira)
+    if (iaMotivo.current === "nada" && lista === regras) lista = regras.filter((x) => x.acao === "pergunta" && x.seguro);
     lista = lista.filter((x) => x.acao);
     if (lista.some((x) => x.acao === "cargo") && !cargos.length) { setItens(null); setErro("Você ainda não tem cargo fixo cadastrado.\nCadastre pelo botão + › Cargo fixo."); return; }
     if (!lista.length) { setItens(null); setErro("Não entendi. Diga o que aconteceu, o hospital e o dia." + (MOTIVOS[iaMotivo.current] ? "\n" + MOTIVOS[iaMotivo.current] : "")); return; }
