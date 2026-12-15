@@ -168,6 +168,12 @@
   .um-app li::before { content: ""; position: absolute; left: 2px; top: 23px; width: 8px; height: 8px; border-radius: 50%; background: var(--verde); }
   .um-app li span { color: var(--dim); }
   .um-app .foto-cel { max-width: 300px; }
+  .par { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  .par figure { margin: 0; min-width: 0; }
+  .par .foto-cel { max-width: none; border-radius: 22px; }
+  .par figcaption { margin-top: 12px; font-size: 14px; line-height: 1.4; color: var(--dim); text-align: center; }
+  .par figcaption b { display: block; color: var(--texto, inherit); font-size: 15px; }
+  .par figure + figure { margin-top: 48px; }
   @media (max-width: 820px) { .um-app { grid-template-columns: 1fr; gap: 36px; } .um-app .antes { grid-template-columns: 1fr; } .um-app .antes div + div { border-left: 0; border-top: 1px solid var(--line); } .um-app .foto-cel { max-width: 270px; } }
 
 
@@ -374,6 +380,7 @@
     <a class="marca" href="/conheca/" aria-label="Sallos, início da página"><i><svg width="20" height="20" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(0 4)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#FFFFFF"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#FFFFFF"/><circle cx="61.5" cy="17" r="7" fill="#6EE7B7"/></g></svg></i>Sallos</a>
     <nav class="menu" aria-label="Seções da página">
       <a href="#dias">Como funciona</a>
+      <a href="#voz">Voice</a>
       <a href="#gastos">Gastos</a>
       <a href="#investimentos">Investimentos</a>
       <a href="#video">Vídeo</a>
@@ -396,6 +403,7 @@
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>As contas do mês, sem esquecer nenhuma</span></li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Quanto separar para o imposto</span></li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Seus investimentos, com cotação e dividendos</span></li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Lance falando, sem preencher formulário</span></li>
         </ul>
         <div class="acoes">
           <a class="btn btn-cheio" href="<!--LINK-->">Testar 7 dias grátis</a>
@@ -436,7 +444,27 @@
   </section>
 
 
-  <section id="gastos" class="alt">
+  <section id="voz" class="alt">
+    <div class="wrap um-app">
+      <div>
+        <p class="eti rv">Sallos Voice e IA</p>
+        <h2 class="sec-titulo rv">Saiu do plantão? É só falar.</h2>
+        <p class="sec-lead rv">Do jeito que você contaria a um colega. Nada é salvo sem você conferir.</p>
+        <ul class="rv">
+          <li>A escala inteira numa frase <span>“SD quinzenal na UPA e SN toda sexta no Central”</span></li>
+          <li>Caiu, paguei, gastei, troquei com um colega</li>
+          <li>Pergunte <span>quanto ganho por hora? quem me deve?</span></li>
+          <li>Toda semana, o principal num parágrafo</li>
+        </ul>
+      </div>
+      <div class="par rv">
+        <figure><div class="foto-cel"><img src="img/n-voz.jpg" alt="Sallos Voice: uma frase com duas escalas, pronta para confirmar (dados de exemplo)" loading="lazy" width="390" height="844" /></div><figcaption><b>Uma frase, duas escalas</b>16 plantões na agenda</figcaption></figure>
+        <figure><div class="foto-cel"><img src="img/n-semana.jpg" alt="Sua semana: o resumo escrito por IA e os números da semana (dados de exemplo)" loading="lazy" width="390" height="844" /></div><figcaption><b>Sua semana</b>resumida por IA</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="gastos">
     <div class="wrap gastos">
       <div>
         <p class="eti rv">Gastos</p>
@@ -454,7 +482,7 @@
 
   <hr class="linha" />
 
-  <section id="como">
+  <section id="como" class="alt">
     <div class="wrap">
       <p class="eti rv">No celular</p>
       <h2 class="sec-titulo rv">No celular, o dia a dia</h2>
@@ -489,7 +517,7 @@
       <h2 class="sec-titulo rv">O app e o site, com os mesmos dados</h2>
       <div class="dois">
         <figure class="rv"><div class="foto-cel"><img src="img/n-agenda.jpg" alt="Calendário de plantões no app (dados de exemplo)" width="390" height="844" loading="lazy" /></div><figcaption><small>App no celular</small><b>Para o dia a dia</b><span>Lance o plantão, marque o que caiu e o que pagou.</span></figcaption></figure>
-        <figure class="rv"><div class="pc"><img src="img/pc-inicio.jpg" alt="Sallos no computador (dados de exemplo)" width="1440" height="900" loading="lazy" /></div><figcaption><small>Site no computador · sallos.com.br</small><b>Para ver com calma</b><span>O mês inteiro numa tela grande, quando estiver em casa.</span></figcaption></figure>
+        <figure class="rv"><div class="pc"><img src="img/pc-ano.jpg" alt="Visão do ano no computador: receita, despesas e sobra mês a mês (dados de exemplo)" width="1440" height="640" loading="lazy" /></div><figcaption><small>Site no computador · sallos.com.br</small><b>Para ver com calma</b><span>O ano inteiro mês a mês, tabelas e planilha para o contador.</span></figcaption></figure>
       </div>
       <div class="tambem">
 <!--TAMBEM-->

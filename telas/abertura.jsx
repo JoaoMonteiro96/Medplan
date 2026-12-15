@@ -1,6 +1,6 @@
 // BoasVindas: guia de abertura (tela separada do app.jsx, baixada só quando a pessoa abre). Edite aqui.
-// Refeito em 15/12/2026 a pedido do João: tela cheia, desenho grande em cima, título curto com uma palavra
-// sublinhada, uma frase só e, embaixo, bolinhas com setas. Estilos em app.jsx (bloco "guia de abertura", classes gb-*).
+// Refeito em 15/12/2026 a pedido do João: tela cheia, régua do plantão (07h às 19h) no topo, desenho grande,
+// título com marca-texto, uma frase só e, embaixo, Voltar e Continuar. Estilos em app.jsx (bloco "guia de abertura", classes gb-*).
 import React, { useState, useEffect, useRef } from "react";
 import { IconCheck, IconLogo, ModoEscolha, IconChevronLeft, IconChevronRight, IconTrending } from "../app.jsx";
 
@@ -138,20 +138,32 @@ function Desenho({ id }) {
   );
 }
 
-// [id, antes, palavra sublinhada, depois, frase, só no Completo]
+// [id, onde fica no app, antes, destaque, depois, frase, só no Completo]
+// 15/12/2026 (2ª versão): o João achou a primeira "copiada" do app de exemplo. A cara agora é do Sallos:
+// "passagem de plantão" com a régua de 07h a 19h no topo, texto à esquerda, marca-texto verde e a voz de quem dá plantão.
 const BV_PASSOS = [
-  ["cal", "Tudo no seu ", "calendário", "", "Seus plantões, o dinheiro que entra e as contas para pagar, dia a dia."],
-  ["receber", "Saiba quando o dinheiro ", "cai", "", "Caiu? Toque em Sim. Atrasou? A cobrança vai pronta pelo WhatsApp."],
-  ["contas", "Nenhuma conta ", "esquecida", "", "Cadastre uma vez. De manhã o celular avisa o que vence no dia."],
-  ["saldo", "Quanto ", "sobra", " de verdade", "O que caiu, menos o que você pagou. Num número só, todo dia."],
-  ["voz", "Fale e o Sallos ", "lança", "", "Segure o botão + e diga o que aconteceu. Você confere antes de salvar."],
-  ["imposto", "Imposto sem ", "susto", "", "Quanto separar de cada recebimento e as guias com o dia de pagar.", true],
-  ["invest", "Sua carteira ", "ao vivo", "", "Preços atualizados a cada 5 minutos. Veja quanto cada papel subiu ou caiu hoje, a rentabilidade e os dividendos.", true],
+  ["cal", "Agenda", "Escala e dinheiro na ", "mesma folha", "", "Plantão, pagamento e conta, cada um no seu dia. Sem caderninho."],
+  ["receber", "Recebimentos", "Plantão feito é plantão ", "pago", "", "O Sallos sabe quando cada hospital deve pagar. Atrasou? A cobrança vai pronta no WhatsApp."],
+  ["contas", "Contas", "Nenhum boleto vence ", "escondido", "", "Cadastre uma vez. Às 7h o celular avisa o que vence no dia."],
+  ["saldo", "Hoje", "Quanto sobra, ", "sem planilha", "", "O que caiu menos o que saiu, num número só. Todo dia."],
+  ["voz", "Sallos Voice", "Saiu do plantão? É ", "só falar", "", "Segure o + e conte o que aconteceu. Você confere antes de salvar."],
+  ["imposto", "Impostos", "Imposto separado ", "antes do susto", "", "Quanto guardar de cada recebimento e o dia de pagar cada guia.", true],
+  ["invest", "Investimentos", "Sua carteira de ", "5 em 5 minutos", "", "Quanto cada papel subiu ou caiu hoje, a rentabilidade e os dividendos.", true],
 ];
 
 function Titulo({ antes, palavra, depois }) {
+  return <h2>{antes}<mark className="gb-marca-txt">{palavra}</mark>{depois}</h2>;
+}
+
+// régua do plantão: 07h às 19h, um pedaço por passo
+function Regua({ i, total, rotulo }) {
+  const hora = (n) => String(7 + Math.round((12 * n) / total)).padStart(2, "0") + "h";
   return (
-    <h2>{antes}<em>{palavra}<svg className="gb-risco" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M4 9.5 C 48 4, 120 3, 196 6.5" /></svg></em>{depois}</h2>
+    <div className="gb-regua" aria-label={`Passo ${i + 1} de ${total}`}>
+      <div className="gb-regua-t"><span>Passagem de plantão</span><span className="mono">{hora(i + 1)}</span></div>
+      <div className="gb-regua-b">{Array.from({ length: total }, (_, n) => <i key={n} className={n < i ? "feito" : n === i ? "on" : ""} />)}</div>
+      <div className="gb-regua-h mono"><span>07h</span><span>{rotulo}</span><span>19h</span></div>
+    </div>
   );
 }
 
@@ -173,9 +185,10 @@ function BoasVindas({ onFim, rever = false }) {
   return (
     <div className={`gb ${ult ? "ult" : ""}`} role="dialog" aria-modal="true" aria-label="Boas-vindas ao Sallos" id="boas-vindas" onTouchStart={ini} onTouchEnd={fim}>
       <div className="gb-topo">
-        <span className="gb-marca"><span className="gb-logo"><IconLogo size={24} /></span>Sallos</span>
+        <span className="gb-marca"><span className="gb-logo"><IconLogo size={22} /></span>Sallos</span>
         {!ult && <button type="button" className="bv-pular gb-pular" onClick={() => (rever ? onFim(null) : ir(BV_PASSOS.length))}>{rever ? "Fechar" : "Pular"}</button>}
       </div>
+      <Regua i={i} total={total} rotulo={ult ? "Último passo" : p[1]} />
       {ult ? (
         <div key="ult" className="gb-corpo gb-modo">
           <Titulo antes="Como você quer " palavra="começar" depois="?" />
@@ -187,18 +200,15 @@ function BoasVindas({ onFim, rever = false }) {
         <>
           <div key={"d" + i} className={`gb-palco ${dir < 0 ? "volta" : ""}`}><Desenho id={p[0]} /></div>
           <div key={"t" + i} className={`gb-corpo ${dir < 0 ? "volta" : ""}`}>
-            {p[5] && <span className="gb-tag">No modo Completo</span>}
-            <Titulo antes={p[1]} palavra={p[2]} depois={p[3]} />
-            <p>{p[4]}</p>
+            {p[6] && <span className="gb-tag">No modo Completo</span>}
+            <Titulo antes={p[2]} palavra={p[3]} depois={p[4]} />
+            <p>{p[5]}</p>
           </div>
         </>
       )}
       <div className="gb-nav">
-        <button type="button" className="gb-seta" onClick={() => ir(i - 1)} disabled={i === 0} aria-label="Voltar"><IconChevronLeft size={22} /></button>
-        <div className="gb-pontos" aria-label={`Passo ${i + 1} de ${total}`}>{Array.from({ length: total }, (_, n) => <button key={n} type="button" className={n === i ? "on" : ""} onClick={() => ir(n)} aria-label={`Ir para o passo ${n + 1}`} />)}</div>
-        {ult || fimRever
-          ? <button type="button" className="btn btn-primary bv-seguir gb-comecar" onClick={seguir}>{ult ? "Começar" : "Fechar"}</button>
-          : <button type="button" className="gb-seta prox bv-seguir" onClick={seguir} aria-label="Próximo"><IconChevronRight size={22} /></button>}
+        <button type="button" className="gb-voltar" onClick={() => ir(i - 1)} disabled={i === 0}><IconChevronLeft size={18} />Voltar</button>
+        <button type="button" className="btn btn-primary bv-seguir gb-comecar" onClick={seguir}>{ult ? "Começar" : fimRever ? "Fechar" : "Continuar"}{!ult && !fimRever && <IconChevronRight size={18} />}</button>
       </div>
     </div>
   );

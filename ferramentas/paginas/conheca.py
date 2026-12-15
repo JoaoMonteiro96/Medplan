@@ -38,15 +38,16 @@ FLUXO = [
 # Também faz: (título, frase)
 TAMBEM = [
  ("Calendário de plantões", "Plantão de dia (SD), de noite (SN) e de 24 horas, cada hospital com a sua cor."),
+ ("Atraso dos hospitais", "Quanto cada hospital costuma atrasar e quando o dinheiro deve cair de verdade."),
+ ("Resumo da manhã", "Um aviso no celular com o plantão do dia e as contas que vencem."),
  ("Férias sem susto", "Veja quanto deixa de receber e se as contas continuam pagas."),
  ("Vale a pena esse plantão?", "Quanto entra de verdade, depois do imposto, e quanto dá por hora."),
- ("Resumo da manhã", "Um aviso no celular com o plantão do dia e as contas que vencem."),
  ("Funciona sem internet", "Lance no subsolo do hospital. Quando a internet voltar, tudo se sincroniza."),
- ("Instala sem loja", "Abra sallos.com.br e coloque na tela inicial do celular."),
 ]
 
 INCLUI = [
  "Plantões, calendário e cobrança pelo WhatsApp",
+ "Sallos Voice: lance e pergunte falando",
  "Contas, metas e “Quando posso dar menos plantões?”",
  "Impostos: guias, notas do mês e IR do ano",
  "Investimentos com preço do pregão e dividendos",
@@ -61,6 +62,7 @@ FAQ = [
  ("Preciso entender de contabilidade?", "Não. Você lança o que recebe e o que paga, e o app mostra uma estimativa de quanto separar para o imposto, em reais."),
  ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no navegador e coloque na tela inicial. Ele funciona como um aplicativo, inclusive sem internet."),
  ("Meus dados ficam seguros?", "A conexão é protegida e cada conta só enxerga os próprios dados. Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. Dá para exportar ou excluir tudo quando quiser."),
+ ("O Sallos usa inteligência artificial?", "Só quando você usa o Sallos Voice ou abre Sua semana. No Voice vão a frase que você disse e os nomes dos seus hospitais; em Sua semana, só números, sem nomes. Nada entra no app sem você confirmar."),
  ("O Sallos indica investimentos?", "Não. Ele organiza o que você já tem e mostra os números. As decisões são suas."),
 ]
 
