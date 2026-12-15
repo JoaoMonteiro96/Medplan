@@ -6,7 +6,7 @@ import { IconCheck, IconLogo, ModoEscolha, IconChevronLeft, IconChevronRight, Ic
 
 const Mic = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><line x1="12" y1="17" x2="12" y2="21" /></svg>;
 const Zap = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 3.5A11 11 0 0 0 3.2 16.8L2 22l5.3-1.2A11 11 0 0 0 20.5 3.5Zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-3.1.7.7-3-.2-.3A9 9 0 1 1 12 20.5Z" /></svg>;
-const Logo = () => <span className="gbi-logo"><IconLogo size={16} /></span>;
+const Logo = () => <span className="gbi-logo"><IconLogo size={26} /></span>;
 
 // anel simples para o desenho do saldo
 function Anel({ pct, cor, nome, valor }) {
@@ -22,18 +22,31 @@ function Anel({ pct, cor, nome, valor }) {
 // desenhos: pedaços das telas de verdade, com dados fictícios
 function Desenho({ id }) {
   if (id === "cal") {
-    const hosp = { 2: "a", 5: "b", 9: "a", 12: "b", 16: "a", 19: "a", 20: "b", 23: "a", 26: "b", 30: "a" };
+    // igual ao calendário do celular: bolinha na cor do hospital, horas e a faixa do dinheiro do dia
+    const pl = { 1: ["h1", "24h"], 3: ["h1", "12h"], 5: ["h2", "12h"], 6: ["h3", "12h"], 8: ["h1", "12h"], 10: ["h1", "12h"], 11: ["h2", "12h"], 12: ["h3", "12h"], 15: ["h1", "12h"], 16: ["h2", "12h"], 17: ["h1", "12h"], 18: ["h2", "12h"], 20: ["h3", "12h"], 22: ["h1", "12h"], 24: ["h2", "12h"], 29: ["h1", "12h"] };
+    const din = { 1: "in", 2: "out", 3: "in", 5: "in", 8: "in", 10: "in", 13: "out", 15: "prev", 16: "prev", 17: "prev", 18: "prev", 20: "prev", 21: "outp", 22: "prev", 24: "prev", 25: "outp", 29: "prev" };
     return (
       <div className="gbi">
         <div className="gbi-card gbi-cal" style={{ "--d": 0 }}>
-          <div className="gbi-cal-top"><b>Dezembro</b><span><i className="a" />Hospital Central <i className="b" />UPA Norte</span></div>
+          <div className="gbi-cal-top"><b>Dezembro</b></div>
           <div className="gbi-cal-g">
-            {["S", "T", "Q", "Q", "S", "S", "D"].map((d, k) => <span key={"w" + k} className="w">{d}</span>)}
-            {Array.from({ length: 31 }, (_, k) => k + 1).map((d) => <span key={d} className={`${hosp[d] || ""} ${d === 15 ? "hj" : ""}`}>{d}</span>)}
+            {["D", "S", "T", "Q", "Q", "S", "S"].map((d, k) => <span key={"w" + k} className="w">{d}</span>)}
+            <span className="v" /><span className="v" />
+            {Array.from({ length: 31 }, (_, k) => k + 1).map((d) => (
+              <span key={d} className={`c ${d === 15 ? "hj" : ""}`}>
+                <b>{d}</b>
+                {pl[d] && <><i className={"gbi-pt " + pl[d][0]} /><small>{pl[d][1]}</small></>}
+                {din[d] && <em className={din[d]} />}
+              </span>
+            ))}
           </div>
+          <div className="gbi-leg"><span><em className="in" />entrou</span><span><em className="out" />contas</span><span><em className="prev" />previsto</span></div>
         </div>
-        <div className="gbi-card gbi-flut gbi-plt" style={{ "--d": 1 }}>
-          <span className="gbi-dot a" /><span><b>Sáb 19 · SD 7h às 19h</b><small>Hospital Central</small></span><b className="mono">R$ 1.500</b>
+        <div className="gbi-card gbi-flut gbi-dia" style={{ "--d": 1 }}>
+          <small className="gbi-rot">Sábado, 5</small>
+          <div className="gbi-lin"><span className="gbi-l1"><i className="gbi-pt h2" /><b>Plantão UPA Norte</b></span><small>SD · 12h</small></div>
+          <div className="gbi-lin"><span className="gbi-l1"><b>Caiu: Hospital Central</b></span><b className="mono gbi-mais">+ R$ 5.000</b></div>
+          <div className="gbi-lin"><span className="gbi-l1"><b>Pagar: aluguel</b></span><b className="mono gbi-menos">− R$ 2.500</b></div>
         </div>
       </div>
     );
@@ -88,17 +101,38 @@ function Desenho({ id }) {
       </div>
     </div>
   );
-  return (
+  if (id === "imposto") return (
     <div className="gbi">
       <div className="gbi-card" style={{ "--d": 0 }}>
         <small className="gbi-rot">Separe para o imposto</small>
         <div className="gbi-grande mono">R$ 2.180</div>
-        <div className="gbi-lin"><span><b>Guia do imposto</b><small>vence 20/12</small></span><em className="gbi-cob ok">Paguei</em></div>
+        <div className="gbi-sub">de R$ 14.720 que caiu em dezembro</div>
       </div>
       <div className="gbi-card gbi-flut" style={{ "--d": 1 }}>
-        <small className="gbi-rot">Sua carteira</small>
-        <div className="gbi-lin"><b className="mono gbi-med">R$ 184.320</b><span className="gbi-sobe">▲ 12,4%</span></div>
-        <svg className="gbi-graf" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34 L25 31 L50 32 L75 25 L100 26 L125 19 L150 20 L175 10 L200 5" fill="none" stroke="#16A34A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        <small className="gbi-rot">Guias para pagar</small>
+        <div className="gbi-lin"><span><b>Simples Nacional</b><small>vence 20/12</small></span><em className="gbi-cob ok">Paguei</em></div>
+        <div className="gbi-lin"><span><b>INSS do pró-labore</b><small>vence 20/12</small></span><b className="mono">R$ 312</b></div>
+      </div>
+    </div>
+  );
+  const papeis = [["PETR4", "+ R$ 86", "+1,8%", 1, "M0 18 L12 16 L24 17 L36 12 L48 13 L60 8 L72 9 L84 4"], ["HGLG11", "+ R$ 41", "+0,6%", 1, "M0 14 L12 15 L24 12 L36 13 L48 10 L60 11 L72 9 L84 8"], ["ITUB4", "− R$ 23", "−0,4%", 0, "M0 6 L12 8 L24 7 L36 11 L48 10 L60 13 L72 12 L84 15"], ["MXRF11", "+ R$ 9", "+0,3%", 1, "M0 13 L12 12 L24 14 L36 11 L48 12 L60 10 L72 11 L84 9"]];
+  return (
+    <div className="gbi">
+      <div className="gbi-card gbi-inv" style={{ "--d": 0 }}>
+        <div className="gbi-inv-top"><span><small className="gbi-rot">Sua carteira hoje</small><b className="mono gbi-med">+ R$ 1.240</b> <span className="gbi-pill">+0,7%</span></span></div>
+        <div className="gbi-vivo"><i />atualizado às 14:35 · a cada 5 min</div>
+        {papeis.map(([t, v, p, sobe, d]) => (
+          <div key={t} className="gbi-papel">
+            <span className="gbi-tk">{t.slice(0, 2)}<img src={"logos/" + t + ".svg"} alt="" width="30" height="30" onError={(e) => { e.currentTarget.style.display = "none"; }} /></span>
+            <b>{t}</b>
+            <svg viewBox="0 0 84 20" aria-hidden="true"><path d={d} fill="none" stroke={sobe ? "#16A34A" : "#DC2626"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <span className="gbi-pv"><b className="mono">{v}</b><span className={"gbi-pill " + (sobe ? "" : "neg")}>{p}</span></span>
+          </div>
+        ))}
+      </div>
+      <div className="gbi-card gbi-flut gbi-mini2" style={{ "--d": 1 }}>
+        <span><small>Desde a compra</small><b className="mono gbi-sobe">▲ 12,4%</b></span>
+        <span><small>Dividendos no mês</small><b className="mono">R$ 842</b></span>
       </div>
     </div>
   );
@@ -106,12 +140,13 @@ function Desenho({ id }) {
 
 // [id, antes, palavra sublinhada, depois, frase, só no Completo]
 const BV_PASSOS = [
-  ["cal", "Seus plantões no ", "calendário", "", "Toque no dia e escolha o hospital. O valor do último plantão já vem pronto."],
+  ["cal", "Tudo no seu ", "calendário", "", "Seus plantões, o dinheiro que entra e as contas para pagar, dia a dia."],
   ["receber", "Saiba quando o dinheiro ", "cai", "", "Caiu? Toque em Sim. Atrasou? A cobrança vai pronta pelo WhatsApp."],
   ["contas", "Nenhuma conta ", "esquecida", "", "Cadastre uma vez. De manhã o celular avisa o que vence no dia."],
   ["saldo", "Quanto ", "sobra", " de verdade", "O que caiu, menos o que você pagou. Num número só, todo dia."],
   ["voz", "Fale e o Sallos ", "lança", "", "Segure o botão + e diga o que aconteceu. Você confere antes de salvar."],
-  ["completo", "Imposto e ", "investimentos", "", "Quanto separar para o imposto e sua carteira com o preço do dia.", true],
+  ["imposto", "Imposto sem ", "susto", "", "Quanto separar de cada recebimento e as guias com o dia de pagar.", true],
+  ["invest", "Sua carteira ", "ao vivo", "", "Preços atualizados a cada 5 minutos. Veja quanto cada papel subiu ou caiu hoje, a rentabilidade e os dividendos.", true],
 ];
 
 function Titulo({ antes, palavra, depois }) {
@@ -138,7 +173,7 @@ function BoasVindas({ onFim, rever = false }) {
   return (
     <div className={`gb ${ult ? "ult" : ""}`} role="dialog" aria-modal="true" aria-label="Boas-vindas ao Sallos" id="boas-vindas" onTouchStart={ini} onTouchEnd={fim}>
       <div className="gb-topo">
-        <span className="gb-marca"><span className="gb-logo"><IconLogo size={20} /></span>Sallos</span>
+        <span className="gb-marca"><span className="gb-logo"><IconLogo size={24} /></span>Sallos</span>
         {!ult && <button type="button" className="bv-pular gb-pular" onClick={() => (rever ? onFim(null) : ir(BV_PASSOS.length))}>{rever ? "Fechar" : "Pular"}</button>}
       </div>
       {ult ? (
