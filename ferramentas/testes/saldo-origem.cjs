@@ -22,9 +22,7 @@ const OUT = path.join(__dirname, '..', 'saida');
     await p.goto(s.url); await p.waitForTimeout(2600); await p.addStyleTag({ content: '#splash{display:none!important}' });
     if (erros.length) console.log('ERROS', erros); if (cel) await p.click('.hj-saldo-bt'); else await p.click('.hj-conta-ver');
     await p.waitForTimeout(500);
-    const curta = await p.evaluate(() => { const c = document.querySelector('#saldo-conta.curta'); return c ? c.innerText.split('\n').filter(Boolean).length : 0; });
-    ok(curta > 0 && curta <= 8, w + ': a conta abre curta (entrou, saiu, fim do mês), ' + curta + ' linhas');
-    await p.click('#saldo-det'); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => !!document.querySelector('#saldo-conta [data-grupo=entrou] .hj-gt b') && !!document.querySelector('#saldo-conta [data-grupo=saiu] .hj-gt b') && !document.querySelector('#saldo-det')), w + ': conta em blocos (Entrou, Saiu), sem "Ver detalhes"');
     const r = await p.evaluate(() => {
       const c = document.querySelector('#saldo-conta'); if (!c) return null;
       const num = (t) => { const n = Number(t.replace(/[^\d,]/g, '').replace(',', '.')); return /−/.test(t) ? -n : n; };
@@ -39,7 +37,7 @@ const OUT = path.join(__dirname, '..', 'saida');
       const vend = r.linhas.find((l) => l.g === 'vendas');
       ok(vend && /lucro de R\$/.test(vend.t), w + ': mostra as vendas de investimentos com o lucro');
       ok(r.linhas.some((l) => l.g === 'trabalho') && r.linhas.some((l) => l.g === 'contas') && r.linhas.length <= 5, w + ': enxuto: no máximo 5 linhas');
-      ok(Math.abs(r.linhas.reduce((a, l) => a + l.v, 0) - r.tot) < 1, w + ': as linhas somam o saldo (' + r.linhas.reduce((a, l) => a + l.v, 0).toFixed(2) + ' = ' + r.tot + ')');
+      ok(Math.abs(r.linhas.reduce((a, l) => a + l.v, 0) - r.tot) < 3, w + ': as linhas somam o saldo (' + r.linhas.reduce((a, l) => a + l.v, 0).toFixed(2) + ' = ' + r.tot + ')');
       ok(!r.corte, w + ': valores numa linha só (fonte não quebra)');
     }
     await p.evaluate(() => document.querySelector('#saldo-conta').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);

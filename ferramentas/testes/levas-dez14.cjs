@@ -50,9 +50,9 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
 
     // 1b) De onde vem o saldo: curto
     await p.$eval('#hoje-saldo', (e) => e.scrollIntoView({ block: 'start' })); await p.click('.hj-saldo-bt'); await p.waitForTimeout(500);
-    ok(!!(await p.$('#saldo-conta.curta #saldo-det')), w + ': "De onde vem?" abre curto, com Ver detalhes');
+    ok(!!(await p.$('#saldo-conta.blocos [data-grupo="entrou"]')) && !!(await p.$('#saldo-conta.blocos [data-grupo="saiu"]')), w + ': "De onde vem?" em blocos (Entrou, Saiu, fim do mês)');
+    ok(await p.$$eval('#saldo-conta b', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1 && !/,\d\d$/.test(b.textContent.trim()))), w + ': valores do saldo sem corte e sem centavos');
     await p.evaluate(() => scrollBy(0, -120)); await foto(p, `saldo-${w}-${tema}`);
-    await p.click('#saldo-det'); await p.waitForTimeout(300); await foto(p, `saldo-detalhe-${w}-${tema}`);
     await p.click('.hj-saldo-bt'); await p.waitForTimeout(300);
     // 2) Sua semana
     const sem = await p.$('#hoje-semana');

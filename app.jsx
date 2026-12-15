@@ -9650,14 +9650,24 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .sm-ia{font-size:12px;color:var(--text-dim);margin-top:10px}
 @media (max-width:560px){.app .sm-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .app .cob-tom{margin:4px 0 10px;gap:6px}
-.app .hj-conta.curta{display:flex;flex-direction:column;gap:10px}
-.app .hj-c2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.app .hj-c2>div{display:flex;flex-direction:column;gap:2px;min-width:0}.app .hj-c2 small{font-size:12.5px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.app .hj-c2 b{font-size:18px;font-weight:600}.app .hj-c2 b.pos{color:var(--verde-t)}.app .hj-c2 b.neg{color:var(--text)}
-.app .hj-cbar{display:flex;flex-direction:column;gap:4px}.app .hj-cbar i{display:block;height:5px;border-radius:99px;background:#16A34A;opacity:.75}.app .hj-cbar i.s{background:#94A3B8;opacity:.6}
-.app .hj-cfim{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-top:10px;border-top:1px solid var(--hair,var(--border))}
-.app .hj-cfim span{font-size:13.5px;color:var(--text-dim)}.app .hj-cfim b{font-size:16px;font-weight:600}.app .hj-cfim b.neg{color:#B91C1C}
-.app .hj-cdet{align-self:flex-start;font-size:13px;padding:2px 0}
+.app .hj-conta.blocos{display:flex;flex-direction:column;gap:14px}
+.app .hj-g{display:flex;flex-direction:column;gap:7px}
+.app .hj-gt{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.app .hj-gt span{font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-dim)}
+.app .hj-gt b{font-size:16px;font-weight:600}.app .hj-g.entrou .hj-gt b{color:var(--verde-t)}
+.app .hj-conta.blocos .hj-cl{display:grid;grid-template-columns:minmax(0,1fr) 56px auto;align-items:center;gap:10px;padding:0;border:0}
+.app .hj-conta.blocos .hj-g.fim .hj-cl{grid-template-columns:minmax(0,1fr) auto}
+.app .hj-conta.blocos .hj-cr{min-width:0}.app .hj-conta.blocos .hj-cr>span{font-size:14px;color:var(--text)}.app .hj-conta.blocos .hj-cr small{font-size:12px;color:var(--text-dim)}
+.app .hj-conta.blocos .hj-cv{font-size:14px;font-weight:500;color:var(--text);min-width:64px;text-align:right;white-space:nowrap}
+.app .hj-gb{display:block;height:5px;border-radius:99px;background:var(--hair,var(--border));overflow:hidden}.app .hj-gb>i{display:block;height:100%;border-radius:99px;background:#16A34A;opacity:.7}.app .hj-g.saiu .hj-gb>i{background:#94A3B8}
+.app .hj-conta.blocos .hj-ctot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0;padding:11px 0 0;border-top:1px solid var(--hair,var(--border))}
+.app .hj-conta.blocos .hj-ctot span{font-size:14px;font-weight:600}.app .hj-conta.blocos .hj-ctot b{font-size:17px;font-weight:600}.app .hj-conta.blocos .hj-ctot b.neg{color:#B91C1C}
+.app .hj-conta.blocos .hj-ctot.fim{padding-top:9px}
+@media (max-width:359px){.app .hj-conta.blocos .hj-cl{grid-template-columns:minmax(0,1fr) 34px auto}}
+.app .dhero-s .hj-conta.blocos{max-width:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:36px;row-gap:12px;align-items:start}
+.app .dhero-s .hj-conta.blocos>.hj-g.entrou{grid-column:1;grid-row:1}.app .dhero-s .hj-conta.blocos>.hj-g.saiu{grid-column:2;grid-row:1}
+.app .dhero-s .hj-conta.blocos>.hj-ctot{grid-column:1 / span 2;grid-row:2}
+.app .dhero-s .hj-conta.blocos>.hj-g.fim{grid-column:3;grid-row:1 / span 2;padding-left:36px;border-left:1px solid var(--hair,var(--border));height:100%;box-sizing:border-box}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -11993,42 +12003,40 @@ function SaldoConta({ conta, saldo, simples }) {
   const linhas = [
     { k: "trabalho", rot: fx.v > 0.005 && pl.v > 0.005 ? "Plantões e salário" : fx.v > 0.005 ? "Salário e cargo fixo" : "Plantões", v: pl.v + fx.v, sai: false },
     { k: "outras", rot: dv.v > 0.005 ? "Dividendos e outras receitas" : "Outras receitas", v: rc.v + dv.v, sai: false },
-    { k: "vendas", rot: "Vendas de investimentos", sub: Math.abs(vd.lucro) > 0.5 ? `${vd.lucro >= 0 ? "lucro" : "prejuízo"} de ${fmtBRL(Math.abs(vd.lucro))}` : "", v: vd.v, sai: false },
+    { k: "vendas", rot: "Vendas de investimentos", sub: Math.abs(vd.lucro) > 0.5 ? `${vd.lucro >= 0 ? "lucro" : "prejuízo"} de ${fmtRedondo(Math.abs(vd.lucro))}` : "", v: vd.v, sai: false },
     { k: "contas", rot: "Contas pagas", v: ct.v, sai: true },
     { k: "investido", rot: "Investido", v: Math.abs(inv), sai: inv > 0 },
   ].filter((x) => x.v > 0.005);
-  // visão curta (14/12/2026, pedido do João: "muito texto, muito número"): entrou, saiu e o fim do mês; o detalhe fica em "Ver detalhes"
-  const [det, setDet] = useState(false);
-  const entrou = linhas.filter((x) => !x.sai).reduce((a, x) => a + x.v, 0), saiu = linhas.filter((x) => x.sai).reduce((a, x) => a + x.v, 0);
+  // em três blocos (15/12/2026, pedido do João: "em detalhes, mais objetivo e fácil"): Entrou, Saiu e Até o fim do mês,
+  // cada um com o total no título e as partes embaixo, sem centavos; a versão só com os totais foi recusada (repetia a tela)
+  const ent = linhas.filter((x) => !x.sai), sds = linhas.filter((x) => x.sai);
+  const entrou = ent.reduce((a, x) => a + x.v, 0), saiu = sds.reduce((a, x) => a + x.v, 0);
   const fimMes = saldo + (conta.entra || 0) - (conta.sai || 0), temFim = conta.entra > 0.005 || conta.sai > 0.005;
   const sinal = (v) => (v < 0 ? "− " : "") + fmtRedondo(Math.abs(v));
-  if (!det) return (
-    <div className="hj-conta curta" id="saldo-conta">
-      <div className="hj-c2">
-        <div><small>Entrou{conta.desde ? " desde " + conta.desde.replace(/ de (\d{4})$/, "") : ""}</small><b className="mono pos">{fmtRedondo(entrou)}</b></div>
-        <div><small>Saiu</small><b className="mono neg">{fmtRedondo(saiu)}</b></div>
-      </div>
-      {entrou + saiu > 0 && <div className="hj-cbar" aria-hidden="true"><i style={{ width: `${(entrou / Math.max(entrou, saiu)) * 100}%` }} /><i className="s" style={{ width: `${(saiu / Math.max(entrou, saiu)) * 100}%` }} /></div>}
-      {temFim && <div className="hj-cfim" id="saldo-fim"><span>No fim de {conta.mes}</span><b className={"mono" + (fimMes < 0 ? " neg" : "")}>{sinal(fimMes)}</b></div>}
-      <button type="button" className="link-btn hj-cdet" id="saldo-det" onClick={() => setDet(true)}>Ver detalhes</button>
+  const curto = (v) => fmtRedondo(v).replace(/^R\$\s?/, "");
+  const grupo = (k, tit, tot, itens) => itens.length > 0 && (
+    <div className={"hj-g " + k} data-grupo={k}>
+      <div className="hj-gt"><span>{tit}</span><b className="mono">{fmtRedondo(tot)}</b></div>
+      {itens.map((x) => (
+        <div key={x.k} className={`hj-cl ${x.sai ? "out" : "in"}`} data-orig={x.k}>
+          <span className="hj-cr"><span>{x.rot}</span>{x.sub && <small>{x.sub}</small>}</span>
+          <i className="hj-gb" aria-hidden="true"><i style={{ width: `${Math.max(4, (x.v / (tot || 1)) * 100)}%` }} /></i>
+          <b className="mono hj-cv">{x.sai ? "− " : ""}{curto(x.v)}</b>
+        </div>
+      ))}
     </div>
   );
   return (
-    <div className="hj-conta" id="saldo-conta">
-      {linhas.map((x) => (
-        <div key={x.k} className={`hj-cl ${x.sai ? "out" : "in"}`} data-orig={x.k}>
-          <span className="hj-cr"><span>{x.rot}</span>{x.sub && <small>{x.sub}</small>}</span>
-          <b className="mono hj-cv">{x.sai ? "− " : "+ "}{fmtBRL(x.v)}</b>
-        </div>
-      ))}
-      <div className="hj-ctot"><span>Saldo em caixa</span><b className="mono">{saldo < 0 ? "− " : ""}{fmtBRL(Math.abs(saldo))}</b></div>
-      {(conta.entra > 0.005 || conta.sai > 0.005) && <div className="hj-fim" id="saldo-fim">
-        {conta.entra > 0.005 && <div className="hj-cl in"><span className="hj-cr"><span>Ainda vai entrar em {conta.mes}</span></span><b className="mono hj-cv">+ {fmtBRL(conta.entra)}</b></div>}
-        {conta.sai > 0.005 && <div className="hj-cl out"><span className="hj-cr"><span>Ainda vai sair em {conta.mes}</span></span><b className="mono hj-cv">− {fmtBRL(conta.sai)}</b></div>}
-        <div className="hj-ctot"><span>No fim do mês</span><b className="mono">{saldo + conta.entra - conta.sai < 0 ? "− " : ""}{fmtBRL(Math.abs(saldo + conta.entra - conta.sai))}</b></div>
+    <div className="hj-conta blocos" id="saldo-conta">
+      {grupo("entrou", "Entrou" + (conta.desde ? " desde " + conta.desde.replace(/ de (\d{4})$/, "") : ""), entrou, ent)}
+      {grupo("saiu", "Saiu", saiu, sds)}
+      <div className="hj-ctot"><span>Saldo hoje</span><b className="mono">{sinal(saldo)}</b></div>
+      {temFim && <div className="hj-g fim" id="saldo-fim">
+        <div className="hj-gt"><span>Até o fim de {conta.mes}</span></div>
+        {conta.entra > 0.005 && <div className="hj-cl in"><span className="hj-cr"><span>Ainda vai entrar</span></span><b className="mono hj-cv">+ {curto(conta.entra)}</b></div>}
+        {conta.sai > 0.005 && <div className="hj-cl out"><span className="hj-cr"><span>Ainda vai sair</span></span><b className="mono hj-cv">− {curto(conta.sai)}</b></div>}
+        <div className="hj-ctot fim"><span>Saldo no fim do mês</span><b className={"mono" + (fimMes < 0 ? " neg" : "")}>{sinal(fimMes)}</b></div>
       </div>}
-      {conta.desde && <small className="hj-conta-n">Desde {conta.desde}</small>}
-      <button type="button" className="link-btn hj-cdet" onClick={() => setDet(false)}>Ver menos</button>
     </div>
   );
 }
