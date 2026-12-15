@@ -2,7 +2,7 @@
 
 Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
-## Pronto, esperando o ok do João (15/12/2026)
+## Publicado em 15/12/2026 (versão 202612142147, com o ok do João)
 
 - Sua semana em destaque na Hoje (trabalho, eventos, o que cai e o que vence), "De onde vem?" em conta simples (opção 1), Voice sem a lista de exemplos na abertura, linha da folga retirada e menu Mais no formato antigo. Detalhes no `CLAUDE.md`.
 
