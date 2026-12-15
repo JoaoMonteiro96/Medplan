@@ -72,3 +72,4 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 - 14/12/2026: avaliação do app, concorrentes e hábito diário (três estudos em `docs/`); feito e ainda não publicado: "Folga até a próxima entrada" na Hoje com a janela "Seu caixa nos próximos 30 dias", pergunta da folga no Voice, número no ícone e consertos da avaliação ("Recebi os N até hoje" no celular, título cortado, plurais). Espera o ok do João.
 
 - 14/12/2026 (2ª rodada da validação): João cortou Folga por dia, "E se o hospital atrasar?", Ler foto e a mudança da Nova despesa; pediu "Atraso dos hospitais" (combinado x real e impacto no dinheiro) e o "De onde vem?" do saldo curto. Feito, não publicado.
+- 15/12/2026: publicado (versão 202612142115): folga, levas 1 e 2 com os cortes do João, Atraso dos hospitais, De onde vem em três blocos, um número só em Investimentos.
