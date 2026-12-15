@@ -4028,7 +4028,8 @@ function App() {
     if (m < 0) { m = 11; y -= 1; } if (m > 11) { m = 0; y += 1; }
     setViewMonth(m); setViewYear(y); setSelectedDay(null);
     // troca de mês com direção (12/12/2026): o conteúdo entra do lado para onde a pessoa foi
-    try { const pg = document.querySelector(".app .page"); if (pg && !prefersReducedMotion()) { pg.classList.remove("mes-vai", "mes-volta"); void pg.offsetWidth; pg.classList.add(delta > 0 ? "mes-vai" : "mes-volta"); setTimeout(() => pg.classList.remove("mes-vai", "mes-volta"), 300); } } catch (e) {}
+    // 15/12/2026: pelo animate(), sem classe. Antes, tirar a classe "mes-vai" fazia o navegador repetir a entrada da tela (pgBack2) e a tela piscava.
+    try { const pn = document.querySelector(".app .page > .panel"); if (pn && pn.animate && !prefersReducedMotion()) { const x = delta > 0 ? 12 : -12; pn.animate([{ opacity: .35, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.22,1,.36,1)" }); } } catch (e) {}
   };
 
   const addVinculo = (data) => {
@@ -9157,14 +9158,14 @@ button.hj-lin{cursor:pointer}
 .xl-row.xl-indo{animation:linhaSai .2s var(--sai) .22s forwards}
 .hj-conf .hj-perg{animation:cartaoEntra .24s var(--ease) both}
 .hj-conf .hj-perg.hj-saiu{animation:cartaoSai .18s var(--sai) forwards}
-.page.mes-vai>.panel{animation:mesVai .24s var(--ease)}.page.mes-volta>.panel{animation:mesVolta .24s var(--ease)}
+
 .aviso{animation-duration:.42s;animation-timing-function:var(--mola)}
 }
 @keyframes hjDesenha{from{stroke-dashoffset:var(--c)}}
 @keyframes chkPop{40%{transform:scale(1.14)}}@keyframes chkRisca{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0)}}
 @keyframes linhaSai{to{opacity:0;transform:translateX(12px)}}
 @keyframes cartaoSai{to{opacity:0;transform:translateX(-24px)}}@keyframes cartaoEntra{from{opacity:0;transform:translateY(8px)}}
-@keyframes mesVai{from{opacity:.35;transform:translateX(12px)}}@keyframes mesVolta{from{opacity:.35;transform:translateX(-12px)}}
+
 @keyframes fundoSai{to{background-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}}
 .saindo:has(.sheet){animation:fundoSai .24s ease forwards!important}
 @media (prefers-reduced-motion:reduce){.giro,.spin{animation-duration:2.4s!important}}
