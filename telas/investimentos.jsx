@@ -1008,7 +1008,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const [catFilter, setCatFilter] = useState("todas");
   // ordem dos papéis dentro de cada classe (Ações, FIIs...), escolhida em cada uma e lembrada no aparelho
   const [ordemCat, setOrdemCat] = useState(() => { try { const v = JSON.parse(localStorage.getItem("mediplan-inv-ordem") || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } });
-  const ordemDe = (cat) => (["valor", "alta", "baixa", "qtd", "az"].includes(ordemCat[cat]) ? ordemCat[cat] : "valor");
+  const ordemDe = (cat) => (["valor", "valorMin", "alta", "baixa", "qtd", "qtdMin", "dia", "diaMin", "az"].includes(ordemCat[cat]) ? ordemCat[cat] : "valor");
   const setOrdem = (cat, v) => setOrdemCat((prev) => { const n = { ...prev, [cat]: v }; try { localStorage.setItem("mediplan-inv-ordem", JSON.stringify(n)); } catch (e) {} return n; });
   const [openKey, setOpenKey] = useState(null);
   const [analise, setAnalise] = useState(null);
@@ -1115,10 +1115,19 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     return Object.entries(map).map(([cat, value]) => ({ nome: cat, value, cor: invCatMeta(cat).color })).sort((a, b) => b.value - a.value);
   }, [positions]);
   const presentCats = classes.map((c) => c.nome);
-  const perf = positions.filter((p) => p.cost > 0 && p.cotacao > 0).map((p) => ({ label: p.description, pct: p.profitPct })).sort((a, b) => b.pct - a.pct);
+  const perfTodos = positions.filter((p) => p.cost > 0 && p.cotacao > 0);
+  const perfCats = [["Ações", "Ações"], ["FII", "FIIs"], ["ETF", "ETFs"]].filter(([c]) => perfTodos.some((p) => p.category === c));
+  const [perfCat, setPerfCat] = useState("todos");
+  const perfAtual = perfCat !== "todos" && perfCats.some(([c]) => c === perfCat) ? perfCat : "todos";
+  const perf = perfTodos.filter((p) => perfAtual === "todos" || p.category === perfAtual).map((p) => ({ label: p.description, pct: p.profitPct })).sort((a, b) => b.pct - a.pct);
   const topPos = positions.slice(0, 8).map((p) => ({ name: p.description, value: p.value }));
+  const diaPctDe = (p) => (antM[p.description] && antM[p.description].a > 0 && p.cotacao > 0 && diaItens.includes(p) ? ((p.cotacao - antM[p.description].a) / antM[p.description].a) * 100 : null);
+  const porDia = (s) => (a, b) => { const x = diaPctDe(a), y = diaPctDe(b); return x === null || y === null ? (x === null ? 1 : 0) - (y === null ? 1 : 0) || b.value - a.value : s * (y - x); }; // sem variação do dia: sempre no fim
   const sorters = {
     valor: (a, b) => b.value - a.value,
+    valorMin: (a, b) => a.value - b.value,
+    dia: porDia(1), diaMin: porDia(-1),
+    qtdMin: (a, b) => (a.isQty ? a.qty : Infinity) - (b.isQty ? b.qty : Infinity) || a.value - b.value,
     alta: (a, b) => b.profitPct - a.profitPct,
     baixa: (a, b) => a.profitPct - b.profitPct,
     az: (a, b) => a.description.localeCompare(b.description),
@@ -1295,6 +1304,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             </div>
             <div className="card">
               <div className="card-head"><h3 className="card-title">Desempenho por ativo</h3></div>
+              {perfCats.length > 0 && <div className="dn-at-tabs" role="tablist" id="perf-filtro">{[["todos", "Total"], ...perfCats].map(([c, n]) => <button key={c} type="button" role="tab" aria-selected={perfAtual === c} className={perfAtual === c ? "on" : ""} data-perf={c} onClick={() => setPerfCat(c)}>{n}</button>)}</div>}
               {perf.length === 0 ? <div className="empty-state">Informe a cotação (ou o valor atual) de cada ativo na aba “Ativos” para ver quem está subindo e quem está caindo.</div> : <PerfBars items={perf} />}
             </div>
           </div>
@@ -1360,9 +1370,14 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             const diaCl = diaItens.filter((p) => p.category === g.cat);
             const diaClBase = diaCl.reduce((a, p) => a + p.qty * antM[p.description].a, 0);
             const diaClPct = diaClBase > 0 ? (diaCl.reduce((a, p) => a + p.qty * (p.cotacao - antM[p.description].a), 0) / diaClBase) * 100 : null;
-            const diaDe = (p) => (antM[p.description] && antM[p.description].a > 0 && p.cotacao > 0 && diaItens.includes(p) ? ((p.cotacao - antM[p.description].a) / antM[p.description].a) * 100 : null);
+            const diaDe = diaPctDe;
             const sortBy = ordemDe(g.cat), setSortBy = (v) => setOrdem(g.cat, v);
-            const ordCol = (col) => setSortBy(col === "valor" ? "valor" : col === "az" ? "az" : sortBy === "alta" ? "baixa" : "alta");
+            // cabeçalho: um clique mostra o maior primeiro; outro clique, o menor
+            const COLS = { qtd: ["qtd", "qtdMin"], dia: ["dia", "diaMin"], var: ["alta", "baixa"], valor: ["valor", "valorMin"] };
+            const ordCol = (col) => setSortBy(col === "az" ? "az" : sortBy === COLS[col][0] ? COLS[col][1] : COLS[col][0]);
+            const clCol = (col) => (sortBy === COLS[col][0] ? "on" : sortBy === COLS[col][1] ? "on sobe" : "");
+            const temDia = g.items.some((x) => diaPctDe(x) !== null), temQtd = g.items.some((x) => x.isQty);
+            const nQ = g.cat === "FII" || g.cat === "ETF" ? "cotas" : g.cat === "Cripto" ? "quantidade" : "ações";
             const itens = todas ? g.items : g.items.slice(0, LIM);
             return (
               <section key={g.cat} className={`cl-card ${aberta ? "open" : ""} ${tabela ? "cl-tab" : ""}`} data-classe={g.cat}>
@@ -1389,16 +1404,17 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                   <div className="inv-ordem" role="group" aria-label={"Ordenar " + g.cat + " por"} data-ordem-classe={g.cat}>
                     <span>Ordenar por</span>
                     <select className="inv-ordem-sel" aria-label={"Ordenar " + g.cat + " por"} value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                      {[["valor", "Maior patrimônio"], ["alta", "Maior valorização"], ["baixa", "Maior desvalorização"], ...(g.items.some((x) => x.isQty) ? [["qtd", g.cat === "FII" || g.cat === "ETF" ? "Mais cotas" : g.cat === "Cripto" ? "Maior quantidade" : "Mais ações"]] : [])].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                      {[["valor", "Maior patrimônio"], ["valorMin", "Menor patrimônio"], ["alta", "Maior valorização"], ["baixa", "Maior desvalorização"], ...(temDia ? [["dia", "Maior alta " + (diaRot === "Hoje" ? "hoje" : "no último pregão")], ["diaMin", "Maior queda " + (diaRot === "Hoje" ? "hoje" : "no último pregão")]] : []), ...(temQtd ? [["qtd", nQ === "quantidade" ? "Maior quantidade" : "Mais " + nQ], ["qtdMin", nQ === "quantidade" ? "Menor quantidade" : "Menos " + nQ]] : []), ...(sortBy === "az" ? [["az", "Nome (A a Z)"]] : [])].map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                     </select>
                   </div>
                 )}
                 {aberta && tabela && (
                   <div className="tb-cols" role="presentation">
                     <button type="button" className={sortBy === "az" ? "on" : ""} onClick={() => ordCol("az")}>Ativo</button>
-                    <button type="button" className={sortBy === "qtd" ? "on" : ""} onClick={() => setSortBy("qtd")}>Quant.</button><span>Preço médio</span><span>Preço atual</span><span>{diaRot}</span>
-                    <button type="button" className={sortBy === "alta" || sortBy === "baixa" ? "on" : ""} onClick={() => ordCol("var")}>Rentabilidade</button>
-                    <button type="button" className={sortBy === "valor" ? "on" : ""} onClick={() => ordCol("valor")}>Saldo</button>
+                    <button type="button" data-col="qtd" className={clCol("qtd")} onClick={() => ordCol("qtd")}>Quant.</button><span>Preço médio</span><span>Preço atual</span>
+                    <button type="button" data-col="dia" className={clCol("dia")} onClick={() => ordCol("dia")}>{diaRot}</button>
+                    <button type="button" data-col="var" className={clCol("var")} onClick={() => ordCol("var")}>Rentabilidade</button>
+                    <button type="button" data-col="valor" className={clCol("valor")} onClick={() => ordCol("valor")}>Saldo</button>
                     <span>% Carteira</span>
                   </div>
                 )}

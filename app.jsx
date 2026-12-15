@@ -7185,7 +7185,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
           .tb-cols, .cl-row .ac-top.tb-row { display: grid; grid-template-columns: minmax(150px, 1.6fr) 80px 110px 110px 100px 120px 130px 90px; gap: 12px; align-items: center; }
           .tb-cols { padding: 9px 20px; border-top: 1px solid var(--border); background: var(--surface-2, #F8FAFB); font-size: 12px; font-weight: 600; color: var(--text-dim); }
           .tb-cols > * { text-align: right; white-space: nowrap; } .tb-cols > :first-child { text-align: left; }
-          .tb-cols button { background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer; } .tb-cols button:hover, .tb-cols button.on { color: var(--text); } .tb-cols button.on::after { content: " ↓"; }
+          .tb-cols button { background: none; border: none; padding: 0; font: inherit; color: inherit; cursor: pointer; } .tb-cols button:hover, .tb-cols button.on { color: var(--text); } .tb-cols button.on::after { content: " ↓"; } .tb-cols button.on.sobe::after { content: " ↑"; }
           .cl-row .ac-top.tb-row { padding: 12px 20px; }
           .tb-c { display: block; text-align: right; font-size: 14px; white-space: nowrap; }
           .tb-longo { display: inline; } .tb-curto { display: none; }
@@ -9721,6 +9721,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .sm-pri h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700;color:var(--text)}
 .app .sm-pri p{margin:0;font-size:15.5px;line-height:1.55;color:var(--text)}.app .sm-pri p.esp{display:flex;align-items:center;gap:8px;color:var(--text-dim)}
 :root[data-theme="dark"] .app .sm-pri{background:rgba(124,58,237,.12);border-color:rgba(196,181,253,.25)}
+.app .dgv-b>div>.card{border:none;box-shadow:none;background:none}
 /* ===== B-FIM ===== */
 `}</style>
 
