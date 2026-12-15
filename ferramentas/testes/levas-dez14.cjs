@@ -15,7 +15,10 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
   // dois plantões do Hospital Central recebidos 8 e 12 dias depois do combinado (para o "Atraso dos hospitais")
   { const hj = new Date(); const iso = (x) => x.toISOString().slice(0, 10); const ad = (sIso, k) => { const x = new Date(sIso + 'T12:00'); x.setDate(x.getDate() + k); return iso(x); };
     const hc = d.shifts.filter((x) => /Central/.test((d.vinculos.find((v) => v.id === x.vinculoId) || {}).nome || '') && x.date < ad(iso(hj), -40) && x.date > ad(iso(hj), -80)).slice(0, 2);
-    hc.forEach((x, i) => { x.recebido = true; x.recebidoEm = ad(x.payDate || x.date, i ? 12 : 8); }); }
+    hc.forEach((x, i) => { x.recebido = true; x.recebidoEm = ad(x.payDate || x.date, i ? 12 : 8); });
+    // para a "Sua semana": um evento amanhã, outro em 3 dias e um plantão em 2 dias
+    d.contab = d.contab || {}; d.contab.eventos = [...(d.contab.eventos || []), { id: 'evs1', data: ad(iso(hj), 1), titulo: 'Reunião da escala', hora: '19:30', nota: '' }, { id: 'evs2', data: ad(iso(hj), 3), titulo: 'Congresso de emergência', hora: '', nota: '' }];
+    const mod = d.shifts.find((x) => x.vinculoId); if (mod) d.shifts.push({ ...mod, id: 'sems1', date: ad(iso(hj), 2), periodo: 'SN', hours: 12, recebido: false, recebidoEm: undefined, recebidoValor: undefined, payDate: undefined }); }
   const foto = async (p, n) => { if (FOTOS) await p.screenshot({ path: path.join(OUT, n + '.png') }); };
   for (const [w, tema] of [[412, 'claro'], [344, 'escuro']]) {
     const ctx = await nav.newContext({ viewport: { width: w, height: 915 }, deviceScaleFactor: FOTOS ? 2 : 1, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block', acceptDownloads: true });
@@ -50,17 +53,21 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
 
     // 1b) De onde vem o saldo: curto
     await p.$eval('#hoje-saldo', (e) => e.scrollIntoView({ block: 'start' })); await p.click('.hj-saldo-bt'); await p.waitForTimeout(500);
-    ok(!!(await p.$('#saldo-conta.blocos [data-grupo="entrou"]')) && !!(await p.$('#saldo-conta.blocos [data-grupo="saiu"]')), w + ': "De onde vem?" em blocos (Entrou, Saiu, fim do mês)');
+    ok(!!(await p.$('#saldo-conta.simples .hj-cl.in')) && !!(await p.$('#saldo-conta.simples .hj-ctot')) && !(await p.$('#saldo-conta .hj-gb')), w + ': "De onde vem?" em conta simples (+, −, = Saldo hoje)');
     ok(await p.$$eval('#saldo-conta b', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1 && !/,\d\d$/.test(b.textContent.trim()))), w + ': valores do saldo sem corte e sem centavos');
     await p.evaluate(() => scrollBy(0, -120)); await foto(p, `saldo-${w}-${tema}`);
     await p.click('.hj-saldo-bt'); await p.waitForTimeout(300);
     // 2) Sua semana
     const sem = await p.$('#hoje-semana');
-    ok(!!sem, w + ': "Sua semana" ao lado de Editar');
+    ok(!!sem && (await sem.$$('.sem-d')).length === 7, w + ': cartão "Sua semana" com os 7 dias');
+    if (sem) await sem.scrollIntoViewIfNeeded();
+    if (sem) { await p.evaluate(() => scrollBy(0, 0)); await foto(p, `semana-cartao-${w}-${tema}`); }
     if (sem) {
       await sem.click(); await p.waitForSelector('#semana-sheet', { timeout: 5000 }); await p.waitForTimeout(600);
-      const t = await p.innerText('#semana-texto');
-      ok(/Semana com entradas/.test(t), w + ': mostra o texto (a IA recebeu só números, sem nomes)');
+      const t = await p.innerText('#semana-sheet');
+      ok(/Trabalho/.test(t) && /Eventos/.test(t) && /Vai cair/.test(t) && /A pagar/.test(t), w + ': semana com trabalho, eventos, o que cai e o que vence');
+      ok((await p.$$('#semana-lista .sm-dia')).length > 0, w + ': lista dia a dia');
+      ok(await p.$$eval('#semana-lista .sm-it', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), w + ': linhas da semana cabem na tela');
       ok(await p.$$eval('#semana-sheet .sm-4 b', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), w + ': números da semana sem corte');
       await foto(p, `semana-${w}-${tema}`);
       await p.keyboard.press('Escape'); await p.waitForTimeout(500);
@@ -97,8 +104,11 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
     // 5) Voice: Ler foto e perguntas novas
     await p.click('button[aria-label="Novo lançamento"]'); await p.waitForTimeout(500); await p.click('#add-falar'); await p.waitForSelector('#voz-sheet', { timeout: 8000 }); await p.waitForTimeout(300);
     ok(!(await p.$('#voz-foto')), w + ': Voice sem "Ler foto"');
-    ok(/Pergunte ao seu dinheiro/i.test(await p.innerText('#voz-sheet')), w + ': Voice tem "Pergunte ao seu dinheiro"');
+    ok(!(await p.$('#voz-sheet .fala-ex')) && !!(await p.$('#voz-exemplos')), w + ': Voice abre limpo, exemplos atrás de "O que posso falar?"');
     await foto(p, `voz-inicio-${w}-${tema}`);
+    await p.click('#voz-exemplos'); await p.waitForTimeout(200);
+    ok(/Quanto ganho por hora/.test(await p.innerText('#voz-sheet')), w + ': os exemplos abrem ao tocar');
+    await p.click('#voz-exemplos'); await p.waitForTimeout(150);
     for (const [fr, re] of [['Quanto ganho por hora?', /por hora/], ['Qual hospital paga melhor?', /por hora|melhor/], ['Gastei mais que no mês passado?', /mês passado/], ['Quanto sobrou este mês?', /(Sobram|Faltam) R\$/], ['Quanto investi este mês?', /investidos/]]) {
       await p.fill('#voz-txt', fr); await p.click('#voz-entender'); await p.waitForTimeout(500);
       const r = (await p.innerText('#voz-resposta').catch(() => '')).replace(/\s+/g, ' ');

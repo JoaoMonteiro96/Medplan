@@ -2,6 +2,10 @@
 
 Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
+## Pronto, esperando o ok do João (15/12/2026)
+
+- Sua semana em destaque na Hoje (trabalho, eventos, o que cai e o que vence), "De onde vem?" em conta simples (opção 1), Voice sem a lista de exemplos na abertura, linha da folga retirada e menu Mais no formato antigo. Detalhes no `CLAUDE.md`.
+
 ## No ar
 
 - Site e app em sallos.com.br (GitHub Pages, push no `main`), **versão 202612131013** (13/12/2026). Página de apresentação em `/conheca`, Política em `/privacidade`, Termos em `/termos`.

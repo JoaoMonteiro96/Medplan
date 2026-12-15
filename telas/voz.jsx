@@ -499,6 +499,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const ctx = { hoje, hospitais, shifts, cargos, escalaEm: horasEm, abertos: ab };
   const vMap = Object.fromEntries(vinculos.map((v) => [v.id, v]));
   const [txt, setTxt] = useState("");
+  const [exAb, setExAb] = useState(false);
   const [itens, setItens] = useState(null);   // o que foi entendido (uma ou várias coisas, editáveis)
   const [aberto, setAberto] = useState(-1);    // com várias coisas: qual está aberta para ajustar
   const [pensando, setPensando] = useState(false);
@@ -874,13 +875,16 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
           <>
             <button type="button" className="btn btn-primary fala-ir" id="voz-entender" disabled={!txt.trim()} onClick={() => entender()}>Entender</button>
             {!txt.trim() && !ouvindo && <>
-              <div className="fala-ex-t">Pergunte ao seu dinheiro</div>
-              <div className="fala-ex">{PERG_EX.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>
-              <div className="fala-ex-t">Ou lance algo</div>
-              <div className="fala-ex">{EXEMPLOS.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>
+              <button type="button" className="link-btn fala-ex-ab" id="voz-exemplos" aria-expanded={exAb} onClick={() => setExAb(!exAb)}>{exAb ? "Fechar os exemplos" : "O que posso falar?"}</button>
+              {exAb && <>
+                <div className="fala-ex-t">Perguntar</div>
+                <div className="fala-ex">{PERG_EX.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>
+                <div className="fala-ex-t">Lançar</div>
+                <div className="fala-ex">{EXEMPLOS.map((e) => <button key={e} type="button" onClick={() => { setTxt(e); entender(e); }}>{e}</button>)}</div>
+              </>}
             </>}
             {!Rec && !ehIos && !txt.trim() && <div className="fala-dica">Para falar, toque no microfone do teclado.</div>}
-            {Rec && toque && !jaSegurou && !txt.trim() && !ouvindo && <div className="fala-dica" id="voz-dica-segurar">Segure o botão + para abrir já ouvindo.</div>}
+            {exAb && Rec && toque && !jaSegurou && !txt.trim() && !ouvindo && <div className="fala-dica" id="voz-dica-segurar">Segure o botão + para abrir já ouvindo.</div>}
           </>
         )}
         {resposta && <div className="fala-resp" id="voz-resposta"><b>{resposta.t}</b>{resposta.l.map((x) => <span key={x}>{x}</span>)}</div>}
