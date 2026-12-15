@@ -24,7 +24,7 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
     const ctx = await nav.newContext({ viewport: { width: w, height: 915 }, deviceScaleFactor: FOTOS ? 2 : 1, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block', acceptDownloads: true });
     await ctx.addInitScript(([d, tema]) => {
       window.__sallosVozFoto = async () => [{ acao: 'despesa', descricao: 'Farmácia', valor: 87.5, dia: new Date().toISOString().slice(0, 10), pago: true, hospital: '', turno: '', horas: 0, novoDia: '', novoTurno: '', novoValor: 0, pergunta: '', periodo: '' }];
-      window.__sallosSemanaIA = async (n) => (typeof n.recebido === 'number' && !Object.values(n).some((v) => typeof v === 'string' && /Hospital|UPA/.test(v)) ? 'Semana com entradas. Nada atrasado. Olhe as contas.' : 'VAZOU NOME');
+      window.__sallosSemanaIA = async (n) => (typeof n.recebido === 'number' && typeof n.plantoesProx === 'number' && n.eventosProx >= 2 && !Object.values(n).some((v) => typeof v === 'string' && /Hospital|UPA/.test(v)) ? `Você fez ${n.plantoes} plantões e ${Math.round(n.horas)} horas; nos próximos 7 dias vêm mais ${n.plantoesProx} e ${n.eventosProx} eventos. Semana com entradas de R$ ${Math.round(n.recebido).toLocaleString('pt-BR')} e saídas de R$ ${Math.round(n.pago).toLocaleString('pt-BR')}. Nada atrasado; ${n.contasAbertas} contas vencem até a semana que vem.` : 'VAZOU NOME');
       if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia-off', '1'); localStorage.setItem('mediplan-tema', tema); localStorage.setItem('mediplan-data-v2', JSON.stringify(d));
     }, [d, tema]);
     const p = await ctx.newPage(); const erros = []; p.on('pageerror', (e) => erros.push(e.message));
@@ -59,15 +59,15 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
     await p.click('.hj-saldo-bt'); await p.waitForTimeout(300);
     // 2) Sua semana
     const sem = await p.$('#hoje-semana');
-    ok(!!sem && (await sem.$$('.sem-d')).length === 7, w + ': cartão "Sua semana" com os 7 dias');
+    ok(!!sem && !!(await sem.$('svg')) && /por IA/.test(await sem.getAttribute('aria-label')) && await sem.$eval('small', (e) => e.scrollWidth <= e.clientWidth + 1), w + ': "Sua semana" em destaque na Hoje, com o símbolo da IA');
     if (sem) await sem.scrollIntoViewIfNeeded();
     if (sem) { await p.evaluate(() => scrollBy(0, 0)); await foto(p, `semana-cartao-${w}-${tema}`); }
     if (sem) {
       await sem.click(); await p.waitForSelector('#semana-sheet', { timeout: 5000 }); await p.waitForTimeout(600);
-      const t = await p.innerText('#semana-sheet');
-      ok(/Trabalho/.test(t) && /Eventos/.test(t) && /Vai cair/.test(t) && /A pagar/.test(t), w + ': semana com trabalho, eventos, o que cai e o que vence');
-      ok((await p.$$('#semana-lista .sm-dia')).length > 0, w + ': lista dia a dia');
-      ok(await p.$$eval('#semana-lista .sm-it', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), w + ': linhas da semana cabem na tela');
+      const t = await p.innerText('#semana-texto');
+      ok(/Semana com entradas/.test(t), w + ': mostra o texto (a IA recebeu só números, sem nomes)');
+      ok(!!(await p.$('#semana-ia svg')) && /Resumo feito por IA/.test(t), w + ': símbolo e "Resumo feito por IA"');
+      ok(!(await p.$('#semana-lista')), w + ': sem a lista dia a dia');
       ok(await p.$$eval('#semana-sheet .sm-4 b', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), w + ': números da semana sem corte');
       await foto(p, `semana-${w}-${tema}`);
       await p.keyboard.press('Escape'); await p.waitForTimeout(500);
