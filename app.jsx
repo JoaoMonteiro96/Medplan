@@ -2001,7 +2001,7 @@ const AJUDA = [
   { c: "receber", q: "O hospital pagou menos do que devia. Como anoto?", p: ["Toque em Recebi no plantão.", "No aviso que aparece embaixo, toque em Outro valor?.", "Escreva quanto caiu na conta e toque em Salvar. O saldo passa a usar esse valor.", "Com o tempo, Plantões › Recebimentos mostra em Atraso dos hospitais quem costuma pagar depois do combinado."], ir: "faturamento" },
   { c: "receber", q: "Como sei se um hospital costuma atrasar?", p: ["Em Plantões › Recebimentos, veja Atraso dos hospitais.", "Cada hospital mostra o combinado, quantos dias costuma atrasar (pelo dia em que você marcou Recebi) e quando o próximo pagamento deve cair de verdade.", "No topo aparece quanto do que você tem a receber deve cair depois do combinado.", "Marque Recebi no dia em que o dinheiro cai, para a conta ficar certa.", "Com dois ou mais plantões, a folga e o caixa dos próximos 30 dias já contam com o atraso de costume."], ir: "faturamento" },
   { c: "plantoes", q: "Como ponho meus plantões na agenda do celular?", p: ["Toque na engrenagem e abra Calendário.", "Em Plantões na agenda do celular, toque em Baixar.", "Abra o arquivo baixado: o celular pergunta em qual agenda colocar (Google Agenda ou Calendário do iPhone).", "Vão os plantões de hoje em diante. Lançou plantões novos? Baixe de novo."], ir: "backup" },
-  { c: "comecar", q: "O que é Sua semana?", p: ["Na Hoje do celular, toque em Sua semana.", "Aparece um resumo curto dos últimos 7 dias e do que vem: plantões e horas, eventos marcados, o que entrou e saiu e o ponto de atenção.", "Com a conta aberta, o texto é escrito pela inteligência artificial (aparece o símbolo e \"Resumo feito por IA\"). Ela recebe só números, sem nome de hospital, de conta ou de evento. Sem conta ou sem internet, o próprio app escreve."] },
+  { c: "comecar", q: "O que é Sua semana?", p: ["Na Hoje do celular, toque em Sua semana.", "Em cima, um resumo curto dos últimos 7 dias e do que vem: plantões e horas, eventos marcados, o que entrou e saiu e o ponto de atenção.", "Embaixo, Para os próximos 30 dias: até 3 sugestões para o caixa. Se for faltar dinheiro, mostra saídas possíveis (cobrar o que atrasou, usar a reserva, plantão extra à vista, investir menos no mês); com férias marcadas, avisa que entra menos.", "Com a conta aberta, quem escreve é a inteligência artificial (aparece o símbolo). Ela recebe só números, sem nome de hospital, de conta, de evento ou de papel. Sem conta ou sem internet, o próprio app escreve.", "São ideias para pensar. O Sallos não diz o que comprar ou vender."] },
   { c: "comecar", q: "Que perguntas posso fazer ao Voice?", p: ["Toque no botão + e em Fale ou escreva.", "Pergunte, por exemplo: quanto ganho por hora, qual hospital paga melhor por hora, gastei mais que no mês passado, quanto sobrou este mês, quanto investi, quem me deve, quanto falta pagar.", "A inteligência só entende a pergunta. A conta é feita no próprio app, com os seus dados."], ir: "inicio" },
   { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em De onde vem?, ao lado do Saldo em caixa (no computador, De onde vem o saldo?).", "Aparece de onde veio o saldo desde o começo (plantões e salário, outras receitas, vendas, contas pagas e investido) e o que ainda vai entrar e sair até o fim do mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
@@ -4374,6 +4374,17 @@ function App() {
       aReceber: soma(inc.filter((i) => !i.recebido && i.dateIso >= hoje && i.dateIso <= addDaysIso(hoje, 7)), "net"), atrasado: dev.filter((i) => i.dateIso < hoje).reduce((a, i) => a + (Number(i.net) || 0), 0),
       contasAbertas: exp.filter((e) => !e.paid && e.dateIso && e.dateIso <= addDaysIso(hoje, 7)).length, folga: cx ? cx.folga : 0, diasFolga: cx ? Math.max(0, Math.round((new Date(cx.ate + "T12:00") - new Date(hoje + "T12:00")) / 864e5)) : 0,
       plantoesProx: semanaDias.trabalho, horasProx: semanaDias.horas, eventosProx: semanaDias.eventos, aPagarProx: semanaDias.pagar,
+      ...(() => { // caixa dos próximos 30 dias e retrato da carteira, para as sugestões
+        const d30 = cx ? cx.dias : [], ap = cx ? cx.aperto : null, its = cx ? cx.itens : [], fim30 = addDaysIso(hoje, 30);
+        const fer = (contab.ferias || []).reduce((a, f) => { if (!f || !f.ini || !f.fim) return a; const i = f.ini > hoje ? f.ini : hoje, e = f.fim < fim30 ? f.fim : fim30; return e >= i ? a + Math.round((new Date(e + "T12:00") - new Date(i + "T12:00")) / 864e5) + 1 : a; }, 0);
+        const pos = (portfolio.positions || []).filter((x) => x.value > 0.5), tot = pos.reduce((a, x) => a + x.value, 0), cls = {}; pos.forEach((x) => { cls[x.category] = (cls[x.category] || 0) + x.value; });
+        const bolsa = pos.filter((x) => !ehRendaFixa(x.category)), reserva = cls["Reserva de oportunidade"] || 0;
+        return { caixaHoje: cx ? cx.saldo : 0, menorSaldo30: ap ? ap.saldo : 0, diasAteMenor: ap ? d30.indexOf(ap) : 0, contas30: its.filter((x) => !x.in).reduce((a, x) => a + x.v, 0), receber30: its.filter((x) => x.in).reduce((a, x) => a + x.v, 0),
+          naoCaiu: cx ? cx.naoCaiu : 0, atrasaValor: its.filter((x) => x.in && x.atr > 0).reduce((a, x) => a + x.v, 0), atrasaDias: its.reduce((m, x) => Math.max(m, x.atr || 0), 0), feriasDias: fer,
+          reserva, reservaMeses: gastoMedio > 0 ? Math.round((reserva / gastoMedio) * 10) / 10 : 0, rendaFixa: cls["Renda Fixa"] || 0, investTotal: tot,
+          maiorPosPct: tot > 0 && bolsa.length ? Math.round((Math.max(...bolsa.map((x) => x.value)) / tot) * 100) : 0, maiorClassePct: tot > 0 ? Math.round((Math.max(...Object.values(cls)) / tot) * 100) : 0,
+          aporteMedio: aporteMedio || 0, gastoMedio: gastoMedio || 0, plantaoLiq: valoresPlantao[0] ? valoresPlantao[0].liq : 0 };
+      })(),
       investido: investments.filter((x) => (x.tipo || "compra") === "compra" && !x.posicaoInicial && noP(x.date, ini, hoje)).reduce((a, x) => a + (Number(x.amount) || Number(x.price) * Number(x.qty) || 0), 0),
       ...(top ? { categoriaTop: (EXP_CAT_MAP[top[0]] || {}).label || "", gastoTop: top[1], gastoTopAnt: cB[top[0]] || 0 } : {}),
     };
@@ -9671,6 +9682,13 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .sm-txt .sm-ia{display:flex;align-items:center;gap:6px;margin:0;flex:0 0 100%;font-size:12px;font-weight:600;letter-spacing:.02em;color:#6D28D9}
 :root[data-theme="dark"] .app .sm-txt .sm-ia{color:#C4B5FD}
 :root[data-theme="dark"] .app .sem-ic{background:rgba(139,92,246,.18);color:#C4B5FD}
+.app .sm-sug{margin-top:14px}
+.app .sm-sug-t{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.app .sm-sug-t>span:first-child{font-family:Manrope,sans-serif;font-size:15px;font-weight:600}
+.app .sm-sug-t .sm-ia{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:600;color:#6D28D9}:root[data-theme="dark"] .app .sm-sug-t .sm-ia{color:#C4B5FD}
+.app .sm-sug ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.app .sm-sug li{font-size:14.5px;line-height:1.5;padding:11px 14px;border-radius:12px;background:var(--surface-2,#F4F7F5);border-left:3px solid #8B5CF6}
+.app .sm-sug>small{display:block;margin-top:8px;font-size:12px;color:var(--text-dim)}
+.app .semana-sh{max-height:90dvh;overflow-y:auto}
 .app .sem-card{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;text-align:left;font:inherit;color:var(--text);cursor:pointer}
 .app .sem-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#F3E8FF;color:#6D28D9}
 .app .sem-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.app .sem-tx b{font-family:Manrope,sans-serif;font-size:16px;font-weight:600}
@@ -12212,6 +12230,20 @@ function HojeBlocos({ escolha, setEscolha, simples, d, onSemana = null }) {
 // o app escreve as frases sozinho. Uma chamada por semana no máximo (guardada em mediplan-semana-ia).
 const SEMANA_IA = "mediplan-semana-ia";
 const VOZ_FN = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/voz";
+// Sugestões para o caixa dos próximos 30 dias (15/12/2026, pedido do João). Sempre como opção, com o número; da carteira, só fatos
+// (reserva em meses, concentração): nada de comprar ou vender papel (regras da CVM). A IA escreve; estas são a reserva.
+function semanaSugestoes(n) {
+  const r = (v) => fmtBRL(Math.round(v)).replace(/,00$/, ""), s = [], falta = n.menorSaldo30 < -0.5 ? -n.menorSaldo30 : 0;
+  if (falta > 0) {
+    s.push(`Em ${n.diasAteMenor <= 0 ? "poucos dias" : n.diasAteMenor + (n.diasAteMenor === 1 ? " dia" : " dias")} o caixa pode faltar ${r(falta)}${n.atrasaValor > 0 ? `, contando que ${r(n.atrasaValor)} devem atrasar ${n.atrasaDias} dias` : ""}.`);
+    const op = [n.naoCaiu > 0 && `cobrar os ${r(n.naoCaiu)} que já deviam ter caído`, n.reserva >= falta ? `usar ${r(falta)} da reserva` : n.rendaFixa >= falta && `resgatar ${r(falta)} de uma aplicação de resgate rápido`, n.plantaoLiq > 0 && `pegar ${Math.ceil(falta / n.plantaoLiq)} ${Math.ceil(falta / n.plantaoLiq) === 1 ? "plantão extra" : "plantões extras"} à vista`, n.aporteMedio > 0 && "investir menos neste mês"].filter(Boolean).slice(0, 3);
+    if (op.length) s.push("Saídas possíveis: " + op.join(", ").replace(/, ([^,]*)$/, " ou $1") + ".");
+  } else if (n.contas30 > 0 || n.receber30 > 0) s.push(`O caixa cobre as contas dos próximos 30 dias; no dia mais apertado sobram ${r(n.menorSaldo30)}.`);
+  if (n.feriasDias > 0) s.push(`Você tem ${n.feriasDias} ${n.feriasDias === 1 ? "dia" : "dias"} de férias nos próximos 30 dias: entra menos, então o mês pede investir menos.`);
+  if (s.length < 3 && n.investTotal > 0 && n.gastoMedio > 0 && n.reservaMeses < 3) s.push(n.reserva > 0 ? `Sua reserva cobre ${String(n.reservaMeses).replace(".", ",")} ${n.reservaMeses === 1 ? "mês" : "meses"} de contas.` : "Você ainda não tem reserva separada na carteira.");
+  else if (s.length < 3 && n.maiorPosPct > 30) s.push(`Um papel só é ${n.maiorPosPct}% da sua carteira.`);
+  return s.slice(0, 3);
+}
 function semanaFrases(n) {
   const r = (v) => fmtBRL(Math.round(v)).replace(/,00$/, ""), f = [], pl = (q) => `${q} ${q === 1 ? "plantão" : "plantões"}`;
   const vem = [n.plantoesProx > 0 && `${pl(n.plantoesProx)} (${Math.round(n.horasProx)}h)`, n.eventosProx > 0 && `${n.eventosProx} ${n.eventosProx === 1 ? "evento" : "eventos"}`].filter(Boolean).join(" e ");
@@ -12238,28 +12270,31 @@ function SemanaSheet({ numeros, logado, onClose }) {
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const n = useMemo(() => numeros(), []);
   const sem = addDaysIso(todayStr(), -7);
-  const [texto, setTexto] = useState(() => { try { const g = JSON.parse(localStorage.getItem(SEMANA_IA) || "null"); return g && g.v === 2 && g.sem === sem && g.texto ? g.texto : ""; } catch (e) { return ""; } });
+  const [texto, setTexto] = useState(() => { try { const g = JSON.parse(localStorage.getItem(SEMANA_IA) || "null"); return g && g.v === 3 && g.sem === sem && g.texto ? g.texto : ""; } catch (e) { return ""; } });
+  const [sug, setSug] = useState(() => { try { const g = JSON.parse(localStorage.getItem(SEMANA_IA) || "null"); return g && g.v === 3 && g.sem === sem && Array.isArray(g.sug) ? g.sug : null; } catch (e) { return null; } });
+  const [sugIa, setSugIa] = useState(!!sug);
   const [ia, setIa] = useState(!!texto);
   useEffect(() => {
     registrarUso("semana");
     if (texto) return;
     let vivo = true;
-    const local = () => { if (vivo) { setTexto(semanaFrases(n)); setIa(false); } };
-    const guarda = (t) => { setTexto(t); setIa(true); lsSet(SEMANA_IA, JSON.stringify({ v: 2, sem, texto: t })); };
+    const local = () => { if (vivo) { setTexto(semanaFrases(n)); setIa(false); setSug(semanaSugestoes(n)); setSugIa(false); } };
+    const guarda = (t, sg) => { const l = (Array.isArray(sg) ? sg : []).filter((x) => typeof x === "string" && x.trim()).slice(0, 3), tem = l.length > 0; setTexto(t); setIa(true); setSug(tem ? l : semanaSugestoes(n)); setSugIa(tem); lsSet(SEMANA_IA, JSON.stringify({ v: 3, sem, texto: t, ...(tem ? { sug: l } : {}) })); };
     (async () => {
       try {
-        if (typeof window !== "undefined" && window.__sallosSemanaIA) { const t = await window.__sallosSemanaIA(n); if (t && vivo) return guarda(t); return local(); }
+        if (typeof window !== "undefined" && window.__sallosSemanaIA) { const t = await window.__sallosSemanaIA(n); if (t && vivo) return typeof t === "string" ? guarda(t) : guarda(t.texto, t.sugestoes); return local(); }
         if (!logado || !_sb || (typeof navigator !== "undefined" && navigator.onLine === false)) return local();
         const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) return local();
         const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
         const resp = await fetch(VOZ_FN, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ modo: "semana", hoje: todayStr(), numeros: n }), signal: ctl.signal });
         clearTimeout(tm); const j = resp.ok ? await resp.json() : null;
-        if (j && j.texto && vivo) guarda(j.texto); else local();
+        if (j && j.texto && vivo) guarda(j.texto, j.sugestoes); else local();
       } catch (e) { local(); }
     })();
     return () => { vivo = false; };
   }, []);
   const r = (v) => fmtCurto(v);
+  const sugs = sug || (texto ? semanaSugestoes(n) : []);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet semana-sh" role="dialog" aria-modal="true" aria-label="Sua semana" id="semana-sheet" onClick={(e) => e.stopPropagation()}>
@@ -12276,6 +12311,11 @@ function SemanaSheet({ numeros, logado, onClose }) {
           <div><small>Saiu</small><b className="mono">{r(n.pago)}</b></div>
           <div><small>Atrasado</small><b className={"mono" + (n.atrasado > 0 ? " atr" : "")}>{r(n.atrasado)}</b></div>
         </div>
+        {texto && sugs.length > 0 && !DISCRETO.on && <div className="sm-sug" id="semana-sug">
+          <div className="sm-sug-t"><span>Para os próximos 30 dias</span>{sugIa && <span className="sm-ia"><IconIA size={15} />Sugestões da IA</span>}</div>
+          <ul>{sugs.map((x, k) => <li key={k}>{x}</li>)}</ul>
+          <small>São ideias para pensar, não recomendação de investimento.</small>
+        </div>}
       </div>
     </div>
   );

@@ -79,7 +79,15 @@ Escreva exatamente 3 frases curtas (no máximo 22 palavras cada), sem título, s
 1) o trabalho: plantões e horas feitos na semana (plantoes, horas) e o que vem nos próximos 7 dias (plantoesProx, horasProx, eventosProx = eventos marcados na agenda);
 2) o dinheiro: o que entrou e saiu na semana, comparando com a semana anterior quando houver;
 3) o ponto de atenção (atrasado, contas abertas, aPagarProx ou categoria que cresceu) ou, sem nada a apontar, o que olhar nos próximos dias.
-Use só os números recebidos; valores em reais no formato R$ 1.234 (sem centavos). Não recomende investimento, não prometa rendimento e não julgue os gastos.`;
+Use só os números recebidos; valores em reais no formato R$ 1.234 (sem centavos). Não prometa rendimento e não julgue os gastos.
+
+Depois, em "sugestoes", escreva de 1 a 3 sugestões curtas (no máximo 24 palavras cada) para o caixa dos próximos 30 dias, só com base nos números:
+- menorSaldo30 negativo = vai faltar dinheiro (a falta é esse valor; diasAteMenor diz em quantos dias). Mostre saídas possíveis, cada uma com o número: cobrar o que já devia ter caído (naoCaiu), contar com o atraso do hospital que costuma atrasar (atrasaValor, atrasaDias), usar parte da reserva (reserva) ou resgatar parte de aplicação de resgate rápido (rendaFixa), pegar plantão extra pago à vista (plantaoLiq = quanto rende um plantão; diga quantos cobrem a falta) ou investir menos neste mês (aporteMedio).
+- feriasDias > 0 = férias nos próximos 30 dias: avise que entra menos e que o mês pede investir menos ou guardar antes.
+- menorSaldo30 positivo e folgado: diga que o caixa cobre as contas e quanto sobra no dia mais apertado; se aporteMedio > 0, pode citar que dá para manter o investimento do mês.
+- Carteira (só fatos, no máximo uma sugestão): reservaMeses = quantos meses de contas a reserva cobre (abaixo de 3, diga); maiorPosPct acima de 30 = um papel só concentra essa parte da carteira; maiorClassePct acima de 70 = uma classe só.
+Escreva como opção ("Uma saída é...", "Dá para..."), nunca como ordem. Proibido: dizer para comprar ou vender um papel, citar nome de ativo, prometer ganho, dizer que algo é bom ou ruim investimento. Não invente número. Chave zerada ou ausente = não fale dela.`;
+const SEMANA_SAIDA = { type: "object", properties: { texto: { type: "string" }, sugestoes: { type: "array", items: { type: "string" } } }, required: ["texto", "sugestoes"], additionalProperties: false };
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return resp({ erro: "metodo" }, 405);
@@ -98,7 +106,7 @@ Deno.serve(async (req) => {
   const imagem = modo === "foto" ? String(corpo?.imagem || "") : "";
   if (modo === "foto" && (imagem.length < 100 || imagem.length > 2_800_000 || !/^[A-Za-z0-9+/=]+$/.test(imagem.slice(0, 200)))) return resp({ erro: "foto" }, 400);
   // resumo da semana (14/12/2026): só números, sem nomes; chaves conhecidas
-  const CHAVES = ["recebido", "recebidoAnt", "pago", "pagoAnt", "plantoes", "horas", "aReceber", "atrasado", "contasAbertas", "plantoesProx", "horasProx", "eventosProx", "aPagarProx", "investido", "gastoTop", "gastoTopAnt"];
+  const CHAVES = ["recebido", "recebidoAnt", "pago", "pagoAnt", "plantoes", "horas", "aReceber", "atrasado", "contasAbertas", "plantoesProx", "horasProx", "eventosProx", "aPagarProx", "investido", "caixaHoje", "menorSaldo30", "diasAteMenor", "contas30", "receber30", "naoCaiu", "atrasaValor", "atrasaDias", "feriasDias", "reserva", "reservaMeses", "rendaFixa", "investTotal", "maiorPosPct", "maiorClassePct", "aporteMedio", "gastoMedio", "plantaoLiq", "gastoTop", "gastoTopAnt"];
   const numeros: Record<string, number | string> = {};
   if (modo === "semana") { const n0 = corpo?.numeros || {}; CHAVES.forEach((k) => { const v = n0[k]; if (typeof v === "number" && isFinite(v)) numeros[k] = Math.round(v * 100) / 100; }); if (typeof n0.categoriaTop === "string") numeros.categoriaTop = n0.categoriaTop.slice(0, 30); }
   if (modo === "frase" && frase.length < 3) return resp({ erro: "frase" }, 400);
@@ -116,14 +124,17 @@ Deno.serve(async (req) => {
     try {
       const r = await ia.messages.create({
         model: "claude-haiku-5-5",
-        max_tokens: 600,
-        output_config: { effort: "low" },
+        max_tokens: 1200,
+        output_config: { effort: "low", format: { type: "json_schema", schema: SEMANA_SAIDA } },
         system: SEMANA,
         messages: [{ role: "user", content: `Números da semana que terminou ontem (R$; "Ant" = semana anterior):\n${JSON.stringify(numeros)}` }],
       });
-      if (r.stop_reason === "refusal") return resp({ texto: "" });
+      if (r.stop_reason === "refusal" || r.stop_reason === "max_tokens") return resp({ texto: "" });
       const txt = r.content.find((b) => b.type === "text");
-      return resp({ texto: txt && txt.type === "text" ? txt.text.trim().slice(0, 600) : "" });
+      let o: any = null;
+      try { o = txt && txt.type === "text" ? JSON.parse(txt.text) : null; } catch { o = null; }
+      const sug = (Array.isArray(o?.sugestoes) ? o.sugestoes : []).filter((x: any) => typeof x === "string" && x.trim()).slice(0, 3).map((x: string) => x.trim().slice(0, 220));
+      return resp({ texto: typeof o?.texto === "string" ? o.texto.trim().slice(0, 600) : "", sugestoes: sug, v: 3 });
     } catch (e) {
       if (e instanceof Anthropic.AuthenticationError) return resp({ erro: "chave" }, 500);
       return resp({ erro: "ia" }, 502);

@@ -24,7 +24,10 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
     const ctx = await nav.newContext({ viewport: { width: w, height: 915 }, deviceScaleFactor: FOTOS ? 2 : 1, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block', acceptDownloads: true });
     await ctx.addInitScript(([d, tema]) => {
       window.__sallosVozFoto = async () => [{ acao: 'despesa', descricao: 'Farmácia', valor: 87.5, dia: new Date().toISOString().slice(0, 10), pago: true, hospital: '', turno: '', horas: 0, novoDia: '', novoTurno: '', novoValor: 0, pergunta: '', periodo: '' }];
-      window.__sallosSemanaIA = async (n) => (typeof n.recebido === 'number' && typeof n.plantoesProx === 'number' && n.eventosProx >= 2 && !Object.values(n).some((v) => typeof v === 'string' && /Hospital|UPA/.test(v)) ? `Você fez ${n.plantoes} plantões e ${Math.round(n.horas)} horas; nos próximos 7 dias vêm mais ${n.plantoesProx} e ${n.eventosProx} eventos. Semana com entradas de R$ ${Math.round(n.recebido).toLocaleString('pt-BR')} e saídas de R$ ${Math.round(n.pago).toLocaleString('pt-BR')}. Nada atrasado; ${n.contasAbertas} contas vencem até a semana que vem.` : 'VAZOU NOME');
+      window.__sallosSemanaIA = async (n) => (typeof n.recebido === 'number' && typeof n.plantoesProx === 'number' && typeof n.menorSaldo30 === 'number' && typeof n.reservaMeses === 'number' && n.eventosProx >= 2 && !Object.values(n).some((v) => typeof v === 'string' && /Hospital|UPA/.test(v))
+        ? { texto: `Você fez ${n.plantoes} plantões e ${Math.round(n.horas)} horas; nos próximos 7 dias vêm mais ${n.plantoesProx} e ${n.eventosProx} eventos. Semana com entradas de R$ ${Math.round(n.recebido).toLocaleString('pt-BR')} e saídas de R$ ${Math.round(n.pago).toLocaleString('pt-BR')}. Nada atrasado; ${n.contasAbertas} contas vencem até a semana que vem.`,
+            sugestoes: [`O caixa cobre as contas dos próximos 30 dias; no dia mais apertado sobram R$ ${Math.round(n.menorSaldo30).toLocaleString('pt-BR')}.`, `R$ ${Math.round(n.atrasaValor).toLocaleString('pt-BR')} devem cair uns ${n.atrasaDias} dias depois do combinado: dá para esperar sem mexer na reserva.`, 'Com essa folga, dá para manter o investimento do mês.'] }
+        : 'VAZOU NOME');
       if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia-off', '1'); localStorage.setItem('mediplan-tema', tema); localStorage.setItem('mediplan-data-v2', JSON.stringify(d));
     }, [d, tema]);
     const p = await ctx.newPage(); const erros = []; p.on('pageerror', (e) => erros.push(e.message));
@@ -68,6 +71,8 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
       ok(/Semana com entradas/.test(t), w + ': mostra o texto (a IA recebeu só números, sem nomes)');
       ok(!!(await p.$('#semana-ia svg')) && /Resumo feito por IA/.test(t), w + ': símbolo e "Resumo feito por IA"');
       ok(!(await p.$('#semana-lista')), w + ': sem a lista dia a dia');
+      ok((await p.$$('#semana-sug li')).length === 3 && !!(await p.$('#semana-sug .sm-ia svg')) && /não recomendação/.test(await p.innerText('#semana-sug')), w + ': 3 sugestões para o caixa, com o selo da IA e o aviso');
+      ok(await p.$eval('#semana-sheet', (e) => e.scrollWidth <= e.clientWidth + 1), w + ': a janela da semana não vaza para o lado');
       ok(await p.$$eval('#semana-sheet .sm-4 b', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), w + ': números da semana sem corte');
       await foto(p, `semana-${w}-${tema}`);
       await p.keyboard.press('Escape'); await p.waitForTimeout(500);
