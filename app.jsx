@@ -2001,7 +2001,7 @@ const AJUDA = [
   { c: "receber", q: "O hospital pagou menos do que devia. Como anoto?", p: ["Toque em Recebi no plantão.", "No aviso que aparece embaixo, toque em Outro valor?.", "Escreva quanto caiu na conta e toque em Salvar. O saldo passa a usar esse valor.", "Com o tempo, Plantões › Recebimentos mostra em Atraso dos hospitais quem costuma pagar depois do combinado."], ir: "faturamento" },
   { c: "receber", q: "Como sei se um hospital costuma atrasar?", p: ["Em Plantões › Recebimentos, veja Atraso dos hospitais.", "Cada hospital mostra o combinado, quantos dias costuma atrasar (pelo dia em que você marcou Recebi) e quando o próximo pagamento deve cair de verdade.", "No topo aparece quanto do que você tem a receber deve cair depois do combinado.", "Marque Recebi no dia em que o dinheiro cai, para a conta ficar certa.", "Com dois ou mais plantões, a folga e o caixa dos próximos 30 dias já contam com o atraso de costume."], ir: "faturamento" },
   { c: "plantoes", q: "Como ponho meus plantões na agenda do celular?", p: ["Toque na engrenagem e abra Calendário.", "Em Plantões na agenda do celular, toque em Baixar.", "Abra o arquivo baixado: o celular pergunta em qual agenda colocar (Google Agenda ou Calendário do iPhone).", "Vão os plantões de hoje em diante. Lançou plantões novos? Baixe de novo."], ir: "backup" },
-  { c: "comecar", q: "O que é Sua semana?", p: ["Na Hoje do celular, toque em Sua semana.", "Trabalho: os turnos e as horas da semana que passou e dos próximos 7 dias, com os eventos marcados.", "Dinheiro da semana: o que entrou, o que saiu e o que está atrasado.", "Próximos 30 dias: o caixa de hoje, o que está para receber e para pagar e o dia mais apertado. Se for faltar dinheiro, aparece O que dá para fazer (cobrar o que atrasou, usar a reserva, plantão extra à vista, investir menos no mês).", "Com a conta aberta, as frases são escritas pela inteligência artificial (aparece o selo IA). Ela recebe só números, sem nome de hospital, de conta, de evento ou de papel. Sem conta ou sem internet, o próprio app escreve e o selo diz Sem IA agora.", "São ideias para pensar. O Sallos não diz o que comprar ou vender."] },
+  { c: "comecar", q: "O que é Sua semana?", p: ["Na Hoje do celular, toque em Sua semana.", "Trabalho: os turnos e as horas da semana que passou e dos próximos 7 dias, com os eventos marcados.", "Dinheiro da semana: o que entrou, o que saiu e o que está atrasado.", "Próximos 30 dias: o caixa de hoje, o que está para receber e para pagar e o dia mais apertado. Se for faltar dinheiro, aparece O que dá para fazer (cobrar o que atrasou, usar a reserva, plantão extra à vista, investir menos no mês).", "No topo, O principal da semana: um parágrafo escrito pela inteligência artificial (selo IA), com a conta aberta e internet. Ela recebe só números, sem nome de hospital, de conta, de evento ou de papel. Todo o resto da janela é feito no próprio celular. Sem conta ou sem internet, o parágrafo não aparece e o topo diz Sem IA agora.", "São ideias para pensar. O Sallos não diz o que comprar ou vender."] },
   { c: "comecar", q: "Que perguntas posso fazer ao Voice?", p: ["Toque no botão + e em Fale ou escreva.", "Pergunte, por exemplo: quanto ganho por hora, qual hospital paga melhor por hora, gastei mais que no mês passado, quanto sobrou este mês, quanto investi, quem me deve, quanto falta pagar.", "A inteligência só entende a pergunta. A conta é feita no próprio app, com os seus dados."], ir: "inicio" },
   { c: "comecar", q: "Por que o saldo em caixa é maior que o que recebi no mês?", p: ["O saldo em caixa soma tudo desde que você começou a usar o app: o que caiu menos as contas pagas e o que foi investido.", "Na Hoje, toque em De onde vem?, ao lado do Saldo em caixa (no computador, De onde vem o saldo?).", "Aparece de onde veio o saldo desde o começo (plantões e salário, outras receitas, vendas, contas pagas e investido) e o que ainda vai entrar e sair até o fim do mês.", "Se parecer alto, confira se marcou como pagas as contas dos meses anteriores."], ir: "inicio" },
   { c: "comecar", q: "Como escolho o mês que estou vendo?", p: ["Use as setas ao lado do nome do mês, no topo.", "Toque no nome do mês para ver todos os meses do ano e escolher um."] },
@@ -9717,6 +9717,10 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .hj-prev{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:8px;font-size:14px;color:var(--text-dim)}
 .app .hj-prev b{font-size:16px;font-weight:600;color:var(--text);white-space:nowrap}.app .hj-prev b.neg{color:#B91C1C}
 .app .dhero-s .hj-conta.simples{max-width:420px}
+.app .sm-pri{margin:14px 0 2px;padding:14px 16px;border-radius:14px;background:#FAF5FF;border:1px solid #E9D5FF}
+.app .sm-pri h3{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700;color:var(--text)}
+.app .sm-pri p{margin:0;font-size:15.5px;line-height:1.55;color:var(--text)}.app .sm-pri p.esp{display:flex;align-items:center;gap:8px;color:var(--text-dim)}
+:root[data-theme="dark"] .app .sm-pri{background:rgba(124,58,237,.12);border-color:rgba(196,181,253,.25)}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -12283,53 +12287,52 @@ function SemanaSheet({ numeros, logado, onClose }) {
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const n = useMemo(() => numeros(), []);
   const sem = addDaysIso(todayStr(), -7);
-  const limpa = (o) => { // confere o que veio da IA: só texto, tamanhos curtos
-    const tx = (v, m) => (typeof v === "string" ? v.trim().slice(0, m) : "");
-    if (!o || typeof o !== "object") return null;
-    const res = { trabalho: tx(o.trabalho, 320), dinheiro: tx(o.dinheiro, 320), caixa: tx(o.caixa, 380), carteira: tx(o.carteira, 200),
-      opcoes: (Array.isArray(o.opcoes) ? o.opcoes : []).map((x) => ({ t: tx(x && (x.t || x.titulo), 70), d: tx(x && (x.d || x.texto), 200) })).filter((x) => x.t).slice(0, 4) };
-    return res.trabalho && res.dinheiro ? res : null;
-  };
-  const [res, setRes] = useState(() => { try { const g = JSON.parse(localStorage.getItem(SEMANA_IA) || "null"); return g && g.v === 4 && g.sem === sem ? limpa(g.res) : null; } catch (e) { return null; } });
-  const [ia, setIa] = useState(!!res);
+  const limpa = (v) => (typeof v === "string" ? v.trim().slice(0, 420) : ""); // o que veio da IA: só texto, curto
+  const res = useMemo(() => semanaResumo(n), []); // blocos, opções e carteira: sempre feitos no aparelho
+  const [principal, setPrincipal] = useState(() => { try { const g = JSON.parse(localStorage.getItem(SEMANA_IA) || "null"); return g && g.v === 5 && g.sem === sem ? limpa(g.principal) : ""; } catch (e) { return ""; } });
+  const [iaEst, setIaEst] = useState(principal ? "ok" : "esp"); // esp = a IA está escrevendo; ok = escreveu; fora = sem IA agora
   useEffect(() => {
     registrarUso("semana");
-    if (res) return;
+    if (principal) return;
     let vivo = true;
-    const local = () => { if (vivo) { setRes(semanaResumo(n)); setIa(false); } };
-    const guarda = (o) => { const l = limpa(o); if (!l) return local(); if (!vivo) return; setRes(l); setIa(true); lsSet(SEMANA_IA, JSON.stringify({ v: 4, sem, res: l })); };
+    const fora = () => { if (vivo) setIaEst("fora"); };
+    const guarda = (t) => { const l = limpa(t); if (!l) return fora(); if (!vivo) return; setPrincipal(l); setIaEst("ok"); lsSet(SEMANA_IA, JSON.stringify({ v: 5, sem, principal: l })); };
     (async () => {
       try {
-        if (typeof window !== "undefined" && window.__sallosSemanaIA) { const t = await window.__sallosSemanaIA(n); return t ? guarda(t) : local(); }
-        if (!logado || !_sb || (typeof navigator !== "undefined" && navigator.onLine === false)) return local();
-        const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) return local();
+        if (typeof window !== "undefined" && window.__sallosSemanaIA) { const t = await window.__sallosSemanaIA(n); return t ? guarda(t) : fora(); }
+        if (!logado || !_sb || (typeof navigator !== "undefined" && navigator.onLine === false)) return fora();
+        const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) return fora();
         const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
         const resp = await fetch(VOZ_FN, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ modo: "semana", hoje: todayStr(), numeros: n }), signal: ctl.signal });
         clearTimeout(tm); const j = resp.ok ? await resp.json() : null;
-        if (j && j.v >= 4) guarda(j); else local();
-      } catch (e) { local(); }
+        if (j && j.v >= 5) guarda(j.principal); else fora();
+      } catch (e) { fora(); }
     })();
     return () => { vivo = false; };
   }, []);
   const r = fmtRedondo, oc = DISCRETO.on, tn = (q, h) => <>{q} {q === 1 ? "turno" : "turnos"}{h > 0 && <em> · {fmtHoras(h)}</em>}</>;
   const falta = n.menorSaldo30 < -0.5, quando = n.diasAteMenor <= 0 ? "hoje" : diaMes(addDaysIso(todayStr(), n.diasAteMenor));
-  const frase = (t) => (res ? (t && !oc ? <p className="sm-fr">{t}</p> : null) : <p className="sm-fr esp"><span className="giro" aria-hidden="true" /> Escrevendo…</p>);
+  const frase = (t) => (t && !oc ? <p className="sm-fr">{t}</p> : null);
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet semana-sh" role="dialog" aria-modal="true" aria-label="Sua semana" id="semana-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sm-topo">
           <div><div className="sheet-title">Sua semana</div><div className="sm-sub">{diaMes(sem)} a {diaMes(addDaysIso(todayStr(), -1))}</div></div>
-          {res && (ia ? <span className="sm-ia" id="semana-ia"><IconIA size={15} />IA</span> : <span className="sm-ia fora" id="semana-sem-ia">Sem IA agora</span>)}
+          {iaEst === "fora" && <span className="sm-ia fora" id="semana-sem-ia">Sem IA agora</span>}
         </div>
         <div id="semana-texto" aria-live="polite">
+          {!oc && iaEst !== "fora" && <section className="sm-pri" id="semana-principal">
+            <h3><span className="sm-ia" id="semana-ia"><IconIA size={15} />IA</span>O principal da semana</h3>
+            {iaEst === "ok" ? <p>{principal}</p> : <p className="esp"><span className="giro" aria-hidden="true" /> Lendo sua semana…</p>}
+          </section>}
           <section className="sm-bl" id="semana-trabalho">
             <h3>Trabalho</h3>
             <div className="sm-g c2">
               <div><small>Semana que passou</small><b className="mono">{tn(n.plantoes, n.horas)}</b></div>
               <div><small>Próximos 7 dias</small><b className="mono">{tn(n.plantoesProx, n.horasProx)}</b>{n.eventosProx > 0 && <i>{n.eventosProx} {n.eventosProx === 1 ? "evento" : "eventos"}</i>}</div>
             </div>
-            {frase(res && res.trabalho)}
+            {frase(res.trabalho)}
           </section>
           <section className="sm-bl" id="semana-dinheiro">
             <h3>Dinheiro da semana</h3>
@@ -12338,9 +12341,9 @@ function SemanaSheet({ numeros, logado, onClose }) {
               <div><small>Saiu</small><b className="mono">{r(n.pago)}</b></div>
               <div><small>Atrasado</small><b className={"mono" + (n.atrasado > 0 ? " atr" : "")}>{r(n.atrasado)}</b></div>
             </div>
-            {res && frase(res.dinheiro)}
+            {frase(res.dinheiro)}
           </section>
-          {res && <section className="sm-bl" id="semana-caixa">
+          {<section className="sm-bl" id="semana-caixa">
             <h3>Próximos 30 dias</h3>
             <div className="sm-ct">
               <div><span>Caixa hoje</span><b className={"mono" + (n.caixaHoje < 0 ? " neg" : "")}>{r(n.caixaHoje)}</b></div>

@@ -25,11 +25,7 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
     await ctx.addInitScript(([d, tema]) => {
       window.__sallosVozFoto = async () => [{ acao: 'despesa', descricao: 'Farmácia', valor: 87.5, dia: new Date().toISOString().slice(0, 10), pago: true, hospital: '', turno: '', horas: 0, novoDia: '', novoTurno: '', novoValor: 0, pergunta: '', periodo: '' }];
       window.__sallosSemanaIA = async (n) => (typeof n.recebido === 'number' && typeof n.plantoesProx === 'number' && typeof n.menorSaldo30 === 'number' && typeof n.reservaMeses === 'number' && n.eventosProx >= 2 && !Object.values(n).some((v) => typeof v === 'string' && /Hospital|UPA/.test(v))
-        ? { trabalho: `Você trabalhou ${n.plantoes} turnos e ${Math.round(n.horas)} horas; a semana que vem tem ${n.plantoesProx} turnos e ${n.eventosProx} eventos, um pouco mais leve.`,
-            dinheiro: `Semana com entradas de R$ ${Math.round(n.recebido).toLocaleString('pt-BR')} e saídas de R$ ${Math.round(n.pago).toLocaleString('pt-BR')}, perto da semana anterior.`,
-            caixa: `O caixa cobre as contas dos próximos 30 dias. No dia mais apertado sobram R$ ${Math.round(n.menorSaldo30).toLocaleString('pt-BR')}; R$ ${Math.round(n.atrasaValor).toLocaleString('pt-BR')} devem cair uns ${n.atrasaDias} dias depois do combinado.`,
-            opcoes: [{ titulo: 'Manter o investimento do mês', texto: 'Com essa folga, o aporte de sempre cabe sem apertar o caixa.' }, { titulo: 'Esperar o hospital que atrasa', texto: 'O dinheiro deve cair antes das contas maiores, sem mexer na reserva.' }],
-            carteira: 'Sua reserva cobre menos de 3 meses de contas.', v: 4 }
+        ? `Semana com entradas de R$ ${Math.round(n.recebido).toLocaleString('pt-BR')} e ${n.plantoesProx} turnos pela frente. O caixa cobre as contas dos próximos 30 dias.`
         : 'VAZOU NOME');
       if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia-off', '1'); localStorage.setItem('mediplan-tema', tema); localStorage.setItem('mediplan-data-v2', JSON.stringify(d));
     }, [d, tema]);
@@ -72,10 +68,10 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
       await sem.click(); await p.waitForSelector('#semana-sheet', { timeout: 5000 }); await p.waitForTimeout(600);
       const t = await p.innerText('#semana-texto');
       ok(/Semana com entradas/.test(t), w + ': mostra o texto (a IA recebeu só números, sem nomes)');
-      ok(!!(await p.$('#semana-ia svg')) && /^IA$/.test((await p.innerText('#semana-ia')).trim()) && !(await p.$('#semana-sem-ia')), w + ': selo "IA" no topo da janela');
+      ok(!!(await p.$('#semana-principal #semana-ia svg')) && /O principal da semana/.test(await p.innerText('#semana-principal h3')) && /Semana com entradas/.test(await p.innerText('#semana-principal p')) && !(await p.$('#semana-sem-ia')), w + ': "O principal da semana" com o selo IA, escrito pela IA');
       ok(!(await p.$('#semana-lista')), w + ': sem a lista dia a dia');
       ok(!!(await p.$('#semana-trabalho .sm-fr')) && !!(await p.$('#semana-dinheiro .sm-fr')) && !!(await p.$('#semana-caixa .sm-fr')) && (await p.$$('#semana-caixa .sm-ct > div')).length === 4, w + ': três blocos (trabalho, dinheiro, próximos 30 dias), cada um com a sua frase');
-      ok((await p.$$('#semana-sug li')).length === 2 && /Manter o investimento/.test(await p.innerText('#semana-sug')) && !!(await p.$('#semana-carteira')) && /não recomendação/.test(await p.innerText('#semana-caixa')), w + ': opções numeradas com título e explicação, a linha da carteira e o aviso');
+      ok(!/Semana com entradas/.test(await p.innerText('#semana-trabalho') + await p.innerText('#semana-dinheiro') + await p.innerText('#semana-caixa')), w + ': os blocos são escritos pelo aparelho, não pela IA');
       ok(await p.$eval('#semana-sheet', (e) => e.scrollWidth <= e.clientWidth + 1), w + ': a janela da semana não vaza para o lado');
       ok(await p.$$eval('#semana-sheet .sm-g b, #semana-sheet .sm-ct b', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), w + ': números da semana sem corte');
       await foto(p, `semana-${w}-${tema}`);
