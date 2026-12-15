@@ -9722,6 +9722,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .sm-pri p{margin:0;font-size:15.5px;line-height:1.55;color:var(--text)}.app .sm-pri p.esp{display:flex;align-items:center;gap:8px;color:var(--text-dim)}
 :root[data-theme="dark"] .app .sm-pri{background:rgba(124,58,237,.12);border-color:rgba(196,181,253,.25)}
 .app .dgv-b>div>.card{border:none;box-shadow:none;background:none}
+.app .sm-mot{display:block;margin-top:4px;font-size:12.5px;color:var(--text-dim)}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -12291,23 +12292,27 @@ function SemanaSheet({ numeros, logado, onClose }) {
   const limpa = (v) => (typeof v === "string" ? v.trim().slice(0, 420) : ""); // o que veio da IA: só texto, curto
   const res = useMemo(() => semanaResumo(n), []); // blocos, opções e carteira: sempre feitos no aparelho
   const [principal, setPrincipal] = useState(() => { try { const g = JSON.parse(localStorage.getItem(SEMANA_IA) || "null"); return g && g.v === 5 && g.sem === sem ? limpa(g.principal) : ""; } catch (e) { return ""; } });
-  const [iaEst, setIaEst] = useState(principal ? "ok" : "esp"); // esp = a IA está escrevendo; ok = escreveu; fora = sem IA agora
+  const [iaEst, setIaEst] = useState(principal ? "ok" : "esp");
+  const [motivo, setMotivo] = useState(""); // por que a IA não escreveu (mostrado embaixo do título) // esp = a IA está escrevendo; ok = escreveu; fora = sem IA agora
   useEffect(() => {
     registrarUso("semana");
     if (principal) return;
     let vivo = true;
-    const fora = () => { if (vivo) setIaEst("fora"); };
-    const guarda = (t) => { const l = limpa(t); if (!l) return fora(); if (!vivo) return; setPrincipal(l); setIaEst("ok"); lsSet(SEMANA_IA, JSON.stringify({ v: 5, sem, principal: l })); };
+    const fora = (m) => { if (vivo) { setIaEst("fora"); setMotivo(m || ""); } };
+    const guarda = (t) => { const l = limpa(t); if (!l) return fora("A IA respondeu vazio."); if (!vivo) return; setPrincipal(l); setIaEst("ok"); lsSet(SEMANA_IA, JSON.stringify({ v: 5, sem, principal: l })); };
     (async () => {
       try {
-        if (typeof window !== "undefined" && window.__sallosSemanaIA) { const t = await window.__sallosSemanaIA(n); return t ? guarda(t) : fora(); }
-        if (!logado || !_sb || (typeof navigator !== "undefined" && navigator.onLine === false)) return fora();
-        const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) return fora();
+        if (typeof window !== "undefined" && window.__sallosSemanaIA) { const t = await window.__sallosSemanaIA(n); return t ? guarda(t) : fora("A IA não respondeu."); }
+        if (typeof navigator !== "undefined" && navigator.onLine === false) return fora("Sem internet.");
+        if (!logado || !_sb) return fora("Entre na sua conta para a IA escrever.");
+        const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) return fora("Entre na sua conta para a IA escrever.");
         const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 15000);
         const resp = await fetch(VOZ_FN, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ modo: "semana", hoje: todayStr(), numeros: n }), signal: ctl.signal });
-        clearTimeout(tm); const j = resp.ok ? await resp.json() : null;
-        if (j && j.v >= 5) guarda(j.principal); else fora();
-      } catch (e) { fora(); }
+        clearTimeout(tm); let j = null; try { j = await resp.json(); } catch (e) {}
+        const MOT = { login: "Entre na sua conta de novo.", chave: "A chave da IA no servidor não funcionou.", limite: "Limite de uso da IA do mês.", ia: "O serviço da IA falhou agora.", cortada: "A resposta da IA veio cortada.", vazia: "A IA respondeu vazio.", recusa: "A IA não quis responder.", uso: "Erro no servidor." };
+        if (j && j.v >= 5 && j.principal) guarda(j.principal);
+        else fora(j && j.erro ? MOT[j.erro] || "Erro no servidor (" + j.erro + ")." : resp.ok ? "A função do servidor é a antiga." : "Erro no servidor (" + resp.status + ").");
+      } catch (e) { fora(e && e.name === "AbortError" ? "A IA demorou demais." : "Sem conexão com o servidor."); }
     })();
     return () => { vivo = false; };
   }, []);
@@ -12319,7 +12324,7 @@ function SemanaSheet({ numeros, logado, onClose }) {
       <div className="sheet semana-sh" role="dialog" aria-modal="true" aria-label="Sua semana" id="semana-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sm-topo">
-          <div><div className="sheet-title">Sua semana</div><div className="sm-sub">{diaMes(sem)} a {diaMes(addDaysIso(todayStr(), -1))}</div></div>
+          <div><div className="sheet-title">Sua semana</div><div className="sm-sub">{diaMes(sem)} a {diaMes(addDaysIso(todayStr(), -1))}</div>{iaEst === "fora" && motivo && <small className="sm-mot" id="semana-motivo">IA: {motivo}</small>}</div>
           {iaEst === "fora" && <span className="sm-ia fora" id="semana-sem-ia">Sem IA agora</span>}
         </div>
         <div id="semana-texto" aria-live="polite">

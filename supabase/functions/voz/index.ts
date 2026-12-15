@@ -117,17 +117,18 @@ Deno.serve(async (req) => {
     try {
       const r = await ia.messages.create({
         model: "claude-haiku-5-5",
-        max_tokens: 1000,
+        max_tokens: 4000, // o raciocínio da IA também conta aqui: com 1000 a resposta saía cortada (15/12/2026)
         output_config: { effort: "low", format: { type: "json_schema", schema: SEMANA_SAIDA } },
         system: SEMANA,
         messages: [{ role: "user", content: `Números da semana que terminou ontem (R$; "Ant" = semana anterior):\n${JSON.stringify(numeros)}` }],
       });
-      if (r.stop_reason === "refusal" || r.stop_reason === "max_tokens") return resp({ texto: "" });
+      if (r.stop_reason === "refusal") return resp({ erro: "recusa", v: 5 });
+      if (r.stop_reason === "max_tokens") return resp({ erro: "cortada", v: 5 });
       const txt = r.content.find((b) => b.type === "text");
       let o: any = null;
       try { o = txt && txt.type === "text" ? JSON.parse(txt.text) : null; } catch { o = null; }
       const principal = typeof o?.principal === "string" ? o.principal.trim().slice(0, 420) : "";
-      if (principal.length < 10) return resp({ texto: "" });
+      if (principal.length < 10) return resp({ erro: "vazia", v: 5 });
       return resp({ principal, v: 5 });
     } catch (e) {
       if (e instanceof Anthropic.AuthenticationError) return resp({ erro: "chave" }, 500);
