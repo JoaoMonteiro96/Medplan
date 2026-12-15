@@ -12244,37 +12244,26 @@ const VOZ_FN = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/voz";
 // Sugestões para o caixa dos próximos 30 dias (15/12/2026, pedido do João). Sempre como opção, com o número; da carteira, só fatos
 // (reserva em meses, concentração): nada de comprar ou vender papel (regras da CVM). A IA escreve; estas são a reserva.
 function semanaResumo(n) {
-  const r = fmtRedondo, tn = (q) => `${q} ${q === 1 ? "turno" : "turnos"}`, falta = n.menorSaldo30 < -0.5 ? -n.menorSaldo30 : 0;
-  const quando = n.diasAteMenor <= 0 ? "hoje" : "no dia " + diaMes(addDaysIso(todayStr(), n.diasAteMenor));
-  // trabalho
-  const vem = [n.plantoesProx > 0 && `${tn(n.plantoesProx)} (${Math.round(n.horasProx)}h)`, n.eventosProx > 0 && `${n.eventosProx} ${n.eventosProx === 1 ? "evento" : "eventos"} na agenda`].filter(Boolean).join(" e ");
-  const dif = n.plantoes > 0 && n.plantoesProx > 0 ? (n.horasProx > n.horas * 1.2 ? " A semana que vem é mais puxada." : n.horasProx < n.horas * 0.8 ? " A semana que vem é mais leve." : "") : "";
-  const trabalho = (n.plantoes ? `Você trabalhou ${tn(n.plantoes)}, ${Math.round(n.horas)} horas.` : "Você não trabalhou nesta semana.") + (vem ? ` Nos próximos 7 dias tem ${vem}.` : " Nada marcado nos próximos 7 dias.") + dif;
-  // dinheiro
-  const d = [];
-  if (n.recebido > 0 || n.pago > 0) { const sob = n.recebido - n.pago; d.push(`Entraram ${r(n.recebido)} e saíram ${r(n.pago)}: a semana fechou ${sob >= 0 ? "com " + r(sob) + " a mais" : "com " + r(-sob) + " a menos"} no caixa.`); } else d.push("Não entrou nem saiu dinheiro na semana.");
-  if (n.recebidoAnt > 0 && n.recebido < n.recebidoAnt) d.push(`Entrou ${r(n.recebidoAnt - n.recebido)} a menos que na semana anterior.`); else if (n.recebidoAnt > 0 && n.recebido > n.recebidoAnt) d.push(`Entrou ${r(n.recebido - n.recebidoAnt)} a mais que na semana anterior.`);
-  if (n.categoriaTop && n.gastoTop > 0) d.push(`O maior gasto foi ${n.categoriaTop} (${r(n.gastoTop)}).`);
-  // caixa dos próximos 30 dias
-  const c = [];
-  if (falta > 0) c.push(`Com o que está marcado, o caixa fica ${r(falta)} negativo ${quando}.`); else if (n.contas30 > 0 || n.receber30 > 0) c.push(`O caixa cobre as contas dos próximos 30 dias; no dia mais apertado sobram ${r(n.menorSaldo30)}.`);
-  if (n.naoCaiu > 0) c.push(`${r(n.naoCaiu)} já deviam ter caído e não entram nessa conta.`);
-  if (n.atrasaValor > 0) c.push(`${r(n.atrasaValor)} vêm de hospital que costuma atrasar ${n.atrasaDias} ${n.atrasaDias === 1 ? "dia" : "dias"}.`);
-  if (n.feriasDias > 0) c.push(`Há ${n.feriasDias} ${n.feriasDias === 1 ? "dia" : "dias"} de férias no período: entra menos.`);
-  // o que dá para fazer
+  const r = fmtRedondo, falta = n.menorSaldo30 < -0.5 ? -n.menorSaldo30 : 0, dh = Math.round(n.horasProx - n.horas);
+  const quando = n.diasAteMenor <= 0 ? "hoje" : "em " + diaMes(addDaysIso(todayStr(), n.diasAteMenor));
+  // uma frase curta por bloco (15/12/2026, pedido do João: "seja mais objetivo"); os números já estão nos quadrinhos
+  const trabalho = !n.plantoes && !n.plantoesProx ? "Nada marcado." : !n.plantoesProx ? "Nada marcado nos próximos 7 dias." : !n.plantoes ? "A semana que vem volta ao trabalho." : Math.abs(dh) < 4 ? "Semana que vem no mesmo ritmo." : `Semana que vem mais ${dh > 0 ? "puxada" : "leve"}: ${Math.abs(dh)}h a ${dh > 0 ? "mais" : "menos"}.`;
+  const sob = n.recebido - n.pago;
+  const dinheiro = (n.recebido > 0 || n.pago > 0 ? (sob >= 0 ? `Sobraram ${r(sob)} na semana.` : `Saíram ${r(-sob)} a mais do que entrou.`) : "Sem entrada nem saída.") + (n.categoriaTop && n.gastoTop > 0 ? ` Maior gasto: ${n.categoriaTop}.` : "");
+  const caixa = [falta > 0 ? `Faltam ${r(falta)} ${quando}.` : n.contas30 > 0 || n.receber30 > 0 ? "O caixa cobre as contas." : "", n.naoCaiu > 0 && `${r(n.naoCaiu)} já deviam ter caído.`, n.atrasaValor > 0 && `${r(n.atrasaValor)} costumam atrasar ${n.atrasaDias} ${n.atrasaDias === 1 ? "dia" : "dias"}.`, n.feriasDias > 0 && `${n.feriasDias} ${n.feriasDias === 1 ? "dia" : "dias"} de férias: entra menos.`].filter(Boolean).slice(0, 2).join(" ");
   const op = [];
   if (falta > 0) {
-    if (n.naoCaiu > 0) op.push({ t: `Cobrar ${r(n.naoCaiu)} atrasados`, d: n.naoCaiu >= falta ? "Se cair, cobre a falta inteira." : `Se cair, a falta cai para ${r(falta - n.naoCaiu)}.` });
-    if (n.reserva > 0) op.push({ t: `Usar ${r(Math.min(falta, n.reserva))} da reserva`, d: n.reserva >= falta ? `Você tem ${r(n.reserva)} separados; sobrariam ${r(n.reserva - falta)}.` : `Você tem ${r(n.reserva)} separados; cobre parte da falta.` });
-    else if (n.rendaFixa > 0) op.push({ t: `Resgatar ${r(Math.min(falta, n.rendaFixa))} da renda fixa`, d: `Você tem ${r(n.rendaFixa)} em renda fixa. Veja antes o prazo e o imposto do resgate.` });
-    if (n.plantaoLiq > 0) { const q = Math.ceil(falta / n.plantaoLiq); if (q <= 12) op.push({ t: `Pegar ${q} ${q === 1 ? "plantão extra" : "plantões extras"} à vista`, d: `Cada plantão rende cerca de ${r(n.plantaoLiq)} líquidos.` }); }
-    if (n.aporteMedio > 0) op.push({ t: "Investir menos neste mês", d: `Sua média é ${r(n.aporteMedio)} por mês; segurar o aporte ${n.aporteMedio >= falta ? "cobre a falta" : "cobre " + r(n.aporteMedio) + " da falta"}.` });
+    if (n.naoCaiu > 0) op.push({ t: `Cobrar ${r(n.naoCaiu)} atrasados`, d: n.naoCaiu >= falta ? "Cobre toda a falta." : `A falta cai para ${r(falta - n.naoCaiu)}.` });
+    if (n.reserva > 0) op.push({ t: `Usar ${r(Math.min(falta, n.reserva))} da reserva`, d: n.reserva >= falta ? "Cobre toda a falta." : "Cobre parte da falta." });
+    else if (n.rendaFixa > 0) op.push({ t: `Resgatar ${r(Math.min(falta, n.rendaFixa))} da renda fixa`, d: (n.rendaFixa >= falta ? "Cobre toda a falta." : "Cobre parte da falta.") + " Veja prazo e imposto." });
+    if (n.plantaoLiq > 0) { const q = Math.ceil(falta / n.plantaoLiq); if (q <= 12) op.push({ t: `Pegar ${q} ${q === 1 ? "plantão extra" : "plantões extras"} à vista`, d: `${r(n.plantaoLiq)} líquidos cada.` }); }
+    if (n.aporteMedio > 0) op.push({ t: "Investir menos neste mês", d: `Sua média: ${r(n.aporteMedio)} por mês.` });
   } else {
-    if (n.feriasDias > 0 && n.aporteMedio > 0) op.push({ t: "Investir menos no mês das férias", d: `Sua média é ${r(n.aporteMedio)} por mês; com menos plantões, dá para reduzir.` });
+    if (n.feriasDias > 0 && n.aporteMedio > 0) op.push({ t: "Investir menos no mês das férias", d: `Sua média: ${r(n.aporteMedio)} por mês.` });
     if (n.atrasado > 0) op.push({ t: `Cobrar ${r(n.atrasado)} atrasados`, d: "Já passou do dia combinado." });
   }
-  const carteira = n.investTotal > 0 && n.gastoMedio > 0 && n.reservaMeses < 3 ? (n.reserva > 0 ? `Sua reserva cobre ${String(n.reservaMeses).replace(".", ",")} ${n.reservaMeses === 1 ? "mês" : "meses"} de contas.` : `Você não tem reserva separada: os ${r(n.investTotal)} investidos estão em outras classes.`) : n.maiorPosPct > 30 ? `Um papel só é ${n.maiorPosPct}% da sua carteira.` : n.maiorClassePct > 70 && n.investTotal > 0 ? `Uma classe só é ${n.maiorClassePct}% da sua carteira.` : "";
-  return { trabalho, dinheiro: d.join(" "), caixa: c.join(" "), opcoes: op.slice(0, 4), carteira };
+  const carteira = n.investTotal > 0 && n.gastoMedio > 0 && n.reservaMeses < 3 ? (n.reserva > 0 ? `Reserva cobre ${String(n.reservaMeses).replace(".", ",")} ${n.reservaMeses === 1 ? "mês" : "meses"} de contas.` : "Sem reserva separada.") : n.maiorPosPct > 30 ? `Um papel só é ${n.maiorPosPct}% da carteira.` : n.maiorClassePct > 70 && n.investTotal > 0 ? `Uma classe só é ${n.maiorClassePct}% da carteira.` : "";
+  return { trabalho, dinheiro, caixa, opcoes: op.slice(0, 4), carteira };
 }
 // símbolo de "feito por IA" (brilho de linha, sem emoji)
 const IconIA = ({ size = 18 }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3l1.8 4.7a2 2 0 0 0 1.2 1.2L17.7 10.7 13 12.5a2 2 0 0 0-1.2 1.2L10 18.4l-1.8-4.7A2 2 0 0 0 7 12.5L2.3 10.7 7 8.9a2 2 0 0 0 1.2-1.2z" /><path d="M19 3v4M17 5h4M19 16v4M17 18h4" /></svg>);
