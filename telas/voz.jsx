@@ -420,7 +420,7 @@ export function deFicha(f, frase, ctx) {
     return r;
   }
   if (acao === "despesa") { r.desc = semPrep(String(f.descricao || "").trim().slice(0, 60)); r.pago = f.pago !== false; r.data = r.data || hoje; return r; }
-  if (acao === "novo") { r.cada = Math.round(num(f.cada, 92)); if (r.cada < 2) r.cada = 0; r.ate = r.cada ? dOk(f.ate) : ""; }
+  if (acao === "novo") { r.cada = Math.round(num(f.cada, 92)); if (r.cada < 2) r.cada = 0; if (r.cada === 15) r.cada = 14; r.ate = r.cada ? dOk(f.ate) : ""; }
   if (acao === "novo") { r.dup = !!(r.vid && r.data && shifts.some((s) => s.vinculoId === r.vid && s.date === r.data && (!r.periodo || !s.periodo || s.periodo === r.periodo))); return r; }
   const l = shifts.filter((s) => (!r.vid || s.vinculoId === r.vid) && (!r.data || s.date === r.data) && (!r.periodo || !s.periodo || s.periodo === r.periodo) && (r.data || s.date >= mais(hoje, -1)) && !(acao !== "mudar" && s.passado)).sort((a, b) => a.date.localeCompare(b.date));
   r.cands = l.slice(0, 6).map((s) => s.id); if (l.length === 1) r.alvo = l[0].id;
@@ -440,12 +440,12 @@ function lerCada(t) {
   const regras = [
     [/\b(?:de (\d) em \1|a cada (\d)) semanas?\b/, (m) => Number(m[1] || m[2]) * 7],
     [/\bde (\d{1,2}) em \1(?: dias?)?\b|\ba cada (\d{1,2}) dias?\b/, (m) => Number(m[1] || m[2])],
-    [/\bquinzen(?:al|almente|a)\b/, () => 15],
+    [/\bquinzen(?:al|almente|a)\b|\bsemana sim,? semana nao\b/, () => 14],
     [/\btod[ao]s? (?:as? )?semanas?\b|\bsemanal(?:mente)?\b/, () => 7],
     // "toda segunda", "todas as quintas": a cada 7 dias, e o dia da semana fica para achar a data
     [/\btod[ao]s? (?:[ao]s? )?(segunda|terca|quarta|quinta|sexta|sabado|domingo)s?(?: feiras?)?\b/, () => 7, (m) => m[1]],
   ];
-  for (const [re, f, fica] of regras) { const m = re.exec(t); if (m) { const n = f(m); return { cada: n >= 2 && n <= 92 ? n : 0, resto: (t.slice(0, m.index) + " " + (fica ? fica(m) : "") + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim() }; } }
+  for (const [re, f, fica] of regras) { const m = re.exec(t); if (m) { let n = f(m); if (n === 15) n = 14; /* "de 15 em 15 dias" = semana sim, semana não, no mesmo dia da semana */ return { cada: n >= 2 && n <= 92 ? n : 0, resto: (t.slice(0, m.index) + " " + (fica ? fica(m) : "") + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim() }; } }
   return { cada: 0, resto: t };
 }
 
@@ -807,7 +807,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const resumoDe = (x) => {
     const alvo = alvoDe(x);
     if (x.acao === "troca") return [`Troca${x.colega ? " com " + x.colega : ""}`, `${(vMap[x.deVid] || {}).nome || "?"} ${x.data ? dm(x.data) : ""} → ${x.paraVid ? (vMap[x.paraVid] || {}).nome : x.paraNome || "?"} ${x.para ? dm(x.para) : ""}`];
-    if (x.acao === "novo" && x.cada > 0) { const n = serieNovas(x).length; return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [`${n} ${n === 1 ? "plantão" : "plantões"} a cada ${x.cada} dias`, x.data ? "desde " + dm(x.data) : "", x.valor ? fmtBRL(x.valor) + " cada" : ""].filter(Boolean).join(" · ")]; }
+    if (x.acao === "novo" && x.cada > 0) { const n = serieNovas(x).length; return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [`${n} ${n === 1 ? "plantão" : "plantões"} ${x.cada === 7 ? "semanais" : x.cada === 14 ? "quinzenais" : `a cada ${x.cada} dias`}`, x.data ? "desde " + dm(x.data) : "", x.valor ? fmtBRL(x.valor) + " cada" : ""].filter(Boolean).join(" · ")]; }
     if (x.acao === "novo") return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [x.data ? diaRot(x.data) : "sem dia", x.periodo || fmtHoras(x.horas || 12), x.valor ? fmtBRL(x.valor) : ""].filter(Boolean).join(" · ")];
     if (x.acao === "despesa") return [x.desc || "Gasto", [fmtBRL(x.valor), x.data === hoje ? "hoje" : dm(x.data), (EXP_CAT_MAP[catDe(x)] || {}).label, x.pago ? "" : "a pagar"].filter(Boolean).join(" · ")];
     if (x.acao === "receber") { const n = x.marc.length, p = recMap[x.marc[0]] || recMap[x.cands[0]] || {}; return [n > 1 ? `${n} recebimentos` : p.nome || "Recebimento", n ? fmtBRL(somaRec(x)) : ""]; }
@@ -873,7 +873,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
               {!x.vid && <input type="text" id="voz-hosp" value={x.nomeNovo} maxLength={60} placeholder="Nome do hospital novo" aria-label="Nome do hospital" onChange={(e) => set({ nomeNovo: e.target.value })} />}
             </div>
             <label className="fala-l"><span>{x.cada > 0 ? "Primeiro plantão" : "Dia"}</span><input type="date" id="voz-dia" value={x.data} onChange={(e) => set({ data: e.target.value })} />{x.data && <small>{diaRot(x.data)}</small>}</label>
-            <div className="fala-l" id="voz-repete"><span>Repete</span><div className="fala-chips">{[[0, "Não"], [7, "Toda semana"], [14, "A cada 14 dias"], [15, "A cada 15 dias"]].concat(x.cada > 0 && ![7, 14, 15].includes(x.cada) ? [[x.cada, `A cada ${x.cada} dias`]] : []).map(([c, rot]) => <button key={c} type="button" data-cada={c} className={`preset-btn ${(x.cada || 0) === c ? "on" : ""}`} aria-pressed={(x.cada || 0) === c} onClick={() => set({ cada: c, ate: c ? x.ate || ateSerie(hoje) : "" })}>{rot}</button>)}</div></div>
+            <div className="fala-l" id="voz-repete"><span>Repete</span><div className="fala-chips">{[[0, "Não"], [7, "Semanal"], [14, "Quinzenal"]].concat(x.cada > 0 && ![7, 14].includes(x.cada) ? [[x.cada, `A cada ${x.cada} dias`]] : []).map(([c, rot]) => <button key={c} type="button" data-cada={c} className={`preset-btn ${(x.cada || 0) === c ? "on" : ""}`} aria-pressed={(x.cada || 0) === c} onClick={() => set({ cada: c, ate: c ? x.ate || ateSerie(hoje) : "" })}>{rot}</button>)}</div></div>
             {x.cada > 0 && (() => { const ds = datasSerie(x), novas = serieNovas(x), ja = ds.length - novas.length; return (
               <>
                 <label className="fala-l"><span>Até</span><input type="date" id="voz-ate" value={x.ate || ""} min={x.data || undefined} onChange={(e) => set({ ate: e.target.value })} /></label>

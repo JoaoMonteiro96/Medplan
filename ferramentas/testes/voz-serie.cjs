@@ -25,9 +25,9 @@ const mexer = (d) => {
         return { a: f('plantão de 15 em 15 dias na UPA Norte a partir do dia 20 por 1850'), b: f('plantão toda semana no Hospital Central sábado'), c: f('plantão quinzenal na UPA Norte dia 18'), d: f('plantão de 2 em 2 semanas no Hospital Central dia 19'), e: f('plantão na UPA Norte dia 20'),
           s: window.__voz.datasSerie ? null : 'x' };
       });
-      ok(r.a[0] === 'novo' && r.a[1] === 15 && r.a[2] === 'v5' && r.a[3] === 1850, 'regras: "de 15 em 15 dias" ' + JSON.stringify(r.a));
+      ok(r.a[0] === 'novo' && r.a[1] === 14 && r.a[2] === 'v5' && r.a[3] === 1850, 'regras: "de 15 em 15 dias" vira quinzenal (14) ' + JSON.stringify(r.a));
       ok(r.b[1] === 7 && r.b[2] === 'v3', 'regras: "toda semana" ' + JSON.stringify(r.b));
-      ok(r.c[1] === 15, 'regras: "quinzenal" ' + JSON.stringify(r.c));
+      ok(r.c[1] === 14, 'regras: "quinzenal" ' + JSON.stringify(r.c));
       ok(r.d[1] === 14, 'regras: "de 2 em 2 semanas" ' + JSON.stringify(r.d));
       ok(r.e[1] === 0, 'regras: plantão sem repetição continua um só ' + JSON.stringify(r.e));
       // escala inteira numa frase e troca com colega (15/12/2026)
@@ -41,8 +41,8 @@ const mexer = (d) => {
         const t2 = window.__voz.interpretarFala('Vou fazer uma troca com o Fernando, meu amigo. Ele fará para mim o diarismo do Aliança e eu farei para ele o diarismo do Hospital Metropolitano', ctx2);
         return { esc, nova, seg: [seg.cada || 0, seg.data ? new Date(seg.data + 'T12:00').getDay() : -1, seg.periodo], t1: [t1.acao, t1.deVid, t1.paraVid, t1.colega, t1.data ? new Date(t1.data + 'T12:00').getDay() : -1], t2: [t2.acao, t2.deVid, t2.deCargo, t2.paraNome, t2.colega] };
       });
-      ok(JSON.stringify(r2.esc) === JSON.stringify([['novo', 15, 'SD', 'v5'], ['novo', 7, 'SN', 'v3']]), 'regras: escala inteira numa frase ' + JSON.stringify(r2.esc));
-      ok(r2.nova.length === 2 && r2.nova[0][1] === 15 && /Brotas/.test(r2.nova[0][3]) && r2.nova[1][1] === 7 && /Hmet|HMET/i.test(r2.nova[1][3]), 'regras: escala com hospitais novos ' + JSON.stringify(r2.nova));
+      ok(JSON.stringify(r2.esc) === JSON.stringify([['novo', 14, 'SD', 'v5'], ['novo', 7, 'SN', 'v3']]), 'regras: escala inteira numa frase ' + JSON.stringify(r2.esc));
+      ok(r2.nova.length === 2 && r2.nova[0][1] === 14 && /Brotas/.test(r2.nova[0][3]) && r2.nova[1][1] === 7 && /Hmet|HMET/i.test(r2.nova[1][3]), 'regras: escala com hospitais novos ' + JSON.stringify(r2.nova));
       ok(r2.seg[0] === 7 && r2.seg[1] === 1 && r2.seg[2] === 'SD', 'regras: "toda segunda" ' + JSON.stringify(r2.seg));
       ok(r2.t1[0] === 'troca' && r2.t1[1] === 'v3' && r2.t1[2] === 'v5' && r2.t1[3] === 'Fernando' && r2.t1[4] === 5, 'regras: troca entre hospitais ' + JSON.stringify(r2.t1));
       ok(r2.t2[0] === 'troca' && r2.t2[1] === 'c1' && r2.t2[2] === true && /Metropolitano/.test(r2.t2[3]) && r2.t2[4] === 'Fernando', 'regras: troca do diarismo (frase do João) ' + JSON.stringify(r2.t2));
@@ -55,15 +55,15 @@ const mexer = (d) => {
     await p.evaluate(([ini, ate]) => { window.__sallosVozIA = async () => ({ v: 2, fichas: [{ acao: 'novo', dia: ini, hospital: 'Hospital Aliança', turno: '', horas: 0, valor: 1850, descricao: '', pago: false, novoDia: '', novoTurno: '', novoValor: 0, pergunta: '', periodo: '', cada: 15, ate }] }); }, [ini, ate]);
     await abrir(); await dizer('quero lançar uma série de plantões de 15 em 15 dias a partir do dia 3 no Hospital Aliança pagando 1850');
     const c = await p.evaluate(() => ({ acao: (document.querySelector('#voz-conf') || {}).dataset?.acao, serie: (document.querySelector('#voz-serie') || {}).innerText || '', datas: document.querySelectorAll('#voz-serie i').length, cada: (document.querySelector('#voz-repete .on') || {}).dataset?.cada, ate: (document.querySelector('#voz-ate') || {}).value, prazo: !!document.querySelector('#voz-prazo'), falta: (document.querySelector('#voz-falta') || {}).textContent || '', rot: [...document.querySelectorAll('#voz-conf .fala-l > span')].map((e) => e.textContent) }));
-    const esperadas = Math.floor((40 + 12) / 15) + 1;
-    ok(c.acao === 'novo' && c.cada === '15' && c.ate === ate && c.datas === esperadas && new RegExp('^' + esperadas + ' plantões').test(c.serie), w + ': confirmação da série: a cada 15 dias, até, ' + esperadas + ' datas ' + JSON.stringify(c));
+    const esperadas = Math.floor((40 + 12) / 14) + 1;
+    ok(c.acao === 'novo' && c.cada === '14' && c.ate === ate && c.datas === esperadas && new RegExp('^' + esperadas + ' plantões').test(c.serie), w + ': confirmação da série: a cada 15 dias, até, ' + esperadas + ' datas ' + JSON.stringify(c));
     ok(c.rot.includes('Primeiro plantão') && c.prazo && /costuma pagar/.test(c.falta), w + ': hospital novo pede o prazo; "Primeiro plantão" no lugar de "Dia"');
     ok(await sobra(p) <= 1, w + ': a janela não sai da tela');
     if (FOTOS) { await p.click('#voz-prazo button'); await p.waitForTimeout(200); await (await p.$('#voz-sheet .sheet, #voz-sheet')).screenshot({ path: path.join(OUT, `voz-serie-${larg}-${tema}.png`) }); }
     // muda o "Até": a lista encolhe
     await p.fill('#voz-ate', isoDaqui(10)); await p.waitForTimeout(300);
     const n2 = await p.$$eval('#voz-serie i', (l) => l.length);
-    ok(n2 === Math.floor(22 / 15) + 1, w + ': mudar o "Até" muda a lista (' + n2 + ')');
+    ok(n2 === Math.floor(22 / 14) + 1, w + ': mudar o "Até" muda a lista (' + n2 + ')');
     await p.fill('#voz-ate', ate); await p.waitForTimeout(200);
     // responde o prazo e confirma
     if (!(await p.$('#voz-prazo .on, #voz-prazo [aria-pressed="true"]'))) await p.click('#voz-prazo button');
@@ -75,7 +75,7 @@ const mexer = (d) => {
     const novos = d.shifts.filter((x) => vA.length && x.vinculoId === vA[0].id);
     ok(vA.length === 1 && novos.length === esperadas && novos.every((x) => x.gross === 1850) && d.shifts.length === antes + esperadas, w + ': lançou ' + novos.length + ' plantões num hospital só, R$ 1.850 cada');
     const datas = novos.map((x) => x.date).sort();
-    ok(datas[0] === ini && datas.every((x, i) => !i || Math.round((new Date(x) - new Date(datas[i - 1])) / 864e5) === 15), w + ': datas de 15 em 15 dias desde o primeiro');
+    ok(datas[0] === ini && datas.every((x, i) => !i || Math.round((new Date(x) - new Date(datas[i - 1])) / 864e5) === 14), w + ': datas de 15 em 15 dias desde o primeiro');
     // um Desfazer só tira tudo
     await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Desfazer$/.test(x.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(900);
     d = await dados(); ok(d.shifts.length === antes && !d.shifts.some((x) => vA.length && x.vinculoId === vA[0].id), w + ': Desfazer tira todos os plantões da série');

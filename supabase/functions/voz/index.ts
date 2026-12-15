@@ -46,7 +46,7 @@ const SAIDA = { type: "object", properties: { fichas: { type: "array", items: FI
 const SISTEMA = `Você lê uma frase dita por um médico plantonista brasileiro num app de finanças e preenche fichas: uma para cada coisa que ele disse. Você não conversa e não executa nada: o app confere as fichas e pede a confirmação do médico.
 
 Ações:
-- novo: ele vai fazer ou pegou um plantão novo. Série de plantões que se repete ("de 15 em 15 dias a partir do dia 3", "toda semana", "quinzenal até março"): uma ficha só, com dia = o primeiro plantão (mesmo que já tenha passado), cada = o intervalo em dias e ate = o fim, se disse.
+- novo: ele vai fazer ou pegou um plantão novo. Série de plantões que se repete ("de 15 em 15 dias a partir do dia 3", "toda semana", "quinzenal até março"): uma ficha só, com dia = o primeiro plantão (mesmo que já tenha passado), cada = o intervalo em dias (semanal = 7; quinzenal, "de 15 em 15 dias", "a cada 14 dias" ou "semana sim, semana não" = 14, sempre no mesmo dia da semana) e ate = o fim, se disse.
 - passar: passou o plantão para um colega (sai da agenda). Também vale para desmarcar ou cancelar.
 - vista: passou o plantão "à vista" (pagou o colega do próprio bolso; o plantão continua na agenda).
 - mudar: mudou dia, turno ou valor de um plantão que já existe. Preencha dia/hospital/turno do plantão atual e novoDia/novoTurno/novoValor com o que muda.
