@@ -129,7 +129,7 @@ const RE_VISTA = /\b(a vista|avista)\b/;
 const RE_PASSAR = /\b(re)?pass(ei|ar|o|ando|ou|a)\b|\bvendi\b|\bnao vou (mais )?(fazer|dar|poder)\b|\bdesisti\b|\bdesmarqu?(ei|e|ar|a)\b|\bcancel(a|ar|ei|e)\b|\bapag(a|ar|ue|uei)\b|\btir(a|ar|e|ei)\b|\bremov(e|er|a|i)\b|\bexclu(i|ir|a)\b/;
 const RE_MUDAR = /\b(mud(a|ar|e|ei|ou)|troc(a|ar|o|ou)|troquei|alter(a|ar|e|ei)|corrig(e|ir|i|a)|ajust(a|ar|e|ei)|atualiz(a|ar|e|ei)|adi(a|ar|ei|e)|transfer(e|ir|i|a))\b/;
 const RE_GASTO = /\b(gast(ei|o|ar|amos)|pagu?ei|pagar|pago|comprei|compra|despesa|custo|custou|conta de|abasteci|vence|boleto|deu)\b/;
-const RE_NOVO = /\b(vou fazer|vou dar|vou pegar|peguei|pegar|marc(a|ar|quei|que)|adicion(a|ar|e|ei)|lanc(a|ar|e|ei)|coloc(a|ar|quei|que)|tenho|terei|novo plantao|mais um plantao|fiz|dei|fazer|farei)\b/;
+const RE_NOVO = /\b(vou fazer|vou dar|vou pegar|peguei|pegar|marc(a|ar|quei|que)|adicion(a|ar|e|ei)|lanc(a|ar|e|ei)|coloc(a|ar|quei|que)|tenho|terei|novo plantao|mais um plantao|fiz|dei|fazer|farei|faco|trabalho|dou)\b/;
 const RE_FOLGA = /\bfolga (ate|de caixa|do caixa|no caixa|de dinheiro)\b|\bquanto (eu )?tenho de folga\b|\bda (para|pra) (cobrir|fechar|pagar as contas)\b|\bdia mais apertado\b|\bvai faltar (dinheiro|caixa)\b|\bproximos 30 dias\b|\b(fico|ficar|vou ficar) no vermelho\b/;
 const RE_PERG = /^(qual|quais|quando|quanto|quantos|quantas|quem|o que|oque|que horas|que dia|cade|onde|tenho plantao|tem plantao)\b/;
 // 14/12/2026: dar baixa falando ("caiu o pagamento do Central", "paguei a internet")
@@ -239,6 +239,23 @@ function lerCargo(r, t0, ctx) {
 }
 
 // A leitura por regras. ctx: { hoje, hospitais: [{ id, nome, apelidos }], shifts: [{ id, date, vinculoId, periodo, hours, gross, recebido, passado }] }
+// troca com colega entre lugares diferentes (15/12/2026): "o Fernando faz meu diarismo do Aliança e eu faço o dele no Metropolitano"
+const RE_TROCA = /\btroc(a|as|ar|o|ou|quei|amos|ando|aram)\b|\bno lugar del[ea]\b|\bem troca\b|\bcobr(e|ir|ira) (para|pra) mim\b|\bfa(z|ra|rao) (para|pra) mim\b/;
+const RE_EU_VOU = /\b(?:e )?eu (?:vou fazer|vou cobrir|vou|farei|faco|fico com|pego|cubro)\b|\bem troca(?: eu)?(?: fa(?:co|rei))?\b|\b(?:e )?(?:vou|farei|faco) (?:o|a) (?:dele|dela)\b/;
+export function lugarDe(t, ctx, cru, exceto) { // exceto: o lugar do outro lado da troca ("o diarismo dele" não é o meu diarismo)
+  const h = acharHospital(t, ctx.hospitais || []).ids.filter((i) => i !== exceto); if (h.length === 1) return { vid: h[0], cargo: false };
+  const c = acharCargo(t, ctx.cargos || []).filter((i) => i !== exceto); if (c.length === 1) return { vid: c[0], cargo: true };
+  const m = RE_NOVO_HOSP.exec(" " + t + " "); return m ? { nome: comAcento(titulo(m[1].trim()), cru || "") } : null;
+}
+function lerTroca(r, t0, cru, ctx) {
+  const m = RE_EU_VOU.exec(t0); if (!m) return null;
+  const a = t0.slice(0, m.index), b = t0.slice(m.index + m[0].length), hoje = ctx.hoje || todayStr();
+  const de = lugarDe(a, ctx, cru), pa = de && de.vid ? lugarDe(b, ctx, cru, de.vid) : null;
+  if (!de || !de.vid || !pa || (pa.vid && pa.vid === de.vid)) return null;
+  const d1 = acharData(a, hoje, 1), d2 = acharData(b, hoje, 1), tu = acharTurno(b), v = acharValor(b, false);
+  const cm = /\bcom (?:o |a )?(?:(?:dr|dra|doutor|doutora)\.? )?([A-ZÀ-Ú][\p{L}]+)/u.exec(cru) || /^\s*(?:o |a )?([A-ZÀ-Ú][\p{L}]+) (?:vai|fara|fará|faz|cobre|cobrirá|fica)/u.exec(cru);
+  return { ...r, acao: "troca", deVid: de.vid, deCargo: de.cargo, paraVid: pa.vid || null, paraCargo: !!pa.cargo, paraNome: pa.nome || "", data: d1.data || d2.data, para: d2.data || d1.data, periodo: tu.periodo, horas: tu.horas, valor: v.valor, colega: cm ? cm[1] : "", quem: "", seguro: false };
+}
 export function interpretarFala(texto, ctx) {
   const hoje = ctx.hoje || todayStr(), hosp = ctx.hospitais || [], shifts = ctx.shifts || [];
   const cru = String(texto || "").trim(), t0 = extenso(limpar(cru));
@@ -272,6 +289,7 @@ export function interpretarFala(texto, ctx) {
     if (r.per === "semana" && r.perg !== "gasto" && r.perg !== "semana") r.per = "mes";
     r.seguro = !!r.perg; return r;
   }
+  if (RE_TROCA.test(t0)) { const x = lerTroca(r, t0, cru, ctx); if (x) return x; }
   if (ctx.abertos && !RE_VISTA.test(t0) && !/\b(gastei|gastamos|comprei|abasteci)\b/.test(t0)) {
     const eRec = (RE_RECEBI.test(t0) || (/\bpagou\b/.test(t0) && (hm0.ids.length > 0 || cgIds.length > 0))) && !RE_PASSAR.test(t0) && !RE_MUDAR.test(t0) && !/\b(vou|vai|para|pra|a) receber\b/.test(t0);
     if (eRec) {
@@ -376,6 +394,12 @@ export function deFicha(f, frase, ctx) {
     r.cvid = ids.length === 1 ? ids[0] : null; r.cargoCands = ids.length > 1 ? ids : [];
     return r;
   }
+  if (f.acao === "troca") {
+    const de = lugarDe(limpar(String(f.hospital || "")), ctx, String(f.hospital || "")), nomeP = String(f.outro || "").trim().slice(0, 60), pa = nomeP ? lugarDe(limpar(nomeP), ctx, nomeP, de && de.vid) || { nome: nomeP } : null;
+    r.acao = "troca"; r.deVid = de && de.vid ? de.vid : null; r.deCargo = !!(de && de.cargo); r.paraVid = pa && pa.vid ? pa.vid : null; r.paraCargo = !!(pa && pa.cargo); r.paraNome = pa && !pa.vid ? (pa.nome && /[A-ZÀ-Ú]/.test(pa.nome) ? pa.nome : nomeP) : "";
+    r.data = dOk(f.dia); r.para = dOk(f.novoDia) || r.data; r.periodo = tOk(f.turno); r.horas = f.turno === "24h" ? 24 : num(f.horas, 48); r.valor = num(f.valor, 1e6); r.colega = String(f.colega || "").trim().slice(0, 40); r.quem = "";
+    return r;
+  }
   if (f.acao === "receber" && ctx.abertos) {
     const nomeR = limpar(String(f.hospital || "")), h = acharHospital(nomeR, hosp), cg = h.ids.length ? [] : acharCargo(nomeR, ctx.cargos || []);
     resolverReceber(r, { vids: h.ids.length ? h.ids : cg, nome: limpar(String(f.descricao || "")) || nomeR, data: dOk(f.dia), valor: num(f.valor, 1e6), todos: false, soPlantao: false }, ctx);
@@ -418,8 +442,10 @@ function lerCada(t) {
     [/\bde (\d{1,2}) em \1(?: dias?)?\b|\ba cada (\d{1,2}) dias?\b/, (m) => Number(m[1] || m[2])],
     [/\bquinzen(?:al|almente|a)\b/, () => 15],
     [/\btod[ao]s? (?:as? )?semanas?\b|\bsemanal(?:mente)?\b/, () => 7],
+    // "toda segunda", "todas as quintas": a cada 7 dias, e o dia da semana fica para achar a data
+    [/\btod[ao]s? (?:[ao]s? )?(segunda|terca|quarta|quinta|sexta|sabado|domingo)s?(?: feiras?)?\b/, () => 7, (m) => m[1]],
   ];
-  for (const [re, f] of regras) { const m = re.exec(t); if (m) { const n = f(m); return { cada: n >= 2 && n <= 92 ? n : 0, resto: (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim() }; } }
+  for (const [re, f, fica] of regras) { const m = re.exec(t); if (m) { const n = f(m); return { cada: n >= 2 && n <= 92 ? n : 0, resto: (t.slice(0, m.index) + " " + (fica ? fica(m) : "") + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim() }; } }
   return { cada: 0, resto: t };
 }
 
@@ -443,28 +469,29 @@ function pedacos(cru) {
   return out.map((x) => x.trim()).filter(Boolean);
 }
 const RE_VERBOS = [RE_A_PAGAR, RE_RECEBI, RE_PAGUEI, RE_GASTO, RE_PASSAR, RE_MUDAR, RE_NOVO];
-const inteiro = (x) => (x.acao === "despesa" ? x.valor > 0 && !!x.desc : x.acao === "novo" ? !!(x.data && (x.vid || x.nomeNovo)) : x.acao === "receber" || x.acao === "pagar" ? x.cands.length > 0 : x.acao === "mudar" ? !!(x.alvo || x.cands.length) && Object.keys(x.muda).length > 0 : x.acao === "passar" || x.acao === "vista" ? !!(x.alvo || x.cands.length) : false);
+const inteiro = (x) => (x.acao === "despesa" ? x.valor > 0 && !!x.desc : x.acao === "novo" ? !!((x.data || x.cada > 0) && (x.vid || x.nomeNovo)) : x.acao === "receber" || x.acao === "pagar" ? x.cands.length > 0 : x.acao === "mudar" ? !!(x.alvo || x.cands.length) && Object.keys(x.muda).length > 0 : x.acao === "passar" || x.acao === "vista" ? !!(x.alvo || x.cands.length) : false);
 const temDup = (x, shifts) => !!(x.vid && x.data && shifts.some((s) => s.vinculoId === x.vid && s.date === x.data && (!x.periodo || !s.periodo || s.periodo === x.periodo)));
 // devolve sempre uma lista: [uma leitura] ou uma leitura por coisa dita. Na dúvida, vale a leitura única
 export function lerVarias(texto, ctx) {
+  texto = String(texto || "").replace(/[,;]?\s*\b(e )?(por a[ií] vai|assim por diante|etc\.?)\s*[.!]?\s*$/i, "").trim(); // "... e por aí vai"
   const um = interpretarFala(texto, ctx);
-  if (um.acao === "pergunta" || um.acao === "cargo") return [um];
-  const ps = pedacos(texto); if (ps.length < 2 || ps.length > 6) return [um];
+  if (um.acao === "pergunta" || um.acao === "cargo" || um.acao === "troca") return [um];
+  const ps = pedacos(texto); if (ps.length < 2 || ps.length > 10) return [um];
   const out = []; let cabeca = "";
   for (const p of ps) {
     const k = extenso(limpar(p)); let m = null; for (const re of RE_VERBOS) { m = re.exec(k); if (m) break; }
     let frase = p;
     if (m) cabeca = m[0] + (/\bplanta(o|oes)\b/.test(k) ? " plantão" : "") + (RE_VISTA.test(k) ? " à vista" : "");
     else if (cabeca) frase = cabeca + " " + p; else if (/\bplanta(o|oes)\b/.test(k)) cabeca = "plantão"; else return [um];
-    const x = interpretarFala(frase, ctx); if (!x.acao || x.acao === "pergunta" || x.acao === "cargo") return [um];
+    const x = interpretarFala(frase, ctx); if (!x.acao || x.acao === "pergunta" || x.acao === "cargo" || x.acao === "troca") return [um];
     x.frase = um.frase; out.push(x);
   }
   // plantões novos: ou cada pedaço tem o seu dia (o hospital pode ser dito uma vez só), ou cada um tem o seu hospital (o dia dito uma vez)
   const nv = out.filter((x) => x.acao === "novo"), temH = (x) => !!(x.vid || x.nomeNovo);
   if (nv.length > 1) {
-    const todosDia = nv.every((x) => x.data), todosHosp = nv.every(temH); if (!todosDia && !todosHosp) return [um];
+    const todosDia = nv.every((x) => x.data), todosHosp = nv.every(temH), escala = todosHosp && nv.every((x) => x.cada > 0); if (!todosDia && !todosHosp) return [um];
     const viz = (i, ok) => nv.slice(i + 1).find(ok) || nv.slice(0, i).reverse().find(ok);
-    nv.forEach((x, i) => { if (!temH(x)) { const o = viz(i, temH); if (o) { x.vid = o.vid; x.nomeNovo = o.nomeNovo; x.dito = o.dito; x.sobra = ""; } } if (!x.data) { const o = viz(i, (y) => y.data); if (o) x.data = o.data; } });
+    nv.forEach((x, i) => { if (!temH(x)) { const o = viz(i, temH); if (o) { x.vid = o.vid; x.nomeNovo = o.nomeNovo; x.dito = o.dito; x.sobra = ""; } } if (!x.data && !escala) { const o = viz(i, (y) => y.data); if (o) x.data = o.data; } });
     const mesmo = (a, b) => (a.vid ? a.vid === b.vid : !!a.nomeNovo && limpar(a.nomeNovo) === limpar(b.nomeNovo));
     nv.forEach((x, i) => { // valor e turno ditos uma vez valem para os plantões do mesmo hospital
       if (!x.valor) { const o = viz(i, (y) => y.valor && mesmo(x, y)); if (o) x.valor = o.valor; }
@@ -494,7 +521,8 @@ function fotoJpeg(file) {
     im.src = url;
   });
 }
-const ROT = { novo: "Novo plantão", passar: "Tirar plantão da agenda", vista: "Plantão passado à vista", mudar: "Mudar plantão", despesa: "Despesa do mês", pergunta: "", cargo: "Cargo fixo", receber: "Caiu na conta", pagar: "Conta paga" };
+const ROT = { novo: "Novo plantão", passar: "Tirar plantão da agenda", vista: "Plantão passado à vista", mudar: "Mudar plantão", despesa: "Despesa do mês", pergunta: "", cargo: "Cargo fixo", troca: "Troca com colega", receber: "Caiu na conta", pagar: "Conta paga" };
+const QUEM_T = [["meu", "Cada um recebe do seu hospital"], ["onde", "Recebo de onde trabalhei"]];
 const MODOS_C = [["troca", "Troquei o dia"], ["falta", "Não trabalhei"], ["horas", "Lançar horas"]];
 const PER_ROT = { mes: "neste mês", passado: "no mês passado", semana: "nos últimos 7 dias", hoje: "hoje" };
 const IcMic = ({ size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
@@ -566,6 +594,14 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       const v = vMap[x.cvid] || {}, h = (x.modo !== "horas" && x.data && horasEm(x.cvid, x.data)) || Math.max(0, ...(v.escala || []).map((s) => Number(s.horas) || 0)) || 12;
       return { ...x, horas: h };
     }
+    if (x.acao === "troca") { // o plantão que a pessoa deixa; turno, horas e valor de onde ela vai
+      const y = { ...x }, a = !y.deCargo && y.deVid && y.data ? shifts.filter((s) => s.vinculoId === y.deVid && s.date === y.data && !s.passado)[0] : null;
+      y.alvoT = a ? a.id : null;
+      if (!y.periodo && !y.horas) { if (a) { y.periodo = a.periodo || ""; y.horas = Number(a.hours) || 12; } else y.horas = (y.deCargo && y.deVid && y.data && horasEm(y.deVid, y.data)) || 12; }
+      if (!y.horas) y.horas = 12;
+      if (y.quem === "onde" && !y.paraCargo && y.paraVid && !y.valor) { const u = ultimoDe(y.paraVid); if (u) y.valor = Number(u.gross) || 0; }
+      return y;
+    }
     if (x.acao === "vista") return x.alvo && !x.valor && !x.valorPosto ? { ...x, valor: Math.round(liqDe(x) * 100) / 100, valorPosto: true } : x;
     if (x.acao !== "novo") return x;
     if (x.cada > 0 && !x.ate) x = { ...x, ate: ateSerie(hoje) };
@@ -613,7 +649,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       setPensando(false);
       const j = !j0 ? null : Array.isArray(j0) ? { fichas: j0 } : j0.fichas || j0.ficha ? j0 : { ficha: j0 };
       if (j) {
-        const nova = Number(j.v) >= 2, fichas = (Array.isArray(j.fichas) && j.fichas.length ? j.fichas : [j.ficha]).slice(0, 6);
+        const nova = Number(j.v) >= 2, fichas = (Array.isArray(j.fichas) && j.fichas.length ? j.fichas : [j.ficha]).slice(0, 10);
         let ys = fichas.map((f) => deFicha(f, frase, ctx)).filter((y) => y.acao);
         if (ys.length > 1) ys = ys.filter((y) => y.acao !== "pergunta");
         // a função antiga não conhece "recebi/paguei", as perguntas novas nem várias coisas: aí fica o que as regras leram
@@ -715,6 +751,20 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       if (x.modo !== "falta" && !(Number(x.horas) > 0)) return "Diga as horas.";
       return "";
     }
+    if (x.acao === "troca") {
+      const deN = (vMap[x.deVid] || {}).nome || "";
+      if (!x.deVid) return "Escolha onde você deixa de ir.";
+      if (!x.data) return "Diga o dia que você deixa de ir.";
+      if (x.deCargo && !horasEm(x.deVid, x.data)) return `${deN} não tem trabalho marcado nesse dia.`;
+      if (!x.deCargo && !x.alvoT) return `Não achei plantão de ${deN} nesse dia.`;
+      if (!x.paraVid && !String(x.paraNome || "").trim()) return "Diga onde você vai trabalhar.";
+      if (x.paraVid === x.deVid) return "Os dois lugares são o mesmo.";
+      if (!x.para) return "Diga o dia que você vai.";
+      if (!x.quem) return "Diga quem paga você.";
+      if (x.quem === "onde" && !x.paraCargo && !(Number(x.valor) > 0)) return "Diga quanto você recebe por esse dia.";
+      if (x.quem === "onde" && !x.paraVid && (x.prazo === undefined || x.prazo === null)) return "Diga quando esse hospital costuma pagar.";
+      return "";
+    }
     if (x.acao === "despesa") return !(Number(x.valor) > 0) ? "Diga o valor." : !x.desc.trim() ? "Diga com o que foi o gasto." : "";
     if (x.acao === "receber") return x.marc.length ? "" : x.cands.length ? "Marque o que caiu." : "Não achei nada em aberto para receber.";
     if (x.acao === "pagar") return x.marc.length ? "" : x.ja ? `${x.ja} já está paga neste mês.` : x.cands.length ? "Marque a conta que você pagou." : "Não achei essa conta em aberto.";
@@ -725,6 +775,14 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   };
   const opDe = (x) => {
     const alvo = alvoDe(x);
+    if (x.acao === "troca") {
+      const deN = (vMap[x.deVid] || {}).nome || "", paN = x.paraVid ? (vMap[x.paraVid] || {}).nome || "" : String(x.paraNome || "").trim(), com = x.colega ? " com " + x.colega : "";
+      if (x.quem === "meu") return [{ op: "evento", arg: { data: x.para, titulo: `Troca${com} · ${paN}`, nota: `No lugar de ${deN} (${dm(x.data)}). Cada um recebe do seu hospital.` } }];
+      const sai = x.deCargo ? { op: "cargo", arg: { vid: x.deVid, modo: "falta", de: x.data } } : { op: "passar", arg: x.alvoT };
+      const vai = x.paraCargo ? { op: "cargo", arg: { vid: x.paraVid, modo: "horas", de: x.para, horas: Number(x.horas) || 12 } }
+        : { op: "novo", arg: { vid: x.paraVid, nome: paN, data: x.para, periodo: x.periodo, horas: x.horas, valor: Number(x.valor) || 0, prazo: x.paraVid ? undefined : x.prazo, apelido: "" } };
+      return [sai, vai];
+    }
     if (x.acao === "novo" && x.cada > 0) { const base = opDe({ ...x, cada: 0 }); return serieNovas(x).map((d) => ({ op: "novo", arg: { ...base.arg, data: d } })); }
     if (x.acao === "novo") return { op: "novo", arg: { vid: x.vid, nome: x.vid ? vMap[x.vid].nome : x.nomeNovo.trim(), data: x.data, periodo: x.periodo, horas: x.horas, valor: x.valor, prazo: x.vid ? undefined : prazoDe(x), apelido: x.vid && x.dito && x.ensinar ? x.dito : "" } };
     if (x.acao === "passar") return { op: "passar", arg: alvo.id };
@@ -748,6 +806,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   // uma linha para cada coisa, quando a frase trouxe várias
   const resumoDe = (x) => {
     const alvo = alvoDe(x);
+    if (x.acao === "troca") return [`Troca${x.colega ? " com " + x.colega : ""}`, `${(vMap[x.deVid] || {}).nome || "?"} ${x.data ? dm(x.data) : ""} → ${x.paraVid ? (vMap[x.paraVid] || {}).nome : x.paraNome || "?"} ${x.para ? dm(x.para) : ""}`];
     if (x.acao === "novo" && x.cada > 0) { const n = serieNovas(x).length; return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [`${n} ${n === 1 ? "plantão" : "plantões"} a cada ${x.cada} dias`, x.data ? "desde " + dm(x.data) : "", x.valor ? fmtBRL(x.valor) + " cada" : ""].filter(Boolean).join(" · ")]; }
     if (x.acao === "novo") return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [x.data ? diaRot(x.data) : "sem dia", x.periodo || fmtHoras(x.horas || 12), x.valor ? fmtBRL(x.valor) : ""].filter(Boolean).join(" · ")];
     if (x.acao === "despesa") return [x.desc || "Gasto", [fmtBRL(x.valor), x.data === hoje ? "hoje" : dm(x.data), (EXP_CAT_MAP[catDe(x)] || {}).label, x.pago ? "" : "a pagar"].filter(Boolean).join(" · ")];
@@ -825,6 +884,30 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
             {!x.vid && x.nomeNovo.trim() && <div className="fala-l" id="voz-prazo"><span>Quando esse hospital costuma pagar?</span><PrazoPicker unit="dias" value={prazoDe(x)} onChange={(v) => setR((y) => ({ ...y, prazo: v }))} /></div>}
           </>
         )}
+        {x.acao === "troca" && (() => {
+          const lug = [...hospitais, ...cargos.filter((c) => !hospitais.some((h) => h.id === c.id))].slice(0, 8), ehC = (v) => cargos.some((c) => c.id === v.id);
+          const deN = (vMap[x.deVid] || {}).nome || "", paN = x.paraVid ? (vMap[x.paraVid] || {}).nome || "" : String(x.paraNome || "").trim();
+          return (
+            <>
+              <div className="fala-l"><span>Você deixa de ir</span><div className="fala-chips" id="voz-troca-de">{lug.map((v) => <button key={v.id} type="button" className={`preset-btn ${x.deVid === v.id ? "on" : ""}`} aria-pressed={x.deVid === v.id} onClick={() => set({ deVid: v.id, deCargo: ehC(v), periodo: "", horas: 0 })}>{v.nome}</button>)}</div></div>
+              <div className="fala-l"><span>Você vai no lugar do colega</span><div className="fala-chips" id="voz-troca-para">{lug.filter((v) => v.id !== x.deVid).map((v) => <button key={v.id} type="button" className={`preset-btn ${x.paraVid === v.id ? "on" : ""}`} aria-pressed={x.paraVid === v.id} onClick={() => set({ paraVid: v.id, paraCargo: ehC(v), paraNome: "", valor: 0 })}>{v.nome}</button>)}<button type="button" className={`preset-btn ${!x.paraVid ? "on" : ""}`} aria-pressed={!x.paraVid} onClick={() => set({ paraVid: null, paraCargo: false, valor: 0 })}>Outro</button></div>
+                {!x.paraVid && <input type="text" id="voz-troca-nome" value={x.paraNome || ""} maxLength={60} placeholder="Nome do hospital" aria-label="Nome do hospital onde você vai" onChange={(e) => set({ paraNome: e.target.value })} />}
+              </div>
+              <div className="fala-2">
+                <label className="fala-l"><span>Dia que deixa</span><input type="date" id="voz-dia" value={x.data || ""} onChange={(e) => set({ data: e.target.value, para: !x.para || x.para === x.data ? e.target.value : x.para, periodo: "", horas: 0 })} />{x.data && <small>{diaRot(x.data)}</small>}</label>
+                <label className="fala-l"><span>Dia que você vai</span><input type="date" id="voz-para" value={x.para || ""} onChange={(e) => set({ para: e.target.value })} />{x.para && <small>{diaRot(x.para)}</small>}</label>
+              </div>
+              {!x.paraCargo && <div className="fala-l"><span>Turno</span><div className="fala-chips">{TURNOS.map(([p, rot, h]) => { const on = p ? x.periodo === p : !x.periodo && x.horas === h; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => set({ periodo: p, horas: h })}>{rot}</button>; })}{!x.periodo && x.horas !== 24 && <b className="fala-h">{fmtHoras(x.horas)}</b>}</div></div>}
+              <label className="fala-l"><span>Com quem (se quiser)</span><input type="text" id="voz-colega" value={x.colega || ""} maxLength={40} onChange={(e) => setR((y) => ({ ...y, colega: e.target.value }))} /></label>
+              <div className="fala-l"><span>Quem paga você?</span><div className="fala-chips" id="voz-quem">{QUEM_T.map(([q, rot]) => <button key={q} type="button" data-quem={q} className={`preset-btn ${x.quem === q ? "on" : ""}`} aria-pressed={x.quem === q} onClick={() => set({ quem: q })}>{rot}</button>)}</div></div>
+              {x.quem === "onde" && !x.paraCargo && <label className="fala-l"><span>Quanto recebe por esse dia (R$)</span><MoneyInput id="voz-valor" value={x.valor || ""} onChange={(v) => setR((y) => ({ ...y, valor: Number(v) || 0 }))} /></label>}
+              {x.quem === "onde" && !x.paraVid && String(x.paraNome || "").trim() && <div className="fala-l" id="voz-prazo"><span>Quando esse hospital costuma pagar?</span><PrazoPicker unit="dias" value={x.prazo === undefined ? null : x.prazo} onChange={(v) => setR((y) => ({ ...y, prazo: v }))} /></div>}
+              {x.quem && !falta && <div className="fala-nota" id="voz-troca-nota">{x.quem === "meu"
+                ? `${deN} continua na agenda e no seu dinheiro. O dia ${dm(x.para)} fica no calendário como troca em ${paN}, sem valor.`
+                : `${deN} ${dm(x.data)} ${x.deCargo ? "fica como não trabalhado" : "sai da agenda"}. ${paN} ${dm(x.para)} ${x.paraCargo ? `ganha ${fmtHoras(x.horas)}` : "entra como plantão seu"}.`}</div>}
+            </>
+          );
+        })()}
         {(x.acao === "passar" || x.acao === "vista" || x.acao === "mudar") && (
           <>
             {alvo ? <div className="fala-pl" id="voz-alvo"><i style={{ background: (vMap[alvo.vinculoId] || {}).cor || "#94A3B8" }} /><span><b>{nomeDe(alvo)}</b><small>{diaRot(alvo.date)}{alvo.periodo ? " · " + alvo.periodo : ""} · {fmtBRL(liqAlvo)}</small></span>{x.cands.length > 1 && <button type="button" className="link-btn" onClick={() => setR((y) => ({ ...y, alvo: null, valor: 0, valorPosto: false }))}>trocar</button>}</div>

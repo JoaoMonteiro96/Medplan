@@ -20,7 +20,7 @@ const resp = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo
 const FICHA = {
   type: "object",
   properties: {
-    acao: { type: "string", enum: ["novo", "passar", "vista", "mudar", "cargo_troca", "cargo_falta", "cargo_horas", "despesa", "pagar", "receber", "pergunta", "nenhuma"] },
+    acao: { type: "string", enum: ["novo", "passar", "vista", "mudar", "cargo_troca", "cargo_falta", "cargo_horas", "troca", "despesa", "pagar", "receber", "pergunta", "nenhuma"] },
     dia: { type: "string", description: "AAAA-MM-DD ou vazio" },
     hospital: { type: "string", description: "nome exatamente como na lista (de hospitais ou, nas ações de cargo, de cargos fixos), ou o nome dito se for novo, ou vazio" },
     turno: { type: "string", enum: ["SD", "SN", "24h", ""] },
@@ -35,8 +35,10 @@ const FICHA = {
     periodo: { type: "string", enum: ["mes", "passado", "semana", "hoje", ""], description: "só para pergunta: este mês (mes), mês passado, últimos 7 dias ou hoje" },
     cada: { type: "number", description: "só para novo: série de plantões que se repete a cada N dias (semanal = 7, quinzenal ou de 15 em 15 = 15, a cada 2 semanas = 14); 0 se não repete" },
     ate: { type: "string", description: "só para novo com cada: até quando a série vai (AAAA-MM-DD) se ele disse; senão vazio" },
+    outro: { type: "string", description: "só para troca: o hospital ou cargo onde ele vai trabalhar no lugar do colega (nome da lista ou como foi dito)" },
+    colega: { type: "string", description: "só para troca: o nome do colega, se disse" },
   },
-  required: ["acao", "dia", "hospital", "turno", "horas", "valor", "descricao", "pago", "novoDia", "novoTurno", "novoValor", "pergunta", "periodo", "cada", "ate"],
+  required: ["acao", "dia", "hospital", "turno", "horas", "valor", "descricao", "pago", "novoDia", "novoTurno", "novoValor", "pergunta", "periodo", "cada", "ate", "outro", "colega"],
   additionalProperties: false,
 };
 const SAIDA = { type: "object", properties: { fichas: { type: "array", items: FICHA, description: "uma ficha para cada coisa dita, na ordem" } }, required: ["fichas"], additionalProperties: false };
@@ -51,6 +53,7 @@ Ações:
 - cargo_troca: trocou o dia de trabalho de um cargo fixo (diarismo, coordenação, ambulatório, rotina...). dia = o dia em que ia trabalhar; novoDia = o dia em que vai trabalhar; hospital = o nome do cargo, da lista de cargos fixos.
 - cargo_falta: não trabalhou ou não vai trabalhar num dia do cargo fixo (faltou, folgou, um colega cobriu). dia = esse dia.
 - cargo_horas: trabalhou num dia fora da escala do cargo fixo, ou quer anotar as horas de um dia. dia = esse dia; horas = quantas, se disse.
+- troca: trocou com um colega entre hospitais diferentes: o colega trabalha por ele num lugar e ele trabalha pelo colega em outro ("o Fernando faz meu diarismo do Aliança e eu faço o dele no Metropolitano"). hospital = onde ele deixa de ir (nome da lista de hospitais ou de cargos fixos); dia = o dia que ele deixa de ir; outro = onde ele vai no lugar do colega; novoDia = o dia em que ele vai (se for o mesmo dia ou não disse outro, repita o dia; sem dia nenhum, vazio); turno/horas = do dia em que ele vai, se disse; valor = quanto recebe por esse dia, se disse; colega = o nome do colega. Troca no mesmo cargo, só mudando o dia, é cargo_troca.
 - despesa: um gasto novo, do dia a dia (mercado, gasolina, almoço, uma compra) ou um boleto que ele ainda vai pagar (pago = false).
 - pagar: disse que pagou uma conta que já existe no mês dele (internet, luz, aluguel, condomínio, escola, cartão, plano de saúde...), com ou sem valor. descricao = o nome da conta. O app procura a conta; se não achar, lança como gasto.
 - receber: disse que o dinheiro caiu ou que um hospital, cargo ou outra fonte pagou ("caiu o pagamento do Central", "a UPA me pagou", "recebi o plantão do dia 5", "entrou o salário"). hospital = o nome da lista (hospital ou cargo). dia = só se ele disse de qual plantão fala (o dia do plantão), não o dia em que o dinheiro caiu. valor = se disse.
@@ -63,7 +66,8 @@ Regras:
 - Para passar, vista e mudar, use a lista de plantões marcados para descobrir de qual plantão ele fala; se não der para saber o dia, deixe o dia vazio.
 - Cargo fixo não é plantão avulso: se a frase fala de um cargo da lista de cargos fixos (ou de "diarismo", "escala", "rotina") use as ações cargo_*. Se ele disser "sexta dia 12" e o dia 12 não cair numa sexta, vale a sexta mais próxima do dia que ia trabalhar.
 - Turno: SD (dia, diurno, 7h às 19h), SN (noite, noturno), 24h. Não foi dito: vazio e horas 0.
-- Várias coisas na mesma frase: uma ficha para cada, na ordem em que foram ditas, no máximo 6. "Plantão sexta e sábado na UPA" são duas fichas "novo" (uma por dia, mesmo hospital). "Gastei 50 no mercado e 30 na farmácia" são duas fichas "despesa". O que foi dito uma vez e vale para todas (hospital, turno, valor por plantão, dia) vai repetido em cada ficha. Uma coisa só: uma ficha. "1.800 a cada 12 horas" num plantão de 24 horas é um plantão só, de 3.600.
+- Escala fixa inteira de uma vez ("toda segunda SD no Central, quinta à noite na UPA de 15 em 15 dias, sábado 24h no São Lucas"): uma ficha novo para cada dia da semana e hospital, com cada (7, 14 ou 15) e dia = a próxima data daquele dia da semana (ou a data de início que ele disse). Valor de cada hospital, se disse.
+- Várias coisas na mesma frase: uma ficha para cada, na ordem em que foram ditas, no máximo 10. "Plantão sexta e sábado na UPA" são duas fichas "novo" (uma por dia, mesmo hospital). "Gastei 50 no mercado e 30 na farmácia" são duas fichas "despesa". O que foi dito uma vez e vale para todas (hospital, turno, valor por plantão, dia) vai repetido em cada ficha. Uma coisa só: uma ficha. "1.800 a cada 12 horas" num plantão de 24 horas é um plantão só, de 3.600.
 - Quem fala pode se corrigir no meio ("sexta, não, sábado"): vale a correção. Palavras soltas do reconhecimento de voz que não mudam o sentido são ignoradas.
 - "Vou receber 1.800" junto de um plantão novo é o valor do plantão, não um recebimento. "Tenho que pagar" é despesa com pago = false, não é pagar.
 - Nunca invente valor, dia ou hospital. O que não foi dito fica vazio ou 0.
@@ -153,7 +157,7 @@ Deno.serve(async (req) => {
     const txt = r.content.find((b) => b.type === "text");
     let saida: any = null;
     try { saida = txt && txt.type === "text" ? JSON.parse(txt.text) : null; } catch { saida = null; }
-    const fichas = (Array.isArray(saida?.fichas) ? saida.fichas : []).filter((f: any) => f && f.acao && f.acao !== "nenhuma").slice(0, 6);
+    const fichas = (Array.isArray(saida?.fichas) ? saida.fichas : []).filter((f: any) => f && f.acao && f.acao !== "nenhuma").slice(0, 10);
     if (!fichas.length) return resp({ ficha: null, fichas: [], v: 2 });
     // "ficha" continua indo para o app antigo (que lê uma só); "v" diz ao app novo que esta função conhece recebi, paguei e várias coisas
     return resp({ ficha: fichas[0], fichas, v: 2 });
