@@ -9723,6 +9723,10 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 :root[data-theme="dark"] .app .sm-pri{background:rgba(124,58,237,.12);border-color:rgba(196,181,253,.25)}
 .app .dgv-b>div>.card{border:none;box-shadow:none;background:none}
 .app .sm-mot{display:block;margin-top:4px;font-size:12.5px;color:var(--text-dim)}
+.app .fala-serie{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:12px;background:var(--surface-2,#F4F7F5);margin:2px 0 10px}
+.app .fala-serie b{font-size:14px;font-weight:700;color:var(--text)}.app .fala-serie small{font-size:12px;color:var(--text-dim)}
+.app .fala-serie span{display:flex;flex-wrap:wrap;gap:6px}.app .fala-serie i{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums;padding:4px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--hair);color:var(--text)}
+.app .fala-serie i.ja{color:var(--text-dim);text-decoration:line-through;background:none}
 /* ===== B-FIM ===== */
 `}</style>
 

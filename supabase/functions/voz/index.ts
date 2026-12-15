@@ -33,8 +33,10 @@ const FICHA = {
     novoValor: { type: "number" },
     pergunta: { type: "string", enum: ["proximo", "semana", "horas", "receber", "recebido", "deve", "caixa", "gasto", "contas", "folga", "hora", "investido", "imposto", "sobra", "comparar", ""] },
     periodo: { type: "string", enum: ["mes", "passado", "semana", "hoje", ""], description: "só para pergunta: este mês (mes), mês passado, últimos 7 dias ou hoje" },
+    cada: { type: "number", description: "só para novo: série de plantões que se repete a cada N dias (semanal = 7, quinzenal ou de 15 em 15 = 15, a cada 2 semanas = 14); 0 se não repete" },
+    ate: { type: "string", description: "só para novo com cada: até quando a série vai (AAAA-MM-DD) se ele disse; senão vazio" },
   },
-  required: ["acao", "dia", "hospital", "turno", "horas", "valor", "descricao", "pago", "novoDia", "novoTurno", "novoValor", "pergunta", "periodo"],
+  required: ["acao", "dia", "hospital", "turno", "horas", "valor", "descricao", "pago", "novoDia", "novoTurno", "novoValor", "pergunta", "periodo", "cada", "ate"],
   additionalProperties: false,
 };
 const SAIDA = { type: "object", properties: { fichas: { type: "array", items: FICHA, description: "uma ficha para cada coisa dita, na ordem" } }, required: ["fichas"], additionalProperties: false };
@@ -42,7 +44,7 @@ const SAIDA = { type: "object", properties: { fichas: { type: "array", items: FI
 const SISTEMA = `Você lê uma frase dita por um médico plantonista brasileiro num app de finanças e preenche fichas: uma para cada coisa que ele disse. Você não conversa e não executa nada: o app confere as fichas e pede a confirmação do médico.
 
 Ações:
-- novo: ele vai fazer ou pegou um plantão novo.
+- novo: ele vai fazer ou pegou um plantão novo. Série de plantões que se repete ("de 15 em 15 dias a partir do dia 3", "toda semana", "quinzenal até março"): uma ficha só, com dia = o primeiro plantão (mesmo que já tenha passado), cada = o intervalo em dias e ate = o fim, se disse.
 - passar: passou o plantão para um colega (sai da agenda). Também vale para desmarcar ou cancelar.
 - vista: passou o plantão "à vista" (pagou o colega do próprio bolso; o plantão continua na agenda).
 - mudar: mudou dia, turno ou valor de um plantão que já existe. Preencha dia/hospital/turno do plantão atual e novoDia/novoTurno/novoValor com o que muda.
