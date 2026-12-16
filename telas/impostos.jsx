@@ -5,7 +5,7 @@ import { ultimoDiaUtil, MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, toda
 const ANO_TABELAS = 2026; // ano das tabelas de imposto do app (INSS, IR, Simples, presumido). Ao atualizar as tabelas, mude aqui.
 // ================= Contabilidade (aba opcional): agenda de impostos, caixinha, notas e o ano =================
 
-function ContabTab({ vinculos = [], onTaxaTodos = null, onAddDed, contab, setContab, app, taxRateGeral, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], yearIncomeItems = [], yearExpenseItems = [], pagarGuia, desfazerGuia }) {
+function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setContab, app, taxRateGeral, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], yearIncomeItems = [], yearExpenseItems = [], pagarGuia, desfazerGuia }) {
   const [dedVerTodas, setDedVerTodas] = useState(false);
   const [avForm, setAvForm] = useState(false), [avDesc, setAvDesc] = useState(""), [avValor, setAvValor] = useState(""), [avData, setAvData] = useState(todayStr()), [avCat, setAvCat] = useState("saude"), [avAnexos, setAvAnexos] = useState([]);
   const salvarAvulsa = () => {
@@ -29,8 +29,6 @@ function ContabTab({ vinculos = [], onTaxaTodos = null, onAddDed, contab, setCon
   const prevTax = prevPJ.reduce((a, i) => a + Math.max(0, (Number(i.gross) || 0) - (Number(i.net) || 0)), 0);
   const prevPFtax = prevIncomeItems.filter((i) => i.forma === "aluguel").reduce((a, i) => a + Math.max(0, (Number(i.gross) || 0) - (Number(i.net) || 0)), 0);
   const guias = contabGuias(contab, viewYear, viewMonth, prevGross, prevTax);
-  const mesPJ = monthIncomeItems.filter((i) => i.forma === "pj");
-  const estMes = { mes, bruto: mesPJ.reduce((a, i) => a + (Number(i.gross) || 0), 0), imp: mesPJ.reduce((a, i) => a + Math.max(0, (Number(i.gross) || 0) - (Number(i.net) || 0)), 0) };
   if (prevPFtax > 0.004) { const dtUlt = ultimoDiaUtil(viewYear, viewMonth), dUlt = Number(dtUlt.slice(8)); /* vence no último dia útil do mês */ guias.push({ id: "carneleao", nome: "Carnê-leão do aluguel", dia: dUlt, data: dtUlt, valor: prevPFtax, sub: "imposto do aluguel recebido no mês anterior, pago no site da Receita", estimado: true }); }
   const pagos = (contab.pagos && contab.pagos[mk]) || {};
   const totGuias = guias.reduce((a, g) => a + g.valor, 0);
@@ -295,15 +293,11 @@ function ContabTab({ vinculos = [], onTaxaTodos = null, onAddDed, contab, setCon
       </div>
     </div>
   );
-  const calcSub = contab.modo === "contab" ? (contab.regime === "presumido" ? "Lucro Presumido" : "Simples Nacional") + " · imposto por imposto" : (Number(taxRateGeral) || 0).toLocaleString("pt-BR") + "% de imposto";
   const proxGuia = guias.filter((x) => !pagos[x.id]).sort((x, y) => String(x.data).localeCompare(String(y.data)))[0];
   const nPagas = guias.filter((x) => pagos[x.id]).length;
-  // 12/12/2026: a porcentagem do imposto vem de um faturamento digitado; se o mês real fugir mais de 20% dele, avisa e oferece trocar
-  const difFat = contab.modo === "contab" && numOf(contab.receitaMes) > 0 && app.mesBruto > 0 && Math.abs(app.mesBruto - numOf(contab.receitaMes)) / numOf(contab.receitaMes) > 0.2;
   const heroCt = (
     <div className="ct-hero" id="ct-resumo">
       {viewYear > ANO_TABELAS && <span className="ct-hero-ano" id="ct-ano-tabela">Conta feita com as tabelas de {ANO_TABELAS}. As de {viewYear} ainda não entraram no app.</span>}
-      {difFat && <span className="ct-hero-ano" id="ct-dif-fat">A conta usa {fmtBRL(numOf(contab.receitaMes))} por mês; {app.mesLabel} tem {fmtBRL(app.mesBruto)}. <button type="button" className="link-btn" onClick={() => set("receitaMes", String(Math.round(app.mesBruto * 100) / 100))}>Usar {fmtBRL(app.mesBruto)}</button></span>}
       <div className={`ct-hero-2 ${alvo > 0.004 ? "dois" : ""}`}>
         <div><span className="ct-hero-l">Guias para pagar</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(totGuias))}</b></div>
         {alvo > 0.004 && <div id="ct-separar"><span className="ct-hero-l">Separar do que recebeu</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(Math.max(0, alvo - guardado)))}</b></div>}
@@ -321,21 +315,8 @@ function ContabTab({ vinculos = [], onTaxaTodos = null, onAddDed, contab, setCon
   const gIr = <DGv id="ct-ir" open icon={<IconCalc size={18} />} tone="#15803D" title={"Imposto de renda de " + viewYear} sub="valor aproximado" val={rend > 0 && Math.abs(saldoIr) < 0.5 ? "nada a pagar" : rend > 0 ? (saldoIr >= 0 ? "recebe " : "paga ") + fmtBRL(Math.abs(saldoIr)) : ""}>{irBody}</DGv>;
   const gDed = <DGv id="ct-ded" open icon={<IconReceipt size={18} />} tone="#6D28D9" title="Gastos que descontam no IR" sub="saúde e escola, com as notas" val={fmtBRL(somaSaude + somaEscola)}>{dedBody}</DGv>;
   const gRel = <DGv id="ct-rel" open icon={<IconDownload size={18} />} tone="#1D4ED8" title="Relatório para o contador" sub="planilha do mês ou do ano" val="">{relBody}</DGv>;
-  const gCalc = <DGv id="ct-calc" icon={<IconCalc size={18} />} tone="#334155" title="Ajustar o imposto" sub={calcSub + (boleto ? " · boleto do contador" : " · guias")} val="">
-          <ContabCalc contab={contab} setContab={setContab} app={app} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaTodos={onTaxaTodos} estMes={estMes} />
-          <div className="ct-pag-t">Como você paga</div>
-          <div className="ct-pag-w">
-      <div className="ct-pag" role="group" aria-label="Como você paga os impostos">
-          <button type="button" className={`chip sm ${!boleto ? "active" : ""}`} aria-pressed={!boleto} onClick={() => set("pagamento", "guias")}>Pago as guias</button>
-          <button type="button" className={`chip sm ${boleto ? "active" : ""}`} aria-pressed={boleto} onClick={() => set("pagamento", "boleto")}>Boleto único do contador</button>
-        </div>
-        {boleto && (
-          <div className="ct-bol">
-            <div className="field"><label htmlFor="ct-bol-v">Valor do boleto (R$)</label><MoneyInput id="ct-bol-v" value={contab.boletoValor === undefined ? "" : contab.boletoValor} onChange={(v) => set("boletoValor", v)} placeholder="em branco: o app estima" /></div>
-            <div className="field"><label htmlFor="ct-bol-d">Vence todo dia</label><input id="ct-bol-d" type="number" inputMode="numeric" min="1" max="31" value={contab.boletoDia || 20} onChange={(e) => set("boletoDia", e.target.value)} /></div>
-          </div>
-        )}
-  </div>
+  const gCalc = <DGv id="ct-calc" icon={<IconCalc size={18} />} tone="#334155" title="Ajustar o imposto" sub="a porcentagem de cada hospital" val="">
+          <ImpostoAjuste contab={contab} setContab={setContab} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaHosp={onTaxaHosp} />
         </DGv>;
   const [abaCt, setAbaCt] = useState("mes");
   return (
@@ -344,7 +325,7 @@ function ContabTab({ vinculos = [], onTaxaTodos = null, onAddDed, contab, setCon
       {abaCt === "mes" && <>
         {heroCt}
         {desk ? <div className="dgrid" style={{ gridTemplateColumns: "1.3fr 1fr", alignItems: "start" }}>{agenda}{caixinha}</div> : <>{agenda}{caixinha}</>}
-        <div className="dgvs">{gFormas}{gCalc}</div>
+        <div className="dgvs">{gCalc}{gFormas}</div>
       </>}
       {abaCt === "notas" && <>{notas}<div className="dgvs">{gRel}</div></>}
       {abaCt === "ir" && <div className={desk ? "dgrid" : "dgvs"} style={desk ? { gridTemplateColumns: "1.3fr 1fr", alignItems: "start" } : null}>{gIr}{gDed}</div>}
@@ -353,241 +334,39 @@ function ContabTab({ vinculos = [], onTaxaTodos = null, onAddDed, contab, setCon
 }
 
 // Contabilidade: porcentagem fixa ou cálculo simples dos impostos da PJ, com a conta detalhada à parte
-function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral, vinculos = [], onTaxaTodos = null, estMes = null }) {
+// 16/12/2026 (pedido do João, depois de 4 versões "complexas"): Impostos só lembra de pagar e mostra o valor estimado.
+// A estimativa nasce da porcentagem de cada hospital, posta quando a pessoa lança a receita. Aqui dá só para conferir e trocar esse número.
+function ImpostoAjuste({ contab, setContab, taxRateGeral, setTaxRateGeral, vinculos = [], onTaxaHosp = null }) {
   const set = (k, v) => setContab((p) => ({ ...p, [k]: v }));
-  const usaContab = contab.modo === "contab";
-  const recAuto = !(numOf(contab.receitaMes) > 0) && estMes && estMes.bruto > 0;
-  const p = { receitaMes: numOf(contab.receitaMes) || (recAuto ? r2(estMes.bruto) : 0), rbt12: numOf(contab.rbt12), proLabore: numOf(contab.proLabore), folha: numOf(contab.folha), issPct: numOf(contab.issPct), hospitalar: !!contab.hospitalar, contador: numOf(contab.contador) };
-  const simples = calcSimples(p), presumido = calcPresumido(p);
-  const isS = contab.regime !== "presumido";
-  const res = isS ? simples : presumido, outro = isS ? presumido : simples;
-  const has = p.receitaMes > 0;
-  const pct = (n, d = 2) => (Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }) + "%";
-  const plAlvo = proLaboreParaFatorR(p);
-  const alt = simples.anexo === "V" ? calcSimples({ ...p, proLabore: Math.max(plAlvo, p.proLabore) }) : calcSimples(p, "V");
-  const ganhoFatorR = simples.anexo === "V" ? simples.total - alt.total : alt.total - simples.total;
-  const dif = Math.abs(simples.total - presumido.total);
-  const menor = simples.total <= presumido.total ? "simples" : "presumido";
-  const val = (id) => (res.itens.find((i) => i.id === id) || { valor: 0 }).valor;
-  const num = (k, label, hint, extra) => (
-    <div className="field">
-      <label htmlFor={"ct-" + k}>{label}</label>
-      <MoneyInput id={"ct-" + k} value={contab[k] === undefined || contab[k] === null ? "" : contab[k]} onChange={(v) => set(k, v)} />
-      {extra}
-      {hint && <div className="field-hint">{hint}</div>}
-    </div>
-  );
-  // lista em linguagem simples: o que é pago, quando e quanto
-  const simplesLista = (isS
-    ? [["DAS", "A guia única da empresa no Simples. Vence todo dia 20.", val("das")]]
-    : [["Imposto sobre o lucro (IRPJ e CSLL)", "Pago a cada 3 meses. Aqui aparece a parte de um mês, para você reservar.", val("irpj") + val("adicional") + val("csll")],
-       ["PIS e Cofins", "Pagos todo mês, até o dia 25.", val("pis") + val("cofins")],
-       ["ISS", "Imposto da prefeitura sobre o serviço.", val("iss")],
-       ["INSS da empresa", "20% sobre o seu pró-labore e os salários.", val("cpp")]]
-  ).concat([
-    ["FGTS dos funcionários", "8% sobre os salários.", val("fgts")],
-    ["INSS do sócio", "Conta para a sua aposentadoria. Sai do seu pró-labore.", val("inss")],
-    ["Imposto de renda do pró-labore", "Também sai do seu pró-labore.", val("irrf")],
-  ]).filter((x) => x[2] > 0.004);
-  const outros = res.folha + res.contador;
-  const fica = Math.max(0, res.liquidoSocio);
-  const partes = [["Impostos", res.total, "var(--brick)"], ["Funcionários e contador", outros, "#94A3B8"], ["Fica com você", fica, "var(--teal)"]].filter((x) => x[1] > 0.004);
-  const somaPartes = partes.reduce((a, x) => a + x[1], 0) || 1;
-  const linha = (i) => (
-    <div key={i.id} className="tax-row" data-tax={i.id}>
-      <div className="tax-l">
-        <b>{i.nome}</b>
-        <small className="mono">{fmtBRL(i.base)} × {pct(i.aliq)}</small>
-        {i.obs ? <small>{i.obs}</small> : null}
-        <small className="tax-pay">{i.guia} · {i.venc}</small>
-      </div>
-      <div className="tax-r"><b className="mono">{fmtBRL(i.valor)}</b><small>{pct(res.receita > 0 ? (i.valor / res.receita) * 100 : 0)} do faturamento</small></div>
-    </div>
-  );
-  const col = (r, nome, id) => (
-    <div className={`cmp-col ${menor === id ? "best" : ""} ${(id === "simples") === isS ? "sel" : ""}`} data-regime={id}>
-      <div className="cmp-head"><b>{nome}</b>{menor === id && dif >= 0.01 ? <span className="badge badge-paid" style={{ cursor: "default" }}>menor nesta simulação</span> : null}</div>
-      <div className="kv-line"><span>Tributos da empresa</span><b className="mono">{fmtBRL(r.empresa)}</b></div>
-      <div className="kv-line"><span>Descontos do sócio</span><b className="mono">{fmtBRL(r.socio)}</b></div>
-      <div className="kv-line total"><span>Total no mês</span><b className="mono">{fmtBRL(r.total)}</b></div>
-      <div className="kv-line"><span>Carga sobre o faturamento</span><b className="mono">{pct(r.carga)}</b></div>
-      <div className="kv-line"><span>Sobra para o sócio</span><b className="mono">{fmtBRL(r.liquidoSocio)}</b></div>
-    </div>
-  );
-  // 16/12/2026 (pedido do João): uma porcentagem só para a empresa. Hospital com porcentagem própria não seguia a da tela Impostos;
-  // aqui aparece quem usa outra e um botão para todos usarem a da empresa
-  const taxaEmp = usaContab ? (has ? Math.round(res.carga * 100) / 100 : null) : (Number(taxRateGeral) || 0);
   const pjs = vinculos.filter((v) => !v.arquivado && (v.forma || "pj") === "pj");
-  const difs = taxaEmp === null ? [] : pjs.filter((v) => v.taxOverride !== null && v.taxOverride !== undefined && v.taxOverride !== "" && Math.abs(Number(v.taxOverride) - taxaEmp) > 0.005);
-  const fmtP = (n) => (Number(n) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
-  // 16/12/2026 (3ª versão, pedido do João): primeiro a pessoa diz como a empresa paga (Simples, Presumido ou só uma porcentagem).
-  // Com o regime, a tela abre cada imposto; a porcentagem de cada plantão continua sendo a estimativa
-  const ex = taxaEmp === null ? null : { imp: 10000 * taxaEmp / 100, fica: 10000 * (1 - taxaEmp / 100) };
-  const hospBloco = taxaEmp === null || !difs.length ? null : (
-    <div className="ct-hosp" id="ct-hosp-dif">
-      <b>{difs.length === 1 ? "Este hospital está com outro número:" : "Estes hospitais estão com outro número:"}</b>
-      <div className="ct-hosp-l">{difs.map((v) => <span key={v.id} className="ct-hosp-i"><i style={{ background: v.cor }} />{v.nome}<b className="mono">{fmtP(v.taxOverride)}</b></span>)}</div>
-      {onTaxaTodos && <button type="button" className="btn btn-primary sm" id="ct-usar-todos" onClick={() => onTaxaTodos(difs.map((v) => v.id), taxaEmp)}>Trocar para {fmtP(taxaEmp)}</button>}
-    </div>
-  );
-  const okHosp = taxaEmp !== null && pjs.length > 0 && !difs.length ? <div className="ct-hosp-ok" id="ct-hosp-ok"><IconCheck size={14} /> Vale para {pjs.length === 1 ? "o seu hospital" : `os ${pjs.length} hospitais`}</div> : null;
-  const exBloco = ex ? <div className="ct-ex" id="ct-exemplo">A cada <b className="mono">{fmtBRL(10000)}</b> recebidos: <b className="mono neg">{fmtBRL(ex.imp)}</b> de imposto e <b className="mono pos">{fmtBRL(ex.fica)}</b> para você. Só os {fmtBRL(ex.fica)} entram no saldo.</div> : null;
-  const regAtual = !usaContab ? "fixa" : isS ? "simples" : "presumido";
-  const escolher = (r) => setContab((p0) => {
-    if (r === "fixa") return { ...p0, modo: "fixa" };
-    return { ...p0, modo: "contab", regime: r };
-  });
-  const REGS = [["simples", "Simples Nacional", "uma guia por mês"], ["presumido", "Lucro Presumido", "várias guias"], ["fixa", "Não sei", "uso só uma porcentagem"]];
-  const modoCard = (
-    <div className="card" id="contab-modo">
-      <div className="card-head"><h3 className="card-title">Como a sua empresa paga imposto?</h3></div>
-      <div className="ct-reg" role="radiogroup" aria-label="Como a sua empresa paga imposto">
-        {REGS.map(([id, t, sub]) => <button key={id} type="button" role="radio" aria-checked={regAtual === id} className={"ct-reg-b" + (regAtual === id ? " on" : "")} data-reg={id} onClick={() => escolher(id)}><b>{t}</b><small>{sub}</small></button>)}
-      </div>
-      {usaContab && !isS && (
-        <div className="ct-pres">
-          <label className="ct-check ct-equip" id="ct-equip">
-            <input type="checkbox" id="ct-hospitalar" checked={!!contab.hospitalar} onChange={(e) => set("hospitalar", e.target.checked)} />
-            <span>Minha empresa tem equiparação hospitalar<small>Paga menos IRPJ e CSLL. Confirme com o contador.</small></span>
-          </label>
-          <label className="ct-iss" htmlFor="ct-issPct"><span>ISS da sua cidade<small>de 2% a 5%</small></span>
-            <span className="ct-iss-in"><input id="ct-issPct" type="number" inputMode="decimal" step="0.1" min="0" max="5" value={contab.issPct === undefined || contab.issPct === null ? "" : contab.issPct} onChange={(e) => set("issPct", e.target.value)} /><i>%</i></span>
-          </label>
-        </div>
-      )}
-      {!usaContab && (
-        <div className="ct-taxa" style={{ marginTop: 16 }}>
-          <label htmlFor="ct-fixa" className="ct-taxa-p">De tudo que você recebe, quanto vai para o imposto?</label>
-          <div className="ct-taxa-in"><input id="ct-fixa" type="number" inputMode="decimal" step="0.1" min="0" max="100" value={taxRateGeral} onChange={(e) => setTaxRateGeral(e.target.value === "" ? "" : Math.min(100, Math.max(0, Number(e.target.value))))} /><span>%</span></div>
-        </div>
-      )}
-      {!usaContab && exBloco}
-      {!usaContab && okHosp}
-      {!usaContab && hospBloco}
-    </div>
-  );
-  // 16/12/2026 (4ª versão, "os usuários não são contadores"): poucas linhas, com o nome que vem na guia e o valor. Sem alíquota nem data
-  const linhasSimples = (isS
-    ? [["das", "DAS (guia do Simples)", val("das")]]
-    : [["piscofins", "PIS e Cofins", val("pis") + val("cofins")], ["iss", "ISS (prefeitura)", val("iss")], ["lucro", "IRPJ e CSLL", val("irpj") + val("adicional") + val("csll")]]
-  ).concat([["inss", "INSS do pró-labore", val("cpp") + val("inss")], ["irrf", "Imposto de renda do pró-labore", val("irrf")], ["fgts", "FGTS dos funcionários", val("fgts")]]).filter((x) => x[2] > 0.004);
-  // a porcentagem que o médico conhece ("8% no presumido com equiparação") é a dos impostos sobre as notas; o INSS vem do pró-labore, à parte
-  const inssTot = val("cpp") + val("inss") + val("irrf");
-  const pctNotas = res.receita > 0 ? ((res.total - inssTot - val("fgts")) / res.receita) * 100 : 0;
-  const listaCard = (
-    <div className="card" id="contab-lista">
-      <div className="card-head"><h3 className="card-title">Seus impostos de um mês</h3></div>
-      {!has ? <div className="ct-taxa-vazio">Lance um plantão para ver os valores.</div> : (
-        <>
-          <div className="ct-sobre">Para <b className="mono">{fmtBRL(res.receita)}</b> {recAuto ? `de plantões em ${estMes.mes}` : "recebidos no mês"}</div>
-          {linhasSimples.map((x) => <div key={x[0]} className="ct-item" data-tax={x[0]}><div><b>{x[1]}</b></div><b className="mono">{fmtBRL(x[2])}</b></div>)}
-          <div className="tax-total" id="ct-total"><span>Total<small id="ct-total-pct">{pct(pctNotas, 1)} das notas{inssTot > 0.004 ? " + INSS do pró-labore" : ""}</small></span><b className="mono">{fmtBRL(res.total)}</b></div>
-          {hospBloco}
-        </>
-      )}
-      <div className="field ct-pl">
-        <label htmlFor="ct-proLabore">Seu pró-labore por mês (R$)</label>
-        <MoneyInput id="ct-proLabore" value={contab.proLabore === undefined || contab.proLabore === null ? "" : contab.proLabore} onChange={(v) => set("proLabore", v)} />
-        <div className="field-hint">É o seu “salário” na empresa. O INSS sai dele. Não sabe? Pergunte ao contador.</div>
-      </div>
-    </div>
-  );
-  if (!usaContab) return <div>{modoCard}</div>;
+  const geral = Number(taxRateGeral) || 0;
+  const lim = (t) => (t === "" ? "" : Math.min(100, Math.max(0, Number(t))));
+  const boleto = contab.pagamento === "boleto";
   return (
-    <div>
-      {modoCard}
-      {listaCard}
-
-        <details className="card ct-details" id="contab-form">
-          <summary>Ajustar a conta</summary>
-          <div className="ct-details-body"><div className="form-grid" style={{ marginTop: 10 }}>
-            {num("receitaMes", "Quanto a empresa recebe por mês (R$)", recAuto ? `Em branco, usa os plantões de ${estMes.mes}.` : null)}
-            {num("rbt12", "Faturamento dos últimos 12 meses (R$)", "Em branco, o app usa 12 vezes o valor do mês.",
-              app.rbt12 > 0 ? <button type="button" className="link-btn" onClick={() => set("rbt12", String(r2(app.rbt12)))}>Usar {fmtBRL(app.rbt12)} do app ({app.meses} de 12 meses com dados)</button> : null)}
-            {num("folha", "Salários de funcionários (R$ por mês)", "Deixe em branco se não tiver funcionários.")}
-            {num("contador", "Mensalidade do contador (R$)", "Não é imposto, mas reduz o que sobra.")}
-          </div>
-          </div>
-        </details>
-
-
-      {has && (
-        <>
-          {p.proLabore > 0 && p.proLabore < SALARIO_MINIMO_2026 && <div className="note-warn">O pró-labore informado está abaixo do salário mínimo, de {fmtBRL(SALARIO_MINIMO_2026)}.</div>}
-          {isS && simples.faixa.acimaDoLimite && <div className="note-warn">O faturamento de 12 meses passa de R$ 4,8 milhões, o limite do Simples Nacional.</div>}
-
-          {res.retencaoLucros > 0 && <div className="note-warn">O lucro do mês passa de R$ 50 mil. Desde 2026, retiradas de lucro acima desse valor podem ter 10% de imposto de renda retido, cerca de {fmtBRL(res.retencaoLucros)} neste caso. Esse valor não está somado acima. Fale com o contador.</div>}
-
-          <details className="card ct-details" id="contab-extras">
-            <summary>Para quem quer ver a conta inteira</summary>
-            <div className="ct-details-body">
-          {isS && (
-            <div className="card" id="contab-dica">
-              <div className="card-head"><h3 className="card-title">Dá para pagar menos?</h3></div>
-              {simples.anexo === "V" ? (
-                ganhoFatorR > 0
-                  ? <p className="regime-desc" style={{ margin: 0 }}>Talvez. Hoje a empresa cai na tabela mais cara do Simples, porque o pró-labore é baixo perto do faturamento. Com pró-labore de <b className="mono">{fmtBRL(Math.max(plAlvo, p.proLabore))}</b>, ela passaria para a tabela mais barata, e o total de impostos cairia cerca de <b className="mono" style={{ color: "var(--verde-t)" }}>{fmtBRL(ganhoFatorR)}</b> por mês. Leve esse número ao seu contador antes de mudar.</p>
-                  : <p className="regime-desc" style={{ margin: 0 }}>Nesta simulação, não. A empresa está na tabela mais cara do Simples, mas subir o pró-labore para mudar de tabela custaria mais em INSS e imposto de renda do que a economia.</p>
-              ) : (
-                <p className="regime-desc" style={{ margin: 0 }}>A empresa já está na tabela mais barata do Simples. Para continuar nela, o pró-labore precisa ficar em pelo menos <b className="mono">{fmtBRL(plAlvo)}</b> por mês. Abaixo disso, o DAS subiria de {fmtBRL(simples.itens[0].valor)} para {fmtBRL(alt.itens[0].valor)}.</p>
-              )}
-            </div>
-          )}
-
-          <div className="card" id="contab-outro">
-            <div className="card-head"><h3 className="card-title">E no outro regime?</h3></div>
-            <p className="regime-desc" style={{ margin: 0 }}>
-              No {isS ? "Lucro Presumido" : "Simples Nacional"}, com os mesmos dados, os impostos seriam de <b className="mono">{fmtBRL(outro.total)}</b> por mês{dif < 0.01 ? ", o mesmo valor." : <>: <b className="mono" style={{ color: outro.total > res.total ? "var(--brick)" : "var(--verde-t)" }}>{fmtBRL(dif)} {outro.total > res.total ? "a mais" : "a menos"}</b>.</>} A troca de regime só costuma ser possível na virada do ano e depende de outros fatores, então decida com o contador.
-            </p>
-          </div>
-
-          <details className="card ct-details" id="contab-detalhe">
-            <summary>Ver a conta detalhada</summary>
-            <div className="ct-details-body">
-              {isS && (
-                <div id="contab-passos">
-                  <div className="wr-sub" style={{ marginTop: 6 }}>Como o DAS é calculado (Anexo {simples.anexo})</div>
-                  <ol className="ct-steps">
-                    <li>
-                      <b>Fator R: {pct(simples.fatorR * 100)}</b>
-                      <span className="mono">{fmtBRL(simples.folha12)} de folha em 12 meses ÷ {fmtBRL(simples.rbt12)} de faturamento{numOf(contab.rbt12) > 0 ? "" : " (supondo todo mês igual a este)"}</span>
-                      <div className="fr-track"><i style={{ width: `${Math.min(100, (simples.fatorR / 0.5) * 100)}%`, background: simples.fatorR >= FATOR_R_MIN ? "var(--teal)" : "var(--gold)" }} /><em style={{ left: "56%" }}>28%</em></div>
-                      <span>{simples.fatorR >= FATOR_R_MIN ? "Com 28% ou mais, serviços médicos são tributados pelo Anexo III, de alíquotas menores." : "Abaixo de 28%, serviços médicos são tributados pelo Anexo V, de alíquotas maiores."}</span>
-                    </li>
-                    <li><b>{simples.faixa.faixa}ª faixa do Anexo {simples.anexo}</b><span>Faturamento de 12 meses de até {fmtBRL(simples.faixa.limite)}: alíquota nominal de {pct(simples.faixa.nominal, 1)} e parcela a deduzir de {fmtBRL(simples.faixa.deduz)}.</span></li>
-                    <li><b>Alíquota efetiva: {pct(simples.faixa.efetiva)}</b><span className="mono">({fmtBRL(simples.rbt12)} × {pct(simples.faixa.nominal, 1)} − {fmtBRL(simples.faixa.deduz)}) ÷ {fmtBRL(simples.rbt12)}</span></li>
-                    <li><b>DAS do mês: {fmtBRL(simples.itens[0].valor)}</b><span className="mono">{fmtBRL(simples.receita)} × {pct(simples.faixa.efetiva)}</span></li>
-                  </ol>
-                </div>
-              )}
-              <div id="contab-tributos">
-                <div className="wr-sub">Tributo por tributo ({isS ? "Simples Nacional" : "Lucro Presumido"})</div>
-                <div className="tax-group">Pagos pela empresa<b className="mono">{fmtBRL(res.empresa)}</b></div>
-                {res.itens.filter((i) => i.quem === "empresa").map(linha)}
-                <div className="tax-group">Descontados do pró-labore do sócio<b className="mono">{fmtBRL(res.socio)}</b></div>
-                {res.itens.filter((i) => i.quem === "socio").map(linha)}
-                <div className="tax-total"><span>Total no mês</span><b className="mono">{fmtBRL(res.total)}</b></div>
-                {!isS && presumido.excedente > 0 && <div className="field-hint">Como o faturamento anual passa de R$ 5 milhões, a conta aplica o acréscimo de 10% no lucro presumido sobre o excedente (LC 224/2025), regra em discussão na Justiça.</div>}
-              </div>
-              <div id="contab-comparar">
-                <div className="wr-sub">Comparação entre os regimes</div>
-                <div className="cmp-grid">{col(simples, "Simples Nacional", "simples")}{col(presumido, "Lucro Presumido", "presumido")}</div>
-              </div>
-              <div id="contab-notas">
-                <div className="wr-sub">O que a conta considera</div>
-                <ul className="notes">
-                  <li>Regras de 2026: tabelas dos Anexos III e V do Simples, tabela mensal do IRRF e teto do INSS de {fmtBRL(INSS_TETO_2026)}.</li>
-                  <li>O Fator R é estimado com o pró-labore e os salários atuais multiplicados por 12. O cálculo oficial usa os 12 meses anteriores.</li>
-                  <li>No Lucro Presumido, IRPJ e CSLL são trimestrais e aparecem divididos por mês. O lucro presumido acima de R$ 20 mil por mês paga adicional de 10% de IRPJ.</li>
-                  <li>Ficam de fora: ISS fixo de sociedade de profissionais, retenções feitas na nota fiscal, encargos de terceiros sobre salários, dependentes no IRRF, o Lucro Real e os novos tributos da reforma tributária (CBS e IBS).</li>
-                </ul>
-              </div>
-            </div>
-          </details>
-            </div>
-          </details>
-        </>
-      )}
+    <div className="card" id="imp-ajuste">
+      <div className="card-head"><h3 className="card-title">Imposto de cada hospital</h3></div>
+      <div className="imp-hl">
+        {pjs.map((v) => { const proprio = v.taxOverride !== null && v.taxOverride !== undefined && v.taxOverride !== ""; return (
+          <label key={v.id} className="imp-h" data-imp-hosp={v.nome}>
+            <span className="imp-h-n"><i style={{ background: v.cor }} />{v.nome}</span>
+            <span className="imp-h-in"><input type="number" inputMode="decimal" step="0.1" min="0" max="100" aria-label={"Imposto de " + v.nome + " (%)"} value={proprio ? v.taxOverride : geral} onChange={(e) => onTaxaHosp && onTaxaHosp(v.id, lim(e.target.value))} /><i>%</i></span>
+          </label>
+        ); })}
+        <label className="imp-h novo" htmlFor="ct-fixa">
+          <span className="imp-h-n">Hospital novo começa com</span>
+          <span className="imp-h-in"><input id="ct-fixa" type="number" inputMode="decimal" step="0.1" min="0" max="100" value={taxRateGeral} onChange={(e) => setTaxRateGeral(lim(e.target.value))} /><i>%</i></span>
+        </label>
+      </div>
+      <div className="imp-lemb">
+        <label className="imp-h" htmlFor="ct-guia-dia">
+          <span className="imp-h-n">Lembrar de pagar todo dia</span>
+          <span className="imp-h-in"><input id="ct-guia-dia" type="number" inputMode="numeric" min="1" max="31" value={boleto ? (contab.boletoDia || 20) : (contab.guiaDia || 20)} onChange={(e) => set(boleto ? "boletoDia" : "guiaDia", e.target.value)} /></span>
+        </label>
+        <label className="imp-h" htmlFor="ct-contador">
+          <span className="imp-h-n">Contador, por mês</span>
+          <span className="imp-h-in din"><MoneyInput id="ct-contador" value={contab.contador === undefined || contab.contador === null ? "" : contab.contador} onChange={(v) => set("contador", v)} placeholder="opcional" /></span>
+        </label>
+      </div>
     </div>
   );
 }

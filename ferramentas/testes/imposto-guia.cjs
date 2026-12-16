@@ -34,47 +34,24 @@ const mexer = (d) => {
       if ((await saldo()) !== s0) falhas.push(larg + ': saldo mudou ao pagar a guia');
       await irImp();
     }
-    // porcentagem da empresa
+    // ajustar: a porcentagem de cada hospital, sem regime nem conta de contador
     await p.locator('[data-dgv="ct-calc"] .dgv-h').click().catch(() => {}); await p.waitForTimeout(600);
-    if (!(await p.locator('#ct-hosp-dif').count())) falhas.push(larg + ': não mostrou o hospital com outra porcentagem');
-    else {
-      const t = await p.locator('#ct-hosp-dif').innerText();
-      if (!/UPA Norte/.test(t) || /Hospital Central/.test(t)) falhas.push(larg + ': lista errada: ' + t.replace(/\n/g, ' | '));
-      if (FOTOS) { require('fs').mkdirSync(SAIDA, { recursive: true }); await p.evaluate(() => { const e = document.querySelector('#contab-modo'); const sc = document.scrollingElement; sc.scrollTop += e.getBoundingClientRect().top - 120; }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SAIDA, `ajustar-${larg}.png`) }); }
-      await p.click('#ct-usar-todos'); await p.waitForTimeout(700);
-      if (await p.locator('#ct-hosp-dif').count()) falhas.push(larg + ': depois de "Trocar" ainda há hospital diferente');
-      const tx = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).vinculos.find((v) => v.nome === 'UPA Norte').taxOverride);
-      if (tx !== null) falhas.push(larg + ': UPA Norte continuou com ' + tx);
-    }
-    // regime: Simples e Presumido mostram cada imposto
-    const foto = async (nome) => { if (!FOTOS) return; await p.evaluate(() => { const e = document.querySelector('#contab-modo'); const sc = document.scrollingElement; sc.scrollTop += e.getBoundingClientRect().top - 120; }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SAIDA, `${nome}-${larg}.png`) }); };
-    if (FOTOS) await p.waitForTimeout(6000);
-    await p.click('[data-reg="simples"]'); await p.waitForTimeout(700);
-    { const t = await p.locator('#contab-lista').innerText().catch(() => '');
-      if (!/DAS/.test(t)) falhas.push(larg + ': Simples sem o DAS: ' + t.slice(0, 120).replace(/\n/g, ' | '));
-      if (/Anexo|Fator R|alíquota/i.test(t)) falhas.push(larg + ': a lista voltou a ter termo de contador'); }
-    await p.fill('#ct-proLabore', '').catch(() => {}); await p.locator('#ct-proLabore').pressSequentially('500000').catch(() => {}); await p.waitForTimeout(500);
-    { const t = await p.locator('#contab-lista').innerText().catch(() => '');
-      if (!/INSS/.test(t)) falhas.push(larg + ': Simples sem o INSS do pró-labore'); }
-    await foto('simples');
-    await p.click('[data-reg="presumido"]'); await p.waitForTimeout(700);
-    { const t = await p.locator('#contab-lista').innerText().catch(() => '');
-      for (const n of ['PIS e Cofins', 'ISS', 'IRPJ e CSLL', 'INSS']) if (!t.includes(n)) falhas.push(larg + ': Presumido sem ' + n); }
-    { const lucro = async () => (await p.locator('#contab-lista [data-tax="lucro"]').innerText()).replace(/\s+/g, ' ');
-      const antes = await lucro(); await p.locator('#ct-hospitalar').check(); await p.waitForTimeout(500); const depois = await lucro();
-      if (antes === depois) falhas.push(larg + ': equiparação hospitalar não mudou o IRPJ e CSLL');
-      await p.fill('#ct-issPct', '2'); await p.waitForTimeout(500);
-      const pc = await p.locator('#ct-total-pct').innerText();
-      if (!/^7,9% das notas/.test(pc)) falhas.push(larg + ': equiparação com ISS de 2% deveria dar 7,9% das notas, deu ' + pc);
-      await foto('equiparacao'); await p.locator('#ct-hospitalar').uncheck(); await p.fill('#ct-issPct', '5'); await p.waitForTimeout(300); }
-    await foto('presumido');
-    await p.click('[data-reg="fixa"]'); await p.waitForTimeout(500);
-    if (!(await p.locator('#ct-fixa').count())) falhas.push(larg + ': "Só uma porcentagem" sem o campo');
-    if (FOTOS) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SAIDA, `impostos-${larg}.png`) }); }
+    const tela = await p.locator('#imp-ajuste').innerText().catch(() => '');
+    if (!/UPA Norte/.test(tela) || !/Hospital Central/.test(tela)) falhas.push(larg + ': ajuste sem os hospitais: ' + tela.slice(0, 100).replace(/\n/g, ' | '));
+    if (await p.locator('text=/Simples Nacional|Lucro Presumido|pró-labore|Anexo/i').filter({ visible: true }).count()) falhas.push(larg + ': a tela ainda fala de regime ou pró-labore');
+    const campo = p.locator('[data-imp-hosp="UPA Norte"] input');
+    if ((await campo.inputValue()) !== '13') falhas.push(larg + ': UPA Norte deveria mostrar 13, mostra ' + (await campo.inputValue()));
+    await campo.fill('10'); await p.waitForTimeout(700);
+    const tx = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).vinculos.find((v) => v.nome === 'UPA Norte').taxOverride);
+    if (tx !== 10) falhas.push(larg + ': UPA Norte não guardou 10%, ficou ' + tx);
+    await p.fill('#ct-guia-dia', '15'); await p.waitForTimeout(600);
+    if (!/vence 15\//.test(await p.locator('#ct-agenda').innerText())) falhas.push(larg + ': o dia do lembrete não mudou para 15');
+    if (FOTOS) { require('fs').mkdirSync(SAIDA, { recursive: true }); await p.evaluate(() => { const e = document.querySelector('[data-dgv="ct-calc"]'); const sc = document.scrollingElement; sc.scrollTop += e.getBoundingClientRect().top - 120; }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SAIDA, `ajustar-${larg}.png`) }); }
+    if (FOTOS) { await p.locator('#ct-agenda [data-guia] button:has-text("Desfazer")').first().click().catch(() => {}); await p.waitForTimeout(5500); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SAIDA, `impostos-${larg}.png`) }); }
     if (erros.length) falhas.push(larg + ': erro ' + erros[0]);
     await ctx.close();
   }
   await nav.close(); s.fechar();
   if (falhas.length) { console.log('FALHAS:\n- ' + falhas.join('\n- ')); process.exit(1); }
-  console.log('Tudo certo: guia paga não mexe no saldo e "Usar em todos" funciona.');
+  console.log('Tudo certo: guia paga não mexe no saldo e o ajuste é só a porcentagem de cada hospital.');
 })();

@@ -2070,9 +2070,9 @@ const AJUDA = [
   { c: "impostos", q: "Quanto devo separar para o imposto?", p: ["No modo Completo, abra Impostos, aba Este mês, e veja Separe do que recebeu.", "Cada recebimento mostra quanto guardar. Marque quando separar.", "No modo Simples, a Hoje mostra Separe R$ X para o imposto."], ir: "contabilidade" },
   { c: "impostos", q: "Onde vejo o imposto de renda do ano?", p: ["Abra Impostos e toque na aba IR do ano.", "Imposto de renda de (ano) mostra um valor aproximado: se você paga ou recebe.", "Gastos que descontam no IR soma a saúde e a escola do ano.", "É uma estimativa. Confirme com seu contador antes de declarar."], m: "completo", ir: "contabilidade" },
   { c: "impostos", q: "Como marco uma guia paga ou uma nota emitida?", m: "completo", p: ["Em Impostos, aba Este mês, toque em Paguei na guia.", "Na aba Notas, toque em Emiti em cada nota do mês.", "Na mesma aba sai o relatório para o contador.", "Pagar a guia não tira nada do saldo: o imposto já saiu do líquido de cada plantão. Só a mensalidade do contador entra como conta paga."], ir: "contabilidade" },
-  { c: "impostos", q: "Como uso a mesma porcentagem de imposto em todos os hospitais?", m: "completo", p: ["Em Impostos, abra Ajustar o imposto.", "Em Seu imposto, digite quanto vai para o imposto (o número do contador). Não sabe? Toque em Calcular pelo Simples ou Lucro Presumido.", "Se algum hospital está com outro número, ele aparece embaixo. Toque em Trocar para X%."], ir: "contabilidade" },
-  { c: "impostos", q: "Como ajusto o jeito de calcular meus impostos?", m: "completo", p: ["Em Impostos, aba Este mês, abra Ajustar o imposto.", "Escolha Simples Nacional ou Lucro Presumido para ver cada imposto do mês (no Presumido, marque a equiparação hospitalar se a empresa tiver). Se não souber, toque em Não sei e digite a porcentagem.", "Em De onde vem o imposto você vê a conta de cada forma de receber."], ir: "contabilidade" },
-  { c: "impostos", q: "A tela Impostos sumiu. O que é o Imposto padrão?", p: ["No modo Simples, a tela Impostos não aparece. Para trocar, toque na engrenagem, em Modo do app.", "No Completo: toque na engrenagem, abra Tela Impostos e toque em Mostrar a aba.", "Imposto padrão (engrenagem) é a porcentagem usada no hospital que não tem imposto próprio.", "Se aparecer Calculada pela tela Impostos, o número vem de lá. Para digitar, toque em Não sei em Impostos › Ajustar o imposto."], ir: "backup" },
+  { c: "impostos", q: "Como mudo a porcentagem de imposto de um hospital?", m: "completo", p: ["Em Impostos, abra Ajustar o imposto.", "Cada hospital aparece com a sua porcentagem. Digite o número novo.", "Em Hospital novo começa com, fica a porcentagem que já vem preenchida quando você cadastra um hospital."], ir: "contabilidade" },
+  { c: "impostos", q: "Como o Sallos calcula meus impostos?", m: "completo", p: ["O valor é uma estimativa: a porcentagem que você pôs em cada hospital vezes o que recebeu dele.", "Em Impostos, a guia do mês mostra a soma do mês anterior e o dia de pagar. Com os lembretes ligados, o celular avisa no dia.", "Para mudar a porcentagem ou o dia do lembrete, abra Ajustar o imposto.", "O valor certo de cada guia quem informa é o contador."], ir: "contabilidade" },
+  { c: "impostos", q: "A tela Impostos sumiu. O que é o Imposto padrão?", p: ["No modo Simples, a tela Impostos não aparece. Para trocar, toque na engrenagem, em Modo do app.", "No Completo: toque na engrenagem, abra Tela Impostos e toque em Mostrar a aba.", "Imposto padrão (engrenagem) é a porcentagem usada no hospital que não tem imposto próprio.",], ir: "backup" },
   { c: "avisos", q: "Tem atalho para lançar plantão direto do ícone?", p: ["No Android, com o Sallos instalado na tela inicial, segure o dedo no ícone.", "Escolha Lançar plantão (abre o cadastro) ou Pagar conta (abre Contas).", "No iPhone o sistema ainda não mostra esses atalhos."] },
   { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Para criar a conta: e-mail, senha de 8 ou mais caracteres e o link de confirmação que chega no e-mail.", "No outro aparelho, abra sallos.com.br e entre com o mesmo e-mail e senha. Os dados aparecem lá.", "Sem conta, os dados ficam só neste aparelho."], ir: "backup" },
   { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha o e-mail e uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Abra o link que chega no e-mail e depois entre. Não chegou? Veja a caixa de spam e se o e-mail foi digitado certo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
@@ -3896,6 +3896,8 @@ function App() {
     const t = new Date(), hoje = todayStr(), fim = addDaysIso(hoje, 40), ini = addDaysIso(hoje, -10), out = [];
     for (let k = -1; k < 3; k++) {
       const d = new Date(t.getFullYear(), t.getMonth() + k, 1), y = d.getFullYear(), m = d.getMonth();
+      // 16/12/2026: a guia do imposto também entra no lembrete (não é conta: pagar não mexe no saldo)
+      if (k >= 0 && k < 2 && (contab.modoApp || "completo") !== "simples") { const pv = buildIncomeItems(...(m === 0 ? [y - 1, 11] : [y, m - 1])).filter((i) => i.forma === "pj"); const mkG = monthKeyOf(y, m); contabGuias(contab, y, m, pv.reduce((a, i) => a + (Number(i.gross) || 0), 0), pv.reduce((a, i) => a + Math.max(0, (Number(i.gross) || 0) - (Number(i.net) || 0)), 0)).filter((g) => g.id === "impostos" && !((contab.pagos || {})[mkG] || {})[g.id] && g.data >= ini && g.data <= fim).forEach((g) => out.push({ key: "guia|" + mkG + "|" + g.id, date: g.data, tipo: "despesa", nome: "Imposto da empresa", valor: g.valor })); }
       buildExpenseItems(y, m).forEach((e) => { if (!e.paid && e.amount > 0 && e.dateIso >= ini && e.dateIso <= fim) out.push({ key: e.key, date: e.dateIso, tipo: "despesa", nome: e.description, valor: e.amount }); });
       buildIncomeItems(y, m).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso >= ini && i.dateIso <= fim) out.push({ key: i.key, date: i.dateIso, tipo: "receita", nome: i.nome, valor: i.net }); });
       if (k >= 0) vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).forEach((e) => { if (!e.off && e.date >= hoje && e.date <= fim) out.push({ key: "esc-" + e.id, date: e.date, tipo: "escala", nome: v.nome, turno: TURNOS[e.turno] || "", t0: "Escala hoje · " + v.nome, t1: "Escala amanhã · " + v.nome, body: TURNOS[e.turno] || "" }); }));
@@ -3914,7 +3916,7 @@ function App() {
       t0: i.tipo === "despesa" ? `Vence hoje: ${i.nome}` : `Hoje você recebe: ${i.nome}`,
       // sem valores: o aviso aparece na tela bloqueada; o valor fica dentro do app
       body: i.tipo === "despesa" ? `Vencimento em ${fmtDatePt(i.date)}. Toque para ver no Sallos.` : `Previsto para ${fmtDatePt(i.date)}. Toque para ver no Sallos.` }));
-  }, [expenses, recurringExpenses, shifts, vinculos, vinculoMap, extraRecurringIncomes, oneOffIncomes, taxRateGeral, contab.modoApp, proventosLista]);
+  }, [expenses, recurringExpenses, shifts, vinculos, vinculoMap, extraRecurringIncomes, oneOffIncomes, taxRateGeral, contab.modoApp, contab.pagos, contab.guiaDia, proventosLista]);
   // códigos da carteira para os avisos de dividendos anunciados e de notícias (só no Completo, onde a carteira aparece)
   // 08/12/2026: avisos (dividendo anunciado, notícias) só dos papéis que a pessoa ainda tem; vendido tudo, para de avisar
   const provTksAgora = useMemo(() => provTks.split(",").filter((t) => t && qtdNaData(investments, t, "9999-12-31") > 0).join(","), [provTks, investments]);
@@ -3930,6 +3932,7 @@ function App() {
     const [y, m] = [Number(String(it.date).slice(0, 4)), Number(String(it.date).slice(5, 7)) - 1];
     if (!(y > 2000) || !(m >= 0)) return null;
     if (it.tipo === "receita") { const i = buildIncomeItems(y, m).find((x) => x.key === it.key); if (!i || typeof i.toggle !== "function") return null; if (!i.recebido) i.toggle(); return { nome: i.nome, desfazer: i.recebido ? null : i.toggle, rec: true }; }
+    if (it.tipo === "despesa" && String(it.key).startsWith("guia|")) { const [, mkG, gid] = String(it.key).split("|"); if (((contab.pagos || {})[mkG] || {})[gid]) return null; setContab((p) => ({ ...p, pagos: { ...(p.pagos || {}), [mkG]: { ...((p.pagos || {})[mkG] || {}), [gid]: "pago" } } })); return { nome: "Imposto da empresa", desfazer: () => desfazerGuia(mkG, gid), rec: false }; }
     if (it.tipo === "despesa") { const e = buildExpenseItems(y, m).find((x) => x.key === it.key); if (!e || typeof e.toggle !== "function") return null; if (!e.paid) e.toggle(); return { nome: e.description, desfazer: e.paid ? null : e.toggle, rec: false }; }
     return null;
   };
@@ -3955,12 +3958,7 @@ function App() {
 
   const monthKey = monthKeyOf(viewYear, viewMonth);
   // Tributação pela contabilidade: a alíquota geral do app passa a ser a carga calculada na simulação
-  const contabCarga = useMemo(() => {
-    if (contab.modo !== "contab") return null;
-    const p = { receitaMes: numOf(contab.receitaMes), rbt12: numOf(contab.rbt12), proLabore: numOf(contab.proLabore), folha: numOf(contab.folha), issPct: numOf(contab.issPct), hospitalar: !!contab.hospitalar, contador: numOf(contab.contador) };
-    if (!(p.receitaMes > 0)) return null;
-    return Math.round((contab.regime === "presumido" ? calcPresumido(p) : calcSimples(p)).carga * 100) / 100;
-  }, [contab]);
+  const contabCarga = null; // 16/12/2026: a conta por Simples/Presumido saiu (pedido do João); vale a porcentagem de cada hospital
   useEffect(() => { if (loaded && contabCarga !== null && Number(taxRateGeral) !== contabCarga) setTaxRateGeral(contabCarga); }, [contabCarga, taxRateGeral, loaded]);
   const monthShifts = shifts.filter((s) => inMonth(s.date, viewYear, viewMonth));
   const monthPresencas = presencas.filter((p) => inMonth(p.date, viewYear, viewMonth));
@@ -8862,6 +8860,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .ct-reg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ct-reg-b { display: grid; gap: 3px; text-align: left; align-content: start; padding: 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; min-height: 64px; } .ct-reg-b b { font-size: 14px; font-weight: 600; line-height: 1.25; } .ct-reg-b small { font-size: 12px; color: var(--text-dim); line-height: 1.3; } .ct-reg-b.on { border-color: #15803D; background: rgba(21,128,61,.07); box-shadow: inset 0 0 0 1px #15803D; } .dark .ct-reg-b.on { border-color: #34D399; box-shadow: inset 0 0 0 1px #34D399; background: rgba(52,211,153,.08); } @media (max-width: 480px) { .ct-reg { grid-template-columns: 1fr; } .ct-reg-b { min-height: 0; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 8px; } }
         .ct-equip { margin-top: 12px; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 12px; } .ct-equip:has(input:checked) { border-color: #15803D; background: rgba(21,128,61,.07); }
         .ct-pres { display: grid; gap: 8px; margin-top: 12px; } .ct-pres .ct-equip { margin-top: 0; } .ct-iss { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 14px; color: var(--text); } .ct-iss small { display: block; font-size: 12.5px; color: var(--text-dim); } .ct-iss-in { display: flex; align-items: center; gap: 6px; } .ct-iss-in input { width: 76px; height: 44px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 10px; font: inherit; font-size: 16px; font-weight: 600; color: var(--text); text-align: right; } .ct-iss-in i { font-style: normal; font-weight: 600; color: var(--text-dim); }
+        .imp-hl, .imp-lemb { display: grid; } .imp-lemb { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--border); } .imp-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14.5px; color: var(--text); border-bottom: 1px solid var(--hair, var(--border)); } .imp-h:last-child { border-bottom: 0; } .imp-h-n { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; } .imp-h-n i { width: 9px; height: 9px; border-radius: 50%; flex: none; } .imp-h.novo .imp-h-n { color: var(--text-dim); font-weight: 400; } .imp-h-in { display: flex; align-items: center; gap: 6px; flex: none; } .imp-h-in input { width: 76px; height: 44px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 10px; font: inherit; font-size: 16px; font-weight: 600; color: var(--text); text-align: right; } .imp-h-in.din input { width: 130px; } .imp-h-in i { font-style: normal; font-weight: 600; color: var(--text-dim); width: 14px; } .dgv-b>#imp-ajuste, .dgv-b>div>#imp-ajuste { border: 0; box-shadow: none; padding: 0; }
         .ct-pl { margin-top: 16px; } #contab-lista .ct-hosp { margin-top: 14px; }
         .ct-sobre { font-size: 13.5px; color: var(--text-dim); margin-bottom: 4px; } .ct-sobre b { color: var(--text); } .ct-grp { margin-top: 10px; } .ct-grp-t { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim); padding: 6px 0 2px; } #contab-lista .tax-total span small { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-dim); margin-top: 2px; }
         .ct-cmp { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 6px; font-size: 13.5px; } .ct-cmp>div { display: flex; justify-content: space-between; gap: 12px; color: var(--text-dim); } .ct-cmp b { color: var(--text); white-space: nowrap; }
@@ -9926,7 +9925,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             hourlyRate={hourlyRate} leftover={leftover} scopedHours={scopedHours} history12={history12} insights={insights} />
         )}
         {activeTab === "contabilidade" && contabAba && (
-          <ContabTab contab={contab} setContab={setContab} app={contabApp} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaTodos={usarTaxaEmTodos}
+          <ContabTab contab={contab} setContab={setContab} app={contabApp} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaHosp={updateVinculoTax}
             desk={desk} viewYear={viewYear} viewMonth={viewMonth} monthIncomeItems={monthIncomeItems}
             prevIncomeItems={buildIncomeItems(...(viewMonth === 0 ? [viewYear - 1, 11] : [viewYear, viewMonth - 1]))}
             yearIncomeItems={Array.from({ length: 12 }, (_, m) => buildIncomeItems(viewYear, m)).flat()}
@@ -11730,21 +11729,8 @@ function contabParams(contab, receitaMes) {
 function contabGuias(contab, y, m, prevGross, prevTax) {
   const g = [];
   const contador = numOf(contab.contador);
-  if (contab.modo === "contab" && prevGross > 0) {
-    const r = contab.regime === "presumido" ? calcPresumido(contabParams(contab, prevGross)) : calcSimples(contabParams(contab, prevGross));
-    const v = (ids) => r.itens.filter((i) => ids.includes(i.id)).reduce((a, i) => a + i.valor, 0);
-    if (contab.regime === "presumido") {
-      g.push({ id: "piscofins", nome: "PIS e Cofins", dia: 25, valor: v(["pis", "cofins"]) });
-      if (v(["iss"]) > 0) g.push({ id: "iss", nome: "ISS", dia: 10, valor: v(["iss"]), sub: "o dia varia conforme a cidade" });
-      if ([0, 3, 6, 9].includes(m)) g.push({ id: "irpjcsll", nome: "IRPJ e CSLL do trimestre", dia: 30, valor: v(["irpj", "adicional", "csll"]) * 3, sub: "pago a cada 3 meses" });
-      g.push({ id: "dctf", nome: "INSS e IR (DCTFWeb)", dia: 20, valor: v(["cpp", "inss", "irrf"]), sub: "inclui o do seu pró-labore" });
-    } else {
-      g.push({ id: "das", nome: "DAS do Simples", dia: 20, valor: v(["das"]) });
-      if (v(["inss", "irrf"]) > 0) g.push({ id: "dctf", nome: "INSS e IR do pró-labore", dia: 20, valor: v(["inss", "irrf"]) });
-    }
-    if (v(["fgts"]) > 0) g.push({ id: "fgts", nome: "FGTS dos funcionários", dia: 20, valor: v(["fgts"]) });
-  } else if (prevTax > 0.004) {
-    g.push({ id: "impostos", nome: "Impostos do mês anterior", dia: 20, valor: prevTax, sub: "estimativa pelo imposto dos seus plantões", estimado: true });
+  if (prevTax > 0.004) {
+    g.push({ id: "impostos", nome: "Imposto da empresa", dia: Number(contab.guiaDia) || 20, valor: prevTax, sub: "valor estimado", estimado: true });
   }
   if (contab.pagamento === "boleto") {
     const total = g.reduce((a, x) => a + x.valor, 0) + contador;
