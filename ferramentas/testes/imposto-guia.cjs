@@ -40,12 +40,29 @@ const mexer = (d) => {
     else {
       const t = await p.locator('#ct-hosp-dif').innerText();
       if (!/UPA Norte/.test(t) || /Hospital Central/.test(t)) falhas.push(larg + ': lista errada: ' + t.replace(/\n/g, ' | '));
-      if (FOTOS) { require('fs').mkdirSync(SAIDA, { recursive: true }); await p.locator('#ct-hosp-dif').scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SAIDA, `ajustar-${larg}.png`) }); }
+      if (FOTOS) { require('fs').mkdirSync(SAIDA, { recursive: true }); await p.evaluate(() => { const e = document.querySelector('#contab-modo'); const sc = document.scrollingElement; sc.scrollTop += e.getBoundingClientRect().top - 120; }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SAIDA, `ajustar-${larg}.png`) }); }
       await p.click('#ct-usar-todos'); await p.waitForTimeout(700);
-      if (!(await p.locator('#ct-hosp-ok').count())) falhas.push(larg + ': depois de "Usar em todos" ainda há hospital diferente');
+      if (await p.locator('#ct-hosp-dif').count()) falhas.push(larg + ': depois de "Trocar" ainda há hospital diferente');
       const tx = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).vinculos.find((v) => v.nome === 'UPA Norte').taxOverride);
       if (tx !== null) falhas.push(larg + ': UPA Norte continuou com ' + tx);
     }
+    // regime: Simples e Presumido mostram cada imposto
+    const foto = async (nome) => { if (!FOTOS) return; await p.evaluate(() => { const e = document.querySelector('#contab-modo'); const sc = document.scrollingElement; sc.scrollTop += e.getBoundingClientRect().top - 120; }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SAIDA, `${nome}-${larg}.png`) }); };
+    if (FOTOS) await p.waitForTimeout(6000);
+    await p.click('[data-reg="simples"]'); await p.waitForTimeout(700);
+    { const t = await p.locator('#contab-lista').innerText().catch(() => '');
+      if (!/DAS/.test(t)) falhas.push(larg + ': Simples sem o DAS: ' + t.slice(0, 120).replace(/\n/g, ' | '));
+      if (/Anexo|Fator R|alíquota/i.test(t)) falhas.push(larg + ': a lista voltou a ter termo de contador'); }
+    await p.fill('#ct-proLabore', '').catch(() => {}); await p.locator('#ct-proLabore').pressSequentially('500000').catch(() => {}); await p.waitForTimeout(500);
+    { const t = await p.locator('#contab-lista').innerText().catch(() => '');
+      if (!/INSS/.test(t)) falhas.push(larg + ': Simples sem o INSS do pró-labore'); }
+    await foto('simples');
+    await p.click('[data-reg="presumido"]'); await p.waitForTimeout(700);
+    { const t = await p.locator('#contab-lista').innerText().catch(() => '');
+      for (const n of ['PIS e Cofins', 'ISS', 'IRPJ e CSLL', 'INSS']) if (!t.includes(n)) falhas.push(larg + ': Presumido sem ' + n); }
+    await foto('presumido');
+    await p.click('[data-reg="fixa"]'); await p.waitForTimeout(500);
+    if (!(await p.locator('#ct-fixa').count())) falhas.push(larg + ': "Só uma porcentagem" sem o campo');
     if (FOTOS) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SAIDA, `impostos-${larg}.png`) }); }
     if (erros.length) falhas.push(larg + ': erro ' + erros[0]);
     await ctx.close();
