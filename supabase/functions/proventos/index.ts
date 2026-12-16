@@ -19,7 +19,7 @@ const ISIN: Record<string, string> = { "3": "ACNOR", "4": "ACNPR", "5": "ACNPA",
 
 const log: string[] = [];
 async function b3(url: string) {
-  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", Accept: "application/json, text/plain, */*", signal: AbortSignal.timeout(9000), Referer: "https://sistemaswebb3-listados.b3.com.br/" } });
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", Accept: "application/json, text/plain, */*", Referer: "https://sistemaswebb3-listados.b3.com.br/" }, signal: AbortSignal.timeout(8000) });
   const txt = await r.text();
   log.push(r.status + " " + txt.slice(0, 120));
   if (!r.ok) return null;
@@ -72,6 +72,26 @@ Deno.serve(async (req) => {
   if (!c && !debug) {
     const [{ data: h1 }, { data: h2 }] = await Promise.all([sb.from("precos_hist").select("ticker").eq("ticker", t).limit(1), sb.from("cotacoes").select("ticker").eq("ticker", t).limit(1)]);
     if (!(h1 ?? []).length && !(h2 ?? []).length) return resp({ proventos: [], nome: "" });
+  }
+  // 16/12/2026: quem já tem resposta guardada (mesmo velha) recebe ela na hora; a B3 é consultada por trás
+  // (a B3 às vezes leva 20 s e a pessoa ficava olhando "Buscando proventos")
+  if (c && !debug) {
+    const renovar = (async () => {
+      try {
+        const dados = await buscar(t);
+        const chave = (x: Prov) => `${x.data_com}|${x.tipo}|${x.valor}`;
+        const vistos = new Set(dados.proventos.map(chave));
+        for (const x of (c.dados?.proventos || []) as Prov[]) if (!vistos.has(chave(x))) dados.proventos.push(x);
+        dados.proventos.sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
+        if (dados.proventos.length || dados.nome) await sb.from("proventos_b3").upsert({ ticker: t, dados, em: new Date().toISOString() });
+      } catch (_e) { /* fica com o guardado */ }
+    })();
+    // deno-lint-ignore no-explicit-any
+    const er = (globalThis as any).EdgeRuntime;
+    if (er && typeof er.waitUntil === "function") { er.waitUntil(renovar); return resp(c.dados); }
+    await renovar; // sem o recurso de rodar por trás, segue como antes
+    const { data: n } = await sb.from("proventos_b3").select("dados").eq("ticker", t).maybeSingle();
+    return resp(n?.dados ?? c.dados);
   }
   try {
     const dados = await buscar(t);

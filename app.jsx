@@ -3637,7 +3637,7 @@ function App() {
   // 13/12/2026: "Sair da conta" e "Excluir conta" tiram deste aparelho tudo o que é da pessoa: dados, cópia de proteção,
   // notas fiscais guardadas, papéis e dividendos, a conta do "menos plantões" e a lista de lembretes do celular
   const limparAparelho = () => {
-    [STORAGE_KEY, OWNER_KEY, SYNCED_KEY, CURSOR_KEY, ESTRAGADO_KEY, "mediplan-prov", "mediplan-intradia", "mediplan-menos-plantoes", "mediplan-resumo-visto", "mediplan-retro-visto",
+    [STORAGE_KEY, OWNER_KEY, SYNCED_KEY, CURSOR_KEY, ESTRAGADO_KEY, "mediplan-prov", "mediplan-anl-prov", "mediplan-intradia", "mediplan-menos-plantoes", "mediplan-resumo-visto", "mediplan-retro-visto",
       "mediplan-lembrete-carteira", "mediplan-avisos-fora", "mediplan-dicas-fora", "mediplan-rf-volta", "mediplan-push-em", "mediplan-inv-ordem", "mediplan-org-previstos"].forEach((k) => lsSet(k, null));
     // esvazia a gaveta das notas antes de apagar o banco: com o banco ainda aberto nesta página, o apagar fica esperando
     try { idbOp("readwrite", (st) => st.clear()).catch(() => {}).then(() => { try { indexedDB.deleteDatabase("mediplan-anexos"); } catch (e) {} }); } catch (e) {}

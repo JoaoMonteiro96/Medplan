@@ -116,6 +116,21 @@ function AnlIndicadores({ f, fii, preco, prov = [] }) {
 // Indicador com mais de 24 h aparece na hora e é atualizado por trás; na 1ª vez de um ativo a função grava 10 anos de preços,
 // então os preços são lidos de novo depois dela.
 const ANL_PEDIDOS = {};
+const PROV_GUARDA = "mediplan-anl-prov";
+function provGuardado(t) {
+  try { const g = JSON.parse(localStorage.getItem(PROV_GUARDA) || "{}")[t]; if (g && Array.isArray(g.proventos) && g.proventos.length) return g; } catch (e) {}
+  try { const c = JSON.parse(localStorage.getItem("mediplan-prov") || "null"); const l = c && c.dados && c.dados[t]; if (Array.isArray(l) && l.length) return { proventos: l, nome: "" }; } catch (e) {}
+  return null;
+}
+function provGuardar(t, j) {
+  try {
+    const g = JSON.parse(localStorage.getItem(PROV_GUARDA) || "{}");
+    g[t] = { em: Date.now(), proventos: j.proventos, nome: j.nome || "" };
+    const ks = Object.keys(g).sort((a, b) => (g[b].em || 0) - (g[a].em || 0)).slice(0, 25), o = {};
+    ks.forEach((k) => { o[k] = g[k]; });
+    localStorage.setItem(PROV_GUARDA, JSON.stringify(o));
+  } catch (e) {}
+}
 function carregarAnalise(t, onParte) {
   const c = ANL_CACHE[t];
   if (c && c.provOk && Date.now() - c.em < 30 * 60e3) return Promise.resolve(c);
@@ -129,15 +144,21 @@ function carregarAnalise(t, onParte) {
     const fundP = rfGet(`fundamentos?ticker=eq.${encodeURIComponent(t)}&select=dados,atualizado,hist_em`).then((g) => { const x = Array.isArray(g) && g[0]; if (!x) return { fund: null, semHist: true }; const novo = x.hist_em && x.dados && x.dados.versao >= 2 && Date.now() - new Date(x.atualizado).getTime() < 24 * 3600e3; return { fund: x.dados ? { ticker: t, ...x.dados } : null, velho: !novo, semHist: !x.hist_em }; }).catch(() => ({ fund: null }));
     const tokenP = (async () => { try { const sb = _sb; if (sb) { const { data } = await sb.auth.getSession(); return (data && data.session && data.session.access_token) || ""; } } catch (e) {} return ""; })();
     const histP = lerHist().catch(() => []);
-    const provP = fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/proventos?t=" + encodeURIComponent(t)).then((r) => r.json()).catch(() => ({ proventos: [] }));
+    // proventos já vistos neste aparelho aparecem na hora; a busca nova entra por trás (a B3 às vezes leva 20 s)
+    const guard = provGuardado(t);
+    const provP = fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/proventos?t=" + encodeURIComponent(t)).then((r) => r.json()).then((j) => { if (j && Array.isArray(j.proventos) && j.proventos.length) { provGuardar(t, j); return j; } return guard || j; }).catch(() => guard || { proventos: [] });
     const [f0, token] = await Promise.all([fundP, tokenP]);
     const funcP = (!f0.fund || f0.velho) && token ? fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/fundamentos?t=" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + token } }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
     const montar = (fund, hist, prov, provOk) => ({ em: Date.now(), fund: fund && !fund.erro ? fund : null, hist, prov: provUnicos((prov && prov.proventos) || []).sort((a, b) => String(b.data_com).localeCompare(String(a.data_com))), nome: String((prov && prov.nome) || "").trim(), temLogin: !!token || !!f0.fund, provOk });
     let hist = await histP;
     // proventos que chegaram antes dos preços vão juntos; senão a tela abre e eles entram depois
     const provJa = await Promise.race([provP, new Promise((r) => setTimeout(() => r(null), 40))]);
-    if (!provJa) { ped.parte = montar(f0.fund, hist, null, false); ped.ouvintes.forEach((f) => f(ped.parte)); }
-    const [prov, f2] = await Promise.all([provP, funcP]);
+    const avisa = (parte) => { ped.parte = parte; ped.ouvintes.forEach((f) => f(parte)); };
+    if (!provJa) avisa(montar(f0.fund, hist, guard, !!guard));
+    // os proventos não esperam os indicadores (nem o contrário)
+    const prov = await provP;
+    avisa(montar(f0.fund, hist, prov, true));
+    const f2 = await funcP;
     let fund = f0.fund;
     if (f2 && !f2.erro) { fund = f2; if (f0.semHist) hist = await lerHist().catch(() => hist); }
     const out = montar(fund, hist, prov, true);
@@ -158,7 +179,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   const [ativo, setAtivo] = useState(null);
   const [todos, setTodos] = useState(false);
   const hoje = todayStr();
-  const carregar = () => { setErro(false); carregarAnalise(t, (parte) => setDados((d) => (d && d.provOk ? d : parte))).then(setDados).catch(() => setErro(true)); };
+  const carregar = () => { setErro(false); carregarAnalise(t, setDados).then(setDados).catch(() => setErro(true)); };
   useEffect(() => { carregar(); const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); document.body.classList.add("anl-aberta"); return () => { window.removeEventListener("keydown", k); document.body.classList.remove("anl-aberta"); }; }, [t]);
   // série de preços: fechamentos da B3 + o preço de agora, se for mais novo
   const serie = useMemo(() => {
