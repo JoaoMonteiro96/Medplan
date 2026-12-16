@@ -92,3 +92,4 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 - **Guia de abertura refeito** (15/12/2026, pedido do João com prints de referência; publicado em 15/12/2026): tela cheia, desenho grande, título com palavra sublinhada, uma frase, setas e bolinhas; 7 telas + modo (calendário igual ao do app, dinheiro que cai, contas, sobra, Voice, imposto, carteira ao vivo a cada 5 min). Arquivo `telas/abertura.jsx`, estilos `gb-*`/`gbi-*` no `app.jsx`.
 
 - 15/12/2026: guia de abertura 2ª versão (passagem de plantão, régua 07h-19h, marca-texto) e /conheca com Voice, Sua semana e Visão do ano: publicados. Troca de mês sem piscar: publicada.
+- 16/12/2026: vídeo curto da /conheca regravado com o guia de abertura e o Sallos Voice (publicado).
