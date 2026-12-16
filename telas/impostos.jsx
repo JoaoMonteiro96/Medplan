@@ -444,6 +444,12 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral, vin
       <div className="ct-reg" role="radiogroup" aria-label="Como a sua empresa paga imposto">
         {REGS.map(([id, t, sub]) => <button key={id} type="button" role="radio" aria-checked={regAtual === id} className={"ct-reg-b" + (regAtual === id ? " on" : "")} data-reg={id} onClick={() => escolher(id)}><b>{t}</b><small>{sub}</small></button>)}
       </div>
+      {usaContab && !isS && (
+        <label className="ct-check ct-equip" id="ct-equip">
+          <input type="checkbox" id="ct-hospitalar" checked={!!contab.hospitalar} onChange={(e) => set("hospitalar", e.target.checked)} />
+          <span>Minha empresa tem equiparação hospitalar<small>Paga menos IRPJ e CSLL. Confirme com o contador.</small></span>
+        </label>
+      )}
       {!usaContab && (
         <div className="ct-taxa" style={{ marginTop: 16 }}>
           <label htmlFor="ct-fixa" className="ct-taxa-p">De tudo que você recebe, quanto vai para o imposto?</label>
@@ -494,12 +500,6 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral, vin
             {!isS && num("issPct", "ISS da sua cidade (%)", "Varia de 2% a 5%, conforme o município.")}
             {num("contador", "Mensalidade do contador (R$)", "Não é imposto, mas reduz o que sobra.")}
           </div>
-          {!isS && (
-            <label className="ct-check">
-              <input type="checkbox" checked={!!contab.hospitalar} onChange={(e) => set("hospitalar", e.target.checked)} />
-              <span>Minha empresa tem equiparação hospitalar<small>Reduz o imposto sobre o lucro. Vale só para serviços hospitalares de empresas que cumprem regras específicas; consultas não entram. Confirme com o contador.</small></span>
-            </label>
-          )}
           </div>
         </details>
 

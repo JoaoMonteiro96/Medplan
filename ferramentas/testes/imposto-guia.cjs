@@ -60,6 +60,10 @@ const mexer = (d) => {
     await p.click('[data-reg="presumido"]'); await p.waitForTimeout(700);
     { const t = await p.locator('#contab-lista').innerText().catch(() => '');
       for (const n of ['PIS e Cofins', 'ISS', 'IRPJ e CSLL', 'INSS']) if (!t.includes(n)) falhas.push(larg + ': Presumido sem ' + n); }
+    { const lucro = async () => (await p.locator('#contab-lista [data-tax="lucro"]').innerText()).replace(/\s+/g, ' ');
+      const antes = await lucro(); await p.locator('#ct-hospitalar').check(); await p.waitForTimeout(500); const depois = await lucro();
+      if (antes === depois) falhas.push(larg + ': equiparação hospitalar não mudou o IRPJ e CSLL');
+      await foto('equiparacao'); await p.locator('#ct-hospitalar').uncheck(); await p.waitForTimeout(300); }
     await foto('presumido');
     await p.click('[data-reg="fixa"]'); await p.waitForTimeout(500);
     if (!(await p.locator('#ct-fixa').count())) falhas.push(larg + ': "Só uma porcentagem" sem o campo');
