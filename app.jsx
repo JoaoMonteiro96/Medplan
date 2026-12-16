@@ -2069,7 +2069,8 @@ const AJUDA = [
   { c: "contas", q: "Como importo a fatura do cartão?", p: ["Abra Importar (no celular, em Mais) e escolha Fatura do cartão.", "Envie o arquivo do banco (PDF, CSV ou OFX). PDF escaneado o app não lê: baixe em CSV ou OFX.", "Confira as compras e as categorias. Mudou a categoria de uma loja? O app aprende para as próximas.", "Toque em Importar."], m: "completo", ir: "importar" },
   { c: "impostos", q: "Quanto devo separar para o imposto?", p: ["No modo Completo, abra Impostos, aba Este mês, e veja Separe do que recebeu.", "Cada recebimento mostra quanto guardar. Marque quando separar.", "No modo Simples, a Hoje mostra Separe R$ X para o imposto."], ir: "contabilidade" },
   { c: "impostos", q: "Onde vejo o imposto de renda do ano?", p: ["Abra Impostos e toque na aba IR do ano.", "Imposto de renda de (ano) mostra um valor aproximado: se você paga ou recebe.", "Gastos que descontam no IR soma a saúde e a escola do ano.", "É uma estimativa. Confirme com seu contador antes de declarar."], m: "completo", ir: "contabilidade" },
-  { c: "impostos", q: "Como marco uma guia paga ou uma nota emitida?", m: "completo", p: ["Em Impostos, aba Este mês, toque em Paguei na guia.", "Na aba Notas, toque em Emiti em cada nota do mês.", "Na mesma aba sai o relatório para o contador."], ir: "contabilidade" },
+  { c: "impostos", q: "Como marco uma guia paga ou uma nota emitida?", m: "completo", p: ["Em Impostos, aba Este mês, toque em Paguei na guia.", "Na aba Notas, toque em Emiti em cada nota do mês.", "Na mesma aba sai o relatório para o contador.", "Pagar a guia não tira nada do saldo: o imposto já saiu do líquido de cada plantão. Só a mensalidade do contador entra como conta paga."], ir: "contabilidade" },
+  { c: "impostos", q: "Como uso a mesma porcentagem de imposto em todos os hospitais?", m: "completo", p: ["Em Impostos, abra Ajustar os impostos.", "Em Porcentagem fixa, digite o imposto da sua empresa (o número do contador). Não sabe? Escolha Calcular para mim.", "Se algum hospital usa outra porcentagem, ele aparece embaixo. Toque em Usar X% em todos."], ir: "contabilidade" },
   { c: "impostos", q: "Como ajusto o jeito de calcular meus impostos?", m: "completo", p: ["Em Impostos, aba Este mês, abra Ajustar os impostos.", "Escolha como a sua empresa paga (Simples Nacional, presumido) e o pró-labore.", "Em De onde vem o imposto você vê a conta de cada forma de receber."], ir: "contabilidade" },
   { c: "impostos", q: "A tela Impostos sumiu. O que é o Imposto padrão?", p: ["No modo Simples, a tela Impostos não aparece. Para trocar, toque na engrenagem, em Modo do app.", "No Completo: toque na engrenagem, abra Tela Impostos e toque em Mostrar a aba.", "Imposto padrão (engrenagem) é a porcentagem usada no hospital que não tem imposto próprio.", "Se aparecer Calculada pela tela Impostos, o número vem de lá. Para digitar, escolha Porcentagem fixa em Impostos › Ajustar os impostos."], ir: "backup" },
   { c: "avisos", q: "Tem atalho para lançar plantão direto do ícone?", p: ["No Android, com o Sallos instalado na tela inicial, segure o dedo no ícone.", "Escolha Lançar plantão (abre o cadastro) ou Pagar conta (abre Contas).", "No iPhone o sistema ainda não mostra esses atalhos."] },
@@ -3827,7 +3828,11 @@ function App() {
     const mk = monthKeyOf(y, m);
     const items = [];
     expenses.filter((e) => inMonth(e.dueDate, y, m)).forEach((e) => {
-      items.push({ key: "exp-" + e.id, description: e.description, category: e.category || guessExpCat(e.description), amount: Number(e.amount || 0), dateLabel: fmtDatePt(e.dueDate), dateIso: e.dueDate, itens: Array.isArray(e.itens) && e.itens.length ? e.itens : null, ajuste: Number(e.ajuste) || 0,
+      // 16/12/2026: guia de imposto paga antes desta data virava despesa e tirava o imposto duas vezes do saldo; agora fica de fora
+      // (o líquido dos plantões já desconta o imposto). Fica só a parte do contador.
+      let valorE = Number(e.amount || 0);
+      if (e.fromContab === true) { if (e.description === "Contador") {} else if (e.description === "Boleto do contador") { valorE = Math.min(valorE, numOf(contab.contador)); if (!(valorE > 0.004)) return; } else return; }
+      items.push({ key: "exp-" + e.id, description: e.description, category: e.category || guessExpCat(e.description), amount: valorE, dateLabel: fmtDatePt(e.dueDate), dateIso: e.dueDate, itens: Array.isArray(e.itens) && e.itens.length ? e.itens : null, ajuste: Number(e.ajuste) || 0,
         tipo: "pontual", dedutivel: e.dedutivel, anexos: e.anexos || [], paid: !!e.paid, toggle: () => toggleExpensePaid(e.id), remove: () => removeExpense(e.id), apagar: () => removeExpense(e.id, true), ref: { t: "exp", id: e.id } });
     });
     recurringExpenses.filter((r) => r.startMonth <= mk && (!r.endMonth || mk <= r.endMonth)).forEach((r) => {
@@ -4032,8 +4037,10 @@ function App() {
     try { const pn = document.querySelector(".app .page > .panel"); if (pn && pn.animate && !prefersReducedMotion()) { const x = delta > 0 ? 12 : -12; pn.animate([{ opacity: .35, transform: `translateX(${x}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.22,1,.36,1)" }); } } catch (e) {}
   };
 
+  // 16/12/2026: porcentagem igual à da empresa não fica guardada no hospital (assim ele acompanha quando a da empresa mudar)
+  const taxaPropria = (t) => { if (t === "" || t === null || t === undefined) return null; const n = Number(String(t).replace(",", ".")); if (!isFinite(n)) return null; const emp = contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0; return Math.abs(n - emp) < 0.005 ? null : n; };
   const addVinculo = (data) => {
-    const v = { id: uid(), nome: data.nome, cor: data.cor, tipo: data.tipo, forma: data.forma || "pj", clt13: !!data.clt13, feriasMes: data.feriasMes === undefined ? null : data.feriasMes, taxOverride: data.taxOverride === "" ? null : Number(data.taxOverride), taxSocio: Number(data.taxSocio) || 0 };
+    const v = { id: uid(), nome: data.nome, cor: data.cor, tipo: data.tipo, forma: data.forma || "pj", clt13: !!data.clt13, feriasMes: data.feriasMes === undefined ? null : data.feriasMes, taxOverride: taxaPropria(data.taxOverride), taxSocio: Number(data.taxSocio) || 0 };
     if (data.tipo === "plantao") v.prazoPadrao = Number(data.prazoPadrao) || 0;
     if (data.tipo === "mensal") {
       v.prazoMeses = Number(data.prazoMeses) || 0;
@@ -4071,7 +4078,7 @@ function App() {
     updateVinculo0(id, data); };
   const updateVinculo0 = (id, data) => setVinculos((prev) => prev.map((v) => {
     if (v.id !== id) return v;
-    const n = { ...v, nome: data.nome, cor: data.cor, forma: data.forma || v.forma || "pj", clt13: !!data.clt13, feriasMes: data.feriasMes === undefined ? v.feriasMes : data.feriasMes, taxOverride: data.taxOverride === "" || data.taxOverride === null || data.taxOverride === undefined ? null : Number(data.taxOverride), taxSocio: data.taxSocio === undefined ? v.taxSocio || 0 : Number(data.taxSocio) || 0 };
+    const n = { ...v, nome: data.nome, cor: data.cor, forma: data.forma || v.forma || "pj", clt13: !!data.clt13, feriasMes: data.feriasMes === undefined ? v.feriasMes : data.feriasMes, taxOverride: taxaPropria(data.taxOverride), taxSocio: data.taxSocio === undefined ? v.taxSocio || 0 : Number(data.taxSocio) || 0 };
     if (v.tipo === "plantao") n.prazoPadrao = Number(data.prazoPadrao) || 0;
     else { n.prazoMeses = Number(data.prazoMeses) || 0; if (data.valorDesde !== undefined) { const c = comValorDesde(n, "valorMensal", data.valorMensal, data.valorDesde, v); delete n.valores; delete n.valorMes; Object.assign(n, c); } n.diaRecebimento = Number(data.diaRecebimento) || 5; if (Array.isArray(data.escala) && data.escala.length) n.escala = data.escala; else delete n.escala; }
     return n;
@@ -4144,6 +4151,12 @@ function App() {
     if (f[date]) delete f[date]; else f[date] = true;
     return { ...v, escalaFeito: f };
   })); };
+  // 16/12/2026: "Usar X% em todos" (Impostos › Ajustar os impostos): os hospitais passam a seguir a porcentagem da empresa, com Desfazer
+  const usarTaxaEmTodos = (ids, taxa) => {
+    const antes = vinculos.filter((v) => ids.includes(v.id)).map((v) => [v.id, v.taxOverride]);
+    setVinculos((prev) => prev.map((v) => ids.includes(v.id) ? { ...v, taxOverride: null } : v));
+    avisar(`Todos os hospitais com ${String(taxa).replace(".", ",")}%`, () => setVinculos((prev) => prev.map((v) => { const a = antes.find((x) => x[0] === v.id); return a ? { ...v, taxOverride: a[1] } : v; })));
+  };
   const updateVinculoTax = (id, val) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, taxOverride: val === "" ? null : Number(val) } : v));
   const toggleVinculoMensalRecebido = (id, mk) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, recebidoMonths: { ...v.recebidoMonths, [mk]: !(v.recebidoMonths && v.recebidoMonths[mk]) } } : v));
 
@@ -4164,9 +4177,9 @@ function App() {
     const vid = ja ? ja.id : vidNovo || uid();
     const extra = { ...(forma ? { forma } : {}) };
     const socio = (forma || (ja && formaDe(ja))) === "socio";
-    const txCampo = tx === undefined ? {} : socio ? { taxSocio: tx } : { taxOverride: tx };
+    const txCampo = tx === undefined ? {} : socio ? { taxSocio: tx } : { taxOverride: taxaPropria(tx) };
     if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(fixo ? { fixos: [...(v.fixos || []), fixo] } : {}) } : v)));
-    else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? tx : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
+    else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? taxaPropria(tx) : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
     const serie = fixo ? fixo.id : datas.length > 1 ? uid() : null, base = baseDado || uid();
     setShifts((prev) => [...prev, ...datas.map((date, n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
     // 13/12/2026: um plantão só: o aviso já diz o dia em que o dinheiro cai
@@ -4436,11 +4449,14 @@ function App() {
     setExpenses((prev) => prev.filter((e) => e.id !== id));
     if (comDesfazer && e0) avisar(`${e0.description} apagada`, () => setExpenses((prev) => (prev.some((e) => e.id === id) ? prev : [...prev, e0])));
   };
-  // guia de imposto marcada como paga vira uma despesa paga em Impostos
+  // guia de imposto paga (16/12/2026, pedido do João): o imposto já saiu do líquido de cada plantão, então pagar a guia NÃO tira
+  // de novo do saldo. Só a parte do contador (guia "Contador" ou a mensalidade dentro do boleto) vira uma despesa paga.
   const pagarGuia = (mk, g) => {
-    const id = uid();
-    setExpenses((prev) => [...prev, { id, description: g.nome, amount: Math.round(g.valor * 100) / 100, category: "impostos", dueDate: g.data, date: g.data, paid: true, fromContab: true }]);
-    setContab((p) => ({ ...p, pagos: { ...(p.pagos || {}), [mk]: { ...((p.pagos || {})[mk] || {}), [g.id]: id } } }));
+    const cont = g.id === "contador" ? g.valor : g.id === "boleto" ? Math.min(g.valor, numOf(contab.contador)) : 0;
+    let marca = "pago";
+    if (cont > 0.004) { const id = uid(); marca = id; setExpenses((prev) => [...prev, { id, description: g.id === "boleto" ? "Contador (no boleto)" : "Contador", amount: Math.round(cont * 100) / 100, category: "impostos", dueDate: g.data, date: g.data, paid: true, fromContab: "contador" }]); }
+    setContab((p) => ({ ...p, pagos: { ...(p.pagos || {}), [mk]: { ...((p.pagos || {})[mk] || {}), [g.id]: marca } } }));
+    if (!(cont > 0.004)) avisar(g.nome + " paga. O imposto já tinha saído do líquido dos plantões: o saldo não muda.");
   };
   const desfazerGuia = (mk, gid) => {
     const exp = ((contab.pagos || {})[mk] || {})[gid];
@@ -8837,6 +8853,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .fm2-campo { margin: 4px 0 6px; }
         /* campos lado a lado alinhados pela base (rótulo de duas linhas não desalinha) */
         .plf-dois { align-items: end; }
+        .ct-hosp { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface2, #F8FAF9); display: grid; gap: 8px; font-size: 13.5px; } .ct-hosp>b { font-size: 14px; } .ct-hosp.ok { display: flex; align-items: center; gap: 8px; color: var(--verde-t); font-weight: 600; } .ct-hosp-l { display: grid; gap: 6px; } .ct-hosp-i { display: flex; align-items: center; gap: 8px; color: var(--text); } .ct-hosp-i i { width: 9px; height: 9px; border-radius: 50%; flex: none; } .ct-hosp-i b { margin-left: auto; } .ct-hosp .btn { justify-self: start; } .ct-carga { margin-top: 10px; font-size: 14px; } .ct-carga b { font-size: 16px; }
         .imp-campo { margin-top: 4px; margin-bottom: 12px; } .imp-sug { font-size: 12px; color: var(--text-dim); margin-top: 5px; }
         .imp-campo input { height: 48px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 14px; font: inherit; font-size: 16px; font-weight: 700; color: var(--text); width: 100%; }
 
@@ -9897,7 +9914,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             hourlyRate={hourlyRate} leftover={leftover} scopedHours={scopedHours} history12={history12} insights={insights} />
         )}
         {activeTab === "contabilidade" && contabAba && (
-          <ContabTab contab={contab} setContab={setContab} app={contabApp} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral}
+          <ContabTab contab={contab} setContab={setContab} app={contabApp} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaTodos={usarTaxaEmTodos}
             desk={desk} viewYear={viewYear} viewMonth={viewMonth} monthIncomeItems={monthIncomeItems}
             prevIncomeItems={buildIncomeItems(...(viewMonth === 0 ? [viewYear - 1, 11] : [viewYear, viewMonth - 1]))}
             yearIncomeItems={Array.from({ length: 12 }, (_, m) => buildIncomeItems(viewYear, m)).flat()}

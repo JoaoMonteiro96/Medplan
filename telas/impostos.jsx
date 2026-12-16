@@ -1,11 +1,11 @@
 // ContabTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { ultimoDiaUtil, MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias, baixarCsv } from "../app.jsx";
+import { ultimoDiaUtil, MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias, baixarCsv, IconCheck } from "../app.jsx";
 
 const ANO_TABELAS = 2026; // ano das tabelas de imposto do app (INSS, IR, Simples, presumido). Ao atualizar as tabelas, mude aqui.
 // ================= Contabilidade (aba opcional): agenda de impostos, caixinha, notas e o ano =================
 
-function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], yearIncomeItems = [], yearExpenseItems = [], pagarGuia, desfazerGuia }) {
+function ContabTab({ vinculos = [], onTaxaTodos = null, onAddDed, contab, setContab, app, taxRateGeral, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], yearIncomeItems = [], yearExpenseItems = [], pagarGuia, desfazerGuia }) {
   const [dedVerTodas, setDedVerTodas] = useState(false);
   const [avForm, setAvForm] = useState(false), [avDesc, setAvDesc] = useState(""), [avValor, setAvValor] = useState(""), [avData, setAvData] = useState(todayStr()), [avCat, setAvCat] = useState("saude"), [avAnexos, setAvAnexos] = useState([]);
   const salvarAvulsa = () => {
@@ -332,7 +332,7 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
           </div>
         )}
   </div>
-          <ContabCalc contab={contab} setContab={setContab} app={app} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} />
+          <ContabCalc contab={contab} setContab={setContab} app={app} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaTodos={onTaxaTodos} />
         </DGv>;
   const [abaCt, setAbaCt] = useState("mes");
   return (
@@ -350,7 +350,7 @@ function ContabTab({ onAddDed, contab, setContab, app, taxRateGeral, setTaxRateG
 }
 
 // Contabilidade: porcentagem fixa ou cálculo simples dos impostos da PJ, com a conta detalhada à parte
-function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
+function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral, vinculos = [], onTaxaTodos = null }) {
   const set = (k, v) => setContab((p) => ({ ...p, [k]: v }));
   const usaContab = contab.modo === "contab";
   const p = { receitaMes: numOf(contab.receitaMes), rbt12: numOf(contab.rbt12), proLabore: numOf(contab.proLabore), folha: numOf(contab.folha), issPct: numOf(contab.issPct), hospitalar: !!contab.hospitalar, contador: numOf(contab.contador) };
@@ -410,6 +410,21 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
       <div className="kv-line"><span>Sobra para o sócio</span><b className="mono">{fmtBRL(r.liquidoSocio)}</b></div>
     </div>
   );
+  // 16/12/2026 (pedido do João): uma porcentagem só para a empresa. Hospital com porcentagem própria não seguia a da tela Impostos;
+  // aqui aparece quem usa outra e um botão para todos usarem a da empresa
+  const taxaEmp = usaContab ? (has ? Math.round(res.carga * 100) / 100 : null) : (Number(taxRateGeral) || 0);
+  const pjs = vinculos.filter((v) => !v.arquivado && (v.forma || "pj") === "pj");
+  const difs = taxaEmp === null ? [] : pjs.filter((v) => v.taxOverride !== null && v.taxOverride !== undefined && v.taxOverride !== "" && Math.abs(Number(v.taxOverride) - taxaEmp) > 0.005);
+  const fmtP = (n) => (Number(n) || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
+  const hospBloco = taxaEmp === null || !pjs.length ? null : difs.length === 0 ? (
+    <div className="ct-hosp ok" id="ct-hosp-ok"><IconCheck size={15} /> {pjs.length === 1 ? "Seu hospital usa" : `Os ${pjs.length} hospitais usam`} {fmtP(taxaEmp)}.</div>
+  ) : (
+    <div className="ct-hosp" id="ct-hosp-dif">
+      <b>{difs.length === 1 ? "1 hospital usa outra porcentagem" : `${difs.length} hospitais usam outra porcentagem`}</b>
+      <div className="ct-hosp-l">{difs.map((v) => <span key={v.id} className="ct-hosp-i"><i style={{ background: v.cor }} />{v.nome}<b className="mono">{fmtP(v.taxOverride)}</b></span>)}</div>
+      {onTaxaTodos && <button type="button" className="btn btn-primary sm" id="ct-usar-todos" onClick={() => onTaxaTodos(difs.map((v) => v.id), taxaEmp)}>Usar {fmtP(taxaEmp)} em todos</button>}
+    </div>
+  );
   const modoCard = (
     <div className="card" id="contab-modo">
       <div className="card-head"><h3 className="card-title">Como informar o imposto</h3></div>
@@ -419,16 +434,19 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral }) {
       </div>
       {!usaContab ? (
         <>
-          <p className="regime-desc">Você informa uma porcentagem única, e o app desconta esse valor de cada plantão e cargo sem imposto próprio.</p>
+          <p className="regime-desc">O app desconta essa porcentagem de cada plantão e cargo. O que entra no saldo já vem sem o imposto.</p>
           <div className="field" style={{ maxWidth: 260 }}>
-            <label htmlFor="ct-fixa">Imposto sobre o que você recebe (%)</label>
+            <label htmlFor="ct-fixa">Imposto da sua empresa (%)</label>
             <input id="ct-fixa" type="number" inputMode="decimal" step="0.1" min="0" max="100" value={taxRateGeral} onChange={(e) => setTaxRateGeral(e.target.value === "" ? "" : Math.min(100, Math.max(0, Number(e.target.value))))} />
           </div>
-          <div className="field-hint">Use a porcentagem que o seu contador informou. Se quiser que o app estime esse número a partir do faturamento da empresa, escolha “Calcular para mim”.</div>
+          <div className="field-hint">O número que o contador passou (Simples ou Lucro Presumido). Não sabe? Escolha “Calcular para mim”.</div>
+          {hospBloco}
         </>
-      ) : (
+      ) : (<>
         <p className="regime-desc" style={{ marginBottom: 0 }}>Responda às 3 perguntas abaixo. O app estima os impostos da empresa e passa a usar esse resultado para calcular o valor líquido dos seus plantões.</p>
-      )}
+        {has && <div className="ct-carga" id="ct-carga">Imposto da sua empresa: <b className="mono">{fmtP(taxaEmp)}</b></div>}
+        {hospBloco}
+      </>)}
     </div>
   );
   if (!usaContab) return <div>{modoCard}</div>;
