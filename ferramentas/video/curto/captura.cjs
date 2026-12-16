@@ -41,12 +41,20 @@ const CSS = '#splash{display:none!important} .aviso{display:none!important} *{sc
   // Agenda: tocar num dia, lançar plantão com um toque
   await m.click('.dock .dk-btn[data-tab="calendario"]'); await m.waitForTimeout(900); await topo(m); await shot(m, 'm-cal');
   T['m-dock-cal'] = await caixa(m, '.dock .dk-btn[data-tab="calendario"]');
-  const dia = m.locator('.cal-cell', { has: m.locator('.cal-day-num', { hasText: /^20$/ }) }).last();
-  T['m-cal-dia'] = await dia.evaluate((el) => { const b = el.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }).catch(() => null); await dia.click(); await m.waitForTimeout(700); await shot(m, 'm-cal-sheet');
+  const dia = m.locator('.cal-cell', { has: m.locator('.cal-day-num', { hasText: /^19$/ }) }).last();
+  T['m-cal-dia'] = await dia.evaluate((el) => { const b = el.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }).catch(() => null); await dia.click(); await m.waitForTimeout(700); if (await m.$('#dia-lancar-mais')) { await m.click('#dia-lancar-mais'); await m.waitForTimeout(500); } await shot(m, 'm-cal-sheet');
   T['m-rapido'] = await caixa(m, '.dia-rap-b[data-rapido="Hospital Central"]');
   await m.locator('.dia-rap-b[data-rapido="Hospital Central"]').first().click().catch(() => console.log('sem rapido')); await m.waitForTimeout(600);
   await m.addStyleTag({ content: '.aviso{display:flex!important}' }); await shot(m, 'm-cal-lancado'); await m.addStyleTag({ content: '.aviso{display:none!important}' });
   await fechar(m); await topo(m);
+  // Sallos Voice (15/12/2026): a escala numa frase, lida pelas regras do aparelho (sem IA)
+  await m.waitForFunction(() => window.__voz, null, { timeout: 15000 }).catch(() => {});
+  await m.locator('button[aria-label="Novo lançamento"]:visible').first().click(); await m.waitForTimeout(500);
+  await m.click('#add-falar'); await m.waitForSelector('#voz-sheet', { timeout: 8000 }); await m.waitForTimeout(400);
+  await m.fill('#voz-txt', 'faço SD quinzenal na UPA Norte a partir de segunda e SN toda sexta no Hospital Central');
+  await m.locator('#voz-txt').blur().catch(() => {}); await shot(m, 'm-voz-txt'); T['m-voz-entender'] = await caixa(m, '#voz-entender');
+  await m.click('#voz-entender'); await m.waitForTimeout(1200); await shot(m, 'm-voz');
+  await fechar(m); await fechar(m); await topo(m);
   // Recebimentos e Cobrar
   await texto(m, '^Recebimentos'); await m.waitForTimeout(800); await full('m-receb'); T['m-receb-tab'] = await caixa(m, '.grupo-seg button:nth-child(2), button:has-text("Recebimentos")');
   const cob = m.locator('button:has-text("Cobrar")').first(); T['m-cobrar'] = await caixa(m, 'button:has-text("Cobrar")');
@@ -67,6 +75,14 @@ const CSS = '#splash{display:none!important} .aviso{display:none!important} *{sc
   await mais(m, '^Importar'); await full('m-importar');
   // Configurações (nuvem)
   T['m-gear'] = await caixa(m, '.topbar2 .tb-gear'); await m.click('.topbar2 .tb-gear').catch(() => {}); await m.waitForTimeout(900); await full('m-config');
+  // Guia de abertura (pessoa nova, 2ª versão de 15/12/2026)
+  { const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block', reducedMotion: 'reduce' });
+    await ctx.addInitScript(() => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-tema', 'claro'); });
+    const g = await ctx.newPage(); await g.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+    await g.goto(s.url); await g.waitForTimeout(2800); await g.addStyleTag({ content: '#splash{display:none!important} *{scrollbar-width:none!important}' });
+    T['m-guia-seguir'] = await caixa(g, '.bv-seguir');
+    for (let i = 1; i <= 5; i++) { await shot(g, 'm-guia-' + i); await g.click('.bv-seguir').catch(() => {}); await g.waitForTimeout(700); }
+    await ctx.close(); }
   // ===== COMPUTADOR =====
   const d = await mk({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
   const go = async (t) => { await d.click(`.dsb-i[data-tab="${t}"]`); await d.waitForTimeout(1000); await topo(d); };
