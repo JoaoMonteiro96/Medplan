@@ -445,10 +445,15 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral, vin
         {REGS.map(([id, t, sub]) => <button key={id} type="button" role="radio" aria-checked={regAtual === id} className={"ct-reg-b" + (regAtual === id ? " on" : "")} data-reg={id} onClick={() => escolher(id)}><b>{t}</b><small>{sub}</small></button>)}
       </div>
       {usaContab && !isS && (
-        <label className="ct-check ct-equip" id="ct-equip">
-          <input type="checkbox" id="ct-hospitalar" checked={!!contab.hospitalar} onChange={(e) => set("hospitalar", e.target.checked)} />
-          <span>Minha empresa tem equiparação hospitalar<small>Paga menos IRPJ e CSLL. Confirme com o contador.</small></span>
-        </label>
+        <div className="ct-pres">
+          <label className="ct-check ct-equip" id="ct-equip">
+            <input type="checkbox" id="ct-hospitalar" checked={!!contab.hospitalar} onChange={(e) => set("hospitalar", e.target.checked)} />
+            <span>Minha empresa tem equiparação hospitalar<small>Paga menos IRPJ e CSLL. Confirme com o contador.</small></span>
+          </label>
+          <label className="ct-iss" htmlFor="ct-issPct"><span>ISS da sua cidade<small>de 2% a 5%</small></span>
+            <span className="ct-iss-in"><input id="ct-issPct" type="number" inputMode="decimal" step="0.1" min="0" max="5" value={contab.issPct === undefined || contab.issPct === null ? "" : contab.issPct} onChange={(e) => set("issPct", e.target.value)} /><i>%</i></span>
+          </label>
+        </div>
       )}
       {!usaContab && (
         <div className="ct-taxa" style={{ marginTop: 16 }}>
@@ -465,7 +470,10 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral, vin
   const linhasSimples = (isS
     ? [["das", "DAS (guia do Simples)", val("das")]]
     : [["piscofins", "PIS e Cofins", val("pis") + val("cofins")], ["iss", "ISS (prefeitura)", val("iss")], ["lucro", "IRPJ e CSLL", val("irpj") + val("adicional") + val("csll")]]
-  ).concat([["inss", "INSS", val("cpp") + val("inss")], ["irrf", "Imposto de renda do pró-labore", val("irrf")], ["fgts", "FGTS dos funcionários", val("fgts")]]).filter((x) => x[2] > 0.004);
+  ).concat([["inss", "INSS do pró-labore", val("cpp") + val("inss")], ["irrf", "Imposto de renda do pró-labore", val("irrf")], ["fgts", "FGTS dos funcionários", val("fgts")]]).filter((x) => x[2] > 0.004);
+  // a porcentagem que o médico conhece ("8% no presumido com equiparação") é a dos impostos sobre as notas; o INSS vem do pró-labore, à parte
+  const inssTot = val("cpp") + val("inss") + val("irrf");
+  const pctNotas = res.receita > 0 ? ((res.total - inssTot - val("fgts")) / res.receita) * 100 : 0;
   const listaCard = (
     <div className="card" id="contab-lista">
       <div className="card-head"><h3 className="card-title">Seus impostos de um mês</h3></div>
@@ -473,7 +481,7 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral, vin
         <>
           <div className="ct-sobre">Para <b className="mono">{fmtBRL(res.receita)}</b> {recAuto ? `de plantões em ${estMes.mes}` : "recebidos no mês"}</div>
           {linhasSimples.map((x) => <div key={x[0]} className="ct-item" data-tax={x[0]}><div><b>{x[1]}</b></div><b className="mono">{fmtBRL(x[2])}</b></div>)}
-          <div className="tax-total" id="ct-total"><span>Total<small>{pct(res.carga, 1)} do que você recebe</small></span><b className="mono">{fmtBRL(res.total)}</b></div>
+          <div className="tax-total" id="ct-total"><span>Total<small id="ct-total-pct">{pct(pctNotas, 1)} das notas{inssTot > 0.004 ? " + INSS do pró-labore" : ""}</small></span><b className="mono">{fmtBRL(res.total)}</b></div>
           {hospBloco}
         </>
       )}
@@ -497,7 +505,6 @@ function ContabCalc({ contab, setContab, app, taxRateGeral, setTaxRateGeral, vin
             {num("rbt12", "Faturamento dos últimos 12 meses (R$)", "Em branco, o app usa 12 vezes o valor do mês.",
               app.rbt12 > 0 ? <button type="button" className="link-btn" onClick={() => set("rbt12", String(r2(app.rbt12)))}>Usar {fmtBRL(app.rbt12)} do app ({app.meses} de 12 meses com dados)</button> : null)}
             {num("folha", "Salários de funcionários (R$ por mês)", "Deixe em branco se não tiver funcionários.")}
-            {!isS && num("issPct", "ISS da sua cidade (%)", "Varia de 2% a 5%, conforme o município.")}
             {num("contador", "Mensalidade do contador (R$)", "Não é imposto, mas reduz o que sobra.")}
           </div>
           </div>
