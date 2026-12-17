@@ -303,7 +303,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 ## Pendências do João
 
-- **Diagnóstico de 17/12/2026 (17 agentes):** lista em `docs/agentes/RODADA-2026-12-17.md`; resumo numa página privada. Publicado em 17/12/2026: o conserto do "do mesmo mês" e o lote pedido pelo João (dia fixo, tudo em dia, falar com a gente, digital, Sua semana, visual, linhas dos dividendos). Falta o João: confirmar o e-mail de contato e publicar de novo as funções `voz` (Sua semana nova) e `proventos`.
+- **Diagnóstico de 17/12/2026 (17 agentes):** lista em `docs/agentes/RODADA-2026-12-17.md`; resumo numa página privada. Publicado em 17/12/2026: o conserto do "do mesmo mês" e o lote pedido pelo João (dia fixo, tudo em dia, falar com a gente, digital, Sua semana, visual, linhas dos dividendos). Funções `voz` e `proventos` publicadas pelo João em 17/12/2026 (a `proventos` respondeu em menos de 2 s, conferido por fora). Falta o João: confirmar o e-mail de contato.
 
 - **Sallos Voice:** função `voz` publicada em 15/12/2026 (série, escala e troca); nada pendente nela.
 - **Leva 2 (14/12/2026, quando for publicar):** publicar de novo a função `voz` com o modo `semana` (Sua semana) e as perguntas novas. Sem isso, Sua semana usa as frases do próprio app.
