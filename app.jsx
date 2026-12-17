@@ -55,8 +55,23 @@ const prazoOptions = (unit, current) => {
   return list.map((v) => ({ v, label: prazoText(unit, v) }));
 };
 // prazo em dias; negativo = o hospital paga todo dia N do mês seguinte (ex.: -15 = dia 15 do mês seguinte) (29/11/2026)
-const pagEm = (iso, prazo) => { const p = Math.round(Number(prazo) || 0); if (p >= 0) return addDaysIso(iso, p); const [y, m] = String(iso).split("-").map(Number); const t = new Date(y, m, 1); return dateStr(t.getFullYear(), t.getMonth(), clampDay(t.getFullYear(), t.getMonth(), -p)); };
-const prazoText = (unit, v) => unit === "dias" ? (v === 0 ? "No dia" : v < 0 ? "Todo dia " + (-v) : v + " dias") : (v === 0 ? "No mesmo mês" : v === 1 ? "1 mês depois" : v + " meses depois");
+// 17/12/2026: hospital que conta o mês de outro jeito (ex.: de 16 a 15). O mesmo número guarda tudo:
+// -(dia + 100 × dia em que o hospital fecha o mês + 10000 se paga no mesmo mês do fechamento).
+// Ex.: -1510 = fecha dia 15 e paga dia 10 do mês seguinte; -11530 = fecha dia 15 e paga dia 30 do mesmo mês.
+// Sem fechamento (-10) é o de sempre: o mês de 1 a 31, pago no dia 10 do mês seguinte.
+const prazoFixo = (prazo) => { const n = -Math.round(Number(prazo) || 0); return { dia: n % 100 || 1, corte: Math.floor(n / 100) % 100, mesmo: n >= 10000 }; };
+const prazoFixoNum = (dia, corte, mesmo) => -((Number(dia) || 1) + 100 * (Number(corte) || 0) + (corte && mesmo ? 10000 : 0));
+const pagEm = (iso, prazo) => {
+  const p = Math.round(Number(prazo) || 0); if (p >= 0) return addDaysIso(iso, p);
+  const { dia, corte, mesmo } = prazoFixo(p);
+  const [y, m, d] = String(iso).split("-").map(Number);
+  // mês em que o hospital fecha a conta do plantão (0 = o próprio mês; 1 = o seguinte), depois o mês do pagamento
+  const fecha = corte && d > corte ? 1 : 0;
+  const t = new Date(y, m - 1 + fecha + (corte && mesmo ? 0 : 1), 1);
+  return dateStr(t.getFullYear(), t.getMonth(), clampDay(t.getFullYear(), t.getMonth(), dia));
+};
+const fixoTxt = (v) => { const { dia, corte } = prazoFixo(v); return "todo dia " + dia + (corte ? ` (mês de ${corte + 1} a ${corte})` : ""); };
+const prazoText = (unit, v) => unit === "dias" ? (v === 0 ? "No dia" : v < 0 ? "Todo dia " + fixoTxt(v).slice(9) : v + " dias") : (v === 0 ? "No mesmo mês" : v === 1 ? "1 mês depois" : v + " meses depois");
 const PRAZO_OPTIONS = [["0", "No dia"], ["30", "30 dias"], ["60", "60 dias"], ["90", "90 dias"], ["custom", "Outro prazo…"]];
 
 // ---- categorias de despesa (ícones ilustrativos) ----
@@ -921,6 +936,25 @@ const IconLogo = (p) => (<svg width={p.size||22} height={p.size||22} viewBox="0 
 
 // ---- self-contained SVG charts (no external charting library) ----
 
+// dia fixo: o dia em que paga e em que dia o hospital fecha o mês (17/12/2026: há hospital que conta de 16 a 15)
+function PrazoFixo({ v, onChange }) {
+  const { dia, corte, mesmo } = prazoFixo(v);
+  const muda = (o) => { const n = { dia, corte, mesmo, ...o }; onChange(prazoFixoNum(n.dia, n.corte, n.corte ? n.mesmo : false)); };
+  const hj = new Date(), y = hj.getFullYear(), m = hj.getMonth();
+  const ex = corte ? [dateStr(y, m, corte), dateStr(y, m, corte + 1)] : null;
+  const curto = (iso) => fmtDatePt(iso).slice(0, 5);
+  return (
+    <div className="prazo-fixo" data-prazo-fixo-caixa>
+      <label>O hospital conta o mês <select value={corte} onChange={(e) => muda({ corte: Number(e.target.value) })} aria-label="Como o hospital conta o mês" data-prazo-corte>
+        <option value={0}>de 1 a 31</option>
+        {Array.from({ length: 28 }, (_, k) => <option key={k + 1} value={k + 1}>de {k + 2} a {k + 1}</option>)}
+      </select></label>
+      <label>Paga todo dia <select value={dia} onChange={(e) => muda({ dia: Number(e.target.value) })} aria-label="Dia do pagamento" data-prazo-dia>{Array.from({ length: 31 }, (_, k) => <option key={k + 1} value={k + 1}>{k + 1}</option>)}</select>
+        {corte ? <select value={mesmo ? 1 : 0} onChange={(e) => muda({ mesmo: e.target.value === "1" })} aria-label="Mês do pagamento" data-prazo-mes><option value={0}>do mês seguinte</option><option value={1}>do mesmo mês</option></select> : " do mês seguinte"}</label>
+      {ex && <div className="prazo-ex" data-prazo-ex>Plantão de {curto(ex[0])} cai {curto(pagEm(ex[0], v))} · de {curto(ex[1])} cai {curto(pagEm(ex[1], v))}</div>}
+    </div>
+  );
+}
 function PrazoPicker({ unit, value, onChange }) {
   const presets = unit === "dias" ? [0, 30, 60, 90] : [0, 1, 2, 3];
   // 13/12/2026: value null = ainda sem resposta (hospital novo): nenhum botão vem marcado
@@ -937,7 +971,7 @@ function PrazoPicker({ unit, value, onChange }) {
         {unit === "dias" && <button type="button" className={`plf-t pz-b ${fixo ? "on" : ""}`} aria-pressed={fixo} aria-label="Dia fixo do mês" data-prazo-fixo onClick={() => { setCustom(false); onChange(fixo ? v : -15); }}><b>Dia fixo</b><small>do mês</small></button>}
         <button type="button" className={`plf-t pz-b ${custom ? "on" : ""}`} aria-pressed={custom} aria-label="Outro prazo" onClick={() => { setCustom(true); if (sem) onChange(0); }}><b>Outro</b><small>prazo</small></button>
       </div>
-      {fixo && <label className="prazo-fixo">Paga todo dia <select value={-v} onChange={(e) => onChange(-Number(e.target.value))} aria-label="Dia do pagamento">{Array.from({ length: 31 }, (_, k) => <option key={k + 1} value={k + 1}>{k + 1}</option>)}</select> do mês seguinte</label>}
+      {fixo && <PrazoFixo v={v} onChange={onChange} />}
       {custom && !fixo && <input type="number" inputMode="numeric" min="0" style={{ marginTop: 8 }} value={v || ""} placeholder={unit === "dias" ? "Número de dias (ex: 45)" : "Número de meses (ex: 4)"} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} />}
     </div>
   );
@@ -2056,7 +2090,7 @@ const AJUDA = [
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na Hoje, o app pergunta Caiu na conta?: toque em Sim.", "Ou em Plantões › Recebimentos, toque em Recebi na linha. Recebi todos marca tudo de uma vez.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro e toque em Salvar.", "Escolha o tom da mensagem: Cordial, Direto ou Firme. Dá para mudar o texto à mão.", "Toque em Enviar pelo WhatsApp: a conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número, toque em Editar ao lado dele (ali mesmo ou na engrenagem, em WhatsApp de cobrança)."], ir: "faturamento" },
   { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Plantões › Recebimentos, toque na linha do cargo. Receita que se repete: abra Recebimentos de todo mês, toque nela e no lápis.", "Digite o valor novo.", "Em Vale para quais meses?, escolha Só (o mês aberto), Daqui em diante ou Todos os meses, e toque em Salvar alterações.", "Com Só ou Daqui em diante, os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
-  { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital costuma pagar?, toque em Dia fixo do mês e escolha o dia (ex.: 15).", "Hospital que já existe: ao lançar o plantão, abra Mais opções e, em Quando você recebe? (pelo botão +, Quando paga), toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
+  { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital costuma pagar?, toque em Dia fixo do mês e escolha o dia (ex.: 15).", "Hospital que já existe: ao lançar o plantão, abra Mais opções e, em Quando você recebe? (pelo botão +, Quando paga), toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Se o hospital não conta o mês de 1 a 31 (ex.: de 16 a 15), escolha em O hospital conta o mês. Embaixo aparece um exemplo de quando cada plantão cai.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa?", p: ["Toque no + e escolha Despesa.", "Digite o nome, o valor e o dia do vencimento.", "Marque Todo mês. Ela volta sozinha nos próximos meses."], ir: "despesas" },
   { c: "contas", q: "Como anexo a nota ou o recibo de uma despesa? O que é \"Dedutível no imposto de renda\"?", p: ["Ao lançar a despesa (+ › Despesa) ou ao abrir uma conta em Contas, toque em Anexar nota fiscal ou recibo.", "Vale PDF ou foto de até 10 MB. Fica guardado no aparelho e, com a conta ligada, na sua nuvem.", "Dedutível no imposto de renda (modo Completo): marque nos gastos que descontam no IR. Saúde e escola já vêm marcadas.", "Esses gastos saem no relatório do contador. Saúde e escola aparecem também em Impostos › IR do ano."], ir: "despesas" },
@@ -2437,7 +2471,7 @@ function ComoPaga({ lista = [] }) {
   const [aberto, setAberto] = useState(atrasam.length > 0);
   if (!lista.length) return null;
   const segura = atrasam.reduce((a, h) => a + h.pend, 0);
-  const combinado = (h) => (h.prazo < 0 ? `todo dia ${-h.prazo}` : h.dito > 0 ? `${h.dito} dias depois` : "no dia");
+  const combinado = (h) => (h.prazo < 0 ? fixoTxt(h.prazo) : h.dito > 0 ? `${h.dito} dias depois` : "no dia");
   const faixa = (h) => (h.max - h.min < 3 ? `${h.atraso} dias` : h.min <= 0 ? `até ${h.max} dias` : `${h.min} a ${h.max} dias`);
   return (
     <div className="card como-paga" id="como-paga">
@@ -8819,7 +8853,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
           .cal-desk .cal-lines .cl-plt { display: -webkit-box; }
         }
         .sem-op { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; }
-        .prazo-fixo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; color: var(--text-dim); } .prazo-fixo select { height: 40px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; padding: 0 10px; }
+        .prazo-fixo { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 14px; color: var(--text-dim); } .prazo-fixo label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .prazo-fixo .prazo-ex { font-size: 13px; color: var(--text-dim); } .prazo-fixo select { height: 40px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; padding: 0 10px; }
         .cal-cfg-prev { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; } .cal-cfg-prev i { font-style: normal; text-align: center; font-size: 12px; font-weight: 700; padding: 8px 0; border-radius: 10px; background: var(--surface-2); color: var(--text-dim); } .cal-cfg-prev i.fds { background: rgba(22,163,74,0.1); color: #15803D; }
         /* ocultar valores (29/11/2026): no computador, olho na barra de cima para todas as telas; no celular, o botão no topo de cada tela */
         .tb-olho { display: none; width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); align-items: center; justify-content: center; cursor: pointer; padding: 0; }
@@ -10173,7 +10207,7 @@ function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
         <label className="plf-campo" style={{ gridColumn: "1 / -1" }}><span className="plf-l">Valor</span><MoneyInput value={valor} onChange={(v) => { setValor(v); setErro(""); }} /></label>
       </div>
       {localExiste && <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)} style={{ marginTop: 14 }}>
-        <span><b>Mais opções</b><small>{FORMAS.find((f) => f[0] === forma)[1]}{forma === "pj" && taxa !== "" ? ` · imposto ${taxa}%` : ""} · {prazo > 0 ? `recebe em ${prazo} dias` : prazo < 0 ? `recebe todo dia ${-prazo}` : "recebe no dia"}</small></span><IconChevronDown size={17} /></button>}
+        <span><b>Mais opções</b><small>{FORMAS.find((f) => f[0] === forma)[1]}{forma === "pj" && taxa !== "" ? ` · imposto ${taxa}%` : ""} · {prazo > 0 ? `recebe em ${prazo} dias` : prazo < 0 ? `recebe ${fixoTxt(prazo)}` : "recebe no dia"}</small></span><IconChevronDown size={17} /></button>}
       {(!localExiste || maisOp) && <>
         <FormaPicker value={forma} onChange={setForma} />
         {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : <small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small>}</label>}
@@ -13275,7 +13309,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                   {localNovo && <div className="plf-sec" id="pl-prazo-novo"><div className="plf-l">Quando esse hospital costuma pagar?</div><PrazoPicker key={"pn:" + (prazoDias === null ? "sem" : prazoDias < 0 ? "fixo" : "ok")} unit="dias" value={prazoDias} onChange={(v) => { setPrazoDias(v); setErro(""); }} />
                     {selectedDay && prazoDias !== null && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias))}</b></div>}</div>}
                   <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} id="pl-mais" aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)}>
-                    <span><b>Mais opções</b><small>{localNovo ? "" : (prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe todo dia ${-prazoDias}` : "recebe no dia") + " · "}{rep === "nao" ? "só este dia" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
+                    <span><b>Mais opções</b><small>{localNovo ? "" : (prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe ${fixoTxt(prazoDias)}` : "recebe no dia") + " · "}{rep === "nao" ? "só este dia" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
                   </button>
                   {maisOp && (
                     <div className="plf-op">

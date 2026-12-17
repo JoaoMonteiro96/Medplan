@@ -248,6 +248,8 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 - **Proventos na hora na Análise** (16/12/2026, o João reclamou de "Buscando proventos" demorado; medido: 19 s no HSML11 quando a resposta guardada da função vence e a B3 está lenta). No app (`telas/analise.jsx`): proventos já vistos ficam em `mediplan-anl-prov` (`{ TICKER: { em, proventos, nome } }`, 25 papéis; também lê `mediplan-prov`) e aparecem na hora, a busca nova troca por trás (`provGuardado`, `provGuardar`); os proventos não esperam mais os indicadores. Na função `proventos`: quem já tem resposta guardada, mesmo velha, recebe ela na hora e a B3 é consultada por trás (`EdgeRuntime.waitUntil`); o limite de tempo da B3 estava no lugar errado e não valia (agora 8 s). **O João precisa publicar de novo a função `proventos`.** Teste: `proventos-rapido.cjs`.
 
+- **Hospital que conta o mês de outro jeito** (17/12/2026, pedido do João: "alguns hospitais consideram de 15 de um mês até 15 do outro"). No "Dia fixo do mês" do prazo (`PrazoFixo` dentro do `PrazoPicker`): "O hospital conta o mês" (`data-prazo-corte`: de 1 a 31, de 2 a 1 ... de 29 a 28), "Paga todo dia" (`data-prazo-dia`) e, com fechamento, "do mês seguinte"/"do mesmo mês" (`data-prazo-mes`), mais o exemplo "Plantão de 15/12 cai 10/01 · de 16/12 cai 10/02" (`data-prazo-ex`). Tudo no mesmo número do prazo (`prazoDias`/`prazoPadrao`): `-(dia + 100 × dia do fechamento + 10000 se paga no mesmo mês)` (`prazoFixo`, `prazoFixoNum`, `pagEm`, `fixoTxt`); sem fechamento continua `-dia`. Teste: `pagamento-dia-fixo.cjs`.
+
 ## Repositório público e dados sensíveis
 
 - **O repositório no GitHub é público.** Qualquer pessoa lê o que estiver nele, inclusive `docs/`.
