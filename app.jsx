@@ -67,7 +67,8 @@ const pagEm = (iso, prazo) => {
   const [y, m, d] = String(iso).split("-").map(Number);
   // mês em que o hospital fecha a conta do plantão (0 = o próprio mês; 1 = o seguinte), depois o mês do pagamento
   const fecha = corte && d > corte ? 1 : 0;
-  const t = new Date(y, m - 1 + fecha + (corte && mesmo ? 0 : 1), 1);
+  // "do mesmo mês" só vale se o dia do pagamento vem depois do fechamento (senão cairia antes do plantão)
+  const t = new Date(y, m - 1 + fecha + (corte && mesmo && dia > corte ? 0 : 1), 1);
   return dateStr(t.getFullYear(), t.getMonth(), clampDay(t.getFullYear(), t.getMonth(), dia));
 };
 const fixoTxt = (v) => { const { dia, corte } = prazoFixo(v); return "todo dia " + dia + (corte ? ` (mês de ${corte + 1} a ${corte})` : ""); };
@@ -939,7 +940,7 @@ const IconLogo = (p) => (<svg width={p.size||22} height={p.size||22} viewBox="0 
 // dia fixo: o dia em que paga e em que dia o hospital fecha o mês (17/12/2026: há hospital que conta de 16 a 15)
 function PrazoFixo({ v, onChange }) {
   const { dia, corte, mesmo } = prazoFixo(v);
-  const muda = (o) => { const n = { dia, corte, mesmo, ...o }; onChange(prazoFixoNum(n.dia, n.corte, n.corte ? n.mesmo : false)); };
+  const muda = (o) => { const n = { dia, corte, mesmo, ...o }; onChange(prazoFixoNum(n.dia, n.corte, n.corte && n.dia > n.corte ? n.mesmo : false)); };
   const hj = new Date(), y = hj.getFullYear(), m = hj.getMonth();
   const ex = corte ? [dateStr(y, m, corte), dateStr(y, m, corte + 1)] : null;
   const curto = (iso) => fmtDatePt(iso).slice(0, 5);
@@ -950,7 +951,7 @@ function PrazoFixo({ v, onChange }) {
         {Array.from({ length: 28 }, (_, k) => <option key={k + 1} value={k + 1}>de {k + 2} a {k + 1}</option>)}
       </select></label>
       <label>Paga todo dia <select value={dia} onChange={(e) => muda({ dia: Number(e.target.value) })} aria-label="Dia do pagamento" data-prazo-dia>{Array.from({ length: 31 }, (_, k) => <option key={k + 1} value={k + 1}>{k + 1}</option>)}</select>
-        {corte ? <select value={mesmo ? 1 : 0} onChange={(e) => muda({ mesmo: e.target.value === "1" })} aria-label="Mês do pagamento" data-prazo-mes><option value={0}>do mês seguinte</option><option value={1}>do mesmo mês</option></select> : " do mês seguinte"}</label>
+        {corte && dia > corte ? <select value={mesmo ? 1 : 0} onChange={(e) => muda({ mesmo: e.target.value === "1" })} aria-label="Mês do pagamento" data-prazo-mes><option value={0}>do mês seguinte</option><option value={1}>do mesmo mês</option></select> : " do mês seguinte"}</label>
       {ex && <div className="prazo-ex" data-prazo-ex>Plantão de {curto(ex[0])} cai {curto(pagEm(ex[0], v))} · de {curto(ex[1])} cai {curto(pagEm(ex[1], v))}</div>}
     </div>
   );

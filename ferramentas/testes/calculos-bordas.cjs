@@ -9,7 +9,7 @@ function trecho(ini, fim) { const a = src.indexOf(ini), b = src.indexOf(fim, a);
 const codigo = [
   linha("const pad = "), linha("const dateStr = "), linha("const clampDay = "),
   trecho("const addDaysIso = ", "const payDateOf"),
-  linha("const shiftMonthKey = "), linha("const pagEm = "),
+  linha("const shiftMonthKey = "), linha("const prazoFixo = "), trecho("const pagEm = ", "const fixoTxt"),
   linha("const r2 = "),
   trecho("const LIMITE_ISENCAO_ACOES", "// tipo e segmento dos FIIs"),
 ].join("\n");

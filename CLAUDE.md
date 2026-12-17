@@ -248,7 +248,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 - **Proventos na hora na Análise** (16/12/2026, o João reclamou de "Buscando proventos" demorado; medido: 19 s no HSML11 quando a resposta guardada da função vence e a B3 está lenta). No app (`telas/analise.jsx`): proventos já vistos ficam em `mediplan-anl-prov` (`{ TICKER: { em, proventos, nome } }`, 25 papéis; também lê `mediplan-prov`) e aparecem na hora, a busca nova troca por trás (`provGuardado`, `provGuardar`); os proventos não esperam mais os indicadores. Na função `proventos`: quem já tem resposta guardada, mesmo velha, recebe ela na hora e a B3 é consultada por trás (`EdgeRuntime.waitUntil`); o limite de tempo da B3 estava no lugar errado e não valia (agora 8 s). **O João precisa publicar de novo a função `proventos`.** Teste: `proventos-rapido.cjs`.
 
-- **Hospital que conta o mês de outro jeito** (17/12/2026, pedido do João: "alguns hospitais consideram de 15 de um mês até 15 do outro"). No "Dia fixo do mês" do prazo (`PrazoFixo` dentro do `PrazoPicker`): "O hospital conta o mês" (`data-prazo-corte`: de 1 a 31, de 2 a 1 ... de 29 a 28), "Paga todo dia" (`data-prazo-dia`) e, com fechamento, "do mês seguinte"/"do mesmo mês" (`data-prazo-mes`), mais o exemplo "Plantão de 15/12 cai 10/01 · de 16/12 cai 10/02" (`data-prazo-ex`). Tudo no mesmo número do prazo (`prazoDias`/`prazoPadrao`): `-(dia + 100 × dia do fechamento + 10000 se paga no mesmo mês)` (`prazoFixo`, `prazoFixoNum`, `pagEm`, `fixoTxt`); sem fechamento continua `-dia`. Teste: `pagamento-dia-fixo.cjs`.
+- **Hospital que conta o mês de outro jeito** (17/12/2026, pedido do João: "alguns hospitais consideram de 15 de um mês até 15 do outro"). No "Dia fixo do mês" do prazo (`PrazoFixo` dentro do `PrazoPicker`): "O hospital conta o mês" (`data-prazo-corte`: de 1 a 31, de 2 a 1 ... de 29 a 28), "Paga todo dia" (`data-prazo-dia`) e, com fechamento, "do mês seguinte"/"do mesmo mês" (`data-prazo-mes`), mais o exemplo "Plantão de 15/12 cai 10/01 · de 16/12 cai 10/02" (`data-prazo-ex`). Tudo no mesmo número do prazo (`prazoDias`/`prazoPadrao`): `-(dia + 100 × dia do fechamento + 10000 se paga no mesmo mês)` (`prazoFixo`, `prazoFixoNum`, `pagEm`, `fixoTxt`); sem fechamento continua `-dia`. "do mesmo mês" só aparece (e só vale em `pagEm`) quando o dia de pagamento é depois do fechamento: antes disso o pagamento cairia antes do plantão (achado do testador em 17/12/2026). Testes: `pagamento-dia-fixo.cjs`, `fechamento-mes.cjs`, `prazo-hospital-refaz.cjs`.
 
 ## Repositório público e dados sensíveis
 
@@ -300,6 +300,8 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - Relatório de uso em PDF (`ferramentas/relatorio/relatorio.py`): usa a função `resumo_uso(dias)` (só totais, no fim do `schema.sql`). Uma tarefa agendada do Claude ("Relatório de uso do Sallos", ambiente "medplan") gera e manda para o João a cada 3 dias, às 7h45. A função foi rodada no projeto em 22/11/2026.
 
 ## Pendências do João
+
+- **Diagnóstico de 17/12/2026 (17 agentes):** lista em `docs/agentes/RODADA-2026-12-17.md`; resumo numa página privada. Nada mudado no app por causa dele, menos o conserto do "do mesmo mês" (no ramo, esperando o ok para publicar). Cada sugestão espera o "pode fazer".
 
 - **Sallos Voice:** função `voz` publicada em 15/12/2026 (série, escala e troca); nada pendente nela.
 - **Leva 2 (14/12/2026, quando for publicar):** publicar de novo a função `voz` com o modo `semana` (Sua semana) e as perguntas novas. Sem isso, Sua semana usa as frases do próprio app.

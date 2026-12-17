@@ -60,6 +60,12 @@ const prox = (iso, dia) => { const [y, m] = iso.split('-').map(Number); const t 
   await p.selectOption('[data-prazo-mes]', '1'); await p.waitForTimeout(200);
   const h3 = await leHint(), e3 = br(prox(mes0, 15));
   if (!h3.includes(e3)) { ok = false; console.log('mesmo mês do fechamento: data errada', h3, 'esperado', e3); }
+  // pagar no dia 15 com o mês fechando no 15: "do mesmo mês" cairia antes do plantão, então some
+  await p.selectOption('[data-prazo-corte]', '15'); await p.waitForTimeout(200);
+  if (await p.$('[data-prazo-mes]')) { ok = false; console.log('"do mesmo mês" aparece com pagamento antes do fechamento'); }
+  const h4 = await leHint(), e4 = br(prox(mes0, 15));
+  if (!h4.includes(e4)) { ok = false; console.log('fecha 15, paga 15: data errada', h4, 'esperado', e4); }
+  await p.selectOption('[data-prazo-corte]', '2'); await p.waitForTimeout(200);
   await p.evaluate(() => document.querySelector('.prazo-fixo').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
   await p.screenshot({ path: path.join(OUT, 'dia-fixo-corte.png') });
   console.log('fechamento:', ex);

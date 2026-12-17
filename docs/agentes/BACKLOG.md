@@ -1,12 +1,17 @@
 # Pendências priorizadas
 
 Atualizado em 13/12/2026. Ordem: estabilidade (contas, dados, segurança) → publicação → operação comercial → evolução.
-Detalhes de cada rodada: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA-2026-12-06.md` e `RODADA-2026-12-13.md` (números entre parênteses, ex.: R13 1.1, apontam para ela).
+Detalhes de cada rodada: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA-2026-12-06.md` e `RODADA-2026-12-13.md` e `RODADA-2026-12-17.md` (números entre parênteses, ex.: R13 1.1, apontam para ela).
 
 ## Abertas
 
 | # | Prioridade | Pendência | Quem | Situação |
 |---|---|---|---|---|
+| R17 | Alta | Imposto estimado infla quando o hospital paga menos ("Outro valor?"): usar `esperado` nas contas de imposto | frontend + especialista-financas | esperando o ok |
+| R17 | Alta | Ajuda errada sobre a IA (app.jsx:2028) e "Sair da conta" sem apagar `mediplan-semana-ia` | frontend + privacidade-lgpd | esperando o ok |
+| R17 | Média | Desempenho: app 0,3 s mais lento para abrir; tirar Voice/Semana/Ajuda do pedaço principal; limitar a pilha do voltar | performance | esperando o ok |
+| R17 | Média | Dia fixo em botões (dias comuns, atalho "de 16 a 15"); listas de escolha com 16 px no iPhone | frontend + testador-iphone | esperando o ok |
+| R17 | Média | Registro de erros sem dado pessoal (91 catch vazios) | analista-dados | esperando o ok |
 | 1 | Alta | Testes das contas de dinheiro que faltam: Férias, Metas, "Vale a pena", "Quando posso dar menos plantões?", tela de Impostos, guias do mês | testador + especialista-financas | em parte: `calculos.cjs` (39) e `calculos-bordas.cjs` (36, 13/12) |
 | 2 | Alta | Proteger as funções públicas do Supabase com o segredo do agendador | auditor + João | João publicou; conferido por fora em 13/12 (`noticias` na versão nova, `cotacoes` e `push-manha` recusam sem senha; as outras não dá para ver por fora) |
 | 3 | Alta | Política e Termos: e-mail de contato e responsável; advogado revisar | João + privacidade-lgpd | esperando o João (R13 d3) |

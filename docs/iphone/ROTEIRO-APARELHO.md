@@ -1,4 +1,16 @@
-# Roteiro para conferir no iPhone (14/12/2026)
+# Roteiro para conferir no iPhone (atualizado em 17/12/2026)
+
+## Novo (17/12): dia fixo de pagamento e Impostos (Safari e ícone)
+1. Toque no + › Plantão, escolha um hospital novo e, em "Quando esse hospital costuma pagar?", toque em "Dia fixo do mês".
+2. Toque em "O hospital conta o mês". A tela não pode dar zoom e a lista deve abrir inteira. Escolha "de 16 a 15".
+3. Toque em "Paga todo dia" e escolha um dia. Nada pode sair da tela na horizontal. O texto "Plantão de ... cai ..." deve aparecer.
+4. Abra Impostos › Ajustar o imposto. Toque no campo de % de um hospital: sem zoom, teclado com números e vírgula.
+5. Hoje › Sua semana: abre e fecha sem travar.
+6. Investimentos › pesquise um FII › Análise completa: os proventos aparecem logo.
+
+## Antigo (14/12/2026)
+
+Mudança: microfone do "Fale ou escreva".
 
 Mudança: microfone do "Fale ou escreva".
 

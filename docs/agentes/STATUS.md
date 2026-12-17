@@ -2,6 +2,10 @@
 
 Atualizado em 13/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
+## 17/12/2026: diagnóstico com os 17 agentes
+
+Lista em `RODADA-2026-12-17.md`. 67 de 68 testes passaram (o que sobra é lento, não falha). Erro real achado e consertado no ramo (não publicado): "do mesmo mês" no dia fixo podia pôr o pagamento antes do plantão. Também publicados em 16-17/12: proventos na hora na Análise e o intervalo de mês de cada hospital.
+
 ## Publicado em 16/12/2026: Impostos só lembrete e valor estimado
 
 A tela Impostos ficou só com a guia estimada (porcentagem de cada hospital) e o lembrete de pagar. Saiu a escolha Simples/Presumido e as contas. Pagar a guia não tira mais do saldo (saía duas vezes). Teste: `imposto-guia.cjs`. Falta conferir no iPhone de verdade.
