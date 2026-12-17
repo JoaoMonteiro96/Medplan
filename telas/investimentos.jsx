@@ -562,7 +562,7 @@ async function carregarDyAnos(t) {
   if (anos) DY_CACHE[t] = out;
   return out;
 }
-// variação do dia de cada ação, FII e ETF (toque no valor total da Carteira); acompanha as cotações a cada 5 minutos
+// variação do dia de cada papel (17/12/2026: mesma lista do "Hoje" da Carteira, cripto incluída, para os dois números baterem) (toque no valor total da Carteira); acompanha as cotações a cada 5 minutos
 // 10/12/2026: gráfico do dia de um papel (como nos apps de bolsa): pregão das 10h às 18h, linha tracejada no
 // fechamento de ontem, verde acima e vermelho abaixo dele
 const ID_INI = 600, ID_FIM = 1080;
@@ -603,7 +603,8 @@ function lerIntradiaLocal(dia) { try { const g = JSON.parse(localStorage.getItem
 // 10/12/2026 (opção C escolhida pelo João): "Hoje" fica ao lado da Variação total e, embaixo, um cartão fino
 // com as logos dos papéis abre o dia de cada papel
 function DiaCarteira({ itens, ant, abrir }) {
-  const sobe = itens.filter((p) => ant[p.description] && p.cotacao > ant[p.description].a + 1e-9).length, cai = itens.filter((p) => ant[p.description] && p.cotacao < ant[p.description].a - 1e-9).length;
+  const pctDe = (p) => (ant[p.description] && ant[p.description].a > 0 ? (p.cotacao / ant[p.description].a - 1) * 100 : 0);
+  const sobe = itens.filter((p) => pctDe(p) > 0.005).length, cai = itens.filter((p) => pctDe(p) < -0.005).length;
   return (
     <button type="button" className="cd-c" id="cl-tot-dia" onClick={abrir} aria-label="Ver a variação de hoje de cada papel">
       <span className="cd-c-logos">{itens.slice(0, 4).map((p) => <AtivoLogo key={p.description} t={p.description} cor={invCatMeta(p.category).color} />)}{itens.length > 4 && <i>+{itens.length - 4}</i>}</span>
@@ -618,9 +619,9 @@ function VarDiaSheet({ itens = [], ant = {}, rot = "Hoje", em = "", onClose }) {
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   const [filtro, setFiltro] = useState("tudo");
   const [ordem, setOrdem] = useState("mexeu");
-  const grupo = (c) => (c === "FII" ? "fii" : c === "ETF" ? "etf" : "acoes");
+  const grupo = (c) => (c === "FII" ? "fii" : c === "ETF" ? "etf" : c === "Cripto" ? "cripto" : c === "Ações" ? "acoes" : "outros");
   const linhas = itens.map((p) => { const a = ant[p.description].a; const v = p.qty * (p.cotacao - a); return { p, a, v, pct: a > 0 ? (p.cotacao / a - 1) * 100 : 0, g: grupo(p.category) }; });
-  const grupos = [{ k: "tudo", n: "Tudo" }, { k: "acoes", n: "Ações" }, { k: "fii", n: "FIIs" }, { k: "etf", n: "ETFs" }].filter((o) => o.k === "tudo" || linhas.some((l) => l.g === o.k));
+  const grupos = [{ k: "tudo", n: "Tudo" }, { k: "acoes", n: "Ações" }, { k: "fii", n: "FIIs" }, { k: "etf", n: "ETFs" }, { k: "cripto", n: "Cripto" }, { k: "outros", n: "Outros" }].filter((o) => o.k === "tudo" || linhas.some((l) => l.g === o.k));
   const vis = linhas.filter((l) => filtro === "tudo" || l.g === filtro).sort((a, b) => (ordem === "alta" ? b.pct - a.pct : ordem === "baixa" ? a.pct - b.pct : Math.abs(b.v) - Math.abs(a.v)));
   const tot = vis.reduce((s, l) => s + l.v, 0), base = vis.reduce((s, l) => s + l.p.qty * l.a, 0), totPct = base > 0 ? (tot / base) * 100 : 0;
   const sobem = vis.filter((l) => l.pct > 0.005).length, caem = vis.filter((l) => l.pct < -0.005).length;
@@ -1111,7 +1112,6 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const diaBase = diaItens.reduce((a, p) => a + p.qty * antM[p.description].a, 0);
   const diaPct = diaBase > 0 ? (diaVar / diaBase) * 100 : 0;
   const diaRot = diaData === todayStr() ? "Hoje" : "Último pregão";
-  const diaBolsa = diaItens.filter((p) => ["Ações", "FII", "ETF"].includes(p.category));
   const [verDia, setVerDia] = useState(false);
   const pctOf = (v) => (totalValue > 0 ? ((v / totalValue) * 100).toFixed(1).replace(".", ",") : "0") + "%";
 
@@ -1318,7 +1318,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
         </div>
       )}
 
-      {verDia && diaBolsa.length > 0 && <VarDiaSheet itens={diaBolsa} ant={antM} rot={diaRot} em={cotacoes.__centralEm} onClose={() => setVerDia(false)} />}
+      {verDia && diaItens.length > 0 && <VarDiaSheet itens={diaItens} ant={antM} rot={diaRot} em={cotacoes.__centralEm} onClose={() => setVerDia(false)} />}
       {/* ---------- ATIVOS (cartões) ---------- */}
       {tab === "ativos" && (
         <div>
@@ -1337,7 +1337,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                   <div data-var="total"><span>Variação total</span><em className="mono" style={{ color: profit >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(profit)} {fmtBRL(Math.abs(profit))} <i>({signPct(profitPct)})</i></em></div>
                   {diaItens.length > 0 && <div data-var="dia"><span>{diaRot}</span><em className="mono" style={{ color: diaVar >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(diaVar)} {fmtBRL(Math.abs(diaVar))} <i>({signPct(diaPct)})</i></em></div>}
                 </div>
-                {diaBolsa.length > 0 && <DiaCarteira itens={diaBolsa} ant={antM} abrir={() => setVerDia(true)} />}
+                {diaItens.length > 0 && <DiaCarteira itens={diaItens} ant={antM} abrir={() => setVerDia(true)} />}
                 <div className="cl-bar" role="img" aria-label="Divisão da carteira por classe">
                   {presentCats.map((c) => { const v = positions.filter((p) => p.category === c).reduce((a, p) => a + p.value, 0); return totalValue > 0 && v > 0 ? <i key={c} title={c + " " + pctOf(v)} style={{ width: (v / totalValue) * 100 + "%", background: invCatMeta(c).color }} /> : null; })}
                 </div>
