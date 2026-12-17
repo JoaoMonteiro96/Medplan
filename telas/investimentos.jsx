@@ -767,10 +767,15 @@ function DividendosTab({ desk = false, inicio = "", lista: listaTodos = [], posi
   { const d = new Date(ini12 + "-15T12:00:00"); const comData = aReceber.filter((x) => !x.semData); const fimF = comData.length ? comData[comData.length - 1].pag.slice(0, 7) : hoje.slice(0, 7);
     for (let k = 0; k < 16; k++) { const mk = d.toISOString().slice(0, 7); if (mk > fimF && mk > hoje.slice(0, 7)) break; meses.push(mk); d.setMonth(d.getMonth() + 1); } }
   const porMes = meses.map((mk) => { const l = lista.filter((x) => x.pag.slice(0, 7) === mk); return { mk, pago: l.filter((x) => x.pag <= hoje).reduce((a, x) => a + x.liquido, 0), rec: l.filter((x) => x.pag > hoje).reduce((a, x) => a + x.liquido, 0), itens: l }; });
-  const vmax = Math.max(1, ...porMes.map((m) => m.pago + m.rec), meta || 0) * 1.12;
+  // escala redonda (500, 1.000, 1.500...) com linhas finas ao lado, para ler quanto caiu em cada mês
+  const vBruto = Math.max(1, ...porMes.map((m) => m.pago + m.rec), meta || 0) * 1.08;
+  const vPasso = (() => { const p10 = Math.pow(10, Math.floor(Math.log10(vBruto / 3))); const f = vBruto / 3 / p10; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p10; })();
+  const vmax = Math.ceil(vBruto / vPasso) * vPasso;
+  const vMarcas = []; for (let v = vPasso; v <= vmax + 0.01 && vMarcas.length < 6; v += vPasso) vMarcas.push(v);
+  const vRot = (v) => DISCRETO ? "••" : v >= 10000 ? Math.round(v / 1000) + " mil" : Math.round(v).toLocaleString("pt-BR");
   const sel = porMes.find((m) => m.mk === mesSel) || porMes[porMes.length - 1];
   // escolhe o mês pela posição exata do dedo (colunas estreitas no celular: o toque não pode cair na do lado); arrastar troca o mês
-  const escolheMes = (ev) => { const r = ev.currentTarget.getBoundingClientRect(); if (!r.width) return; const k = Math.max(0, Math.min(porMes.length - 1, Math.floor(((ev.clientX - r.left) / r.width) * porMes.length))); const mk = porMes[k] && porMes[k].mk; if (mk && mk !== mesSel) { setMesSel(mk); vibrar(4); } };
+  const escolheMes = (ev) => { const cs = ev.currentTarget.querySelectorAll(".dv-col"); if (!cs.length) return; const l0 = cs[0].getBoundingClientRect().left, l1 = cs[cs.length - 1].getBoundingClientRect().right; if (l1 <= l0) return; const k = Math.max(0, Math.min(porMes.length - 1, Math.floor(((ev.clientX - l0) / (l1 - l0)) * porMes.length))); const mk = porMes[k] && porMes[k].mk; if (mk && mk !== mesSel) { setMesSel(mk); vibrar(4); } };
   const porAtivo = Object.values(pagos12.reduce((acc, x) => { const a = acc[x.ticker] || (acc[x.ticker] = { t: x.ticker, cat: x.cat, v: 0, n: 0 }); a.v += x.liquido; a.n++; return acc; }, {})).sort((a, b) => b.v - a.v);
   // último pagamento anunciado de cada papel (e tipo) com o anterior para comparar; FIIs primeiro, depois as maiores mudanças
   const comparar = Object.values(lista.filter((x) => x.cat === "FII" && !x.estimado && x.varAnt !== undefined).reduce((acc, x) => { const k = x.ticker + "|" + x.tipo; if (!acc[k] || x.dataCom > acc[k].dataCom) acc[k] = x; return acc; }, {}))
@@ -816,7 +821,8 @@ function DividendosTab({ desk = false, inicio = "", lista: listaTodos = [], posi
           <div className="dv-barras" ref={barrasRef} role="group" aria-label="Dividendos por mês" style={{ touchAction: "pan-y" }}
             onPointerDown={(ev) => { escolheMes(ev); ev.currentTarget.dataset.arr = "1"; ev.currentTarget.dataset.x0 = String(ev.clientX); }} onPointerMove={(ev) => { const el = ev.currentTarget; if (el.dataset.arr === "1" && (ev.pointerType === "mouse" || el.dataset.arrasto === "1" || Math.abs(ev.clientX - Number(el.dataset.x0)) >= 10)) { el.dataset.arrasto = "1"; escolheMes(ev); } }}
             onPointerUp={(ev) => { ev.currentTarget.dataset.arr = ""; ev.currentTarget.dataset.arrasto = ""; }} onPointerCancel={(ev) => { ev.currentTarget.dataset.arr = ""; ev.currentTarget.dataset.arrasto = ""; }}>
-            {meta > 0 && <div className="dv-linha-meta" style={{ bottom: `${(meta / vmax) * 100}%` }}><span>meta</span></div>}
+            {vMarcas.map((v) => <div key={v} className="dv-gr" style={{ "--f": v / vmax }} aria-hidden="true"><span>{vRot(v)}</span></div>)}
+            {meta > 0 && <div className="dv-linha-meta" style={{ "--f": meta / vmax }}><span>meta</span></div>}
             {porMes.map((m) => (
               <button key={m.mk} type="button" className={`dv-col ${m.mk === sel.mk ? "on" : ""} ${m.mk === hoje.slice(0, 7) ? "hj" : ""}`} onClick={(ev) => { if (ev.detail === 0) setMesSel(m.mk); }} aria-pressed={m.mk === sel.mk} aria-label={`${nomeMes(m.mk)}: ${fmtBRL(m.pago + m.rec)}`} data-mes={m.mk}>
                 <span className="dv-pilha">

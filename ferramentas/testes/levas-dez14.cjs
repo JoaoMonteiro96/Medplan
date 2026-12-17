@@ -24,7 +24,7 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
     const ctx = await nav.newContext({ viewport: { width: w, height: 915 }, deviceScaleFactor: FOTOS ? 2 : 1, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block', acceptDownloads: true });
     await ctx.addInitScript(([d, tema]) => {
       window.__sallosVozFoto = async () => [{ acao: 'despesa', descricao: 'Farmácia', valor: 87.5, dia: new Date().toISOString().slice(0, 10), pago: true, hospital: '', turno: '', horas: 0, novoDia: '', novoTurno: '', novoValor: 0, pergunta: '', periodo: '' }];
-      window.__sallosSemanaIA = async (n) => (typeof n.recebido === 'number' && typeof n.plantoesProx === 'number' && typeof n.menorSaldo30 === 'number' && typeof n.reservaMeses === 'number' && n.eventosProx >= 2 && !Object.values(n).some((v) => typeof v === 'string' && /Hospital|UPA/.test(v))
+      window.__sallosSemanaIA = async (n) => (typeof n.recebido === 'number' && typeof n.plantoesProx === 'number' && typeof n.menorSaldo30 === 'number' && typeof n.saldo15 === 'number' && typeof n.saldoFimMes === 'number' && typeof n.receberJaTrabalhado30 === 'number' && /^(falta_passageira|falta_no_periodo|depende_de_plantao_futuro|despesas_acima_da_media|equilibrado|sem_lancamentos)$/.test(n.cenario) && !('reserva' in n) && !('investTotal' in n) && !('rendaFixa' in n) && !('aporteMedio' in n) && n.eventosProx >= 2 && !Object.values(n).some((v) => typeof v === 'string' && /Hospital|UPA/.test(v))
         ? `Semana com entradas de R$ ${Math.round(n.recebido).toLocaleString('pt-BR')} e ${n.plantoesProx} turnos pela frente. O caixa cobre as contas dos próximos 30 dias.`
         : 'VAZOU NOME');
       if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia-off', '1'); localStorage.setItem('mediplan-tema', tema); localStorage.setItem('mediplan-data-v2', JSON.stringify(d));
@@ -68,7 +68,7 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
       await sem.click(); await p.waitForSelector('#semana-sheet', { timeout: 5000 }); await p.waitForTimeout(600);
       const t = await p.innerText('#semana-texto');
       ok(/Semana com entradas/.test(t), w + ': mostra o texto (a IA recebeu só números, sem nomes)');
-      ok(!!(await p.$('#semana-principal #semana-ia svg')) && /O principal da semana/.test(await p.innerText('#semana-principal h3')) && /Semana com entradas/.test(await p.innerText('#semana-principal p')) && !(await p.$('#semana-sem-ia')), w + ': "O principal da semana" com o selo IA, escrito pela IA');
+      ok(!!(await p.$('#semana-principal #semana-ia svg')) && /Como fechar o mês/.test(await p.innerText('#semana-principal h3')) && /Semana com entradas/.test(await p.innerText('#semana-principal p')) && !(await p.$('#semana-sem-ia')), w + ': "O principal da semana" com o selo IA, escrito pela IA');
       ok(!(await p.$('#semana-lista')), w + ': sem a lista dia a dia');
       ok(!!(await p.$('#semana-trabalho .sm-fr')) && !!(await p.$('#semana-dinheiro .sm-fr')) && !!(await p.$('#semana-caixa .sm-fr')) && (await p.$$('#semana-caixa .sm-ct > div')).length === 4, w + ': três blocos (trabalho, dinheiro, próximos 30 dias), cada um com a sua frase');
       ok(!/Semana com entradas/.test(await p.innerText('#semana-trabalho') + await p.innerText('#semana-dinheiro') + await p.innerText('#semana-caixa')), w + ': os blocos são escritos pelo aparelho, não pela IA');
