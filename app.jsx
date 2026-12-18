@@ -3035,8 +3035,8 @@ const AUTH_CSS = `
 // versão dos Termos e da Política que a pessoa aceitou ao criar a conta (fica em mediplan-aceite, com a data)
 const TERMOS_VERSAO = "2026-12-18";
 // especialidades da tela "Criar conta" (ficam no cadastro, user_metadata.especialidade)
-const ESPECIALIDADES = ["Acupuntura", "Alergia e imunologia", "Anestesiologia", "Angiologia", "Cardiologia", "Cirurgião", "Clínica médica", "Coloproctologia", "Dermatologia", "Endocrinologia e metabologia", "Endoscopia", "Gastroenterologia", "Genética médica", "Geriatria", "Ginecologia e obstetrícia", "Hematologia e hemoterapia", "Homeopatia", "Infectologia", "Mastologia", "Medicina de emergência (emergencista)", "Medicina de família e comunidade", "Medicina de tráfego", "Medicina do trabalho", "Medicina esportiva", "Medicina física e reabilitação", "Medicina intensiva (intensivista)", "Medicina legal e perícia médica", "Medicina nuclear", "Medicina preventiva e social", "Nefrologia", "Neurocirurgia", "Neurologia", "Nutrologia", "Oftalmologia", "Oncologia clínica", "Ortopedia e traumatologia", "Otorrinolaringologia", "Patologia", "Patologia clínica / medicina laboratorial", "Pediatria", "Pneumologia", "Psiquiatria", "Radiologia e diagnóstico por imagem", "Radioterapia", "Reumatologia", "Urologia"];
-const ESPEC_OUTRAS = ["Residente", "Estudante de medicina", "Outra"];
+const ESPECIALIDADES = ["Alergia e imunologia", "Anestesiologia", "Cardiologia", "Cirurgião", "Clínica médica", "Dermatologia", "Endocrinologia e metabologia", "Endoscopia", "Gastroenterologia", "Genética médica", "Geriatria", "Ginecologia e obstetrícia", "Hematologia e hemoterapia", "Homeopatia", "Infectologia", "Medicina de emergência", "Medicina de família e comunidade", "Medicina intensiva", "Medicina legal e perícia médica", "Nefrologia", "Neurocirurgia", "Neurologia", "Nutrologia", "Oftalmologia", "Oncologia clínica", "Ortopedia e traumatologia", "Otorrinolaringologia", "Patologia clínica / medicina laboratorial", "Pediatria", "Pneumologia", "Psiquiatria", "Radiologia e diagnóstico por imagem", "Radioterapia", "Reumatologia"];
+const ESPEC_OUTRAS = ["Residente", "Estudante de medicina", "Outra especialidade"];
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const [mode, setMode] = useState(recovery ? "nova" : "entrar");
   const [email, setEmail] = useState("");
@@ -3049,6 +3049,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const [nome, setNome] = useState("");
   const [nasc, setNasc] = useState("");
   const [espec, setEspec] = useState("");
+  const [especOutra, setEspecOutra] = useState(""); // "Outra especialidade": a pessoa escreve
   const hojeISO = new Date().toISOString().slice(0, 10);
   const nascMax = (Number(hojeISO.slice(0, 4)) - 16) + hojeISO.slice(4);
   const trocarModo = (m) => { setMode(m); setMsg(null); setPw2(""); setVerSenha(false); };
@@ -3068,6 +3069,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
     if (!email) return setMsg({ err: true, text: "Digite seu e-mail." });
     if (mode === "criar" && (!/^\d{4}-\d{2}-\d{2}$/.test(nasc) || nasc < "1920-01-01" || nasc > nascMax)) return setMsg({ err: true, text: "Digite sua data de nascimento." });
     if (mode === "criar" && !espec) return setMsg({ err: true, text: "Escolha sua especialidade." });
+    if (mode === "criar" && espec === "Outra especialidade" && especOutra.trim().length < 3) return setMsg({ err: true, text: "Escreva qual é a sua especialidade." });
     if (mode === "esqueci") return run(async (sb) => { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back }); if (error) throw error; setMsg({ text: "Enviamos um link para criar uma nova senha. Abra o e-mail neste aparelho." }); });
     if (!pw) return setMsg({ err: true, text: "Digite sua senha." });
     if (mode === "criar" && pw.length < 8) return setMsg({ err: true, text: "A senha precisa ter pelo menos 8 caracteres." });
@@ -3076,7 +3078,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
     if (mode === "criar") return run(async (sb) => {
       if (pw.length < 8) throw new Error("at least");
       try { localStorage.setItem("mediplan-aceite", JSON.stringify({ em: new Date().toISOString(), versao: TERMOS_VERSAO })); } catch (e) {}
-      const perfil = { nome: nome.trim().replace(/\s+/g, " "), nascimento: nasc, especialidade: espec, aceite_em: new Date().toISOString(), aceite_versao: TERMOS_VERSAO };
+      const perfil = { nome: nome.trim().replace(/\s+/g, " "), nascimento: nasc, especialidade: espec === "Outra especialidade" ? especOutra.trim().replace(/\s+/g, " ") : espec, especialidade_outra: espec === "Outra especialidade", aceite_em: new Date().toISOString(), aceite_versao: TERMOS_VERSAO };
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: back, data: perfil } });
       if (error) throw error;
       if (!data.session) setMsg({ text: "Conta criada. Enviamos um link de confirmação para o seu e-mail. Depois de confirmar, volte aqui e entre." });
@@ -3100,6 +3102,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         {mode === "criar" && (<>
           <div><label htmlFor="auth-nasc">Data de nascimento</label><input id="auth-nasc" type="date" required autoComplete="bday" min="1920-01-01" max={nascMax} value={nasc} onChange={(e) => setNasc(e.target.value)} /></div>
           <div><label htmlFor="auth-espec">Especialidade</label><select id="auth-espec" value={espec} onChange={(e) => setEspec(e.target.value)} className={espec ? "" : "vazio"}><option value="" disabled>Escolha</option><option>Clínico geral</option>{ESPECIALIDADES.map((x) => <option key={x}>{x}</option>)}<option disabled>──────────</option>{ESPEC_OUTRAS.map((x) => <option key={x}>{x}</option>)}</select></div>
+          {espec === "Outra especialidade" && <div><label htmlFor="auth-espec-outra">Qual especialidade?</label><input id="auth-espec-outra" type="text" autoCapitalize="sentences" maxLength={60} value={especOutra} onChange={(e) => setEspecOutra(e.target.value)} placeholder="Escreva aqui" autoFocus /></div>}
         </>)}
         {mode !== "esqueci" && (<><label htmlFor="auth-senha">{mode === "nova" ? "Nova senha" : "Senha"}</label><div className="auth-senha"><input id="auth-senha" type={verSenha ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete={mode === "entrar" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={mode === "entrar" ? "" : "mínimo 8 caracteres"} />{olho}</div></>)}
         {repete && (<><label htmlFor="auth-senha2">Repita a senha</label><div className="auth-senha"><input id="auth-senha2" type={verSenha ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} aria-invalid={pw2.length > 0 && pw2 !== pw ? "true" : undefined} />{olho}</div></>)}

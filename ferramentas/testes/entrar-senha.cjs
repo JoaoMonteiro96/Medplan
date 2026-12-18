@@ -45,7 +45,12 @@ const MOCK = `(() => {
     ok(/nascimento/.test(await p.innerText('.auth-card')), 'sem nascimento devia avisar' + L);
     await p.fill('#auth-nasc', '1990-05-20'); await p.click('.auth-btn'); await p.waitForTimeout(200);
     ok(/especialidade/.test(await p.innerText('.auth-card')), 'sem especialidade devia avisar' + L);
-    await p.selectOption('#auth-espec', 'Pediatria');
+    await p.selectOption('#auth-espec', 'Outra especialidade'); await p.waitForTimeout(150);
+    ok(await p.$('#auth-espec-outra'), '"Outra especialidade" devia abrir o campo para escrever' + L);
+    await p.click('.auth-btn'); await p.waitForTimeout(200);
+    ok(/Escreva qual/.test(await p.innerText('.auth-card')), 'outra sem texto devia avisar' + L);
+    await p.selectOption('#auth-espec', 'Pediatria'); await p.waitForTimeout(150);
+    ok(!(await p.$('#auth-espec-outra')), 'o campo de escrever devia sumir com especialidade da lista' + L);
     ok((await p.evaluate(() => window.__chamadas.length)) === 0, 'cadastro incompleto não pode criar a conta' + L);
     const g2 = await p.evaluate(() => { const a = document.querySelector('#auth-nasc').getBoundingClientRect(), b = document.querySelector('#auth-espec').getBoundingClientRect(), c = document.querySelector('.auth-card').getBoundingClientRect(); return { sobrepoe: a.bottom > b.top + 1, fora: a.right > c.right + 1 || b.right > c.right + 1 }; });
     ok(!g2.sobrepoe && !g2.fora, 'nascimento e especialidade fora do lugar' + L + ': ' + JSON.stringify(g2));
