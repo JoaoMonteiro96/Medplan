@@ -39,6 +39,5 @@ CENAS = [
  dict(nome='tecnologia', tipo='tecnologia', dur=7.0, texto=('', 'Feito para a rotina de plantão'),
       itens=[('Funciona sem internet', 'Lance no subsolo, sincroniza depois'), ('Celular e computador', 'Os mesmos dados nos dois'),
              ('Resumo da manhã', 'O plantão e as contas do dia'), ('Seus dados são seus', 'Exporte ou apague quando quiser')]),
- dict(nome='planos', tipo='planos', dur=7.0, texto=('', 'Um preço, tudo incluído')),
  dict(nome='fim', tipo='fim', dur=5.0),
 ]

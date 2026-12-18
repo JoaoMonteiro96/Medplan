@@ -5,7 +5,7 @@
 import html, sys
 e = html.escape
 
-# O botão leva para criar a conta. Quando o link de assinatura do Mercado Pago existir, troque aqui.
+# O botão leva para criar a conta.
 LINK_COMECAR = "/"
 
 # Um mês comum: (dia, o que acontece na vida, o que o Sallos faz). <b> marca o que o app faz.
@@ -56,8 +56,7 @@ INCLUI = [
 ]
 
 FAQ = [
- ("Quanto custa?", "Os primeiros 7 dias são grátis, sem cartão. Depois, R$ 29,90 por mês ou R$ 299 por ano (sai por R$ 24,92 por mês). O pagamento é pelo Mercado Pago, com Pix ou cartão."),
- ("Posso cancelar quando quiser?", "Pode. Não tem fidelidade nem multa. Se cancelar, seus dados continuam seus: dá para exportar ou excluir tudo."),
+ ("Posso sair quando quiser?", "Pode. Seus dados continuam seus: dá para baixar uma cópia ou excluir tudo, em Configurações."),
  ("Substitui o meu contador?", "Não. O Sallos organiza seus números e estima os impostos para você ter uma ideia do que separar. Confirme com seu contador. Ele também gera um relatório para mandar ao contador."),
  ("Preciso entender de contabilidade?", "Não. Você lança o que recebe e o que paga, e o app mostra uma estimativa de quanto separar para o imposto, em reais."),
  ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no navegador e coloque na tela inicial. Ele funciona como um aplicativo, inclusive sem internet."),

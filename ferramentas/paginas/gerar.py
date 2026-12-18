@@ -91,7 +91,6 @@ priv = f"""
       <div><b>Avisos no celular</b><span>Se você ligar os lembretes, o navegador cria um endereço de aviso para o seu aparelho. No iPhone, esse endereço fica guardado no servidor do Sallos para o aviso da manhã chegar; ele não fica ligado à sua conta e não leva nenhum valor. O texto do aviso é montado no próprio aparelho.</span></div>
       <div><b>Uso do app</b><span>Quais telas são abertas e quantas vezes por dia, o modo usado (Simples ou Completo) e se os primeiros passos já foram feitos, tudo ligado a um código sorteado no aparelho. Não vai nenhum valor, nome ou e-mail. Essa contagem não fica ligada à sua conta, por isso não é apagada quando você exclui a conta; ela é apagada sozinha depois de cerca de 13 meses. Dá para desligar em Configurações, Privacidade e trava.</span></div>
       <div><b>Dados técnicos</b><span>Como em qualquer site, os servidores que entregam o app registram o endereço de internet (IP), a data e o tipo de aparelho.</span></div>
-      <div><b>Pagamento da assinatura</b><span>Quando a cobrança estiver ativa: a empresa de pagamentos pode pedir nome, CPF e os dados do cartão ou do Pix. Esses dados ficam com ela. O Sallos recebe só a confirmação do pagamento, a situação da assinatura e o e-mail usado, e não vê nem guarda o número do cartão.</span></div>
     </div>
     <p>O Sallos não pede senha de banco, não se liga à sua conta bancária e não deve ser usado para guardar informações de saúde de pacientes.</p>
 
@@ -105,12 +104,12 @@ priv = f"""
 
     <h2>Para que usamos e com que base na lei</h2>
     <div class="tabela">
-      <div><b>Fazer o app funcionar</b><span>Mostrar suas contas, plantões, impostos e investimentos, guardar tudo entre seus aparelhos, buscar cotações e cobrar a assinatura. Base: prestar o serviço que você contratou (LGPD, art. 7º, V).</span></div>
+      <div><b>Fazer o app funcionar</b><span>Mostrar suas contas, plantões, impostos e investimentos, guardar tudo entre seus aparelhos e buscar cotações. Base: prestar o serviço que você contratou (LGPD, art. 7º, V).</span></div>
       <div><b>Avisos no celular</b><span>Só se você ligar. Base: seu consentimento (art. 7º, I). Você desliga quando quiser em Configurações, Lembretes no celular.</span></div>
       <div><b>Conhecer quem usa o Sallos</b><span>Com o nome, a data de nascimento e a especialidade informados no cadastro, contamos quantas pessoas são de cada especialidade e faixa de idade, para decidir o que melhorar no app e como divulgá-lo. Esses números são vistos somados, nunca vendidos nem passados para anunciantes. Base: interesse legítimo (art. 7º, IX). Você pode pedir para corrigir ou apagar esses dados pelo contato acima.</span></div>
       <div><b>Contagem de uso</b><span>Entender quais telas são mais usadas, para melhorar o app. Base: interesse legítimo (art. 7º, IX), com a opção de desligar.</span></div>
       <div><b>Segurança e cópia de proteção</b><span>Guardar por 60 dias a versão anterior do que foi mudado ou apagado, para recuperar dados em caso de erro. Base: prestar o serviço e proteger seus dados.</span></div>
-      <div><b>Obrigações legais</b><span>Guardar registros de pagamento e de acesso pelo tempo que a lei exigir (art. 7º, II).</span></div>
+      <div><b>Obrigações legais</b><span>Guardar registros de acesso pelo tempo que a lei exigir (art. 7º, II).</span></div>
     </div>
     <p>Não usamos seus dados para propaganda, não montamos perfil para vender e não tomamos decisões automáticas que afetem você.</p>
 
@@ -122,7 +121,6 @@ priv = f"""
       <div><b>Apple, Google, Mozilla ou Microsoft</b><span>Entregam os avisos no celular, se você ligar. Recebem só o toque do aviso, sem valores.</span></div>
       <div><b>brapi, AwesomeAPI e CoinGecko</b><span>Cotações de ações, fundos, dólar e criptomoedas. Recebem só o código dos ativos (como PETR4 ou BTC), sem nada que identifique você.</span></div>
       <div><b>B3, CVM, Tesouro Direto e Banco Central</b><span>Preços, proventos, notícias dos papéis, CDI e IPCA. Quem busca esses dados é o servidor do Sallos, e não o seu aparelho; eles não recebem nada sobre você.</span></div>
-      <div><b>Empresa de pagamentos</b><span>Quando a cobrança estiver ativa (o Mercado Pago): recebe o pagamento da assinatura e os dados necessários para isso.</span></div>
       <div><b>Anthropic (inteligência artificial)</b><span>Só no Fale ou escreva, com a sua conta aberta: recebe cada frase que você fala ou escreve ali, os nomes dos seus hospitais e cargos e os dias dos plantões próximos, e devolve o que entendeu. Em Sua semana, recebe só números, sem nomes: os da semana (plantões, horas, eventos marcados, quanto entrou, saiu e ficou atrasado) e os do caixa até o fim do mês e nos próximos 30 dias (saldo que você informou, contas a pagar, valores a receber, dias de férias e a média dos seus gastos, em totais; nada dos seus investimentos). Fora isso, não recebe seus saldos, suas contas nem seu nome.</span></div>
       <div><b>Microfone do celular</b><span>Quando você fala em vez de escrever, quem transforma a voz em texto é o teclado ou o navegador do seu aparelho (Apple ou Google). O Sallos recebe só o texto.</span></div>
       <div><b>WhatsApp</b><span>Só quando você toca em Cobrar: o app abre o WhatsApp com a mensagem pronta, e quem envia é você.</span></div>
@@ -135,7 +133,7 @@ priv = f"""
       <li><b>Enquanto sua conta existir.</b> Você apaga quando quiser.</li>
       <li><b>Ao excluir a conta:</b> seus lançamentos, suas notas e seu login saem do banco do Sallos em seguida, junto com as versões anteriores guardadas. Cópias de segurança automáticas do provedor podem levar até 30 dias para sumir.</li>
       <li><b>Versões anteriores:</b> o que você muda ou apaga no dia a dia fica guardado por 60 dias como proteção e depois é apagado sozinho.</li>
-      <li><b>O que a lei manda guardar:</b> registros de pagamento e notas fiscais da assinatura (em geral, 5 anos) e registros de acesso (6 meses, pelo Marco Civil da Internet) não podem ser apagados antes do prazo.</li>
+      <li><b>O que a lei manda guardar:</b> registros de acesso (6 meses, pelo Marco Civil da Internet) não podem ser apagados antes do prazo.</li>
       <li><b>No aparelho:</b> os dados somem quando você exclui a conta, apaga os dados em Configurações ou limpa os dados do navegador.</li>
     </ul>
 
@@ -168,7 +166,7 @@ termos_curto = [
   "O Sallos ajuda a organizar suas finanças. Ele não substitui seu contador, não é consultoria nem recomendação de investimento.",
   "Impostos, previsões e simulações do app são estimativas a partir do que você lança. Confira com seu contador antes de pagar ou declarar.",
   "Você é dono dos seus dados e pode baixar uma cópia ou excluir sua conta quando quiser.",
-  "Cancele quando quiser, sem multa. Se desistir em até 7 dias do pagamento, devolvemos o valor.",
+  "O Sallos é gratuito nesta fase de testes. Se um dia passar a ser pago, avisaremos antes, e nada será cobrado sem você aceitar.",
 ]
 termos = f"""
     <h2>O que é o Sallos</h2>
@@ -195,20 +193,8 @@ termos = f"""
     <h2>Seus dados</h2>
     <p>O que você lança é seu. Usamos esses dados só para fazer o app funcionar, como explica a <a href="/privacidade/">Política de privacidade</a>. Sem conta, os dados ficam só no aparelho: se o aparelho for perdido ou os dados do navegador forem apagados, eles somem. Por isso, baixe uma cópia de vez em quando em Configurações, Backup dos dados. A cópia leva seus lançamentos; os arquivos das notas fiscais anexadas não vão nela.</p>
 
-    <h2>Teste grátis e assinatura</h2>
-    <p>Enquanto a cobrança não estiver ativa no app, o uso é gratuito. Quando ela começar, valem estas regras, e o preço e as condições aparecem na tela antes de você pagar:</p>
-    <ul>
-      <li><b>Teste:</b> toda conta nova pode usar o Sallos por 7 dias sem pagar nada e sem cadastrar cartão. Nada é cobrado sozinho no fim do teste.</li>
-      <li><b>Preço:</b> R$ 29,90 por mês ou R$ 299 por ano. O pagamento é feito pelo Mercado Pago, com Pix ou cartão, e segue também as regras do Mercado Pago.</li>
-      <li><b>Renovação:</b> a assinatura renova sozinha no fim de cada período (mês ou ano), até você cancelar. No plano anual, avisamos por e-mail antes da renovação. Qualquer mudança de preço é avisada com pelo menos 30 dias de antecedência e só vale a partir da renovação seguinte.</li>
-      <li><b>Cancelar:</b> você cancela quando quiser, pelo próprio app ou escrevendo para o contato, sem multa e sem fidelidade. O acesso continua até o fim do período já pago.</li>
-      <li><b>Arrependimento:</b> se você desistir em até 7 dias depois do primeiro pagamento ou de uma renovação, devolvemos todo o valor pago, como prevê o Código de Defesa do Consumidor (art. 49).</li>
-      <li><b>Plano anual cancelado depois dos 7 dias:</b> se você pedir, devolvemos o valor dos meses inteiros que ainda não foram usados.</li>
-      <li><b>Cobrança errada ou em dobro:</b> avise pelo contato e devolvemos o valor cobrado a mais.</li>
-      <li><b>Pagamento que não passou:</b> avisamos e tentamos de novo por alguns dias. Se não der certo, a assinatura é encerrada, sem dívida para você.</li>
-      <li><b>Sem assinatura (fim do teste, cancelamento ou pagamento que não passou):</b> seus dados não são apagados. Você continua podendo entrar para ver, baixar sua cópia e excluir a conta. Guardamos os dados por pelo menos 12 meses e avisamos por e-mail antes de apagar uma conta parada.</li>
-      <li>As devoluções são feitas pelo mesmo meio do pagamento, em até 10 dias úteis depois do pedido.</li>
-    </ul>
+    <h2>Uso gratuito</h2>
+    <p>Nesta fase de testes, o Sallos é gratuito. Se um dia ele passar a ser pago, avisaremos no app e por e-mail com pelo menos 30 dias de antecedência, o preço e as condições aparecerão antes de qualquer cobrança, e nada será cobrado sem você aceitar. Quem não quiser assinar continuará podendo entrar, baixar sua cópia dos dados e excluir a conta.</p>
 
     <h2>Uso correto</h2>
     <p>Não use o Sallos para guardar dados de pacientes, para atividades ilegais ou para tentar acessar dados de outras pessoas, copiar o serviço ou atrapalhar o seu funcionamento. Contas usadas assim podem ser suspensas, com aviso e a chance de baixar seus dados, salvo quando a lei ou a segurança de outras pessoas impedir.</p>
@@ -217,13 +203,13 @@ termos = f"""
     <p>O nome Sallos, a marca, o visual e o código do app pertencem aos seus criadores. Você pode usar o app para a sua organização pessoal e profissional; não pode revender nem copiar o serviço.</p>
 
     <h2>Disponibilidade e mudanças</h2>
-    <p>Trabalhamos para o Sallos estar sempre no ar, mas pode haver falhas, pausas para manutenção e mudanças de funções. Se uma mudança destes termos reduzir seus direitos, avisaremos no app com pelo menos 30 dias de antecedência, e você poderá cancelar sem custo. Se o app deixar de existir, avisaremos com antecedência, devolveremos a parte não usada das assinaturas e você poderá baixar seus dados.</p>
+    <p>Trabalhamos para o Sallos estar sempre no ar, mas pode haver falhas, pausas para manutenção e mudanças de funções. Se uma mudança destes termos reduzir seus direitos, avisaremos no app com pelo menos 30 dias de antecedência. Se o app deixar de existir, avisaremos com antecedência e você poderá baixar seus dados.</p>
 
     <h2>Responsabilidade</h2>
     <p>O Sallos é uma ferramenta de organização. Na medida em que a lei permite, não respondemos por decisões financeiras, investimentos, pagamentos de tributos ou declarações feitos a partir das estimativas do app, nem por perdas causadas por dados errados informados por você, por falhas de serviços de terceiros ou por uso do app em desacordo com estes termos. Nada aqui tira direitos que o Código de Defesa do Consumidor garante a você.</p>
 
     <h2>Lei, atendimento e contato</h2>
-    <p>Estes termos seguem as leis do Brasil. Dúvidas, sugestões, cancelamentos ou reclamações: escreva para {CONTATO}; respondemos em até 5 dias úteis. Se preferir, você pode usar o consumidor.gov.br ou o Procon, e recorrer à Justiça do lugar onde mora.</p>
+    <p>Estes termos seguem as leis do Brasil. Dúvidas, sugestões ou reclamações: escreva para {CONTATO}; respondemos em até 5 dias úteis. Se preferir, você pode usar o consumidor.gov.br ou o Procon, e recorrer à Justiça do lugar onde mora.</p>
 """
 
 for slug, titulo, intro, curto, corpo in (

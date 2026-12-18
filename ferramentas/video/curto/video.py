@@ -316,7 +316,7 @@ def quadro(i, t):
         k = (t - 0.1) / 0.9; marca(cv, 960, 360, 0.8, 1, k)
         texto(cv, t - 0.6, 960, 545, None, 'Comece pelo próximo plantão.', None, larg=1600, ts=76, alinha='centro')
         k = ease((t - 1.4) / 0.6); im = rotulo('sallos.com.br', 'man', 56, VERDE); cola(cv, im, (960 - im.width / 2, 660 + (1 - k) * 14), k)
-        k = ease((t - 2.0) / 0.6); im = rotulo('App no celular e site no computador. 7 dias grátis.', 'int', 32, DIM, 500); cola(cv, im, (960 - im.width / 2, 770 + (1 - k) * 14), k)
+        k = ease((t - 2.0) / 0.6); im = rotulo('App no celular e site no computador.', 'int', 32, DIM, 500); cola(cv, im, (960 - im.width / 2, 770 + (1 - k) * 14), k)
         return cv
     return cv
 

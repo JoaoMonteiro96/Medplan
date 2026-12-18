@@ -250,7 +250,8 @@
   .video-moldura { margin-top: 40px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line-2); background: #000; }
   .video-moldura video { width: 100%; display: block; aspect-ratio: 16 / 9; background: #000; }
 
-  /* preço */
+  /* o que tem (antes: preço) */
+  .preco.so-lista { grid-template-columns: 1fr !important; }
   .preco { margin-top: 40px; border: 1px solid var(--line-2); border-radius: 18px; background: var(--card); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .preco > div { padding: 36px; min-width: 0; }
   .preco > div + div { border-left: 1px solid var(--line); }
@@ -384,11 +385,11 @@
       <a href="#gastos">Gastos</a>
       <a href="#investimentos">Investimentos</a>
       <a href="#video">Vídeo</a>
-      <a href="#preco">Preço</a>
+      <a href="#preco">O que tem</a>
       <a href="#perguntas">Perguntas</a>
       <a href="/">Entrar</a>
     </nav>
-    <a class="btn btn-cheio" href="/">Testar grátis</a>
+    <a class="btn btn-cheio" href="/">Começar</a>
   </div>
 </header>
 
@@ -406,10 +407,10 @@
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg><span>Lance falando, sem preencher formulário</span></li>
         </ul>
         <div class="acoes">
-          <a class="btn btn-cheio" href="/">Testar 7 dias grátis</a>
+          <a class="btn btn-cheio" href="/">Começar agora</a>
           <a class="link" href="#video">Ver o vídeo</a>
         </div>
-        <p class="miudo">Sem cartão. App no celular e site no computador.</p>
+        <p class="miudo">App no celular e site no computador.</p>
       </div>
       <div class="demo">
         <div class="pc"><img src="img/pc-inicio.jpg" alt="Sallos no computador (dados de exemplo)" width="1440" height="900" fetchpriority="high" /></div>
@@ -547,16 +548,9 @@
 
   <section id="preco" class="alt">
     <div class="wrap">
-      <p class="eti rv">Preço</p>
-      <h2 class="sec-titulo rv">Um preço, tudo incluído</h2>
-      <div class="preco rv">
-        <div>
-          <p class="gratis">7 dias grátis, sem cartão</p>
-          <div class="valor">R$ 29,90<small>por mês</small></div>
-          <p class="ou">ou <b>R$ 299 por ano</b>, que sai por R$ 24,92 por mês.</p>
-          <a class="btn btn-cheio" href="/">Testar 7 dias grátis</a>
-          <p class="obs">Pix ou cartão. Cancele quando quiser.</p>
-        </div>
+      <p class="eti rv">O que tem</p>
+      <h2 class="sec-titulo rv">Tudo no mesmo app</h2>
+      <div class="preco so-lista rv">
         <div>
           <ul>
             <li>Plantões, calendário e cobrança pelo WhatsApp</li>
@@ -576,8 +570,7 @@
     <div class="wrap estreito">
       <h2 class="sec-titulo rv">Perguntas</h2>
       <div class="faq">
-        <details><summary>Quanto custa?</summary><p>Os primeiros 7 dias são grátis, sem cartão. Depois, R$ 29,90 por mês ou R$ 299 por ano (sai por R$ 24,92 por mês). O pagamento é pelo Mercado Pago, com Pix ou cartão.</p></details>
-        <details><summary>Posso cancelar quando quiser?</summary><p>Pode. Não tem fidelidade nem multa. Se cancelar, seus dados continuam seus: dá para exportar ou excluir tudo.</p></details>
+        <details><summary>Posso sair quando quiser?</summary><p>Pode. Seus dados continuam seus: dá para baixar uma cópia ou excluir tudo, em Configurações.</p></details>
         <details><summary>Substitui o meu contador?</summary><p>Não. O Sallos organiza seus números e estima os impostos para você ter uma ideia do que separar. Confirme com seu contador. Ele também gera um relatório para mandar ao contador.</p></details>
         <details><summary>Preciso entender de contabilidade?</summary><p>Não. Você lança o que recebe e o que paga, e o app mostra uma estimativa de quanto separar para o imposto, em reais.</p></details>
         <details><summary>Preciso baixar na loja de aplicativos?</summary><p>Não. Abra sallos.com.br no navegador e coloque na tela inicial. Ele funciona como um aplicativo, inclusive sem internet.</p></details>
@@ -594,7 +587,7 @@
     <div class="wrap estreito">
       <h2 class="rv">Comece pelo próximo plantão.</h2>
       <p class="rv">Leva 2 minutos.</p>
-      <a class="btn btn-cheio" href="/">Testar 7 dias grátis</a>
+      <a class="btn btn-cheio" href="/">Começar agora</a>
     </div>
   </div>
 </main>
