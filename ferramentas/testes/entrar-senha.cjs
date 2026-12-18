@@ -6,7 +6,7 @@ const MOCK = `(() => {
   window.__chamadas = [];
   window.supabase = { createClient: () => ({
     auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}),
-      signUp: async (a) => { window.__chamadas.push(['criar', a.email, a.password]); return { data: { session: null, user: { id: 'u1' } }, error: null }; },
+      signUp: async (a) => { window.__chamadas.push(['criar', a.email, a.password, (a.options || {}).data || null]); return { data: { session: null, user: { id: 'u1' } }, error: null }; },
       signInWithPassword: async (a) => { window.__chamadas.push(['entrar', a.email, a.password]); return { data: {}, error: { message: 'Invalid login credentials' } }; },
       resetPasswordForEmail: async () => ({ error: null }), updateUser: async () => ({ error: null }) },
     from: () => ({ select: () => ({ then: (ok) => ok({ data: [], error: null }) }) }), rpc: async () => ({ data: null, error: null }),
@@ -36,7 +36,20 @@ const MOCK = `(() => {
     await p.evaluate(() => [...document.querySelectorAll('.auth-tabs button')].find((b) => /Criar conta/.test(b.innerText)).click()); await p.waitForTimeout(200);
     ok(await p.$('#auth-senha2'), 'Criar conta devia pedir para repetir a senha' + L);
     ok((await p.$$('.auth-olho')).length === 2, 'os dois campos de senha deviam ter o olho' + L);
-    await p.fill('#auth-email', 'medica@exemplo.com'); await p.fill('#auth-senha', 'segredo123'); await p.fill('#auth-senha2', 'segredo124');
+    // campos novos (18/12/2026): nome, nascimento e especialidade são obrigatórios
+    ok(await p.$('#auth-nome') && await p.$('#auth-nasc') && await p.$('#auth-espec'), 'Criar conta devia pedir nome, nascimento e especialidade' + L);
+    await p.fill('#auth-email', 'medica@exemplo.com'); await p.fill('#auth-senha', 'segredo123'); await p.fill('#auth-senha2', 'segredo123'); await p.check('#auth-aceite');
+    await p.click('.auth-btn'); await p.waitForTimeout(200);
+    ok(/nome completo/.test(await p.innerText('.auth-card')), 'sem nome devia avisar' + L);
+    await p.fill('#auth-nome', 'Ana Souza'); await p.click('.auth-btn'); await p.waitForTimeout(200);
+    ok(/nascimento/.test(await p.innerText('.auth-card')), 'sem nascimento devia avisar' + L);
+    await p.fill('#auth-nasc', '1990-05-20'); await p.click('.auth-btn'); await p.waitForTimeout(200);
+    ok(/especialidade/.test(await p.innerText('.auth-card')), 'sem especialidade devia avisar' + L);
+    await p.selectOption('#auth-espec', 'Pediatria');
+    ok((await p.evaluate(() => window.__chamadas.length)) === 0, 'cadastro incompleto não pode criar a conta' + L);
+    const g2 = await p.evaluate(() => { const a = document.querySelector('#auth-nasc').getBoundingClientRect(), b = document.querySelector('#auth-espec').getBoundingClientRect(), c = document.querySelector('.auth-card').getBoundingClientRect(); return { sobrepoe: a.bottom > b.top + 1, fora: a.right > c.right + 1 || b.right > c.right + 1 }; });
+    ok(!g2.sobrepoe && !g2.fora, 'nascimento e especialidade fora do lugar' + L + ': ' + JSON.stringify(g2));
+    await p.fill('#auth-senha2', 'segredo124');
     await p.check('#auth-aceite'); await p.click('.auth-btn'); await p.waitForTimeout(300);
     ok(/não são iguais/.test(await p.innerText('.auth-card')), 'senhas diferentes deviam avisar' + L);
     ok((await p.evaluate(() => window.__chamadas.length)) === 0, 'senhas diferentes não podem criar a conta' + L);
@@ -55,6 +68,8 @@ const MOCK = `(() => {
     await p.fill('#auth-senha', 'segredo123'); await p.fill('#auth-senha2', 'segredo123'); await p.click('.auth-btn'); await p.waitForTimeout(500);
     const ch = await p.evaluate(() => window.__chamadas);
     ok(ch.length === 1 && ch[0][0] === 'criar' && ch[0][2] === 'segredo123', 'senhas iguais deviam criar a conta' + L + ': ' + JSON.stringify(ch));
+    const d = (ch[0] || [])[3] || {};
+    ok(d.nome === 'Ana Souza' && d.nascimento === '1990-05-20' && d.especialidade === 'Pediatria' && d.aceite_versao, 'o cadastro devia levar nome, nascimento e especialidade' + L + ': ' + JSON.stringify(d));
     ok(/Conta criada/.test(await p.innerText('.auth-card')), 'sem o aviso de conta criada' + L);
     // voltar para Entrar limpa o repetir
     await p.evaluate(() => [...document.querySelectorAll('.auth-tabs button')].find((b) => /^Entrar$/.test(b.innerText.trim())).click()); await p.waitForTimeout(200);

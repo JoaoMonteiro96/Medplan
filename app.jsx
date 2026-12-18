@@ -3009,6 +3009,11 @@ const AUTH_CSS = `
   .auth-card label { display: block; font-size: 12px; color: #566377; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; margin: 14px 0 6px; }
   .auth-card input:not([type=checkbox]) { width: 100%; box-sizing: border-box; height: 48px; border: 1px solid #D5DCE3; border-radius: 12px; padding: 0 14px; font-size: 16px; font-family: inherit; background: #fff; color: #0F172A; color-scheme: light; }
   .auth-card input:not([type=checkbox]):focus { outline: 2px solid #15803D; outline-offset: 1px; border-color: #15803D; }
+  .auth-card select { width: 100%; box-sizing: border-box; height: 48px; border: 1px solid #D5DCE3; border-radius: 12px; padding: 0 34px 0 14px; font-size: 16px; font-family: inherit; color: #0F172A; color-scheme: light; -webkit-appearance: none; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23566377' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; text-overflow: ellipsis; }
+  .auth-card select.vazio, .auth-card input[type=date]:invalid { color: #94A3B8; }
+  .auth-card select:focus { outline: 2px solid #15803D; outline-offset: 1px; border-color: #15803D; }
+  .auth-card input[type=date] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; text-align: left; line-height: 46px; }
+  .auth-card input[type=date]::-webkit-date-and-time-value { text-align: left; }
   .auth-senha { position: relative; }
   .auth-card .auth-senha input:not([type=checkbox]) { padding-right: 52px; }
   .auth-olho { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: #566377; display: grid; place-items: center; cursor: pointer; padding: 0; }
@@ -3028,7 +3033,10 @@ const AUTH_CSS = `
 `;
 
 // versão dos Termos e da Política que a pessoa aceitou ao criar a conta (fica em mediplan-aceite, com a data)
-const TERMOS_VERSAO = "2026-12-12";
+const TERMOS_VERSAO = "2026-12-18";
+// especialidades da tela "Criar conta" (ficam no cadastro, user_metadata.especialidade)
+const ESPECIALIDADES = ["Anestesiologia", "Cardiologia", "Cirurgia geral", "Cirurgia plástica", "Clínica médica", "Dermatologia", "Endocrinologia", "Gastroenterologia", "Geriatria", "Ginecologia e obstetrícia", "Hematologia", "Infectologia", "Medicina de emergência", "Medicina de família e comunidade", "Medicina do trabalho", "Medicina intensiva", "Nefrologia", "Neurocirurgia", "Neurologia", "Oftalmologia", "Oncologia", "Ortopedia e traumatologia", "Otorrinolaringologia", "Pediatria", "Pneumologia", "Psiquiatria", "Radiologia", "Reumatologia", "Urologia"];
+const ESPEC_OUTRAS = ["Clínico geral (sem especialidade)", "Residente", "Estudante de medicina", "Outra"];
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const [mode, setMode] = useState(recovery ? "nova" : "entrar");
   const [email, setEmail] = useState("");
@@ -3038,6 +3046,11 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(aviso ? { text: aviso, err: false } : null);
   const [aceite, setAceite] = useState(false);
+  const [nome, setNome] = useState("");
+  const [nasc, setNasc] = useState("");
+  const [espec, setEspec] = useState("");
+  const hojeISO = new Date().toISOString().slice(0, 10);
+  const nascMax = (Number(hojeISO.slice(0, 4)) - 16) + hojeISO.slice(4);
   const trocarModo = (m) => { setMode(m); setMsg(null); setPw2(""); setVerSenha(false); };
   const repete = mode === "criar" || mode === "nova";
   const olho = (
@@ -3051,7 +3064,10 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
     const senhasDiferentes = () => setMsg({ err: true, text: "As duas senhas não são iguais. Digite de novo." });
     if (mode === "nova" && pw.length >= 8 && pw !== pw2) return senhasDiferentes();
     if (mode === "nova") return run(async (sb) => { if (pw.length < 8) throw new Error("at least"); const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw error; setMsg({ text: "Senha alterada." }); onRecovered && onRecovered(); });
+    if (mode === "criar" && nome.trim().split(/\s+/).filter(Boolean).length < 2) return setMsg({ err: true, text: "Digite seu nome completo." });
     if (!email) return setMsg({ err: true, text: "Digite seu e-mail." });
+    if (mode === "criar" && (!/^\d{4}-\d{2}-\d{2}$/.test(nasc) || nasc < "1920-01-01" || nasc > nascMax)) return setMsg({ err: true, text: "Digite sua data de nascimento." });
+    if (mode === "criar" && !espec) return setMsg({ err: true, text: "Escolha sua especialidade." });
     if (mode === "esqueci") return run(async (sb) => { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back }); if (error) throw error; setMsg({ text: "Enviamos um link para criar uma nova senha. Abra o e-mail neste aparelho." }); });
     if (!pw) return setMsg({ err: true, text: "Digite sua senha." });
     if (mode === "criar" && pw.length < 8) return setMsg({ err: true, text: "A senha precisa ter pelo menos 8 caracteres." });
@@ -3060,7 +3076,8 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
     if (mode === "criar") return run(async (sb) => {
       if (pw.length < 8) throw new Error("at least");
       try { localStorage.setItem("mediplan-aceite", JSON.stringify({ em: new Date().toISOString(), versao: TERMOS_VERSAO })); } catch (e) {}
-      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: back } });
+      const perfil = { nome: nome.trim().replace(/\s+/g, " "), nascimento: nasc, especialidade: espec, aceite_em: new Date().toISOString(), aceite_versao: TERMOS_VERSAO };
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: back, data: perfil } });
       if (error) throw error;
       if (!data.session) setMsg({ text: "Conta criada. Enviamos um link de confirmação para o seu e-mail. Depois de confirmar, volte aqui e entre." });
     });
@@ -3078,7 +3095,12 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
             <button className={mode === "criar" ? "on" : ""} onClick={() => trocarModo("criar")}>Criar conta</button>
           </div>
         )}
+        {mode === "criar" && (<><label htmlFor="auth-nome">Nome completo</label><input id="auth-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Como no seu CRM" /></>)}
         {mode !== "nova" && (<><label htmlFor="auth-email">E-mail</label><input id="auth-email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
+        {mode === "criar" && (<>
+          <div><label htmlFor="auth-nasc">Data de nascimento</label><input id="auth-nasc" type="date" required autoComplete="bday" min="1920-01-01" max={nascMax} value={nasc} onChange={(e) => setNasc(e.target.value)} /></div>
+          <div><label htmlFor="auth-espec">Especialidade</label><select id="auth-espec" value={espec} onChange={(e) => setEspec(e.target.value)} className={espec ? "" : "vazio"}><option value="" disabled>Escolha</option>{ESPECIALIDADES.map((x) => <option key={x}>{x}</option>)}<option disabled>──────────</option>{ESPEC_OUTRAS.map((x) => <option key={x}>{x}</option>)}</select></div>
+        </>)}
         {mode !== "esqueci" && (<><label htmlFor="auth-senha">{mode === "nova" ? "Nova senha" : "Senha"}</label><div className="auth-senha"><input id="auth-senha" type={verSenha ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete={mode === "entrar" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={mode === "entrar" ? "" : "mínimo 8 caracteres"} />{olho}</div></>)}
         {repete && (<><label htmlFor="auth-senha2">Repita a senha</label><div className="auth-senha"><input id="auth-senha2" type={verSenha ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} aria-invalid={pw2.length > 0 && pw2 !== pw ? "true" : undefined} />{olho}</div></>)}
         {mode === "criar" && <label className="auth-aceite" htmlFor="auth-aceite"><input id="auth-aceite" type="checkbox" checked={aceite} onChange={(e) => { setAceite(e.target.checked); setMsg(null); }} /><span>Li e concordo com os <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de privacidade</a>.</span></label>}
