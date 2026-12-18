@@ -2488,6 +2488,42 @@ function ValorCaiuSheet({ v, onSalvar, onClose }) {
     </div>
   );
 }
+// quem criou a conta antes de 18/12/2026 não tem nome, nascimento e especialidade: pede uma vez (volta em 3 dias com "Agora não")
+function PerfilSheet({ inicial = {}, onSalvar, onDepois }) {
+  useVoltar(true, onDepois);
+  const [nome, setNome] = useState(inicial.nome || "");
+  const [nasc, setNasc] = useState(inicial.nascimento || "");
+  const [espec, setEspec] = useState("");
+  const [especOutra, setEspecOutra] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const hojeISO = new Date().toISOString().slice(0, 10);
+  const nascMax = (Number(hojeISO.slice(0, 4)) - 16) + hojeISO.slice(4);
+  const salvar = async () => {
+    if (nome.trim().split(/\s+/).filter(Boolean).length < 2) return setMsg("Digite seu nome completo.");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nasc) || nasc < "1920-01-01" || nasc > nascMax) return setMsg("Digite sua data de nascimento.");
+    if (!espec) return setMsg("Escolha sua especialidade.");
+    if (espec === "Outra especialidade" && especOutra.trim().length < 3) return setMsg("Escreva qual é a sua especialidade.");
+    setBusy(true); setMsg("");
+    try { await onSalvar({ nome: nome.trim().replace(/\s+/g, " "), nascimento: nasc, especialidade: espec === "Outra especialidade" ? especOutra.trim().replace(/\s+/g, " ") : espec, especialidade_outra: espec === "Outra especialidade", perfil_em: new Date().toISOString() }); }
+    catch (e) { setMsg("Não deu para salvar agora. Confira a internet e tente de novo."); setBusy(false); }
+  };
+  return (
+    <div className="sheet-backdrop" onClick={onDepois}>
+      <div className="sheet vcaiu perfil" role="dialog" aria-modal="true" aria-label="Complete seu cadastro" id="perfil-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title">Complete seu cadastro</div>
+        <div className="vcaiu-sub">Leva 20 segundos e nos ajuda a melhorar o Sallos para a sua área.</div>
+        <div className="field"><label htmlFor="perfil-nome">Nome completo</label><input id="perfil-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
+        <div className="field"><label htmlFor="perfil-nasc">Data de nascimento</label><input id="perfil-nasc" type="date" autoComplete="bday" min="1920-01-01" max={nascMax} value={nasc} onChange={(e) => setNasc(e.target.value)} /></div>
+        <div className="field"><label htmlFor="perfil-espec">Especialidade</label><select id="perfil-espec" value={espec} onChange={(e) => setEspec(e.target.value)}><option value="" disabled>Escolha</option><option>Clínico geral</option>{ESPECIALIDADES.map((x) => <option key={x}>{x}</option>)}<option disabled>──────────</option>{ESPEC_OUTRAS.map((x) => <option key={x}>{x}</option>)}</select></div>
+        {espec === "Outra especialidade" && <div className="field"><label htmlFor="perfil-espec-outra">Qual especialidade?</label><input id="perfil-espec-outra" type="text" maxLength={60} value={especOutra} onChange={(e) => setEspecOutra(e.target.value)} placeholder="Escreva aqui" /></div>}
+        {msg && <div className="note-warn" id="perfil-msg" style={{ margin: "4px 0 10px" }}>{msg}</div>}
+        <div className="vcaiu-bt"><button type="button" className="btn btn-ghost" id="perfil-depois" onClick={onDepois}>Agora não</button><button type="button" className="btn btn-primary" id="perfil-ok" disabled={busy} onClick={salvar}>{busy ? "Salvando…" : "Salvar"}</button></div>
+      </div>
+    </div>
+  );
+}
 // como cada hospital paga: prazo real e valor que veio diferente (Recebimentos)
 function ComoPaga({ lista = [] }) {
   const atrasam = lista.filter((h) => h.n >= 2 && h.atraso >= 2);
@@ -3390,6 +3426,7 @@ function App() {
   const [cloudCfg, setCloudCfg] = useState(() => getCloudCfg());
   const [cloudSkip, setCloudSkip] = useState(() => lsGet(CLOUD_SKIP_KEY) === "1");
   const [session, setSession] = useState(null);
+  const [perfilAb, setPerfilAb] = useState(false); // "Complete seu cadastro" para contas antigas
   // notas fiscais: troca um anexo por outro em qualquer lugar onde ele estiver
   const trocaAnexo = (fn) => {
     const lista = (l) => (Array.isArray(l) ? l.map(fn) : l);
@@ -4624,6 +4661,24 @@ function App() {
   const [buscaAberta, setBuscaAberta] = useState(false), [ajudaPergunta, setAjudaPergunta] = useState(""), [anlBusca, setAnlBusca] = useState(null);
   const [tourRever, setTourRever] = useState(false);
   const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !["loading", "auth", "saving"].includes(cloud.status);
+  // conta antiga sem especialidade: pede para completar (uma vez; "Agora não" volta em 3 dias)
+  useEffect(() => {
+    const u = session && session.user; if (!u || bvAberto) return;
+    const m = u.user_metadata || {}; if (m.especialidade) return;
+    if (lsGet("mediplan-perfil-ok") === u.id) return;
+    const dep = Number(lsGet("mediplan-perfil-depois") || 0); if (dep && Date.now() - dep < 3 * 864e5) return;
+    const t = setTimeout(() => setPerfilAb(true), 2500);
+    return () => clearTimeout(t);
+  }, [session, bvAberto]);
+  const salvarPerfil = async (d) => {
+    const sb = await getSupabase(cloudCfg);
+    const { data, error } = await sb.auth.updateUser({ data: d });
+    if (error) throw error;
+    lsSet("mediplan-perfil-ok", session.user.id); lsSet("mediplan-perfil-depois", null);
+    if (data && data.user) setSession((s) => (s ? { ...s, user: data.user } : s));
+    setPerfilAb(false); avisar("Cadastro completo. Obrigado!");
+  };
+
   const trocarModo = (m) => { setContab((p) => ({ ...p, modoApp: m })); if (m === "simples" && OCULTAS_SIMPLES.includes(activeTab)) goTab("inicio"); };
   const ocultasNav = ["organizacao", ...(contabAba ? [] : ["contabilidade"]), ...(simples ? OCULTAS_SIMPLES : [])];
   useEffect(() => { if (!contabAba && activeTab === "contabilidade") setActiveTab("inicio"); }, [contabAba, activeTab]);
@@ -9838,7 +9893,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .vcaiu-sub{font-size:13px;color:var(--text-dim);margin:-2px 0 12px}
 .app .vcaiu .field{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .app .vcaiu .field>span{font-size:13px;font-weight:600}
-.app .vcaiu-bt{display:flex;gap:10px;margin-top:6px}.app .vcaiu-bt .btn{flex:1}
+.app .perfil select,.app .perfil input{width:100%;box-sizing:border-box;min-width:0}.app .vcaiu-bt{display:flex;gap:10px;margin-top:6px}.app .vcaiu-bt .btn{flex:1}
 .app .como-paga{padding:0;margin-top:12px}
 .app .cp-h{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;background:none;border:0;text-align:left;color:var(--text);cursor:pointer;font:inherit}
 .app .cp-h span{display:flex;flex-direction:column;gap:2px;min-width:0}.app .cp-h b{font-size:15px;font-weight:600}.app .cp-h small{font-size:13px;color:var(--text-dim)}
@@ -10077,6 +10132,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {apagarPlId && vinculos.some((v) => v.id === apagarPlId) && <ApagarPlantoesSheet vinculo={vinculos.find((v) => v.id === apagarPlId)} shifts={shifts} onApagar={(modo) => apagarPlantoesDe(apagarPlId, modo)} onClose={() => setApagarPlId(null)} />}
       {backupPend && <BackupConfirma p={backupPend} atual={{ plantoes: shifts.length, contas: expenses.length + recurringExpenses.length, inv: investments.length }} onOk={confirmarBackup} onCancel={() => setBackupPend(null)} />}
       {feriasAberto && <FeriasSheet lista={contab.ferias || []} calcular={resumoFerias} onSalvar={salvarFerias} onApagar={apagarFerias} onTirar={tirarPlantoes} onClose={() => setFeriasAberto(false)} />}
+      {perfilAb && session && <PerfilSheet inicial={(session.user && session.user.user_metadata) || {}} onSalvar={salvarPerfil} onDepois={() => { lsSet("mediplan-perfil-depois", String(Date.now())); setPerfilAb(false); }} />}
       {valorCaiu && <ValorCaiuSheet v={valorCaiu} onSalvar={(n) => { salvarValorCaiu(valorCaiu.id, n); avisar("Valor guardado: " + fmtBRL(n)); }} onClose={() => setValorCaiu(null)} />}
       {semanaAb && <SemanaSheet numeros={semanaNumeros} logado={!!(session && session.user)} onClose={() => setSemanaAb(false)} />}
       {caixaAb && <CaixaSheet c={caixaPrev} onClose={() => setCaixaAb(false)} />}
