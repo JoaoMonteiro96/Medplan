@@ -30,7 +30,7 @@ const { servidor, abrirApp, irPara } = require('../comum.cjs');
   if (!(await p.$('#guia-instalar'))) falhas.push('passo "Ponha o Sallos na tela do celular" não apareceu');
   else { await p.click('#guia-instalar'); await p.waitForTimeout(500); if (!(await p.$('#instalar-sheet'))) falhas.push('janela de instalar não abriu'); else { await p.click('#inst-feito'); await p.waitForTimeout(500); if ((await p.evaluate(() => localStorage.getItem('mediplan-instalado'))) !== '1') falhas.push('"Já coloquei" não gravou'); } }
   if (!(await p.evaluate(() => /Plantão e contas do dia, de manhã/.test((document.querySelector('#convite-lembrete') || {}).textContent || '')))) falhas.push('convite "Avisar no celular" não apareceu depois do 1º plantão');
-  if (await p.$('#convite-colega')) falhas.push('"Indique a um colega" apareceu antes do 1º Recebi');
+  if (await p.$('#convite-colega') && await p.$('#convite-lembrete')) falhas.push('dois convites ao mesmo tempo na Hoje');
   // primeira conta
   await irPara(p, 'despesas');
   await p.click('button[aria-label="Novo lançamento"]'); await p.waitForTimeout(600);

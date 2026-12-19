@@ -2602,18 +2602,37 @@ function CaixaSheet({ c, onClose }) {
   );
 }
 
+// navegador de dentro de outro app (Instagram, Facebook...): ali não dá para instalar
+const navDentroDeApp = () => { try { return /Instagram|FBAN|FBAV|FB_IAB|Line\/|LinkedInApp|GSA\//.test(navigator.userAgent); } catch (e) { return false; } };
+function passosInstalar(criar = false) {
+  const ios = ehIphone(), outro = ios && /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent), dentro = navDentroDeApp();
+  if (ios) return [
+    ...(outro || dentro ? [["safari", <>Abra <b>sallos.com.br</b> no <b>Safari</b>.</>]] : []),
+    ["compart", <>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima). Se não aparecer, toque antes nos <b>três pontinhos</b>.</>],
+    ["mais", <>Role a lista e toque em <b>Adicionar à Tela de Início</b>. Depois, em <b>Adicionar</b>.</>],
+    ["app", criar ? <>Abra o Sallos pelo ícone novo e toque em <b>Criar conta</b>.</> : <>Abra o Sallos pelo ícone novo e entre na sua conta.</>],
+  ];
+  return [
+    ...(dentro ? [["pontos", <>Toque nos <b>três pontinhos</b> e em <b>Abrir no Chrome</b>.</>]] : []),
+    ["pontos", <>No Chrome, toque nos <b>três pontinhos</b>, no canto de cima.</>],
+    ["mais", <>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>) e confirme.</>],
+    ["app", <>Abra o Sallos pelo ícone novo, como qualquer aplicativo.</>],
+  ];
+}
 function InstalarSheet({ avisoConta = false, onFeito, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
-  const ios = ehIphone(), outro = ios && /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
-  const passos = ios
-    ? [...(outro ? [["safari", <>Abra <b>sallos.com.br</b> no Safari.</>]] : []), ["compart", <>Toque em <b>Compartilhar</b>, na barra do Safari.</>], ["mais", <>Toque em <b>Adicionar à Tela de Início</b>.</>], ["app", <>Abra o Sallos pelo ícone.</>]]
-    : [["pontos", <>Toque nos <b>três pontinhos</b> do navegador.</>], ["mais", <>Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>.</>], ["app", <>Abra o Sallos pelo ícone.</>]];
+  const ios = ehIphone(), passos = passosInstalar();
+  const [podeInstalar, setPodeInstalar] = useState(!!instalarEv);
+  const instalarJa = async () => { const ev = instalarEv; if (!ev) return; instalarEv = null; setPodeInstalar(false); try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); } } catch (e) {} };
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet inst" role="dialog" aria-modal="true" aria-label="Sallos na tela do celular" id="instalar-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
-        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>Sallos na tela do celular</div>
+        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>Instale o Sallos no celular</div>
+        <p className="inst-por">Fica com ícone na tela e abre em tela cheia, como qualquer aplicativo.</p>
+        {podeInstalar && <button type="button" className="btn btn-primary" id="inst-ja" style={{ width: "100%", marginTop: 6 }} onClick={instalarJa}>Instalar agora</button>}
+        {podeInstalar && <div className="inst-ou">ou, pelo navegador:</div>}
         <ol className="inst-l">
           {passos.map(([ic, t], i) => (
             <li key={i}><span className="inst-n">{i + 1}</span><span className="inst-t">{t}</span>
@@ -2621,14 +2640,22 @@ function InstalarSheet({ avisoConta = false, onFeito, onClose }) {
           ))}
         </ol>
         {ios && avisoConta && <div className="note-warn" id="inst-conta" style={{ marginBottom: 12 }}>No iPhone, o que você já lançou aqui só aparece no ícone se você tiver conta. Crie a conta antes, em Configurações.</div>}
-        <button type="button" className="btn btn-primary" id="inst-feito" style={{ width: "100%" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
+        <button type="button" className={"btn " + (podeInstalar ? "btn-ghost" : "btn-primary")} id="inst-feito" style={{ width: "100%" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
       </div>
     </div>
   );
 }
 
 // um convite por vez na Hoje: começar (sem dados), ligar lembretes e mandar para um colega (depois do 1º recebimento). Cada um some com "Agora não".
-const CONVITE_COLEGA = "Estou usando o Sallos para organizar meus plantões, o que tenho para receber, as contas e o imposto. Dá uma olhada: https://sallos.com.br/conheca";
+// 19/12/2026: convite leva direto para "Criar conta" (sallos.com.br/?convite=1). Compartilha pelo menu do celular (WhatsApp, Telegram...) ou abre o WhatsApp.
+const CONVITE_LINK = "https://sallos.com.br/?convite=1";
+const CONVITE_COLEGA = "Estou testando o Sallos, um app para organizar os plantões, o que falta receber e as contas do mês. Te mandei um convite: é só abrir o link e criar sua conta.";
+async function convidarColega() {
+  registrarUso("_m:indicou");
+  try { if (navigator.share && /Android|iPhone|iPad|iPod/.test(navigator.userAgent)) { await navigator.share({ title: "Convite para o Sallos", text: CONVITE_COLEGA, url: CONVITE_LINK }); return; } }
+  catch (e) { if (e && e.name === "AbortError") return; }
+  window.open("https://wa.me/?text=" + encodeURIComponent(CONVITE_COLEGA + "\n" + CONVITE_LINK), "_blank", "noopener");
+}
 function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, temPlantao = false, notifOn, onLigarNotif, pinOn = true, onTrava }) {
   const [off, setOff] = useState(() => ({ lembrete: lsGet("mediplan-convite-lembrete") === "1", colega: lsGet("mediplan-convite-colega") === "1", trava: lsGet("mediplan-convite-trava") === "1" }));
   const [bio, setBio] = useState(false);
@@ -2657,9 +2684,9 @@ function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, temPlantao =
       </ConviteLinha>
     );
   }
-  if (algumRecebido && !off.colega) return (
-    <ConviteLinha id="convite-colega" ic="pessoa" titulo="Indique a um colega" texto="Mande o Sallos pelo WhatsApp" fechar={() => fechar("colega")} rotFechar="Agora não">
-      <a className="btn btn-primary sm" href={"https://wa.me/?text=" + encodeURIComponent(CONVITE_COLEGA)} target="_blank" rel="noopener" onClick={() => { registrarUso("_m:indicou"); fechar("colega"); }}>Mandar</a>
+  if ((algumRecebido || temPlantao) && !off.colega) return (
+    <ConviteLinha id="convite-colega" ic="pessoa" titulo="Convide um colega" texto="O link já abre na criação da conta" fechar={() => fechar("colega")} rotFechar="Agora não">
+      <button type="button" className="btn btn-primary sm" id="convite-colega-bt" onClick={() => { convidarColega(); fechar("colega"); }}>Convidar</button>
     </ConviteLinha>
   );
   return null;
@@ -2907,8 +2934,15 @@ function usoLigado() { try { return localStorage.getItem(USO_OFF) !== "1"; } cat
 function usoAparelho() {
   try { let id = localStorage.getItem(USO_ID); if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem(USO_ID, id); } return id; } catch (e) { return null; }
 }
+// só conta quem passou da tela de entrar (19/12/2026): até lá, a contagem espera na memória e some se a pessoa não entrar
+let usoLiberado = false, usoEspera = [];
+function usoPortao(dentro) {
+  if (dentro && !usoLiberado) { usoLiberado = true; const e = usoEspera; usoEspera = []; e.forEach((x) => (x && x.marco ? registrarMarco(x.marco) : registrarUso(x))); }
+  else if (!dentro && usoLiberado) usoLiberado = false;
+}
 function registrarUso(tela) {
   if (!tela || !usoLigado()) return;
+  if (!usoLiberado) { if (usoEspera.length < 50) usoEspera.push(tela); return; }
   try {
     const dia = new Date(); const d = `${dia.getFullYear()}-${String(dia.getMonth() + 1).padStart(2, "0")}-${String(dia.getDate()).padStart(2, "0")}`;
     const f = JSON.parse(localStorage.getItem(USO_FILA) || "{}"); const k = d + "|" + String(tela).slice(0, 30);
@@ -2919,6 +2953,7 @@ function registrarUso(tela) {
 const USO_MARCOS = "mediplan-uso-marcos";
 function registrarMarco(nome) {
   if (!usoLigado()) return;
+  if (!usoLiberado) { if (usoEspera.length < 50) usoEspera.push({ marco: nome }); return; }
   try { const feitos = JSON.parse(localStorage.getItem(USO_MARCOS) || "{}"); if (feitos[nome]) return; feitos[nome] = 1; localStorage.setItem(USO_MARCOS, JSON.stringify(feitos)); } catch (e) { return; }
   registrarUso("_m:" + nome);
 }
@@ -3039,6 +3074,12 @@ const AUTH_CSS = `
   .auth-logo .brand-nm { font-family: 'Manrope Marca', 'Manrope', sans-serif; font-weight: 800; } .auth-logo .brand-nm span { color: #15803D; }
   .auth-logo > span:first-child { width: 48px; height: 48px; border-radius: 14px; background: #34D399; display: inline-flex; align-items: center; justify-content: center; }
   .auth-sub { color: #566377; font-size: 14px; margin: 0 0 22px; text-align: center; line-height: 1.45; }
+  .auth-sub b { color: #0F172A; font-weight: 600; }
+  .auth-inst { border: 1px solid #D5DCE3; border-radius: 14px; margin: -8px 0 18px; overflow: hidden; }
+  .auth-inst-t { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: none; background: #F4F7F5; min-height: 48px; padding: 0 14px; font: inherit; font-size: 14px; color: #0F172A; cursor: pointer; text-align: left; }
+  .auth-inst-t b { color: #15803D; font-weight: 600; white-space: nowrap; }
+  .auth-inst ol { margin: 0; padding: 12px 14px 12px 34px; font-size: 14px; line-height: 1.5; color: #334155; }
+  .auth-inst li + li { margin-top: 8px; }
   .auth-tabs { display: flex; background: #F1F5F9; border-radius: 14px; padding: 4px; margin-bottom: 18px; }
   .auth-tabs button { flex: 1; border: none; background: none; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: 14px; color: #475569; cursor: pointer; font-family: inherit; }
   .auth-tabs button.on { background: #fff; color: #0F172A; box-shadow: 0 1px 2px rgba(15,30,24,.1); }
@@ -3074,7 +3115,10 @@ const TERMOS_VERSAO = "2026-12-18";
 const ESPECIALIDADES = ["Alergia e imunologia", "Anestesiologia", "Cardiologia", "Cirurgião", "Clínica médica", "Dermatologia", "Endocrinologia e metabologia", "Endoscopia", "Gastroenterologia", "Genética médica", "Geriatria", "Ginecologia e obstetrícia", "Hematologia e hemoterapia", "Homeopatia", "Infectologia", "Medicina de emergência", "Medicina de família e comunidade", "Medicina intensiva", "Medicina legal e perícia médica", "Nefrologia", "Neurocirurgia", "Neurologia", "Nutrologia", "Oftalmologia", "Oncologia clínica", "Ortopedia e traumatologia", "Otorrinolaringologia", "Patologia clínica / medicina laboratorial", "Pediatria", "Pneumologia", "Psiquiatria", "Radiologia e diagnóstico por imagem", "Radioterapia", "Reumatologia"];
 const ESPEC_OUTRAS = ["Residente", "Estudante de medicina", "Outra especialidade"];
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
-  const [mode, setMode] = useState(recovery ? "nova" : "entrar");
+  const convite = (() => { try { return /[?&]convite=/.test(location.search); } catch (e) { return false; } })();
+  const [mode, setMode] = useState(recovery ? "nova" : convite ? "criar" : "entrar");
+  const [instAb, setInstAb] = useState(false);
+  const instDica = convite && !appInstalado() && ehIphone();
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState(""); // repetir a senha (ao criar a conta e ao trocar a senha)
@@ -3126,7 +3170,12 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       <style>{AUTH_CSS}</style>
       <div className="auth-card">
         <div className="auth-logo"><span><IconLogo size={30} /></span><span className="brand-nm">Sa<span>ll</span>os</span></div>
-        <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>
+        {convite && mode === "criar" ? <p className="auth-sub" id="auth-convite"><b>Você recebeu um convite para testar o Sallos.</b><br />Crie sua conta para começar.</p>
+          : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>}
+        {instDica && mode === "criar" && <div className="auth-inst" id="auth-inst">
+          <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>No iPhone, instale o app antes</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
+          {instAb && <ol>{passosInstalar(true).map(([, t], i) => <li key={i}>{t}</li>)}</ol>}
+        </div>}
         {(mode === "entrar" || mode === "criar") && (
           <div className="auth-tabs">
             <button className={mode === "entrar" ? "on" : ""} onClick={() => trocarModo("entrar")}>Entrar</button>
@@ -4649,7 +4698,9 @@ function App() {
     } catch (err) {}
     if (lsGet("mediplan-uso-equipe") === "1") registrarUso("_equipe");
   }, []);
-  useEffect(() => { if (loaded && shifts.length > 0) registrarMarco("plantao"); }, [loaded, shifts.length]);
+  // 1º plantão: plantão avulso ou cargo fixo (quem só tem cargo fixo também conta)
+  const temTrabalho = shifts.length > 0 || vinculos.some((v) => v.tipo === "mensal");
+  useEffect(() => { if (loaded && temTrabalho) registrarMarco("plantao"); }, [loaded, temTrabalho]);
   useEffect(() => { if (loaded && expenses.length + recurringExpenses.length > 0) registrarMarco("conta"); }, [loaded, expenses.length, recurringExpenses.length]);
   const algumRecebido = shifts.some((x) => x.recebido) || vinculos.some((v) => v.recebidoMonths && Object.values(v.recebidoMonths).some(Boolean));
   useEffect(() => { if (loaded && algumRecebido) registrarMarco("recebi"); }, [loaded, algumRecebido]);
@@ -5839,6 +5890,23 @@ function App() {
   };
 
 
+  // contagem de uso só depois da tela de entrar (quem só viu o login não conta como "começou")
+  const naEntrada = !!(cloudCfg && !cloudSkip && authNeeded && (!session || recovery));
+  const usoDentro = loaded && !naEntrada && (!cloudCfg || cloudSkip || !!session || cloud.status === "offline");
+  useEffect(() => { usoPortao(usoDentro); }, [usoDentro]);
+  // quem chegou pelo link de convite: conta uma vez (depois de entrar) e tira o ?convite do endereço
+  useEffect(() => {
+    try { if (/[?&]convite=/.test(location.search)) lsSet("mediplan-veio-convite", "1"); } catch (e) {}
+    if (!usoDentro) return;
+    if (lsGet("mediplan-veio-convite") === "1") registrarMarco("convite");
+    try { const q = new URLSearchParams(location.search); if (q.has("convite")) { q.delete("convite"); history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash); } } catch (e) {}
+  }, [usoDentro]);
+
+  const abrirInstalar = async () => {
+    registrarUso("_a:instalar");
+    if (instalarEv) { const ev = instalarEv; instalarEv = null; try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstalar({ ab: false, ok: true }); } } catch (e) { setInstalar((p) => ({ ...p, ab: true })); } return; }
+    setInstalar((p) => ({ ...p, ab: true }));
+  };
   if (pinHash && locked) {
     return <PinGate hash={pinHash} bioId={bioId} onOk={() => setLocked(false)} onForget={() => { if (!window.confirm("Remover a trava deste aparelho? Seus dados continuam aqui.")) return; setPinHash(""); }} />;
   }
@@ -8038,6 +8106,9 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .gb-voltar:focus-visible, .gb-pular:focus-visible { outline: 2px solid var(--gb-v); outline-offset: 2px; border-radius: 8px; }
         .gb-comecar { height: 52px; border-radius: 14px; padding: 0 22px 0 26px; font-size: 16px; justify-content: center; gap: 6px; flex: 0 1 220px; }
         .gb.ult .gb-nav { gap: 10px; }
+        .gb-depois { flex: 0 0 auto; align-self: center; border: none; background: none; color: var(--gb-v); font: inherit; font-size: 15px; font-weight: 600; height: 44px; margin-top: 6px; padding: 0 12px; cursor: pointer; }
+        .gb-depois:focus-visible { outline: 2px solid var(--gb-v); outline-offset: 2px; border-radius: 8px; }
+        .gb.ult .gb-comecar { flex-basis: 250px; }
         .gb-modo { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 20px; }
         .gb-modo > p { margin-bottom: 18px; }
         .gb-modo .modo-esc { text-align: left; }
@@ -9749,6 +9820,8 @@ html.ios .app select{font-size:16px}
 :root:not([data-theme="dark"]) .app.app .dsb .dsb-lb,:root:not([data-theme="dark"]) .app .card-note,:root:not([data-theme="dark"]) .app .kpi-sub,:root:not([data-theme="dark"]) .app .tx-group,:root:not([data-theme="dark"]) .app .sb-group{color:#64748B}
 /* 13/12/2026: "Sallos na tela do celular" */
 .inst-l{list-style:none;margin:10px 0 16px;padding:0;display:flex;flex-direction:column}
+.inst-por{margin:2px 0 8px;color:var(--text-dim);font-size:14px;line-height:1.45}
+.inst-ou{margin:14px 0 -4px;color:var(--text-dim);font-size:13px;text-align:center}
 .inst-l li{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:12px 0}
 .inst-l li+li{border-top:1px solid var(--hair,var(--border))}
 .inst-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface-3);color:var(--text-dim)}
@@ -10029,10 +10102,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             monthExpenseItems={monthExpenseItems} limits={limits} monthShiftsCount={monthShifts.length} onSemana={() => setSemanaAb(true)} carteiraDia={simples ? null : carteiraDia} plantoesFeitos={{ n: monthShifts.filter((x) => !x.passado && x.date <= todayStr()).length, total: monthShifts.filter((x) => !x.passado).length }} insights={insights}
             desk={desk} fluxoDia={fluxoDia} monthIncomeItems={monthIncomeItems} vincData={netByVinculo} history12={history12} hojeInfo={hojeInfo} caixaPrev={caixaPrev} onCaixa={() => setCaixaAb(true)} simples={simples} onCobrar={setCobrarId} retro={retro && retroVisto !== String(retro.ano) ? retro : null} onRetro={() => { setRetroAberta(true); registrarUso("retro"); }} fecharRetro={fecharRetro} resumoMes={resumoMes} fecharResumo={fecharResumo}
             workPrev={workPrev} blocosHoje={contab.hojeBlocos} setBlocosHoje={(v) => setContab((p) => ({ ...p, hojeBlocos: v }))}
-            instalar={desk || appInstalado() ? null : { ok: instalar.ok, abrir: async () => {
-              if (instalarEv) { const ev = instalarEv; instalarEv = null; try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstalar({ ab: false, ok: true }); } } catch (e) { setInstalar((p) => ({ ...p, ab: true })); } return; }
-              setInstalar((p) => ({ ...p, ab: true }));
-            } }}
+            instalar={desk || appInstalado() ? null : { ok: instalar.ok, abrir: abrirInstalar }}
             convite={{ algumRecebido, temPlantao: shifts.length > 0, notifOn, pinOn: !!pinHash, onTrava: () => { window.__cfgSecPedida = "privacidade"; goTab("backup"); }, onLigarNotif: async () => {
               let pm = Notification.permission;
               if (pm === "default") { try { pm = await Notification.requestPermission(); } catch (e) { pm = Notification.permission; } }
@@ -10112,7 +10182,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             catAprendida={contab.catAprendida || {}} aprenderCat={(desc, cat) => { const k = chaveLoja(desc); if (k) setContab((p) => ({ ...p, catAprendida: { ...(p.catAprendida || {}), [k]: cat } })); }} />
         )}
         {activeTab === "backup" && (
-          <BackupTab cobrancaCard={<CobrancaCard vinculos={vinculos} onSalvar={salvarNumeroCobranca} />} nCobranca={vinculos.filter((v) => !v.arquivado && v.cobrarWhats).length} modo={modoApp} onModo={trocarModo} contabAba={contabAba} setContabAba={(v) => setContab((p) => ({ ...p, aba: v }))} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} contabAuto={contab.modo === "contab"} downloadBackup={downloadBackup} fileInputRef={fileInputRef} handleImportFile={handleImportFile} saveError={saveError}
+          <BackupTab onInstalar={desk || appInstalado() ? null : abrirInstalar} cobrancaCard={<CobrancaCard vinculos={vinculos} onSalvar={salvarNumeroCobranca} />} nCobranca={vinculos.filter((v) => !v.arquivado && v.cobrarWhats).length} modo={modoApp} onModo={trocarModo} contabAba={contabAba} setContabAba={(v) => setContab((p) => ({ ...p, aba: v }))} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} contabAuto={contab.modo === "contab"} downloadBackup={downloadBackup} fileInputRef={fileInputRef} handleImportFile={handleImportFile} saveError={saveError}
             notifCard={<LembretesCard on={notifOn} setOn={setNotifOn} itens={lembretes} tipos={notifTipos} setTipo={setNotifTipo} carteira={!simples} />}
             themeCard={<ThemeCard tema={tema} setTema={setTema} />} calendarioCard={<CalendarioCfgCard onAgenda={() => { const n = baixarAgenda(shifts, vinculoMap); avisar(n ? "Abra o arquivo baixado para pôr os plantões na agenda" : "Nenhum plantão de hoje em diante"); registrarUso("agenda-ics"); }} nAgenda={shifts.filter((x) => x.date >= todayStr() && !x.passado).length} semanaSeg={!!contab.semanaSegunda} setSemanaSeg={(v) => setContab((c) => ({ ...c, semanaSegunda: v }))} mostra={contab.calMostra || "tudo"} setMostra={(v) => setContab((c) => ({ ...c, calMostra: v }))} />} semanaSeg={!!contab.semanaSegunda} calMostra={contab.calMostra || "tudo"} goTab={goTab} conta={session && session.user ? session.user.email : ""} cloudLabel={cloudLabel} resumo={{ tema, discreto, pinOn: !!pinHash, notifOn }}
             privacyCard={<PrivacyCard discreto={discreto} setDiscreto={setDiscreto} pinOn={!!pinHash} onSetPin={setPinHash} bioId={bioId} onSetBio={setBioId} onRemovePin={() => { if (window.confirm("Remover a trava deste aparelho?")) setPinHash(""); }} />}
@@ -10153,7 +10223,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 
       <Aviso />
       <div id="saidas" aria-hidden="true" />
-      {bvAberto && <BoasVindas onFim={(m) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); }} />}
+      {bvAberto && <BoasVindas onFim={(m, o) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); registrarUso(o && o.plantao ? "_guia:plantao" : "_guia:ver"); if (o && o.plantao) setTimeout(() => setQuickOpen("plantao"), 250); }} />}
       {tourRever && <BoasVindas rever onFim={() => setTourRever(false)} />}
       {ajudaAberta && <AjudaSheet simples={simples} noPc={desk} ocultas={desk ? ocultasNav : [...ocultasNav, "ano"]} pergunta={ajudaPergunta} onClose={() => { setAjudaAberta(false); setAjudaPergunta(""); }} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} />}
       <input ref={reanexarRef} type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={(e) => reanexar(e.target.files && e.target.files[0])} />
@@ -11673,7 +11743,7 @@ function PrivacyCard({ discreto, setDiscreto, pinOn, onSetPin, onRemovePin, bioI
   );
 }
 
-function BackupTab({ calendarioCard = null, semanaSeg = false, calMostra = "tudo", cobrancaCard = null, nCobranca = 0, modo = "completo", onModo, contabAba = true, setContabAba, taxRateGeral, setTaxRateGeral, downloadBackup, fileInputRef, handleImportFile, saveError, cloudCard, wipeCard, posicaoCard, contabAuto, notifCard, privacyCard, themeCard, goTab, conta, cloudLabel, resumo = {} }) {
+function BackupTab({ onInstalar = null, calendarioCard = null, semanaSeg = false, calMostra = "tudo", cobrancaCard = null, nCobranca = 0, modo = "completo", onModo, contabAba = true, setContabAba, taxRateGeral, setTaxRateGeral, downloadBackup, fileInputRef, handleImportFile, saveError, cloudCard, wipeCard, posicaoCard, contabAuto, notifCard, privacyCard, themeCard, goTab, conta, cloudLabel, resumo = {} }) {
   const [sec, setSec] = useState(() => { const p = typeof window !== "undefined" && window.__cfgSecPedida; if (p) window.__cfgSecPedida = null; return p || null; });
   useVoltar(!!sec, () => setSec(null));
   const taxa = (
@@ -11758,6 +11828,8 @@ function BackupTab({ calendarioCard = null, semanaSeg = false, calMostra = "tudo
       </div>
       {/* 17/12/2026: falar com a gente e a versão do app (para o suporte saber qual versão a pessoa tem) */}
       <div className="cfg-group">
+        {row("convidar", "#15803D", ic(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M19 8v6M16 11h6" /></>), "Convidar um colega", "O link abre direto na criação da conta", () => convidarColega())}
+        {onInstalar && row("instalar", "#0F766E", ic(<><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M12 7v7M9 11l3 3 3-3" /></>), "Instalar no celular", "Ícone na tela, abre como aplicativo", onInstalar)}
         {row("contato", "#0EA5E9", ic(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><polyline points="3.5 6.5 12 13 20.5 6.5" /></>), "Falar com a gente", "Dúvida, ideia ou algo que não funcionou", () => { registrarUso("contato"); const v = versaoApp(); location.href = `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent("Sallos: ")}&body=${encodeURIComponent("\n\n\n---\nVersão do app: " + v.txt + "\nAparelho: " + (/iPhone|iPad/.test(navigator.userAgent) ? "iPhone/iPad" : /Android/.test(navigator.userAgent) ? "Android" : "Computador"))}`; })}
       </div>
       <div className="cfg-versao" id="cfg-versao">Sallos · versão de {versaoApp().txt}</div>
