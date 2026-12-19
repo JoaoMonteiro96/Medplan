@@ -9937,7 +9937,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .qdt-it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px dashed var(--border)}
 .qdt-it span b{display:block;font-size:14px;font-weight:600}.qdt-it span small{display:block;font-size:12px;color:var(--text-dim)}.qdt-it>b{font:600 14px Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .app .qdt-it .pl-rb{min-height:34px;padding:4px 12px}
-.app .qdt-det .qdt-cobrar{margin-top:10px;background:#FDE047;border-color:#EAB308;color:#713F12;min-height:40px;padding:6px 18px;font-size:14px}
+.app .qdt-det .qdt-cobrar{margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;min-height:40px;padding:6px 18px;font-size:14px}
 .qdt-vazio{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:34px 20px;color:var(--text-dim);font-size:15px}.qdt-vazio b{color:var(--text);font:600 17px Manrope,system-ui,sans-serif}
 :root[data-theme="dark"] .qdt-topo .qdt-sub b,:root[data-theme="dark"] .qdt-a1{color:#FBBF24}:root[data-theme="dark"] .qdt-topo .qdt-sub.ok b{color:var(--verde-t)}:root[data-theme="dark"] .qdt-a2{color:#FB923C}:root[data-theme="dark"] .qdt-a3{color:#F87171}
 :root[data-theme="dark"] .app .qdt-det .qdt-cobrar{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#FBBF24}
