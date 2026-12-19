@@ -7180,6 +7180,11 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .rc-res > div { display: flex; justify-content: space-between; padding: 3px 0; } .rc-res .t { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 7px; font-weight: 700; } .rc-res .t b { color: #15803D; }
         .add-sheet { max-height: 92vh; max-height: 92dvh; overflow-y: auto; }
         .add-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .add-top .sheet-title { flex: 1; min-width: 0; }
+        .add-atalhos { display: flex; gap: 8px; flex-shrink: 0; }
+        .add-at { width: 42px; height: 42px; border-radius: 12px; border: 0; display: grid; place-items: center; background: #EEF3EF; color: #0B3D2E; cursor: pointer; }
+        .add-at:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+        :root[data-theme="dark"] .add-at { background: rgba(52,211,153,.12); color: #6EE7B7; }
         .app .add-lista { margin-bottom: 4px; box-shadow: none; }
         .add-op > svg { color: var(--text-dim); opacity: .7; }
         .add-mais { display: flex; gap: 18px; justify-content: center; margin-top: 6px; }
@@ -9956,7 +9961,8 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .rc-tb .rc-atr,.app .rc-tb tr.atr .rc-c-prev{color:#713F12}.app .rc-tb .rc-atr{background:#FDE047;border-radius:999px;padding:2px 9px;font-weight:700;white-space:nowrap}
 .app .rc-tb tr.atr .rc-c-prev{font-weight:600}
 :root[data-theme="dark"] .app .rc-tb tr.atr .rc-c-prev{color:#FDE047}
-.app .rc-tb .pl-cob,.app .qd-n .pl-cob{background:#FDE047;border-color:#EAB308;color:#713F12}
+.app .rc-tb .pl-cob,.app .qd-n .pl-cob{background:#FFFBEB;border-color:#FCD34D;color:#92400E}
+:root[data-theme="dark"] .app .rc-tb .pl-cob,:root[data-theme="dark"] .app .qd-n .pl-cob{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#FBBF24}
 /* caixas por tipo em Recebimentos do computador */
 .rc-tb tr.rc-g th,.rc-tb tr.rc-g td{background:var(--surface-2);padding-top:9px;padding-bottom:9px;border-bottom:1px solid var(--border)}
 .rc-tb tbody.rc-cx+tbody.rc-cx tr.rc-g th,.rc-tb tbody.rc-cx+tbody.rc-cx tr.rc-g td{border-top:8px solid var(--surface)}
@@ -10263,7 +10269,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {quickOpen && (
         <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={vinculos} shifts={shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
-          addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={simples && !desk ? () => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); } : null} />
+          addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
 
       {cargoOpen && (
@@ -10369,17 +10375,19 @@ function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, onVale, vincu
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet add-sheet" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
-        <div className="add-top">{kind && !inicial && <button type="button" className="link-btn" onClick={() => setKind(null)}>‹ Voltar</button>}<div className="sheet-title" style={{ margin: 0 }}>{titulo}</div></div>
+        <div className="add-top">{kind && !inicial && <button type="button" className="link-btn" onClick={() => setKind(null)}>‹ Voltar</button>}<div className="sheet-title" style={{ margin: 0 }}>{titulo}</div>
+          {!kind && (onFalar || onVale) && <div className="add-atalhos">
+            {onFalar && <button type="button" className="add-at" id="add-falar" aria-label="Fale ou escreva" title="Fale ou escreva" onClick={onFalar}><IconMic size={20} /></button>}
+            {onVale && <button type="button" className="add-at" id="add-vale" aria-label="Vale a pena esse plantão?" title="Vale a pena esse plantão?" onClick={onVale}><ProIc n="calculo" size={20} /></button>}
+          </div>}</div>
         {!kind && (
           <>
             <div className="cfg-group add-lista">
-              {onFalar && <button type="button" className="cfg-row add-op" id="add-falar" onClick={onFalar}><i aria-hidden="true"><IconMic size={20} /></i><span className="cfg-txt"><b>Fale ou escreva</b><small>Plantão, gasto, recebi ou paguei, numa frase</small></span><IconChevronRight size={18} /></button>}
               {(simples ? ["plantao", "despesa", "unica", "cargo", "recorrente"].map((k) => ADD_OPCOES.find((o) => o[0] === k)) : ADD_OPCOES).map(([k, l, d, ic]) => (
                 <button key={k} type="button" className="cfg-row add-op" data-add={k} onClick={() => (k === "despesa" ? onDespesa() : setKind(k))}>
                   <i aria-hidden="true"><ProIc n={ic} size={20} /></i><span className="cfg-txt"><b>{l}</b><small>{d}</small></span><IconChevronRight size={18} />
                 </button>
               ))}
-              {onVale && <button type="button" className="cfg-row add-op" id="add-vale" onClick={onVale}><i aria-hidden="true"><ProIc n="calculo" size={20} /></i><span className="cfg-txt"><b>Vale a pena esse plantão?</b><small>Fazer a conta</small></span><IconChevronRight size={18} /></button>}
             </div>
           </>
         )}

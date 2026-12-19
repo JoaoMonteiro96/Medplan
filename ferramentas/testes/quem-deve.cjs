@@ -104,7 +104,8 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
     ok((await sobra(p)) <= 1, 'completo: a tela saiu da largura');
     await foto(p, 'completo-412-2-tela');
     await p.evaluate(() => document.querySelector('.dock .dk-novo').click()); await p.waitForTimeout(600);
-    ok(!(await p.$('#add-vale')), 'completo: "Vale a pena?" não devia aparecer no +');
+    ok(!!(await p.$('.add-atalhos #add-vale')) && !!(await p.$('.add-atalhos #add-falar')), 'completo: microfone e "Vale a pena?" deviam estar no canto de cima da janela do +');
+    ok(await p.evaluate(() => !document.querySelector('.add-lista #add-falar') && !document.querySelector('.add-lista #add-vale')), 'completo: microfone e "Vale a pena?" não deviam estar na lista');
     ok(erros.length === 0, 'completo: erros: ' + erros.join(' | '));
     await ctx.close(); }
   { const { ctx, p, erros } = await abrirApp(nav, s.url, { largura: 344, altura: 760, cenario: 'completo' });
