@@ -30,6 +30,7 @@ TELAS = {
     "_m:recebi": "1º passo: marcou recebido", "_m:indicou": "Convidou um colega",
     "_m:convite": "Chegou por convite", "_guia:plantao": "Fim do guia: lançar 1º plantão", "_guia:ver": "Fim do guia: ver o app primeiro",
     "_a:instalar": "Abriu como instalar",
+    "deve": "Quem me deve", "_a:fatura": "Importar fatura (pelo cadastro de despesa)",
 }
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]

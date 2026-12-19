@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -414,6 +414,68 @@ function QuemDeve({ itens = [], hojeIso, onCobrar }) {
   );
 }
 
+// ================= Quem me deve, como tela (19/12/2026) =================
+// Pedido do João: no modo Simples, no lugar de Metas (quem usa o app como agenda quer acompanhar o que está atrasando).
+// Celular e computador: total que falta, quanto já passou do dia, barra por tempo de atraso e um hospital por linha;
+// tocar no hospital abre o que falta cair, com "Recebi" em cada um e "Cobrar".
+const QD_FX = [["No prazo", (d) => d <= 0], ["1 a 30 dias", (d) => d >= 1 && d <= 30], ["31 a 60 dias", (d) => d >= 31 && d <= 60], ["Mais de 60 dias", (d) => d > 60]];
+function QuemDeveTela({ itens = [], hojeIso, onCobrar }) {
+  const [ab, setAb] = useState(null);
+  const dm = (iso) => fmtDatePt(iso).slice(0, 5);
+  const mapa = new Map();
+  itens.forEach((it) => {
+    const k = it.vinculoId; if (!mapa.has(k)) mapa.set(k, { k, nome: String(it.nome || "").split(" · ")[0], cor: it.cor, v: [0, 0, 0, 0], l: [], tot: 0, pior: 0 });
+    const o = mapa.get(k), d = diasEntre(it.dateIso, hojeIso), i = QD_FX.findIndex((f) => f[1](d)), n = Number(it.net) || 0;
+    o.v[i] += n; o.tot += n; o.l.push({ it, d }); if (d > o.pior) o.pior = d;
+  });
+  const L = [...mapa.values()].sort((a, b) => (b.tot - b.v[0]) - (a.tot - a.v[0]) || b.tot - a.tot);
+  L.forEach((o) => o.l.sort((a, b) => String(a.it.dateIso).localeCompare(String(b.it.dateIso))));
+  const T = [0, 1, 2, 3].map((i) => L.reduce((a, o) => a + o.v[i], 0)), total = T.reduce((a, v) => a + v, 0), atrasado = total - T[0];
+  const barra = (v, cls) => <div className={cls} aria-hidden="true">{v.map((x, i) => (x > 0.004 ? <i key={i} className={"qdt-f" + i} style={{ flex: x }} /> : null))}</div>;
+  const recebi = (it) => { it.toggle(); vibrar(6); avisar("Recebido: " + String(it.nome || "").split(" · ")[0], () => it.toggle()); };
+  const faixa = (d) => (d > 60 ? 3 : d > 30 ? 2 : d > 0 ? 1 : 0);
+  if (L.length === 0) return (
+    <div className="qdt" id="quem-deve-tela"><section className="card qdt-vazio" id="qdt-vazio"><IconCheck size={30} color="var(--verde-t)" /><b>Ninguém te deve nada</b><span>Os plantões feitos e ainda não recebidos aparecem aqui, por hospital.</span></section></div>
+  );
+  return (
+    <div className="qdt" id="quem-deve-tela">
+      <section className="card qdt-topo" id="qdt-topo">
+        <div className="qdt-rot">Falta receber</div>
+        <div className="qdt-tot mono" id="qdt-total">{fmtBRL(total)}</div>
+        <div className={`qdt-sub ${atrasado > 0.004 ? "" : "ok"}`} id="qdt-atraso">{atrasado > 0.004 ? <><b>{fmtBRL(atrasado)}</b> já passou do dia de cair</> : <><b>Nada atrasado</b> · tudo dentro do prazo</>}</div>
+        {barra(T, "qdt-barra")}
+        <div className="qdt-leg">{QD_FX.map((f, i) => (T[i] > 0.004 ? <span key={f[0]}><i className={"qdt-f" + i} />{f[0]} <b>{fmtBRL(T[i])}</b></span> : null))}</div>
+      </section>
+      <section className="card qdt-lista" id="qdt-lista">
+        <h3>Por hospital</h3>
+        {L.map((o) => { const aberto = ab === o.k, atr = o.tot - o.v[0], f = faixa(o.pior), n = o.l.length; return (
+          <div className="qdt-h" key={o.k} data-grupo={o.nome}>
+            <button type="button" className="qdt-cab" aria-expanded={aberto} onClick={() => setAb(aberto ? null : o.k)}>
+              <span className="legend-dot" style={{ background: o.cor }} />
+              <span className="qdt-nm"><b>{o.nome}</b><small>{n} a receber · {o.pior > 0 ? <em className={"qdt-a" + f}>atrasado há {o.pior} {o.pior === 1 ? "dia" : "dias"}</em> : "no prazo"}</small></span>
+              <b className="qdt-v mono">{fmtBRL(o.tot)}</b>
+              <span className="qdt-seta" aria-hidden="true"><IconChevronDown size={18} /></span>
+              {atr > 0.004 && barra(o.v, "qdt-mini")}
+            </button>
+            {aberto && (
+              <div className="qdt-det">
+                {o.l.map(({ it, d }) => (
+                  <div className="qdt-it" key={it.key} data-item={it.key}>
+                    <span><b>{it.tipo === "plantao" && it.trab ? "Plantão de " + dm(it.trab) : String(it.dateLabel || it.nome || "").split(" · ")[0]}</b><small>{d > 0 ? `era para cair ${dm(it.dateIso)} · há ${d} ${d === 1 ? "dia" : "dias"}` : d === 0 ? "cai hoje" : `cai ${dm(it.dateIso)}`}</small></span>
+                    <b className="mono">{fmtBRL(it.net)}</b>
+                    <button type="button" className="pl-rb" onClick={() => recebi(it)} aria-label={"Marcar como recebido: " + it.nome}>Recebi</button>
+                  </div>
+                ))}
+                {onCobrar && atr > 0.004 && <button type="button" className="btn btn-ghost qdt-cobrar" onClick={() => onCobrar(o.k)}>Cobrar pelo WhatsApp</button>}
+              </div>
+            )}
+          </div>
+        ); })}
+      </section>
+    </div>
+  );
+}
+
 // ================= Plantões do mês por hospital (abaixo do calendário, só no computador) =================
 function PlantoesResumoPc({ linhas = [], mes }) {
   if (!linhas.length) return null;
@@ -449,5 +511,5 @@ function PlantoesResumoPc({ linhas = [], mes }) {
   );
 }
 
-export { BuscaGeral, RecebimentosPc, QuemDeve, PlantoesResumoPc };
+export { BuscaGeral, RecebimentosPc, QuemDeve, QuemDeveTela, PlantoesResumoPc };
 export default VisaoAno;

@@ -19,6 +19,8 @@ const VisaoAno = telaDepois(() => import("./telas/computador.jsx"));
 const BuscaGeral = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.BuscaGeral })));
 const RecebimentosPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.RecebimentosPc })));
 const QuemDeve = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.QuemDeve })));
+// 19/12/2026: "Quem me deve" como tela própria (modo Simples, no lugar de Metas)
+const QuemDeveTela = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.QuemDeveTela })));
 const PlantoesResumoPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.PlantoesResumoPc })));
 // 13/12/2026: Sallos Voice (lançar por fala ou texto)
 const VozSheet = telaDepois(() => import("./telas/voz.jsx"));
@@ -1397,6 +1399,7 @@ const PAGE_TITLES = {
   despesas: ["Contas", "Contas fixas e gastos do mês"],
   investimentos: ["Investimentos", "Carteira, distribuição e rentabilidade"],
   metas: ["Metas", "Teto de gastos e seus objetivos"],
+  deve: ["Quem me deve", "O que cada hospital ainda não pagou"],
   visao: ["Relatórios", "Comparativos e ganho por hora"],
   contabilidade: ["Impostos", "Impostos, notas e imposto de renda"],
   backup: ["Configurações", "Conta, nuvem, tributação e backup"],
@@ -1567,7 +1570,7 @@ function CountUp({ value, format = fmtBRL, duration = 650 }) {
 }
 
 // Barra de páginas no topo, com rolagem lateral e indicador que desliza até a página ativa
-const NAV_LABELS = { ano: "Visão do ano", organizacao: "Contas", inicio: "Hoje", faturamento: "Recebimentos", calendario: "Plantões", despesas: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
+const NAV_LABELS = { deve: "Quem me deve", ano: "Visão do ano", organizacao: "Contas", inicio: "Hoje", faturamento: "Recebimentos", calendario: "Plantões", despesas: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 function NavStrip({ items, active, onPick }) {
   const wrap = useRef(null);
   const [ind, setInd] = useState(null);
@@ -1666,7 +1669,7 @@ async function abrirAnexo(a) {
 async function apagarAnexo(a) {
   try { if (a.path) { const c = await sbComSessao(); if (c) await c.sb.storage.from(ANEXO_BUCKET).remove([a.path]); } else await idbOp("readwrite", (st) => st.delete(a.id)); } catch (e) {}
 }
-function AnexosField({ value = [], onChange }) {
+function AnexosField({ value = [], onChange, rotulo = "Anexar nota fiscal ou recibo" }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
   const [erro, setErro] = useState("");
@@ -1687,7 +1690,7 @@ function AnexosField({ value = [], onChange }) {
         </div>
       ))}
       <input ref={ref} type="file" accept="image/*,application/pdf" multiple style={{ display: "none" }} onChange={(e) => enviar(e.target.files)} />
-      <button type="button" className="btn btn-ghost sm anx-add" disabled={busy} onClick={() => ref.current && ref.current.click()}>{busy ? "Enviando…" : <><ProIc n="clipe" size={16} /> Anexar nota fiscal ou recibo</>}</button>
+      <button type="button" className="btn btn-ghost sm anx-add" disabled={busy} onClick={() => ref.current && ref.current.click()}>{busy ? "Enviando…" : <><ProIc n="clipe" size={16} /> {rotulo}</>}</button>
       {erro && <div className="note-bad" style={{ marginTop: 6 }}>{erro}</div>}
       {(value || []).length > 0 && <div className="field-hint">{(value || []).every((a) => a.path) ? "Guardado na sua nuvem e neste aparelho." : "Guardado neste aparelho. Com a nuvem ligada, vai também para a nuvem."}</div>}
     </div>
@@ -1876,8 +1879,8 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, onA
       <div className="dsb-brand"><span className="tb-logo"><IconLogo size={32} /></span><span className="brand-nm">Sa<span>ll</span>os</span></div>
       <button type="button" className="dsb-new" onClick={onNovo}><IconPlus size={16} color="#fff" /> Novo lançamento</button>
       <nav className="dsb-nav">
-        <div className="dsb-sec"><span className="dsb-lb">Dia a dia</span>{grupo(["inicio", "faturamento", "calendario", "despesas", "ano"])}</div>
-        <div className="dsb-sec"><span className="dsb-lb">Patrimônio</span>{grupo(["investimentos", "metas"])}</div>
+        <div className="dsb-sec"><span className="dsb-lb">Dia a dia</span>{grupo(["inicio", "faturamento", "deve", "calendario", "despesas", "ano"])}</div>
+        {["investimentos", "metas"].some((id) => !ocultar.includes(id)) && <div className="dsb-sec"><span className="dsb-lb">Patrimônio</span>{grupo(["investimentos", "metas"])}</div>}
         <div className="dsb-sec"><span className="dsb-lb">Ferramentas</span>{grupo(["contabilidade", "importar"])}{onVale && <button type="button" className="dsb-i" id="dsb-vale" onClick={onVale}><ProIc n="calculo" size={18} /><span>Vale a pena?</span></button>}</div>
       </nav>
       {onModo && <ModoTroca valor={modo} onTrocar={onModo} />}
@@ -1892,8 +1895,8 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, onA
 
 // barra de ações suspensa (celular): 5 seções + "Mais", que abre as outras numa folha
 // barra de baixo do celular: Hoje, Plantões, +, Contas e Mais
-const SECAO_TOPO = { ano: "Dia a dia", inicio: "Dia a dia", faturamento: "Dia a dia", calendario: "Dia a dia", despesas: "Dia a dia", organizacao: "Dia a dia", investimentos: "Patrimônio", metas: "Patrimônio", contabilidade: "Ferramentas", importar: "Ferramentas", visao: "Ferramentas", backup: "Sua conta" };
-const TITULO_CURTO = { ano: "Visão do ano", inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
+const SECAO_TOPO = { deve: "Dia a dia", ano: "Dia a dia", inicio: "Dia a dia", faturamento: "Dia a dia", calendario: "Dia a dia", despesas: "Dia a dia", organizacao: "Dia a dia", investimentos: "Patrimônio", metas: "Patrimônio", contabilidade: "Ferramentas", importar: "Ferramentas", visao: "Ferramentas", backup: "Sua conta" };
+const TITULO_CURTO = { deve: "Quem me deve", ano: "Visão do ano", inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 const DOCK_GRUPOS = [["inicio", "Hoje", ["inicio"]], ["calendario", "Plantões", ["calendario", "faturamento"]], null, ["despesas", "Contas", ["despesas", "organizacao"]]];
 const DOCK_MAIS = ["investimentos", "metas", "contabilidade", "importar"]; // Ajustes só pela engrenagem; "Vale a pena?" também fica aqui
 const DOCK_NOMES = { investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
@@ -1988,7 +1991,7 @@ function Dock({ active, onPick, onNovo, onFalar, onVale, ocultar = [], modo, onM
           return <button key={id} type="button" data-tab={id} className={`dk-btn ${on ? "on" : ""}`} aria-current={on ? "page" : undefined} onClick={() => ir(grupo.includes(active) ? active : id)}><i className="dk-ic"><Ic size={21} /></i><span className="dk-rot">{rot}</span></button>;
         })}
         {semMais
-          ? <button type="button" data-tab="metas" className={`dk-btn ${active === "metas" ? "on" : ""}`} aria-current={active === "metas" ? "page" : undefined} onClick={() => ir("metas")}><i className="dk-ic"><IconTarget size={21} /></i><span className="dk-rot">Metas</span></button>
+          ? <button type="button" data-tab="deve" className={`dk-btn ${active === "deve" ? "on" : ""}`} aria-current={active === "deve" ? "page" : undefined} onClick={() => ir("deve")}><i className="dk-ic"><IconClock size={21} /></i><span className="dk-rot">Me devem</span></button>
           : <button type="button" className={`dk-btn ${mais || emMais ? "on" : ""}`} aria-label="Mais seções" aria-expanded={mais} onClick={() => setMais((v) => !v)}><i className="dk-ic"><IconMore size={21} /></i><span className="dk-rot">Mais</span></button>}
       </nav>
     </>
@@ -2004,9 +2007,9 @@ function GrupoSeg({ itens, ativo, onPick }) {
 }
 
 // ---- modo Simples x Completo: os dados são os mesmos, o Simples só esconde as seções avançadas ----
-const OCULTAS_SIMPLES = ["investimentos", "visao", "contabilidade", "importar"];
+const OCULTAS_SIMPLES = ["investimentos", "visao", "contabilidade", "importar", "metas"]; // 19/12/2026: Metas saiu do Simples; no lugar, "Quem me deve"
 const MODOS_APP = [
-  ["simples", "Simples", "Para organizar o dia a dia", ["Plantões, recebimentos e contas", "Calendário, férias e metas", "Quanto separar para o imposto"], "Bom para quem quer saber o que entra, o que sai e o que sobra no mês."],
+  ["simples", "Simples", "Para organizar o dia a dia", ["Plantões, recebimentos e contas", "Calendário, férias e quem está te devendo", "Quanto separar para o imposto"], "Bom para quem quer saber o que entra, o que sai e o que sobra no mês."],
   ["completo", "Completo", "Para quem também investe ou tem empresa", ["Tudo do Simples", "Investimentos com cotação automática", "Guias, imposto de renda e importação"], "Bom para quem investe, emite nota como PJ ou gosta de acompanhar tudo em gráficos."],
 ];
 function ModoEscolha({ valor, onEscolher }) {
@@ -2053,7 +2056,7 @@ const AJUDA = [
   { c: "comecar", q: "Como instalo o Sallos no Android? Tem na loja de aplicativos?", p: ["Não tem na loja: o Sallos se instala pelo site.", "Abra sallos.com.br no Chrome.", "Toque nos três pontinhos, em cima, e em Instalar aplicativo (ou Adicionar à tela inicial).", "Abra pelo ícone. Segurando o dedo nele, aparecem os atalhos Lançar plantão e Pagar conta."] },
   { c: "comecar", q: "O Sallos funciona sem internet?", p: ["Sim. Depois da primeira vez, o app abre e mostra os seus dados sem internet.", "Dá para lançar plantões e contas e marcar o que caiu e o que foi pago. Fica salvo no aparelho e vai para a nuvem quando a internet voltar.", "Precisam de internet: entrar na conta, a nuvem, cotações, dividendos e a busca e a análise de papéis."] },
   { c: "comecar", q: "Apareceu \"Não deu para abrir esta tela agora\" ou \"Nova versão do Sallos pronta\". O que faço?", p: ["Não deu para abrir esta tela agora: a tela não baixou. Confira a internet e toque em Atualizar.", "Nova versão do Sallos pronta: toque em Atualizar para usar a versão nova. Os seus dados continuam."] },
-  { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, metas e quanto separar para o imposto.", "O Completo mostra também investimentos, impostos (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
+  { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, quem está te devendo e quanto separar para o imposto.", "O Completo mostra também investimentos, impostos (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
   { c: "receber", q: "O hospital pagou menos do que devia. Como anoto?", p: ["Toque em Recebi no plantão.", "No aviso que aparece embaixo, toque em Outro valor?.", "Escreva quanto caiu na conta e toque em Salvar. O saldo passa a usar esse valor.", "Com o tempo, Plantões › Recebimentos mostra em Atraso dos hospitais quem costuma pagar depois do combinado."], ir: "faturamento" },
   { c: "receber", q: "Como sei se um hospital costuma atrasar?", p: ["Em Plantões › Recebimentos, veja Atraso dos hospitais.", "Cada hospital mostra o combinado, quantos dias costuma atrasar (pelo dia em que você marcou Recebi) e quando o próximo pagamento deve cair de verdade.", "No topo aparece quanto do que você tem a receber deve cair depois do combinado.", "Marque Recebi no dia em que o dinheiro cai, para a conta ficar certa.", "Com dois ou mais plantões, a folga e o caixa dos próximos 30 dias já contam com o atraso de costume."], ir: "faturamento" },
   { c: "plantoes", q: "Como ponho meus plantões na agenda do celular?", p: ["Toque na engrenagem e abra Calendário.", "Em Plantões na agenda do celular, toque em Baixar.", "Abra o arquivo baixado: o celular pergunta em qual agenda colocar (Google Agenda ou Calendário do iPhone).", "Vão os plantões de hoje em diante. Lançou plantões novos? Baixe de novo."], ir: "backup" },
@@ -2068,7 +2071,7 @@ const AJUDA = [
   { c: "comecar", q: "Como vejo o ano inteiro de uma vez?", pc: true, p: ["No computador, abra Visão do ano, na barra do lado.", "O gráfico e a tabela mostram os 12 meses: quanto entrou, quanto saiu e a sobra. Clique em Mais detalhes para ver também imposto e investido.", "Use as abas para ver Por hospital, Despesas e Plantões.", "A última coluna soma até o mês de hoje. Os meses à frente aparecem mais claros: é o que já está lançado.", "Clique no nome de um mês (ou na barra dele) para abrir aquele mês.", "Para ver outro ano, use as setas ao lado do ano, no topo.", "Baixar planilha salva o ano num arquivo que abre no Excel."], ir: "ano" },
   { c: "comecar", q: "Como procuro uma tela, um hospital ou uma conta?", pc: true, p: ["No computador, clique em Buscar, no topo, ou aperte Ctrl + K (no Mac, ⌘ + K) ou a tecla /.", "Digite o que procura: o nome de uma tela, de um hospital, de uma conta, o código de um papel ou um mês (ex.: março).", "Use as setas para escolher e Enter para abrir."] },
   { c: "comecar", q: "Como baixo uma planilha (Excel)?", pc: true, p: ["No computador, as tabelas têm o botão Baixar planilha: Visão do ano, Recebimentos, Plantões por hospital, Contas, Rentabilidade mês a mês e Dividendos por papel.", "O arquivo abre no Excel, no Google Planilhas e no Numbers.", "Abriu tudo numa coluna só? No Excel, use Dados › De Texto/CSV e escolha ponto e vírgula como separador.", "Com os valores ocultos (olho), a planilha não baixa: mostre os valores antes."] },
-  { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", pc: true, p: ["No computador, abra Recebimentos.", "O quadro Quem me deve mostra, por hospital, o que está no prazo e o que está atrasado há até 30 dias, de 31 a 60 e há mais de 60.", "Clique em Cobrar para mandar a mensagem pelo WhatsApp.", "Na tabela de cima, clique em Atrasados para ver só o que passou do dia, com os dias de atraso."], ir: "faturamento" },
+  { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", p: ["No modo Simples: toque em Me devem, na barra de baixo (no computador, Quem me deve, na barra do lado).", "No topo aparece quanto falta receber e quanto já passou do dia de cair. A barra separa o que está no prazo do que atrasou há até 30 dias, de 31 a 60 e há mais de 60.", "Toque num hospital para ver cada plantão que falta cair. Toque em Recebi quando o dinheiro entrar.", "Cobrar pelo WhatsApp abre a mensagem pronta para o financeiro do hospital.", "No modo Completo: no computador, o quadro Quem me deve fica em Recebimentos; no celular, veja Recebimentos (os atrasados vêm primeiro)."], ir: "faturamento" },
   { c: "plantoes", q: "Como lanço um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia. Em Lançar neste dia, toque no hospital: já entra com o valor e o turno do último. Se o dia já tem plantão, toque antes em Lançar mais neste dia.", "Para outro valor ou turno, toque em Outro (na primeira vez, Plantão, cargo ou evento): escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Plantão que se repete: em Mais opções, use Repete a cada (1, 2, 3 ou 4 semanas). Pelo +, escolha Fixo, se repete."], ir: "calendario" },
   { c: "plantoes", q: "Mudei o valor de um plantão. Dá para mudar os outros do mesmo hospital?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Mude o valor, o turno ou as horas. Já fica salvo.", "Em Valer para quais plantões?, toque em Daqui em diante: os próximos plantões do hospital ainda não recebidos mudam juntos.", "Os anteriores não mudam. Errou? Toque em Desfazer."], ir: "calendario" },
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Em Plantões (no celular, aba Agenda): toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
@@ -2080,7 +2083,7 @@ const AJUDA = [
   { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque em Outro (na primeira vez, Plantão, cargo ou evento; se o dia já tem plantão, antes em Lançar mais neste dia) e escolha Evento.", "Digite o nome e, se quiser, a hora, e toque em Salvar evento.", "O evento aparece em roxo. Toque nele para mudar; a lixeira ao lado apaga."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["Em Plantões (no celular, aba Agenda), toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar no calendário. Os dias ficam em azul."], ir: "calendario" },
   { c: "plantoes", q: "Como apago um plantão que se repete? E os plantões das férias?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Em Plantão que se repete, toque em Apagar este e os (N) seguintes.", "Para tirar vários de um hospital, use Apagar vários de (hospital) e escolha De hoje em diante ou Todos.", "Férias: toque em Férias, escolha os dias e toque em Tirar os plantões da agenda (o botão mostra quantos são)."], ir: "calendario" },
-  { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no topo de Metas; no computador, na barra do lado).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
+  { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena? (no celular, em Mais; no modo Simples, no fim da janela do botão +; no computador, na barra do lado).", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
   { c: "invest", q: "Como lanço um investimento?", p: ["Em Investimentos, toque em Novo investimento e escolha Compra / aporte.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, fundo de investimento, exterior, cripto) e o código ou o nome.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", p: ["Abra Importar (no celular, em Mais).", "Nota de corretagem traz as compras e vendas do mês. Minha carteira traz o que você já tem.", "Envie o PDF, a planilha ou a foto. Se o PDF tiver senha, o app pede.", "Confira o que o app leu e toque em Importar."], m: "completo", ir: "importar" },
   { c: "invest", q: "O app não leu minha nota ou minha fatura. O que faço?", p: ["Use o arquivo original da corretora ou do banco. Fatura: prefira CSV ou OFX; PDF escaneado o app não lê. Nota escaneada: envie como foto.", "Foto da nota: de frente, nítida, só a parte dos negócios. PDF com senha: o app pede (em geral, os primeiros dígitos do CPF).", "Apareceu A soma não bate com a nota? Compare as linhas com a nota. Na que estiver errada, escolha Ignorar e lance à mão em Investimentos.", "Importou errado? Em Importar, em Importações anteriores, toque em Desfazer."], m: "completo", ir: "importar" },
@@ -2115,11 +2118,11 @@ const AJUDA = [
   { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital costuma pagar?, toque em Dia fixo do mês e, em Que dia o dinheiro cai?, toque no dia (5, 10, 15, 20, 25, 30 ou Outro).", "Hospital que já existe: ao lançar o plantão, abra Mais opções e, em Quando você recebe? (pelo botão +, Quando paga), toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Se o hospital não conta o mês de 1 a 31, escolha em Quais plantões entram em cada pagamento? (De 16 a 15, De 21 a 20 ou Outro). Embaixo aparece um exemplo de quando cada plantão cai.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa?", p: ["Toque no + e escolha Despesa.", "Digite o nome, o valor e o dia do vencimento.", "Marque Todo mês. Ela volta sozinha nos próximos meses."], ir: "despesas" },
-  { c: "contas", q: "Como anexo a nota ou o recibo de uma despesa? O que é \"Dedutível no imposto de renda\"?", p: ["Ao lançar a despesa (+ › Despesa) ou ao abrir uma conta em Contas, toque em Anexar nota fiscal ou recibo.", "Vale PDF ou foto de até 10 MB. Fica guardado no aparelho e, com a conta ligada, na sua nuvem.", "Dedutível no imposto de renda (modo Completo): marque nos gastos que descontam no IR. Saúde e escola já vêm marcadas.", "Esses gastos saem no relatório do contador. Saúde e escola aparecem também em Impostos › IR do ano."], ir: "despesas" },
+  { c: "contas", q: "Como anexo a nota ou o recibo de uma despesa? O que é o selo \"IR\"?", p: ["Ao lançar a despesa (+ › Despesa) ou ao abrir uma conta em Contas, toque em Anexar nota fiscal ou recibo.", "Vale PDF ou foto de até 10 MB. Fica guardado no aparelho e, com a conta ligada, na sua nuvem.", "O selo IR aparece ao lado do gasto que conta no imposto de renda. Saúde e educação entram sozinhos; toque no selo para ver o motivo ou tirar aquele gasto.", "Para marcar outro gasto, abra a conta em Contas e toque no IR cinza ao lado de Categoria.", "A soma aparece em Impostos › IR do ano e no relatório do contador (modo Completo)."], ir: "despesas" },
   { c: "contas", q: "Como marco uma conta como paga?", p: ["Em Contas, em Esta semana, toque em Paguei na conta. Dá para pagar antes do vencimento.", "Em Todas as contas, toque no círculo ao lado da conta.", "Para desfazer, toque em Paga (ou no círculo de novo)."], ir: "despesas" },
   { c: "contas", q: "Como apago uma conta?", p: ["No celular, em Contas, arraste a conta para a esquerda e toque em Apagar.", "No computador, clique no lápis da conta e em Excluir.", "Apagou sem querer? Toque em Desfazer no aviso que aparece embaixo.", "Conta de todo mês para a partir do mês aberto. Os meses anteriores continuam como estão."], ir: "despesas" },
   { c: "contas", q: "O que é o Tenho agora?", p: ["Em Contas, Tenho agora é o que já caiu no mês, menos as contas já pagas, menos o que você investiu.", "Embaixo, Depois das contas mostra quanto fica quando você pagar as que ainda faltam.", "Toque na caixinha para ver a conta passo a passo."], ir: "despesas" },
-  { c: "contas", q: "Como crio uma meta e o teto de gastos?", p: ["Abra Metas (no celular, em Mais; no modo Simples, na barra de baixo).", "Meta: toque em + Nova meta, dê o nome, o valor alvo e o prazo, e toque em Criar meta.", "Teto de gastos do mês: toque em Definir teto, digite o valor e toque em Salvar teto.", "Em Teto por categoria, dá para pôr um limite para cada tipo de gasto."], ir: "metas" },
+  { c: "contas", q: "Como crio uma meta e o teto de gastos?", p: ["Abra Metas (no celular, em Mais). No modo Simples a tela Metas não aparece: troque para o Completo na engrenagem, em Modo do app.", "Meta: toque em + Nova meta, dê o nome, o valor alvo e o prazo, e toque em Criar meta.", "Teto de gastos do mês: toque em Definir teto, digite o valor e toque em Salvar teto.", "Em Teto por categoria, dá para pôr um limite para cada tipo de gasto."], ir: "metas" },
   { c: "contas", q: "Como paro uma conta fixa, um salário ou uma receita de todo mês?", p: ["Vá até o mês em que ela deixa de existir.", "Conta: no celular, arraste para a esquerda e toque em Apagar; no computador, clique no lápis e em Excluir.", "Cargo: em Plantões › Recebimentos, toque na linha dele e em Excluir. Receita que se repete: abra Recebimentos de todo mês, toque nela, no lápis e em Excluir.", "Ela para a partir desse mês; os meses anteriores continuam como estão. Errou? Toque em Desfazer."], ir: "despesas" },
   { c: "contas", q: "Por que o saldo em caixa é diferente da sobra do mês?", p: ["A sobra conta só o mês que você está vendo.", "O saldo em caixa soma todos os meses desde que você começou a usar o app."] },
   { c: "contas", q: "Como importo a fatura do cartão?", p: ["Abra Importar (no celular, em Mais) e escolha Fatura do cartão.", "Envie o arquivo do banco (PDF, CSV ou OFX). PDF escaneado o app não lê: baixe em CSV ou OFX.", "Confira as compras e as categorias. Mudou a categoria de uma loja? O app aprende para as próximas.", "Toque em Importar."], m: "completo", ir: "importar" },
@@ -2907,6 +2910,7 @@ const NAV_MAIN = [
 ];
 const NAV_MORE = [
   { id: "metas", short: "Metas", long: "Metas", icon: IconTarget },
+  { id: "deve", short: "Me devem", long: "Quem me deve", icon: IconClock }, // só no modo Simples
   { id: "visao", short: "Relatórios", long: "Relatórios", icon: IconPie },
   { id: "contabilidade", short: "Impostos", long: "Impostos", icon: IconCalc },
   { id: "importar", short: "Importar", long: "Importar", icon: IconUpload },
@@ -4267,6 +4271,14 @@ function App() {
   const updateShift = (id, data) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, gross: Number(data.gross) || 0, hours: Number(data.hours) || 0, date: data.date, prazoDias: Number(data.prazoDias) || 0, payDate: pagEm(data.date, Number(data.prazoDias) || 0) } : s));
   const updateOneOff = (id, data) => setOneOffIncomes((prev) => prev.map((o) => o.id === id ? { ...o, description: data.description, amount: Number(data.amount) || 0, date: data.date, taxOverride: Number(data.taxOverride) || 0, recebido: !!data.recebido, forma: data.forma || o.forma || "pf", tipoReceita: data.tipoReceita || o.tipoReceita } : o));
   const addOneOff = (data) => setOneOffIncomes((prev) => [...prev, { id: uid(), description: data.description, amount: Number(data.amount) || 0, date: data.date, taxOverride: Number(data.taxOverride) || 0, recebido: !!data.recebido, forma: data.forma || "pf", tipoReceita: data.tipoReceita || "outro", source: "manual" }]);
+  // selo IR tocado na lista de Contas: tira (ou devolve) o gasto da soma do imposto de renda
+  const marcarIR = (ref, v) => {
+    if (!ref) return;
+    if (ref.t === "exp") setExpenses((p) => p.map((e) => e.id === ref.id ? { ...e, dedutivel: !!v } : e));
+    else setRecurringExpenses((p) => p.map((r) => r.id === ref.id ? { ...r, dedutivel: !!v, ...(r.ajustes ? { ajustes: Object.fromEntries(Object.entries(r.ajustes).map(([k, a]) => [k, a && a.dedutivel !== undefined ? { ...a, dedutivel: !!v } : a])) } : {}) } : r));
+  };
+  // categorias que a pessoa mais usa (contas de todo mês pesam mais): vêm primeiro em Nova despesa
+  const catsUso = useMemo(() => { const m = {}; recurringExpenses.forEach((r) => { if (r && r.category && !r.endMonth) m[r.category] = (m[r.category] || 0) + 3; }); expenses.forEach((e) => { if (e && e.category) m[e.category] = (m[e.category] || 0) + 1; }); return m; }, [expenses, recurringExpenses]);
   const updateExpense = (id, d) => setExpenses((prev) => prev.map((e) => e.id === id ? { ...e, description: d.description, amount: Number(d.amount) || 0, dueDate: d.dueDate || e.dueDate, category: d.category || e.category, ...(d.dedutivel !== undefined ? { dedutivel: !!d.dedutivel } : {}), ...(d.anexos ? { anexos: d.anexos } : {}) } : e));
   // conta que se repete: "só este mês" guarda um ajuste no mês; "daqui em diante" encerra a antiga no mês anterior e cria outra a partir deste
   const updateRecurringExpense = (id, d, mk, modo) => setRecurringExpenses((prev0) => {
@@ -4305,8 +4317,10 @@ function App() {
   const atrasadosDe = (vid) => {
     const h = new Date(), hoje = todayStr();
     const ant = new Date(h.getFullYear(), h.getMonth() - 1, 1);
-    return [...buildIncomeItems(ant.getFullYear(), ant.getMonth()), ...buildIncomeItems(h.getFullYear(), h.getMonth())]
-      .filter((i) => i.vinculoId === vid && !i.recebido && String(i.dateIso || "") < hoje)
+    // 19/12/2026: junta também o que ficou para trás há mais tempo (o mesmo que a tela "Quem me deve" mostra), sem repetir
+    const visto = new Set();
+    return [...buildIncomeItems(ant.getFullYear(), ant.getMonth()), ...buildIncomeItems(h.getFullYear(), h.getMonth()), ...quemDeve()]
+      .filter((i) => i.vinculoId === vid && !i.recebido && String(i.dateIso || "") < hoje && !visto.has(i.key) && visto.add(i.key))
       .sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso)));
   };
   const updateVinculoEscala = (id, escala) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, escala } : v));
@@ -4730,8 +4744,8 @@ function App() {
     setPerfilAb(false); avisar("Cadastro completo. Obrigado!");
   };
 
-  const trocarModo = (m) => { setContab((p) => ({ ...p, modoApp: m })); if (m === "simples" && OCULTAS_SIMPLES.includes(activeTab)) goTab("inicio"); };
-  const ocultasNav = ["organizacao", ...(contabAba ? [] : ["contabilidade"]), ...(simples ? OCULTAS_SIMPLES : [])];
+  const trocarModo = (m) => { setContab((p) => ({ ...p, modoApp: m })); if (m === "simples" && OCULTAS_SIMPLES.includes(activeTab)) goTab("inicio"); if (m !== "simples" && activeTab === "deve") goTab("faturamento"); };
+  const ocultasNav = ["organizacao", ...(contabAba ? [] : ["contabilidade"]), ...(simples ? OCULTAS_SIMPLES : ["deve"])];
   useEffect(() => { if (!contabAba && activeTab === "contabilidade") setActiveTab("inicio"); }, [contabAba, activeTab]);
 
   const addRecurringExpense = (data) => setRecurringExpenses((prev) => [...prev, { id: uid(), description: data.description, category: data.category || guessExpCat(data.description), amount: Number(data.amount) || 0,
@@ -5080,8 +5094,8 @@ function App() {
   // busca geral do computador: telas, lançar, hospitais, contas do mês, investimentos e perguntas da Ajuda
   const buscaItens = () => {
     const L = [];
-    const pistas = { inicio: "inicio saldo resumo", faturamento: "receber receita hospital pagamento", calendario: "agenda escala calendario", despesas: "contas despesas pagar gastos cartao", ano: "ano relatorio mes a mes", investimentos: "carteira acoes fii dividendos patrimonio", metas: "teto objetivo menos plantoes", contabilidade: "imposto das guia nota ir", importar: "nota corretagem fatura print planilha", backup: "ajustes conta nuvem backup tema" };
-    ["inicio", "faturamento", "calendario", "despesas", "ano", "investimentos", "metas", "contabilidade", "importar", "backup"].filter((id) => !ocultasNav.includes(id)).forEach((id) => L.push({ g: "Telas", t: NAV_LABELS[id], k: pistas[id], ic: id, run: () => goTab(id) }));
+    const pistas = { inicio: "inicio saldo resumo", faturamento: "receber receita hospital pagamento", calendario: "agenda escala calendario", despesas: "contas despesas pagar gastos cartao", ano: "ano relatorio mes a mes", investimentos: "carteira acoes fii dividendos patrimonio", metas: "teto objetivo menos plantoes", deve: "quem me deve atrasado atraso hospital cobrar", contabilidade: "imposto das guia nota ir", importar: "nota corretagem fatura print planilha", backup: "ajustes conta nuvem backup tema" };
+    ["inicio", "faturamento", "deve", "calendario", "despesas", "ano", "investimentos", "metas", "contabilidade", "importar", "backup"].filter((id) => !ocultasNav.includes(id)).forEach((id) => L.push({ g: "Telas", t: NAV_LABELS[id], k: pistas[id], ic: id, run: () => goTab(id) }));
     L.push({ g: "Telas", t: "Vale a pena esse plantão?", k: "calculo simular", ic: "vale", run: () => setValeAberto(true) }, { g: "Telas", t: "Ajuda", k: "duvida como faco", ic: "ajuda", run: () => setAjudaAberta(true) });
     L.push({ g: "Lançar", t: "Plantão", k: "novo lancar adicionar", ic: "mais", run: () => quickGo("plantao") }, { g: "Lançar", t: "Despesa", k: "nova conta gasto lancar adicionar", ic: "mais", run: () => quickGo("despesa") }, { g: "Lançar", t: "Cargo fixo", k: "novo salario lancar adicionar", ic: "mais", run: () => quickGo("cargo") });
     if (!simples) L.push({ g: "Lançar", t: "Investimento", k: "novo aporte compra lancar adicionar", ic: "mais", run: () => quickGo("aporte") });
@@ -6973,6 +6987,17 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .anx-open { flex: 1; min-width: 0; display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; text-align: left; border: none; background: none; font: inherit; color: var(--text); cursor: pointer; padding: 4px 0; }
         .anx-open > span { grid-row: span 2; font-size: 16px; align-self: center; }
         .anx-open b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .anx-open small { font-size: 12px; color: var(--text-dim); }
+        .ir-chip { display: inline-flex; align-items: center; justify-content: center; margin-left: 6px; font: 700 11px Inter, system-ui, sans-serif; letter-spacing: .02em; color: #6D28D9; background: #EDE9FE; border: 0; border-radius: 6px; padding: 2px 6px; min-height: 0; cursor: pointer; vertical-align: 1px; position: relative; }
+        .ir-chip::after { content: ""; position: absolute; inset: -11px -8px; }
+        .ir-chip.off { color: #64748B; background: transparent; box-shadow: inset 0 0 0 1px #CBD5E1; }
+        .ir-chip.fixo { margin: 0 8px 0 0; cursor: default; vertical-align: 3px; } .ir-chip.fixo::after { display: none; }
+        :root[data-theme="dark"] .ir-chip { background: rgba(139,92,246,.18); color: #C4B5FD; } :root[data-theme="dark"] .ir-chip.off { background: transparent; color: #94A3B8; box-shadow: inset 0 0 0 1px #475569; }
+        .ir-pop .ir-txt { font-size: 15px; line-height: 1.5; color: var(--text); margin: 4px 0 8px; } .ir-pop .ir-onde { font-size: 13px; color: var(--text-dim); margin: 0 0 16px; } .ir-pop .ir-txt:last-of-type { margin-bottom: 16px; } .ir-pop .ir-onde { margin-top: -8px; }
+        .ir-pop .apg-inv-bts.um { grid-template-columns: 1fr; }
+        .cat-cab { display: flex; align-items: center; gap: 8px; } .cat-cab .ir-chip { margin: 0 0 6px; }
+        @media (min-width: 1100px) { .app #desp-cats { grid-template-columns: repeat(8, 1fr); } }
+        .cat-btn.cat-mais { border-style: dashed; color: #64748B; }
+        .desp-extras { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-bottom: 16px; } .desp-extras .anx { flex: 0 1 auto; } .app .desp-fat { display: inline-flex; align-items: center; gap: 6px; }
         .xl-anx { font-size: 12px; } .xl-ded { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; color: #6D28D9; background: #EDE9FE; border-radius: 5px; padding: 1px 5px; vertical-align: 1px; }
         .ded-lista { margin-top: 10px; border-top: 1px solid var(--border); }
         .ded-it { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
@@ -7155,11 +7180,8 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .rc-res > div { display: flex; justify-content: space-between; padding: 3px 0; } .rc-res .t { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 7px; font-weight: 700; } .rc-res .t b { color: #15803D; }
         .add-sheet { max-height: 92vh; max-height: 92dvh; overflow-y: auto; }
         .add-top { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-        .add-op { display: grid; grid-template-columns: 44px minmax(0, 1fr) 18px; gap: 12px; align-items: center; width: 100%; text-align: left; border: 1.5px solid var(--border); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; background: var(--surface, #fff); font: inherit; color: var(--text); cursor: pointer; }
-        .add-op:hover { border-color: var(--teal); }
-        .add-op i { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font-style: normal; font-size: 20px; }
-        .add-op b { display: block; font-size: 15px; } .add-op small { display: block; font-size: 12px; color: var(--text-dim); margin-top: 2px; line-height: 1.35; }
-        .add-op > svg { color: var(--text-dim); }
+        .app .add-lista { margin-bottom: 4px; box-shadow: none; }
+        .add-op > svg { color: var(--text-dim); opacity: .7; }
         .add-mais { display: flex; gap: 18px; justify-content: center; margin-top: 6px; }
         .month-pill .mp-c { display: none; }
         @media (max-width: 370px) { .month-pill .mp-l { display: none; } .month-pill .mp-c { display: inline; } .month-pill .mp-open { min-width: 0; padding: 0 6px; font-size: 12px; } .month-pill button:not(.mp-open) { width: 26px; } .tb-left { gap: 8px; } }
@@ -9829,8 +9851,6 @@ html.ios .app select{font-size:16px}
 .inst-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--hair,var(--border));color:var(--text)}
 .inst-ic.inst-logo{background:none;border:0}.inst-ic.inst-logo img{border-radius:8px;display:block}
 /* Sallos Voice (13/12/2026) */
-.fala-bt.largo{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-radius:16px;padding:12px 14px;margin-bottom:12px;background:#15803D;color:#fff;font:inherit;cursor:pointer}
-.fala-bt.largo>svg:first-child{justify-self:center}.fala-bt.largo b{display:block;font-size:15px;font-weight:700}.fala-bt.largo small{display:block;font-size:13px;opacity:.85;margin-top:1px}
 .desp-bts{display:flex;gap:8px}.app .fala-ct{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .cal-bts{display:flex;gap:8px;flex-shrink:0}
 .sheet.fala{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));max-height:92dvh;overflow-y:auto}
@@ -9897,6 +9917,31 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 }
 .qd-tb .rc-c-nome{min-width:112px}.qd-tb th,.qd-tb td{padding-left:6px;padding-right:6px}.qd-tb th:first-child,.qd-tb td:first-child{padding-left:2px}.qd-tb td.num{font-size:13px}
 .app .qd-n .pl-cob{display:inline-flex;margin:5px 0 1px;padding:3px 11px;font-size:12px;min-height:0}
+/* 19/12/2026: "Quem me deve" como tela (modo Simples): resumo, barra por tempo de atraso e um hospital por linha */
+.qdt{display:flex;flex-direction:column;gap:14px}
+.qdt-topo .qdt-rot{font:600 11px Inter,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:var(--text-dim)}
+.qdt-topo .qdt-tot{font:600 32px/1.15 Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;margin:4px 0 2px;letter-spacing:-.02em}
+.qdt-topo .qdt-sub{font-size:14px;color:var(--text-dim)}.qdt-topo .qdt-sub b{color:#A16207;font-weight:600}.qdt-topo .qdt-sub.ok b{color:var(--verde-t)}
+.qdt-barra{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--surface-2);margin:14px 0 10px;gap:2px}.qdt-barra i{display:block;min-width:4px}
+.qdt-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text-dim)}.qdt-leg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.qdt-leg i{width:8px;height:8px;border-radius:50%}.qdt-leg b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.qdt-f0{background:#16A34A}.qdt-f1{background:#EAB308}.qdt-f2{background:#F97316}.qdt-f3{background:#DC2626}
+.app .qdt-lista{padding:6px 0}.qdt-lista>h3{font:600 16px Manrope,system-ui,sans-serif;margin:12px 18px 2px}
+.qdt-h{border-top:1px solid var(--hair,var(--border))}.qdt-h:first-of-type{border-top:0}
+.app .qdt-cab{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:14px 18px;font:inherit;color:inherit;cursor:pointer;min-height:64px}
+.qdt-cab>.legend-dot{margin:0}.qdt-cab .qdt-nm{min-width:0}.qdt-cab .qdt-nm b{display:block;font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.qdt-cab .qdt-nm small{display:block;font-size:13px;color:var(--text-dim);margin-top:1px}.qdt-cab .qdt-nm small em{font-style:normal;font-weight:600}
+.qdt-cab .qdt-v{font:600 15px Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.qdt-cab .qdt-seta{color:var(--text-dim);display:inline-flex;transition:transform .2s}.qdt-cab[aria-expanded="true"] .qdt-seta{transform:rotate(180deg)}
+.qdt-a1{color:#A16207}.qdt-a2{color:#C2410C}.qdt-a3{color:#DC2626}
+.qdt-mini{grid-column:2 / -1;display:flex;height:5px;border-radius:999px;overflow:hidden;gap:2px;margin-top:6px}.qdt-mini i{display:block;min-width:3px}
+.qdt-det{padding:0 18px 14px 18px}
+.qdt-it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px dashed var(--border)}
+.qdt-it span b{display:block;font-size:14px;font-weight:600}.qdt-it span small{display:block;font-size:12px;color:var(--text-dim)}.qdt-it>b{font:600 14px Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.app .qdt-it .pl-rb{min-height:34px;padding:4px 12px}
+.app .qdt-det .qdt-cobrar{margin-top:10px;background:#FDE047;border-color:#EAB308;color:#713F12;min-height:40px;padding:6px 18px;font-size:14px}
+.qdt-vazio{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:34px 20px;color:var(--text-dim);font-size:15px}.qdt-vazio b{color:var(--text);font:600 17px Manrope,system-ui,sans-serif}
+:root[data-theme="dark"] .qdt-topo .qdt-sub b,:root[data-theme="dark"] .qdt-a1{color:#FBBF24}:root[data-theme="dark"] .qdt-topo .qdt-sub.ok b{color:var(--verde-t)}:root[data-theme="dark"] .qdt-a2{color:#FB923C}:root[data-theme="dark"] .qdt-a3{color:#F87171}
+:root[data-theme="dark"] .app .qdt-det .qdt-cobrar{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#FBBF24}
+@media (min-width:1100px){.qdt-lista{max-width:none}.app .qdt-cab{padding:16px 22px}.qdt-det{padding:0 22px 16px}.qdt-lista>h3{margin:12px 22px 4px}}
 .qd-n{display:flex;align-items:flex-start;gap:9px;min-width:0}.qd-n>.legend-dot{flex-shrink:0;margin:6px 0 0}.qd-n>span:last-child{min-width:0}
 .qd-tb .rc-c-nome .qd-n b{display:block;line-height:1.3;overflow-wrap:break-word}.qd-tb .rc-c-nome .qd-n small{display:block;margin:1px 0 0}
 .qd-tb td.num,.qd-tb th.num{white-space:nowrap}
@@ -10084,7 +10129,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       <div className="page">
       <div className={`pg-zona${activeTab === "inicio" ? " hoje" : ""}`} aria-hidden="true" />
       <div key={activeTab} className={`panel pg pg-${navDir}`}>
-        {activeTab !== "inicio" && <div className="pg-tit"><h2 aria-hidden="true">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</h2>{["calendario", "faturamento", "despesas", "organizacao", "metas", "contabilidade", "investimentos"].includes(activeTab) && <EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />}</div>}
+        {activeTab !== "inicio" && <div className="pg-tit"><h2 aria-hidden="true">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</h2>{["calendario", "faturamento", "deve", "despesas", "organizacao", "metas", "contabilidade", "investimentos"].includes(activeTab) && <EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />}</div>}
         {!desk && (activeTab === "calendario" || activeTab === "faturamento") && <GrupoSeg itens={[["calendario", "Agenda"], ["faturamento", "Recebimentos"]]} ativo={activeTab} onPick={goTab} />}
         {["inicio", "calendario", "despesas", "organizacao", "metas", "contabilidade"].includes(activeTab) && <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />}
 
@@ -10140,7 +10185,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           />
         )}
         {activeTab === "despesas" && (
-          <ExpensesTab onFalar={() => setVozAberta(true)}
+          <ExpensesTab onFalar={() => setVozAberta(true)} catsUso={catsUso} onFatura={() => { registrarUso("_a:fatura"); setImportSrc("fatura"); goTab("importar"); }} marcarIR={marcarIR}
             monthExpenseItems={monthExpenseItems} addExpense={addExpense} addRecurringExpense={addRecurringExpense}
             viewYear={viewYear} viewMonth={viewMonth} totalPending={totalPendingExpenses} openSignal={signals.despesas} dedSignal={signals.dedutivel} limits={limits} setLimit={setLimit} updateExpense={updateExpense} updateRecurringExpense={updateRecurringExpense}
             desk={desk} simples={simples} history12={history12} chartMonths={chartMonths} setChartMonths={setChartMonths} goMonth={goMonth} goTab={goTab}
@@ -10159,6 +10204,10 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
         {activeTab === "ano" && (
           <VisaoAno ano={viewYear} mes={viewMonth} anoDe={anoDe} simples={simples} discreto={discreto}
             abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
+        )}
+        {activeTab === "deve" && (
+          <QuemDeveTela itens={quemDeve()} hojeIso={todayStr()} desk={desk}
+            onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} />
         )}
         {activeTab === "metas" && (
           <GoalsTab menosPlantoes={simples ? null : { carteira: portfolio.totalValue || 0, gastoMedio, aporteMedio, hospital: valoresPlantao[0] || null, renda: rendaCarteira, plantoesMes }} onVale={simples ? () => setValeAberto(true) : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
@@ -10214,7 +10263,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {quickOpen && (
         <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={vinculos} shifts={shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
-          addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} />
+          addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={simples && !desk ? () => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); } : null} />
       )}
 
       {cargoOpen && (
@@ -10310,7 +10359,7 @@ function useVoltar(aberto, fechar) {
     };
   }, [aberto]);
 }
-function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, vinculos, shifts = [], taxaPadrao, monthKey, addPlantao, addVinculo, addExtra, addOneOff, simples = false }) {
+function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, addPlantao, addVinculo, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
   const [funcao, setFuncao] = useState("Diarismo");
@@ -10323,12 +10372,15 @@ function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, vinculos, shi
         <div className="add-top">{kind && !inicial && <button type="button" className="link-btn" onClick={() => setKind(null)}>‹ Voltar</button>}<div className="sheet-title" style={{ margin: 0 }}>{titulo}</div></div>
         {!kind && (
           <>
-            {onFalar && <button type="button" className="fala-bt largo" id="add-falar" onClick={onFalar}><IconMic size={18} /><span><b>Fale ou escreva</b><small>Plantão, gasto, recebi ou paguei, numa frase</small></span><IconChevronRight size={18} /></button>}
-            {(simples ? ["plantao", "despesa", "unica", "cargo", "recorrente"].map((k) => ADD_OPCOES.find((o) => o[0] === k)) : ADD_OPCOES).map(([k, l, d, ic, bg]) => (
-              <button key={k} type="button" className="add-op" data-add={k} onClick={() => (k === "despesa" ? onDespesa() : setKind(k))}>
-                <i style={{ background: bg }} aria-hidden="true"><ProIc n={ic} color={IC_TOM[bg]} /></i><span><b>{l}</b><small>{d}</small></span><IconChevronRight size={18} />
-              </button>
-            ))}
+            <div className="cfg-group add-lista">
+              {onFalar && <button type="button" className="cfg-row add-op" id="add-falar" onClick={onFalar}><i aria-hidden="true"><IconMic size={20} /></i><span className="cfg-txt"><b>Fale ou escreva</b><small>Plantão, gasto, recebi ou paguei, numa frase</small></span><IconChevronRight size={18} /></button>}
+              {(simples ? ["plantao", "despesa", "unica", "cargo", "recorrente"].map((k) => ADD_OPCOES.find((o) => o[0] === k)) : ADD_OPCOES).map(([k, l, d, ic]) => (
+                <button key={k} type="button" className="cfg-row add-op" data-add={k} onClick={() => (k === "despesa" ? onDespesa() : setKind(k))}>
+                  <i aria-hidden="true"><ProIc n={ic} size={20} /></i><span className="cfg-txt"><b>{l}</b><small>{d}</small></span><IconChevronRight size={18} />
+                </button>
+              ))}
+              {onVale && <button type="button" className="cfg-row add-op" id="add-vale" onClick={onVale}><i aria-hidden="true"><ProIc n="calculo" size={20} /></i><span className="cfg-txt"><b>Vale a pena esse plantão?</b><small>Fazer a conta</small></span><IconChevronRight size={18} /></button>}
+            </div>
           </>
         )}
         {kind === "plantao" && <PlantaoAddForm vinculos={vinculos} shifts={shifts} taxaPadrao={taxaPadrao} onSave={(d) => { addPlantao(d); onClose(); }} />}
@@ -11961,7 +12013,42 @@ function proLaboreParaFatorR(p) {
 
 const fmtHoras = (h) => (Math.round((Number(h) || 0) * 10) / 10).toLocaleString("pt-BR") + "h";
 // despesa dedutível: marcada à mão ou, sem marcação, saúde e educação
-const ehDedutivel = (e) => (e.dedutivel !== undefined && e.dedutivel !== null ? !!e.dedutivel : ["saude", "educacao"].includes(e.category));
+const IR_AUTO = ["saude", "educacao"];
+const ehDedutivel = (e) => (e.dedutivel !== undefined && e.dedutivel !== null ? !!e.dedutivel : IR_AUTO.includes(e.category));
+// Nova despesa (19/12/2026): só as categorias principais à vista, as que a pessoa mais usa primeiro; o resto fica em "Mais"
+const CATS_BASE = ["moradia", "mercado", "saude", "transporte", "cartao", "educacao", "lazer", "energia", "internet", "telefone"];
+function catsPrincipais(uso, atual, n = 7) {
+  const u = uso || {};
+  const usados = Object.keys(u).filter((c) => EXP_CAT_MAP[c] && c !== "outros" && u[c] > 0).sort((a, b) => u[b] - u[a] || CATS_BASE.indexOf(a) - CATS_BASE.indexOf(b));
+  const l = [...new Set([...usados, ...CATS_BASE])].slice(0, n);
+  if (atual && atual !== "outros" && EXP_CAT_MAP[atual] && !l.includes(atual)) l[n - 1] = atual;
+  return l;
+}
+// selo "IR": o gasto conta no imposto de renda (saúde e educação entram sozinhos); tocar explica e deixa tirar ou pôr
+function IrChip({ on = true, onClick, id }) {
+  return <button type="button" id={id} className={`ir-chip ${on ? "" : "off"}`} aria-label={on ? "Conta no imposto de renda. Toque para saber por quê" : "Não conta no imposto de renda. Toque para mudar"} onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (onClick) onClick(); }}>IR</button>;
+}
+function IrSheet({ on, cat, simples, onTrocar, onFechar }) {
+  useVoltar(true, onFechar);
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onFechar(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const auto = IR_AUTO.includes(cat);
+  return (
+    <div className="sheet-backdrop" onClick={onFechar}>
+      <div className="sheet apg-inv ir-pop" role="dialog" aria-modal="true" aria-label="Imposto de renda" id="ir-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title"><span className="ir-chip fixo" aria-hidden="true">IR</span>{on ? "Conta no imposto de renda" : "Não conta no imposto de renda"}</div>
+        <p className="ir-txt" id="ir-txt">{on
+          ? (auto ? `Gasto com ${cat === "saude" ? "saúde" : "educação"} pode diminuir o seu imposto de renda. O Sallos marca sozinho e vai somando para a declaração.` : "Você marcou este gasto para o imposto de renda. Ele entra na soma para a declaração.")
+          : "Saúde e educação entram sozinhos. Se este gasto também vale para o imposto de renda, marque aqui."}</p>
+        {on && !simples && <p className="ir-onde">Onde ver a soma: Impostos › IR do ano.</p>}
+        <div className={`apg-inv-bts ${onTrocar ? "" : "um"}`}>
+          {onTrocar && <button type="button" className="btn btn-ghost" id="ir-trocar" onClick={onTrocar}>{on ? "Não contar este" : "Contar no IR"}</button>}
+          <button type="button" className="btn btn-primary" id="ir-ok" onClick={onFechar} autoFocus>Entendi</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 // IRPF anual do ano-calendário 2026 (declaração de 2027), com a redução da Lei 15.270/2025
 const IRPF_ANUAL_2026 = [[29145.60, 0, 0], [33919.80, 7.5, 2185.92], [45012.60, 15, 4729.92], [55976.16, 22.5, 8105.88], [Infinity, 27.5, 10904.76]]; // = tabela mensal de 2026 x 12
 const IR_DEP_ANUAL = 2275.08, IR_EDU_LIMITE = 3561.50, IR_SIMPLIFICADO_LIMITE = 17640; // desconto simplificado: R$ 17.640 a partir do ano-calendário de 2026 (Lei 9.250, art. 10, X, pela Lei 15.270/2025); era 16.754,34 até 2025
@@ -13052,12 +13139,16 @@ function ExpenseEditForm({ item, onSubmit, onCancel, onDelete }) {
   const [category, setCategory] = useState(item.category || "outros");
   const [modo, setModo] = useState("diante");
   const [dedutivel, setDedutivel] = useState(ehDedutivel(item));
+  const [dedMexeu, setDedMexeu] = useState(false);
+  const [irAb, setIrAb] = useState(false);
   const [anexos, setAnexos] = useState(item.anexos || []);
   const [erro, setErro] = useState("");
   const submit = () => {
     if (!description.trim()) { setErro("Dê um nome para a conta."); return; }
     if (!(Number(amount) > 0)) { setErro("Informe o valor."); return; }
-    onSubmit({ description: description.trim(), amount: Number(amount), dueDate, diaVencimento: Number(dia) || 5, category, dedutivel, anexos }, modo);
+    // o IR segue a categoria sozinho; só fica gravado quando a pessoa mexeu (ou já estava gravado)
+    const dedGrava = dedMexeu || (item.dedutivel !== undefined && item.dedutivel !== null) || dedutivel !== IR_AUTO.includes(category);
+    onSubmit({ description: description.trim(), amount: Number(amount), dueDate, diaVencimento: Number(dia) || 5, category, ...(dedGrava ? { dedutivel } : {}), anexos }, modo);
   };
   return (
     <div className="mini-form">
@@ -13067,13 +13158,10 @@ function ExpenseEditForm({ item, onSubmit, onCancel, onDelete }) {
         {rec
           ? <div className="field"><label>Vence todo dia</label><input type="number" inputMode="numeric" min="1" max="31" value={dia} onChange={(e) => setDia(e.target.value)} /></div>
           : <div className="field"><label>Vencimento</label><input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></div>}
-        <div className="field" style={{ gridColumn: "1 / -1" }}><label>Categoria</label>
-          <select value={category} onChange={(e) => { setCategory(e.target.value); if (item.dedutivel === undefined) setDedutivel(["saude", "educacao"].includes(e.target.value)); }}>{EXP_CATS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+        <div className="field" style={{ gridColumn: "1 / -1" }}><div className="cat-cab"><label>Categoria</label><IrChip on={dedutivel} onClick={() => setIrAb(true)} /></div>
+          <select value={category} onChange={(e) => { const c = e.target.value; if (!dedMexeu) setDedutivel(IR_AUTO.includes(c) || (dedutivel && !IR_AUTO.includes(category))); setCategory(c); }}>{EXP_CATS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+          {irAb && <IrSheet on={dedutivel} cat={category} onFechar={() => setIrAb(false)} onTrocar={() => { setDedutivel(!dedutivel); setDedMexeu(true); setIrAb(false); }} />}
         </div>
-        <label className="ct-check" style={{ gridColumn: "1 / -1", marginTop: 0 }}>
-          <input type="checkbox" checked={dedutivel} onChange={(e) => setDedutivel(e.target.checked)} />
-          <span>Dedutível no imposto de renda<small>Saúde e escola já vêm marcadas. Use também para cursos, congressos e anuidade do conselho, para o relatório do contador.</small></span>
-        </label>
         <div className="field" style={{ gridColumn: "1 / -1" }}><label>Nota fiscal ou recibo{rec ? " deste mês" : ""}</label><AnexosField value={anexos} onChange={setAnexos} /></div>
         {rec && (
           <div className="field" style={{ gridColumn: "1 / -1" }}><label>A mudança vale para</label>
@@ -13630,7 +13718,7 @@ function ContaArrasta({ e, ativo = true, children }) {
   );
 }
 
-function ExpensesTab({ onFalar, catAprendida = {}, aprenderCat, dedSignal, monthExpenseItems, addExpense, addRecurringExpense, viewYear, viewMonth, totalPending, openSignal, limits, setLimit, updateExpense, updateRecurringExpense, desk, simples = false, history12 = [], chartMonths, setChartMonths, goMonth, goTab, topo = null, rodape = null }) {
+function ExpensesTab({ onFalar, catsUso = {}, onFatura, marcarIR, catAprendida = {}, aprenderCat, dedSignal, monthExpenseItems, addExpense, addRecurringExpense, viewYear, viewMonth, totalPending, openSignal, limits, setLimit, updateExpense, updateRecurringExpense, desk, simples = false, history12 = [], chartMonths, setChartMonths, goMonth, goTab, topo = null, rodape = null }) {
   const [editKey, setEditKey] = useState(null);
   const gv = useGv();
   const [showForm, setShowForm] = useState(false);
@@ -13645,6 +13733,8 @@ function ExpensesTab({ onFalar, catAprendida = {}, aprenderCat, dedSignal, month
   const [catTouched, setCatTouched] = useState(false);
   const [dedut, setDedut] = useState(null);
   const [anexosNovos, setAnexosNovos] = useState([]);
+  const [catMais, setCatMais] = useState(false);
+  const [irPop, setIrPop] = useState(null);
   useEffect(() => { if (dedSignal) { setShowForm(true); setDedut(true); } }, [dedSignal]);
   const [filter, setFilter] = useState("todas");
   const [pagasAb, setPagasAb] = useState(false);
@@ -13659,13 +13749,15 @@ function ExpensesTab({ onFalar, catAprendida = {}, aprenderCat, dedSignal, month
   useEffect(() => { setDueDate(dateStr(viewYear, viewMonth, 5)); }, [viewYear, viewMonth]);
   const onDesc = (v) => { setDescription(v); if (!catTouched) setCat(guessExpCat(v)); };
 
-  const dedFinal = dedut === null ? ["saude", "educacao"].includes(cat) : dedut;
+  const dedFinal = dedut === null ? IR_AUTO.includes(cat) : dedut;
+  const catsVista = catsPrincipais(catsUso, cat);
+  const catsLista = catMais ? [...catsVista, ...EXP_CATS.map((c) => c.id).filter((c) => !catsVista.includes(c))] : catsVista;
   const submit = () => {
     if (!description || !amount) return;
-    const extra = { dedutivel: dedFinal, ...(anexosNovos.length ? { anexos: anexosNovos } : {}) };
+    const extra = { ...(dedut === null ? {} : { dedutivel: dedut }), ...(anexosNovos.length ? { anexos: anexosNovos } : {}) };
     if (mode === "pontual") addExpense(description, amount, dueDate, cat, extra);
     else addRecurringExpense({ description, amount, diaVencimento, startMonth: monthKeyOf(viewYear, viewMonth), category: cat, ...extra });
-    setDescription(""); setAmount(""); setCat("outros"); setCatTouched(false); setShowForm(false); setDedut(null); setAnexosNovos([]);
+    setDescription(""); setAmount(""); setCat("outros"); setCatTouched(false); setShowForm(false); setDedut(null); setAnexosNovos([]); setCatMais(false);
   };
 
   const total = monthExpenseItems.reduce((a, e) => a + e.amount, 0);
@@ -13739,7 +13831,7 @@ function ExpensesTab({ onFalar, catAprendida = {}, aprenderCat, dedSignal, month
                       </button>
                       <span className="xl-date mono">{dm}</span>
                       <div className="xl-main">
-                        <div className="xl-title" role="button" tabIndex={0} onClick={() => setEditKey(editKey === e.key ? null : e.key)} onKeyDown={(ev) => { if (ev.key === "Enter") setEditKey(editKey === e.key ? null : e.key); }}>{e.description}{(e.anexos || []).length > 0 && <span className="xl-anx" title="Nota anexada" aria-label="Nota anexada"><ProIc n="clipe" size={13} color="var(--text-dim)" /></span>}{ehDedutivel(e) && <span className="xl-ded" title="Dedutível no IR">IR</span>}</div>
+                        <div className="xl-title" role="button" tabIndex={0} onClick={() => setEditKey(editKey === e.key ? null : e.key)} onKeyDown={(ev) => { if (ev.key === "Enter") setEditKey(editKey === e.key ? null : e.key); }}>{e.description}{(e.anexos || []).length > 0 && <span className="xl-anx" title="Nota anexada" aria-label="Nota anexada"><ProIc n="clipe" size={13} color="var(--text-dim)" /></span>}{ehDedutivel(e) && <IrChip onClick={() => setIrPop({ e })} />}</div>
                         {e.itens && <button type="button" className="xl-more" data-fat-open aria-expanded={openFat === e.key} onClick={() => setOpenFat(openFat === e.key ? null : e.key)}>{openFat === e.key ? "Fechar" : (e.itens.length === 1 ? "Ver 1 gasto" : `Ver os ${e.itens.length} gastos`)} <span aria-hidden="true">{openFat === e.key ? "▴" : "▾"}</span></button>}
                         <div className="xl-sub"><span className="mono">{dm}</span><span>·</span><i style={{ background: meta.color }} /><span>{meta.label}</span>{e.tipo === "recorrente" && <><span>·</span><span>todo mês</span></>}</div>
                       </div>
@@ -13797,6 +13889,10 @@ function ExpensesTab({ onFalar, catAprendida = {}, aprenderCat, dedSignal, month
         return <div className="card"><div className="card-head"><h3 className="card-title">Por categoria</h3><span className="card-note">{MONTHS_PT[viewMonth].toLowerCase()}</span></div>{d.length ? <InteractiveDonut data={d} size={170} stroke={22} centerLabel="no mês" /> : <div className="empty-state">Nenhuma despesa ainda.</div>}</div>;
       })()}
       </div>
+      {irPop && (irPop.novo
+        ? <IrSheet on={dedFinal} cat={cat} simples={simples} onFechar={() => setIrPop(null)} onTrocar={() => { setDedut(!dedFinal); setIrPop(null); }} />
+        : <IrSheet on cat={irPop.e.category} simples={simples} onFechar={() => setIrPop(null)}
+            onTrocar={marcarIR && irPop.e.ref ? () => { const e = irPop.e; marcarIR(e.ref, false); setIrPop(null); avisar(`${e.description} não conta mais no IR`, () => marcarIR(e.ref, true)); } : null} />)}
       {(() => { const conteudo = (
       <div className="grid-2">
         <div className="card" id="desp-form">
@@ -13821,20 +13917,22 @@ function ExpensesTab({ onFalar, catAprendida = {}, aprenderCat, dedSignal, month
                 )}
               </div>
               <div className="field" style={{ marginBottom: 14 }}>
-                <label>Categoria</label>
-                <div className="cat-grid">
-                  {EXP_CATS.map((c) => (
-                    <button key={c.id} type="button" className={`cat-btn ${cat === c.id ? "active" : ""}`} onClick={() => { setCat(c.id); setCatTouched(true); }}>
+                <div className="cat-cab"><label>Categoria</label>{dedFinal && <IrChip id="desp-ir" onClick={() => setIrPop({ novo: true })} />}</div>
+                <div className="cat-grid" id="desp-cats">
+                  {catsLista.map((id) => { const c = EXP_CAT_MAP[id]; return (
+                    <button key={c.id} type="button" data-cat={c.id} className={`cat-btn ${cat === c.id ? "active" : ""}`} aria-pressed={cat === c.id} onClick={() => { setCat(c.id); setCatTouched(true); }}>
                       <span className="em" style={{ background: cat === c.id ? c.color + "1f" : "transparent" }}><ExpIcon id={c.id} size={19} color={cat === c.id ? c.color : "#94A3B8"} /></span>{c.label}
                     </button>
-                  ))}
+                  ); })}
+                  <button type="button" id="cat-mais" className="cat-btn cat-mais" aria-expanded={catMais} onClick={() => setCatMais(!catMais)}>
+                    <span className="em"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#64748B" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">{catMais ? <polyline points="6 15 12 9 18 15" strokeLinejoin="round" /> : <><circle cx="5" cy="12" r="1.2" /><circle cx="12" cy="12" r="1.2" /><circle cx="19" cy="12" r="1.2" /></>}</svg></span>{catMais ? "Menos" : "Mais"}
+                  </button>
                 </div>
               </div>
-              {!simples && <label className="ct-check" style={{ marginTop: 0 }}>
-                <input type="checkbox" checked={dedFinal} onChange={(e) => setDedut(e.target.checked)} />
-                <span>Dedutível no imposto de renda<small>Saúde e escola já vêm marcadas. Marque também cursos, congressos e anuidade do conselho, para o relatório do contador.</small></span>
-              </label>}
-              <div className="field" style={{ marginBottom: 14 }}><label>Nota fiscal ou recibo (opcional)</label><AnexosField value={anexosNovos} onChange={setAnexosNovos} /></div>
+              <div className="desp-extras">
+                <AnexosField value={anexosNovos} onChange={setAnexosNovos} rotulo="Anexar recibo" />
+                {onFatura && <button type="button" className="btn btn-ghost sm desp-fat" id="desp-fatura" onClick={onFatura}><ExpIcon id="cartao" size={16} color="currentColor" /> Importar fatura</button>}
+              </div>
               <button className="btn btn-primary" onClick={submit}><IconPlus size={15} color="#fff" /> Salvar despesa</button>
             </div>
           )}
