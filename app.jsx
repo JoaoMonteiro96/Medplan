@@ -2076,6 +2076,7 @@ const AJUDA = [
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Em Plantões (no celular, aba Agenda): toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
   { c: "plantoes", q: "Não trabalhei num dia do cargo fixo. Como tiro?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do cargo.", "Toque em Não trabalhei neste dia. O dia fica como não trabalhado.", "Mudou de ideia? Toque em Voltar a contar."], ir: "calendario" },
   { c: "comecar", q: "O que é o \"Seu ano no Sallos\"?", p: ["Em dezembro e janeiro aparece na Hoje a faixa Seu (ano) no Sallos.", "Toque nela: o app mostra o ano em telas (plantões, horas, quanto entrou, quem mais pagou, contas e investimentos).", "Na última tela, Compartilhar imagem gera uma imagem do seu ano. Os valores em reais só entram se você marcar Mostrar quanto ganhei.", "O X fecha a faixa até o ano seguinte."], ir: "inicio" },
+  { c: "plantoes", q: "O que são as letras, a lua e o 24 nos dias do calendário?", p: ["No celular, cada plantão ou cargo do dia aparece com a sigla do hospital, na cor dele. Embaixo do calendário, a lista mostra a sigla ao lado do nome.", "Lua: plantão da noite. 24: plantão de 24 horas. Sem sinal: de dia.", "O de dia aparece primeiro e o da noite por último. Com mais de 3 no dia, aparece +1, +2: toque no dia para ver todos.", "Para trocar a sigla, toque no dia, no nome do hospital e escreva em Sigla no calendário (até 4 letras). Em branco, o Sallos escolhe pelo nome."], ir: "calendario" },
   { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque no nome do hospital para mudar o valor, o turno, as horas ou a cor.", "Para apagar, toque no nome do hospital e depois em Apagar este plantão.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de (hospital).", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
   { c: "plantoes", q: "Como mudo o imposto, a forma de receber ou o prazo de um hospital? Como apago um hospital?", p: ["Imposto e forma de receber: toque no + › Plantão, escolha o hospital, abra Mais opções, mude e salve o plantão. Passa a valer para o hospital.", "Prazo: em Plantões (no celular, aba Agenda), abra um plantão do hospital, mude o Prazo de pagamento e toque em Daqui em diante.", "Ficha do hospital e Excluir: num mês sem lançamento dele, abra Plantões › Recebimentos › Outros hospitais e receitas e toque no lápis.", "Excluir apaga também os plantões do hospital, até os já recebidos. Tem Desfazer. Para apagar só plantões, abra um e use Apagar vários de (hospital)."], ir: "calendario" },
   { c: "plantoes", q: "Como escolho o que aparece no calendário?", p: ["Toque na engrenagem e abra Calendário.", "Em O que aparece no calendário, escolha Plantões, pagamentos e contas ou Só os plantões.", "Ali também dá para a semana começar no domingo ou na segunda."], ir: "backup" },
@@ -4182,6 +4183,7 @@ function App() {
       if (monthPresencas.some((p) => p.vinculoId === v.id && p.date === e.date)) return;
       (map[e.day] = map[e.day] || []).push({ ...e, hours: e.off ? 0 : e.hours, previsto: e.hours, _kind: "escala" });
     }));
+    Object.values(map).forEach((l) => l.sort((a, b) => ordemTurno(a) - ordemTurno(b))); // SD primeiro, SN depois (19/12/2026)
     return map;
   }, [monthShifts, monthPresencas, vinculos, viewYear, viewMonth]);
 
@@ -4310,6 +4312,7 @@ function App() {
     avisar(`${alvo.length} ${alvo.length === 1 ? "plantão atualizado" : "plantões atualizados"}`, () => { const m = Object.fromEntries(antes.map((x) => [x.id, x])); setShifts((prev) => prev.map((x) => m[x.id] || x)); if (vAntes) setVinculos((prev) => prev.map((v) => v.id === vAntes.id ? vAntes : v)); });
   };
   const corDoVinculo = (id, cor) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cor } : v));
+  const siglaDoVinculo = (id, sigla) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, sigla: siglaLimpa(sigla) } : v));
   const updateShiftPrazo = (id, val) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, prazoDias: Number(val) || 0, payDate: pagEm(s.date, Number(val) || 0) } : s));
   const salvarNumeroCobranca = (id, num) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cobrarWhats: num } : v));
   // tudo que esse hospital ainda deve (este mês e o anterior), para a mensagem de cobrança
@@ -8668,6 +8671,21 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .app .cal-m-c .cal-cell.fut .cal-val { opacity: 0.55; }
         .app .cal-m-c .cal-cell .cal-hours { margin-top: 0; }
         .app .cal-cell .cal-hours { margin-bottom: 6px; }
+        /* celular (19/12/2026): sigla do hospital escrita em cada plantão */
+        .app .calendar-grid:not(.cal-desk) .cal-cell { padding: 5px 2px 11px; gap: 2px; align-items: stretch; }
+        .app .calendar-grid:not(.cal-desk) .cal-cell .cal-day-num { align-self: flex-start; margin-left: 3px; }
+        .cal-tags { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .cal-tag { display: flex; align-items: center; justify-content: space-between; gap: 2px; min-width: 0; height: 16px; padding: 0 3px 0 4px; border-radius: 5px; background: rgba(100,116,139,.14); color: var(--text); background: color-mix(in srgb, var(--c) 13%, #fff); color: color-mix(in srgb, var(--c) 72%, #000); }
+        .cal-tag b { font-family: "Inter", sans-serif; font-size: 10px; font-weight: 700; line-height: 16px; white-space: nowrap; overflow: hidden; min-width: 0; }
+        .cal-tag svg { flex: none; } .cal-tag em { flex: none; font-style: normal; font-family: "Inter", sans-serif; font-size: 9px; font-weight: 700; line-height: 16px; letter-spacing: -0.2px; }
+        .cal-tag.ap { padding: 0 2px 0 3px; gap: 1px; } .cal-tag.ap b { font-size: 9px; letter-spacing: -0.3px; } .cal-tag.ap em { font-size: 8px; letter-spacing: -0.4px; }
+        .cal-tag.off { opacity: .45; } .cal-tag.off b { text-decoration: line-through; }
+        .cal-tag-mais { font-size: 10px; font-weight: 600; line-height: 14px; color: var(--text-dim); padding-left: 5px; }
+        :root[data-theme="dark"] .cal-tag { background: color-mix(in srgb, var(--c) 30%, transparent); color: color-mix(in srgb, var(--c) 45%, #fff); }
+        @media (min-width: 600px) { .cal-tag { justify-content: flex-start; gap: 5px; padding: 0 6px; } }
+        .legend.inline.cal-nomes b { font-weight: 700; color: var(--text); margin-right: -1px; }
+        .app .pl-ed-l .pl-sigla { max-width: 110px; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+        @media (max-width: 380px) { .app .calendar-grid:not(.cal-desk) { gap: 3px; } .app .calendar-grid:not(.cal-desk) .cal-cell { padding: 5px 2px 11px; } .cal-tag { padding: 0 2px 0 3px; } .cal-tag b { font-size: 9px; letter-spacing: -0.2px; } .cal-tag em { font-size: 8px; letter-spacing: -0.3px; } .cal-tag svg { width: 8px; height: 8px; } .cal-tag.ap { padding: 0 1px 0 2px; } .cal-tag.ap b { font-size: 8px; letter-spacing: -0.3px; } .cal-tag.ap svg { width: 7px; height: 7px; } }
         .cal-leg { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; color: var(--text-dim); margin-top: 12px; }
         .cal-leg i { display: inline-block; width: 16px; height: 4px; border-radius: 999px; margin-right: 6px; vertical-align: 3px; }
         .cal-leg .lg-in { background: #16A34A; } .cal-leg .lg-out { background: #DC2626; } .cal-leg .lg-prev { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(22,163,74,0.6); }
@@ -10182,7 +10200,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           <CalendarTab onFalar={() => setVozAberta(true)}
             cells={cells} entriesByDay={entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
-            addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} updateShiftPrazo={updateShiftPrazo}
+            addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} updateVinculo={updateVinculo} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
             vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
@@ -12157,6 +12175,36 @@ function WorkRateCard({ cur, prev, history, monthName, prevName, compact, onCale
 
 // ---- Escala fixa de vínculos mensais (diarismo, meio turno): gera horas e aparece no calendário ----
 const TURNOS = { manha: "Manhã", tarde: "Tarde", noite: "Noite", dia: "Dia todo" };
+// Calendário do celular (19/12/2026): cada plantão aparece com a sigla do hospital. A pessoa pode escrever a dela (v.sigla); sem ela, o app monta pelo nome.
+const SIGLA_FORA = new Set(["de", "da", "do", "dos", "das", "e", "a", "o", "em", "no", "na"]);
+const SIGLA_GENERICA = new Set(["diarismo", "diarista", "plantão", "plantao", "plantões", "plantoes", "plantonista", "rotina", "sobreaviso", "coordenação", "coordenacao", "escala"]);
+const siglaLimpa = (t) => String(t || "").toUpperCase().replace(/[^A-Z0-9À-Ú]/g, "").slice(0, 4);
+function siglaOpcoes(nome) {
+  let ps = String(nome || "").trim().split(/[\s\-–\/.,()]+/).filter((x) => x && !SIGLA_FORA.has(x.toLowerCase()));
+  const semGen = ps.filter((x) => !SIGLA_GENERICA.has(x.toLowerCase()));
+  if (semGen.length) ps = semGen;
+  if (!ps.length) return ["?"];
+  const ini = ps.map((x) => x[0]).join(""), ult = ps[ps.length - 1];
+  const pronta = ps.find((x) => x.length >= 2 && x.length <= 4 && x === x.toUpperCase() && /[A-ZÀ-Ú]/.test(x)); // "UPA", "HMET": já é sigla
+  const ops = [];
+  if (pronta) { ops.push(pronta); ps.filter((x) => x !== pronta).forEach((x) => ops.push(pronta + x[0])); }
+  else if (ps.length === 1) { ops.push(ps[0].slice(0, 3), ps[0].slice(0, 4)); }
+  else { ops.push(ini, ini.slice(0, -1) + ult.slice(0, 2), ini.slice(0, -1) + ult.slice(0, 3)); }
+  return [...new Set(ops.map(siglaLimpa).filter(Boolean))];
+}
+// uma sigla para cada hospital, sem repetir: quem vem antes na lista fica com a mais curta
+function siglasDe(vinculos) {
+  const out = {}, usadas = new Set();
+  (vinculos || []).forEach((v) => { const m = siglaLimpa(v.sigla); if (m) { out[v.id] = m; usadas.add(m); } });
+  (vinculos || []).forEach((v) => { if (out[v.id]) return; const ops = siglaOpcoes(v.nome); let s = ops.find((x) => !usadas.has(x));
+    if (!s) { let n = 2; while (usadas.has(ops[0].slice(0, 3) + n)) n++; s = ops[0].slice(0, 3) + n; }
+    out[v.id] = s; usadas.add(s); });
+  return out;
+}
+// sinal do turno na etiqueta: lua à noite, "24" no plantão de 24 horas; de dia, nada
+const turnoMarca = (e) => (e.periodo === "SN" || (!e.periodo && e.turno === "noite") ? "noite" : !e.periodo && Number(e.hours || e.previsto) >= 24 ? "v24" : "");
+// ordem dentro do dia: o de dia primeiro, o da noite por último; no mesmo horário, o cargo fixo vem antes do plantão
+const ordemTurno = (e) => (e._kind && e._kind !== "plantao" ? -0.1 : 0) + (e.periodo === "SD" || e.turno === "manha" || e.turno === "dia" ? 1 : e.periodo === "SN" || e.turno === "noite" ? 5 : e.turno === "tarde" ? 3 : !e.periodo && Number(e.hours || e.previsto) >= 24 ? 4 : 2);
 const DIAS_SEM = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const ORDEM_SEM = [1, 2, 3, 4, 5, 6, 0];
 // Datas de um plantão que se repete: a cada N semanas ou uma vez por mês (o mesmo dia da semana, na mesma posição do mês)
@@ -13285,7 +13333,7 @@ function parsePrintCarteira(texto) {
 
 
 
-function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
+function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, siglaDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
   addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null }) {
   const [modo, setModo] = useState("plantao");
@@ -13352,6 +13400,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const feitos = mesAtualAg ? allEntries.filter((e) => !e.off && (e.date || e.data || "") <= hojeAg) : [];
   const nFeitos = feitos.filter((e) => e._kind === "plantao").length, hFeitas = feitos.reduce((a, e) => a + Number(e.hours || 0), 0);
   const usedVinc = vinculos.filter((v) => allEntries.some((e) => e.vinculoId === v.id));
+  const siglas = useMemo(() => siglasDe(vinculos), [vinculos]);
   // atalhos do dia (29/11/2026): um toque lança um plantão igual ao último de cada hospital
   const rapidos = useMemo(() => vinculos.filter((v) => v.tipo === "plantao").map((v) => {
     const ult = (shifts || []).filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
@@ -13413,10 +13462,14 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
             <div key={idx} className={`cal-cell ${isToday ? "today" : ""} ${isSelected ? "selected" : ""} ${fxClasse(day)} ${iso > today ? "fut" : ""} ${emFerias(iso) ? "ferias" : ""}`} onClick={() => setSelectedDay(day)}>
               <span className="cal-day-num mono">{day}</span>
               {(() => { const f = fluxoDia[day]; const net = f ? f.entra - f.sai : 0; if (Math.abs(net) < 1) return null; const av = Math.abs(net); const t = av >= 1e3 ? (av / 1e3).toFixed(av >= 1e4 ? 0 : 1).replace(".", ",") + " mil" : String(Math.round(av)); return <span className={`cal-val ${net > 0 ? "in" : "out"}`}>{(net > 0 ? "+" : "−") + t}</span>; })()}
-              {dEntries.length > 0 && (
+              {!desk && dEntries.length > 0 && (() => { const vis = dEntries.slice(0, 3); // celular (19/12/2026): sigla do hospital escrita, lua à noite e "24" no de 24 horas
+                return <div className="cal-tags">{vis.map((e) => { const v = vinculoMap[e.vinculoId]; const fora = e.off || e.passado; const t = fora ? "" : turnoMarca(e); const sg = v ? siglas[v.id] : "?";
+                  return <span key={e.id} className={`cal-tag ${t} ${fora ? "off" : ""} ${t && sg.length >= 4 ? "ap" : ""}`} style={{ "--c": v ? v.cor : GOLD }} title={(v ? v.nome : "") + (t === "noite" ? " · noite" : t === "v24" ? " · 24 horas" : "")}><b>{sg}</b>{t === "noite" && <svg viewBox="0 0 24 24" width="9" height="9" aria-hidden="true"><path d="M21 14.2A9 9 0 0 1 9.8 3a9 9 0 1 0 11.2 11.2z" fill="currentColor" /></svg>}{t === "v24" && <em>24</em>}</span>; })}
+                  {dEntries.length > vis.length && <span className="cal-tag-mais">+{dEntries.length - vis.length}</span>}</div>; })()}
+              {desk && dEntries.length > 0 && (
                 <div className="cal-dots">{dEntries.slice(0, 4).map((e) => { const v = vinculoMap[e.vinculoId]; return <span key={e.id} className={`cal-dot ${e._kind === "escala" ? "esc" : ""} ${e.off ? "off" : ""}`} style={{ background: v ? v.cor : GOLD }} />; })}</div>
               )}
-              {dEntries.some((e) => !e.off) && <span className="cal-hours">{(() => { const on = dEntries.filter((e) => !e.off && !e.passado); if (!on.length) return "à vista"; return on.every((e) => e.periodo) ? on.map((e) => e.periodo).join("+") : fmtHoras(on.reduce((a, e) => a + Number(e.hours || 0), 0)); })()}</span>}
+              {desk && dEntries.some((e) => !e.off) && <span className="cal-hours">{(() => { const on = dEntries.filter((e) => !e.off && !e.passado); if (!on.length) return "à vista"; return on.every((e) => e.periodo) ? on.map((e) => e.periodo).join("+") : fmtHoras(on.reduce((a, e) => a + Number(e.hours || 0), 0)); })()}</span>}
               {evs.length > 0 && !desk && <span className="cal-ev" title={evs.map((x) => x.titulo).join(", ")}>{evs.length > 1 ? evs.length + " eventos" : evs[0].titulo}</span>}
               {desk && (() => { const f = fluxoDia[day]; const trab = dEntries.filter((e) => !e.off); const its = f ? f.itens : [];
                 // computador (29/11/2026): cada plantão escrito com a cor do hospital; pagamentos em verde e contas em vermelho, sem + e −
@@ -13435,7 +13488,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
         <span><i className="lg-in" />entrou mais</span><span><i className="lg-out" />saiu mais</span><span><i className="lg-prev" />previsto</span>{feriasMes.length > 0 && <span><i className="lg-fer" />férias</span>}{eventos.some((x) => x.data >= iniMes && x.data <= fimMes) && <span><i className="lg-ev" />evento</span>}
       </div>
       {usedVinc.length > 0 && (
-        <div className="legend inline" style={{ marginTop: 10 }}>{usedVinc.map((v) => <span key={v.id}><i style={{ background: v.cor }} />{v.nome}</span>)}</div>
+        <div className="legend inline cal-nomes" style={{ marginTop: 10 }}>{usedVinc.map((v) => <span key={v.id}><i style={{ background: v.cor }} />{!desk && siglas[v.id] !== String(v.nome || "").toUpperCase() && <b>{siglas[v.id]}</b>}{v.nome}</span>)}</div>
       )}
       {desk && resumoPc && resumoPc.length > 0 && <PlantoesResumoPc linhas={resumoPc} mes={MONTHS_PT[viewMonth] + " de " + viewYear} />}
 
@@ -13474,6 +13527,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                               </div>
                               <label className="pl-ed-l">Horas<input type="number" inputMode="decimal" value={e.hours || ""} onChange={(ev) => ajustarPlantao(e.id, { hours: Number(ev.target.value) || 0, periodo: undefined })} /></label>
                               {v && corDoVinculo && <div className="pl-ed-l">Cor de {nome}<div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={v.cor === c ? "on" : ""} style={{ background: c }} aria-label={"Usar esta cor"} aria-pressed={v.cor === c} onClick={() => corDoVinculo(v.id, c)} />)}</div></div>}
+                              {v && siglaDoVinculo && !desk && <label className="pl-ed-l">Sigla de {nome} no calendário<input type="text" className="pl-sigla" maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false} data-sigla={v.id} value={v.sigla || ""} placeholder={siglas[v.id]} onChange={(ev) => siglaDoVinculo(v.id, ev.target.value)} /></label>}
                             </div>
                           ) : <div className="stub-row"><span className="k">Valor bruto</span><span className="v mono">{fmtBRL(e.gross)}</span></div>}
                           <div className="stub-row"><span className="k">{formaDe(v) === "socio" ? "Imposto pago pela empresa" : "Imposto"}</span><span className="v mono" style={{ color: "var(--brick)" }}>− {fmtBRL(e.gross - liq)}</span></div>
@@ -13513,6 +13567,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                               {e.ajustado && <button type="button" className="link-btn" onClick={() => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, null)}>Voltar ao horário normal deste dia</button>}
                             </>}
                             {v && corDoVinculo && <div className="pl-ed-l">Cor de {nome}<div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={v.cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={v.cor === c} onClick={() => corDoVinculo(v.id, c)} />)}</div></div>}
+                              {v && siglaDoVinculo && !desk && <label className="pl-ed-l">Sigla de {nome} no calendário<input type="text" className="pl-sigla" maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false} data-sigla={v.id} value={v.sigla || ""} placeholder={siglas[v.id]} onChange={(ev) => siglaDoVinculo(v.id, ev.target.value)} /></label>}
                           </div>
                           {updateVinculo && v && <button type="button" className="link-btn dia-cargo-ed" data-editar-cargo={v.id} onClick={() => setCargoEdit(cargoEdit === v.id ? null : v.id)}>{cargoEdit === v.id ? "Fechar edição do cargo" : "Editar cargo (salário, dia que cai, escala)"}</button>}
                           {cargoEdit === v.id && v && <div className="dia-cargo-form"><VinculoForm inicial={v} fixo taxaPadrao={taxaPadrao} mesRef={monthKeyOf(viewYear, viewMonth)} onSubmit={(d) => { updateVinculo(v.id, d); setCargoEdit(null); avisar("Cargo atualizado"); }} onCancel={() => setCargoEdit(null)} /></div>}

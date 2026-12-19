@@ -119,11 +119,11 @@ const FOTOS = process.argv.includes('fotos');
   for (const larg of [690, 412, 344]) {
     const r = await abrirApp(nav, srv.url, { largura: larg, mexer: doisNoDia }); const q = r.p;
     await irPara(q, 'calendario'); await q.waitForTimeout(500);
-    const cel = await q.evaluate(() => [...document.querySelectorAll('.cal-cell')].filter((c) => c.querySelector('.cal-dots')).map((c) => ({ dia: c.querySelector('.cal-day-num').textContent, tops: [...c.querySelectorAll('.cal-dot')].map((x) => Math.round(x.getBoundingClientRect().top * 2) / 2), esc: [...c.querySelectorAll('.cal-dot')].map((x) => x.classList.contains('esc')) })));
-    const misto = cel.find((c) => c.esc.includes(true) && c.esc.includes(false));
-    ok(!!misto, `${larg}: há um dia com cargo lançado à mão e escala fixa juntos`);
-    const tortos = cel.filter((c) => new Set(c.tops).size > 1 && c.tops.length <= 3);
-    ok(!tortos.length, `${larg}: bolinhas do mesmo dia na mesma linha`, JSON.stringify(tortos));
+    // desde 19/12/2026 o celular mostra etiquetas com a sigla do hospital no lugar das bolinhas: uma por linha, alinhadas
+    const cel = await q.evaluate(() => [...document.querySelectorAll('.cal-cell')].filter((c) => c.querySelector('.cal-tags')).map((c) => ({ dia: c.querySelector('.cal-day-num').textContent, lados: [...c.querySelectorAll('.cal-tag')].map((x) => Math.round(x.getBoundingClientRect().left * 2) / 2), alturas: [...c.querySelectorAll('.cal-tag')].map((x) => Math.round(x.getBoundingClientRect().height)), siglas: [...c.querySelectorAll('.cal-tag b')].map((x) => x.textContent).join() })));
+    ok(cel.length > 0 && cel.every((c) => c.siglas === 'HN,CS'), `${larg}: cada dia mostra o cargo da manhã e o da tarde, nessa ordem`, JSON.stringify(cel.filter((c) => c.siglas !== 'HN,CS').slice(0, 3)));
+    const tortos = cel.filter((c) => new Set(c.lados).size > 1 || new Set(c.alturas).size > 1);
+    ok(!tortos.length, `${larg}: etiquetas do mesmo dia alinhadas e do mesmo tamanho`, JSON.stringify(tortos.slice(0, 3)));
     if (FOTOS) await (await q.$('.calendar-grid')).screenshot({ path: path.join(__dirname, `../saida/conserto-bolinhas-${larg}.png`) });
     ok(!r.erros.length, `${larg}: sem erros no calendário ` + r.erros.join(' | ')); await r.ctx.close();
   }
