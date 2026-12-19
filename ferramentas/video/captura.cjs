@@ -69,9 +69,10 @@ const CSS = '*{animation:none!important;transition:none!important;scroll-behavio
   await m.click('.dock .dk-btn[data-tab="inicio"]'); await m.waitForTimeout(700); await top(m);
   await m.click('.dk-btn[aria-label="Mais seções"]'); await m.waitForTimeout(400); await vpM('m-maismenu');
   for (const t of ['investimentos', 'metas', 'contabilidade', 'importar']) T['m-item-' + t] = await bb(m, `.dk-item[data-tab="${t}"]`);
-  T['m-item-vale'] = await bb(m, '#dk-vale');
-  // Vale a pena?
-  await m.click('#dk-vale'); await m.waitForTimeout(500); await vpM('m-vale0');
+  // Vale a pena? (desde 19/12/2026 fica no canto de cima da janela do botão +, não mais no menu Mais)
+  await m.keyboard.press('Escape'); await m.waitForTimeout(300); await m.click('.dk-novo'); await m.waitForTimeout(500);
+  T['m-item-vale'] = await bb(m, '#add-vale');
+  await m.click('#add-vale'); await m.waitForTimeout(800); await vpM('m-vale0');
   const chips = m.locator('.sheet.vale .chip-row').first().locator('.chip'); const upa = chips.filter({ hasText: 'UPA Norte' }).first();
   T['m-vale-upa'] = await bb(m, upa); T['m-vale-valor'] = await bb(m, '#vale-valor');
   await upa.click(); await m.waitForTimeout(300); await vpM('m-vale1');
