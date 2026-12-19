@@ -92,18 +92,35 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
     ok(erros.length === 0, 'vazio: erros: ' + erros.join(' | '));
     await ctx.close(); }
 
-  // modo Completo: nada muda (Metas continua no Mais, sem a tela nova na barra)
-  { const { ctx, p, erros } = await abrirApp(nav, s.url, { largura: 412, altura: 915, cenario: 'completo' });
+  // modo Completo: a barra de baixo não muda; "Quem me deve" entra no Mais (celular) e na barra do lado (computador)
+  { const { ctx, p, erros } = await abrirApp(nav, s.url, { largura: 412, altura: 915, cenario: 'completo', mexer: atrasar });
     ok(await p.evaluate(() => !document.querySelector('.dock [data-tab="deve"]')), 'completo: a barra de baixo não devia mudar');
     await p.evaluate(() => { const b = [...document.querySelectorAll('.dock .dk-btn')].find((x) => /Mais/.test(x.innerText)); b.click(); }); await p.waitForTimeout(500);
-    ok(await p.evaluate(() => !!document.querySelector('.dk-sheet [data-tab="metas"]') && !document.querySelector('.dk-sheet [data-tab="deve"]')), 'completo: Metas devia continuar no Mais');
-    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => !!document.querySelector('.dk-sheet [data-tab="metas"]') && !!document.querySelector('.dk-sheet [data-tab="deve"]')), 'completo: o Mais devia ter Metas e Quem me deve');
+    ok((await sobra(p)) <= 1, 'completo: o menu Mais saiu da tela');
+    await foto(p, 'completo-412-1-mais');
+    await p.click('.dk-sheet [data-tab="deve"]'); await p.waitForSelector('#quem-deve-tela', { timeout: 15000 }); await p.waitForTimeout(500);
+    ok(!!(await p.$('#qdt-total')), 'completo: a tela Quem me deve devia abrir pelo Mais');
+    ok((await sobra(p)) <= 1, 'completo: a tela saiu da largura');
+    await foto(p, 'completo-412-2-tela');
     await p.evaluate(() => document.querySelector('.dock .dk-novo').click()); await p.waitForTimeout(600);
     ok(!(await p.$('#add-vale')), 'completo: "Vale a pena?" não devia aparecer no +');
     ok(erros.length === 0, 'completo: erros: ' + erros.join(' | '));
     await ctx.close(); }
-  { const { ctx, p } = await abrirApp(nav, s.url, { largura: 1440, altura: 900, cenario: 'completo' });
-    ok(await p.evaluate(() => !document.querySelector('.dsb [data-tab="deve"]') && !!document.querySelector('.dsb [data-tab="metas"]')), 'completo 1440: a barra do lado não devia mudar');
+  { const { ctx, p, erros } = await abrirApp(nav, s.url, { largura: 344, altura: 760, cenario: 'completo' });
+    await p.evaluate(() => { const b = [...document.querySelectorAll('.dock .dk-btn')].find((x) => /Mais/.test(x.innerText)); b.click(); }); await p.waitForTimeout(500);
+    ok((await sobra(p)) <= 1, 'completo 344: o menu Mais saiu da tela');
+    ok(await p.evaluate(() => [...document.querySelectorAll('.dk-sheet .dk-item')].every((b) => b.scrollWidth <= b.clientWidth + 1)), 'completo 344: nome cortado no menu Mais');
+    await foto(p, 'completo-344-mais');
+    ok(erros.length === 0, 'completo 344: erros: ' + erros.join(' | '));
+    await ctx.close(); }
+  { const { ctx, p, erros } = await abrirApp(nav, s.url, { largura: 1440, altura: 900, cenario: 'completo', mexer: atrasar });
+    ok(await p.evaluate(() => !!document.querySelector('.dsb [data-tab="deve"]') && !!document.querySelector('.dsb [data-tab="metas"]')), 'completo 1440: a barra do lado devia ter Quem me deve e Metas');
+    await p.click('.dsb [data-tab="deve"]'); await p.waitForSelector('#quem-deve-tela', { timeout: 15000 }); await p.waitForTimeout(500);
+    ok(!!(await p.$('#qdt-total')), 'completo 1440: a tela devia abrir');
+    ok((await sobra(p)) <= 1, 'completo 1440: a tela saiu da largura');
+    await foto(p, 'completo-1440-tela');
+    ok(erros.length === 0, 'completo 1440: erros: ' + erros.join(' | '));
     await ctx.close(); }
 
   await nav.close(); s.fechar && s.fechar();

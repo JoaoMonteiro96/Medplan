@@ -19,7 +19,7 @@ const VisaoAno = telaDepois(() => import("./telas/computador.jsx"));
 const BuscaGeral = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.BuscaGeral })));
 const RecebimentosPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.RecebimentosPc })));
 const QuemDeve = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.QuemDeve })));
-// 19/12/2026: "Quem me deve" como tela própria (modo Simples, no lugar de Metas)
+// 19/12/2026: "Quem me deve" como tela própria (Simples: no lugar de Metas; Completo: no menu Mais e na barra do lado)
 const QuemDeveTela = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.QuemDeveTela })));
 const PlantoesResumoPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.PlantoesResumoPc })));
 // 13/12/2026: Sallos Voice (lançar por fala ou texto)
@@ -1898,8 +1898,8 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, onA
 const SECAO_TOPO = { deve: "Dia a dia", ano: "Dia a dia", inicio: "Dia a dia", faturamento: "Dia a dia", calendario: "Dia a dia", despesas: "Dia a dia", organizacao: "Dia a dia", investimentos: "Patrimônio", metas: "Patrimônio", contabilidade: "Ferramentas", importar: "Ferramentas", visao: "Ferramentas", backup: "Sua conta" };
 const TITULO_CURTO = { deve: "Quem me deve", ano: "Visão do ano", inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 const DOCK_GRUPOS = [["inicio", "Hoje", ["inicio"]], ["calendario", "Plantões", ["calendario", "faturamento"]], null, ["despesas", "Contas", ["despesas", "organizacao"]]];
-const DOCK_MAIS = ["investimentos", "metas", "contabilidade", "importar"]; // Ajustes só pela engrenagem; "Vale a pena?" também fica aqui
-const DOCK_NOMES = { investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
+const DOCK_MAIS = ["investimentos", "metas", "deve", "contabilidade", "importar"]; // Ajustes só pela engrenagem; "Vale a pena?" também fica aqui
+const DOCK_NOMES = { investimentos: "Investimentos", metas: "Metas", deve: "Quem me deve", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 /* iPhone (11/12/2026): no Safari e em alguns navegadores dentro de apps, a parte de baixo da tela
    fica atrás da barra do navegador e a barra do Sallos aparecia cortada. Mede quanto da tela "fixa"
    fica escondido embaixo (comparando com a parte visível, visualViewport) e sobe a barra esse tanto. */
@@ -2071,7 +2071,7 @@ const AJUDA = [
   { c: "comecar", q: "Como vejo o ano inteiro de uma vez?", pc: true, p: ["No computador, abra Visão do ano, na barra do lado.", "O gráfico e a tabela mostram os 12 meses: quanto entrou, quanto saiu e a sobra. Clique em Mais detalhes para ver também imposto e investido.", "Use as abas para ver Por hospital, Despesas e Plantões.", "A última coluna soma até o mês de hoje. Os meses à frente aparecem mais claros: é o que já está lançado.", "Clique no nome de um mês (ou na barra dele) para abrir aquele mês.", "Para ver outro ano, use as setas ao lado do ano, no topo.", "Baixar planilha salva o ano num arquivo que abre no Excel."], ir: "ano" },
   { c: "comecar", q: "Como procuro uma tela, um hospital ou uma conta?", pc: true, p: ["No computador, clique em Buscar, no topo, ou aperte Ctrl + K (no Mac, ⌘ + K) ou a tecla /.", "Digite o que procura: o nome de uma tela, de um hospital, de uma conta, o código de um papel ou um mês (ex.: março).", "Use as setas para escolher e Enter para abrir."] },
   { c: "comecar", q: "Como baixo uma planilha (Excel)?", pc: true, p: ["No computador, as tabelas têm o botão Baixar planilha: Visão do ano, Recebimentos, Plantões por hospital, Contas, Rentabilidade mês a mês e Dividendos por papel.", "O arquivo abre no Excel, no Google Planilhas e no Numbers.", "Abriu tudo numa coluna só? No Excel, use Dados › De Texto/CSV e escolha ponto e vírgula como separador.", "Com os valores ocultos (olho), a planilha não baixa: mostre os valores antes."] },
-  { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", p: ["No modo Simples: toque em Me devem, na barra de baixo (no computador, Quem me deve, na barra do lado).", "No topo aparece quanto falta receber e quanto já passou do dia de cair. A barra separa o que está no prazo do que atrasou há até 30 dias, de 31 a 60 e há mais de 60.", "Toque num hospital para ver cada plantão que falta cair. Toque em Recebi quando o dinheiro entrar.", "Cobrar pelo WhatsApp abre a mensagem pronta para o financeiro do hospital.", "No modo Completo: no computador, o quadro Quem me deve fica em Recebimentos; no celular, veja Recebimentos (os atrasados vêm primeiro)."], ir: "faturamento" },
+  { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", p: ["No celular: no modo Simples, toque em Me devem, na barra de baixo; no Completo, em Mais e depois em Quem me deve. No computador: Quem me deve, na barra do lado.", "No topo aparece quanto falta receber e quanto já passou do dia de cair. A barra separa o que está no prazo do que atrasou há até 30 dias, de 31 a 60 e há mais de 60.", "Toque num hospital para ver cada plantão que falta cair. Toque em Recebi quando o dinheiro entrar.", "Cobrar pelo WhatsApp abre a mensagem pronta para o financeiro do hospital."], ir: "deve" },
   { c: "plantoes", q: "Como lanço um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia. Em Lançar neste dia, toque no hospital: já entra com o valor e o turno do último. Se o dia já tem plantão, toque antes em Lançar mais neste dia.", "Para outro valor ou turno, toque em Outro (na primeira vez, Plantão, cargo ou evento): escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Plantão que se repete: em Mais opções, use Repete a cada (1, 2, 3 ou 4 semanas). Pelo +, escolha Fixo, se repete."], ir: "calendario" },
   { c: "plantoes", q: "Mudei o valor de um plantão. Dá para mudar os outros do mesmo hospital?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Mude o valor, o turno ou as horas. Já fica salvo.", "Em Valer para quais plantões?, toque em Daqui em diante: os próximos plantões do hospital ainda não recebidos mudam juntos.", "Os anteriores não mudam. Errou? Toque em Desfazer."], ir: "calendario" },
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Em Plantões (no celular, aba Agenda): toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
@@ -2910,7 +2910,7 @@ const NAV_MAIN = [
 ];
 const NAV_MORE = [
   { id: "metas", short: "Metas", long: "Metas", icon: IconTarget },
-  { id: "deve", short: "Me devem", long: "Quem me deve", icon: IconClock }, // só no modo Simples
+  { id: "deve", short: "Me devem", long: "Quem me deve", icon: IconClock }, // Simples: 5º botão da barra; Completo: no menu Mais
   { id: "visao", short: "Relatórios", long: "Relatórios", icon: IconPie },
   { id: "contabilidade", short: "Impostos", long: "Impostos", icon: IconCalc },
   { id: "importar", short: "Importar", long: "Importar", icon: IconUpload },
@@ -4744,8 +4744,8 @@ function App() {
     setPerfilAb(false); avisar("Cadastro completo. Obrigado!");
   };
 
-  const trocarModo = (m) => { setContab((p) => ({ ...p, modoApp: m })); if (m === "simples" && OCULTAS_SIMPLES.includes(activeTab)) goTab("inicio"); if (m !== "simples" && activeTab === "deve") goTab("faturamento"); };
-  const ocultasNav = ["organizacao", ...(contabAba ? [] : ["contabilidade"]), ...(simples ? OCULTAS_SIMPLES : ["deve"])];
+  const trocarModo = (m) => { setContab((p) => ({ ...p, modoApp: m })); if (m === "simples" && OCULTAS_SIMPLES.includes(activeTab)) goTab("inicio"); };
+  const ocultasNav = ["organizacao", ...(contabAba ? [] : ["contabilidade"]), ...(simples ? OCULTAS_SIMPLES : [])];
   useEffect(() => { if (!contabAba && activeTab === "contabilidade") setActiveTab("inicio"); }, [contabAba, activeTab]);
 
   const addRecurringExpense = (data) => setRecurringExpenses((prev) => [...prev, { id: uid(), description: data.description, category: data.category || guessExpCat(data.description), amount: Number(data.amount) || 0,
