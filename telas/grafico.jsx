@@ -17,6 +17,15 @@ const SOBRE = ["boll", "sr", "fibo", "canal", "hilo", "m52"], BAIXO = ["vol", "i
 // duas médias (9 e 21), suporte e resistência, volume e IFR. O resto fica a um toque, na janela Indicadores.
 const essencial = (c) => ({ ...c, mm: c.mm.map((m, i) => ({ ...m, on: i < 2 })), sr: { ...c.sr, on: true }, vol: { ...c.vol, on: true }, ifr: { ...c.ifr, on: true } });
 const temAvancado = (c) => c.mm[2].on || ["fibo", "canal", "hilo", "m52", "est", "adx", "atr", "obv"].some((k) => c[k].on) || c.tipo === "heikin" || c.cada !== "auto" || !!c.log;
+// Gráfico simples (só a linha, como era) ou com análise gráfica: escolhido em Configurações › Aparência.
+// Sem escolha: quem já usou as velas neste aparelho fica na análise; os outros, no simples.
+const SEM_LINHAS = { h: [], t: [] };
+const CHAVE_MODO = "mediplan-grafico-modo";
+export function modoGrafico() {
+  const m = lsGet(CHAVE_MODO); if (m === "simples" || m === "analise") return m;
+  try { const g = JSON.parse(lsGet(CHAVE) || "null"); if (g && (g.visto || (g.tipo && g.tipo !== "linha"))) return "analise"; } catch (e) {}
+  return "simples";
+}
 function lerCfg() {
   let g = null; try { g = JSON.parse(lsGet(CHAVE) || "null"); } catch (e) {}
   const c = JSON.parse(JSON.stringify(PADRAO));
@@ -25,7 +34,10 @@ function lerCfg() {
   if (Array.isArray(g.mm)) c.mm = c.mm.map((m, i) => ({ ...m, ...(g.mm[i] && typeof g.mm[i] === "object" ? g.mm[i] : {}) }));
   [...SOBRE, ...BAIXO, "pm"].forEach((k) => { if (g[k] && typeof g[k] === "object") c[k] = { ...c[k], ...g[k] }; });
   if (!["linha", "velas", "heikin"].includes(c.tipo)) c.tipo = "linha";
-  if (!["auto", "D", "S", "M"].includes(c.cada)) c.cada = "auto";
+  // 20/12/2026 (pedido do João: "só o que é mais usado"): a gaveta de extras saiu; o que estava ligado nela desliga
+  if (c.tipo === "heikin") c.tipo = "velas";
+  c.cada = "auto"; c.log = false; c.mm[2].on = false;
+  ["fibo", "canal", "hilo", "m52", "est", "adx", "atr", "obv"].forEach((k) => { c[k].on = false; });
   return c;
 }
 function lerLinhas(t) {
@@ -106,7 +118,6 @@ function IndicadoresSheet({ cfg, muda, onClose, temPm, temVol, linhas, apagarLin
   const obj = (k, p) => muda({ [k]: { ...cfg[k], ...p } });
   const mm = (i, p) => muda({ mm: cfg.mm.map((m, j) => (j === i ? { ...m, ...p } : m)) });
   const nLinhas = linhas.h.length + linhas.t.length;
-  const [mais, setMais] = useState(() => temAvancado(cfg)); // o que é menos usado fica numa gaveta
   const opMM = (i) => { const m = cfg.mm[i]; return (
     <Op key={i} id={"mm" + i} chave="mm" nome={"Média de " + m.n + (m.e ? " (exponencial)" : "")} cor={"gc-" + (i + 1)} on={m.on} liga={() => mm(i, { on: !m.on })}>
       <Num rot="Barras" id={"mm" + i} valor={m.n} min={2} max={400} onChange={(v) => mm(i, { n: v })} />
@@ -116,7 +127,7 @@ function IndicadoresSheet({ cfg, muda, onClose, temPm, temVol, linhas, apagarLin
     <div className="sheet-backdrop gt-fundo" onClick={onClose}>
       <div className="sheet gt-sheet" role="dialog" aria-modal="true" aria-label="Indicadores do gráfico" id="gt-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
-        <div className="gt-sh-top"><div className="sheet-title" style={{ margin: 0, padding: 0 }}>Indicadores</div><button type="button" className="link-btn" id="gt-padrao" onClick={() => { padrao(); setMais(false); setExp(null); }}>Só os mais usados</button><button type="button" className="btn sm" id="gt-pronto" onClick={onClose}>Pronto</button></div>
+        <div className="gt-sh-top"><div className="sheet-title" style={{ margin: 0, padding: 0 }}>Indicadores</div><button type="button" className="link-btn" id="gt-padrao" onClick={() => { padrao(); setExp(null); }}>Só os mais usados</button><button type="button" className="btn sm" id="gt-pronto" onClick={onClose}>Pronto</button></div>
         <ExpCtx.Provider value={[exp, setExp]}><div className="gt-sh-rol">
           <h4 className="gt-sec">Mais usados</h4>
           <div className="gt-cx" id="gt-usados">
@@ -141,40 +152,6 @@ function IndicadoresSheet({ cfg, muda, onClose, temPm, temVol, linhas, apagarLin
             </Op>
             {temPm && <Op id="pm" nome="Seu preço médio" cor="gc-p" on={cfg.pm.on} liga={() => obj("pm", { on: !cfg.pm.on })} />}
           </div>
-          <button type="button" className={"gt-mais" + (mais ? " ab" : "")} id="gt-mais" aria-expanded={mais} onClick={() => setMais(!mais)}><span>Mais indicadores e opções</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></button>
-          {mais && <div id="gt-avancado">
-            <h4 className="gt-sec">Gráfico</h4>
-            <div className="gt-cx">
-              <div className="gt-lin"><span>Tipo</span>{seg([["linha", "Linha"], ["velas", "Velas"], ["heikin", "Heikin-Ashi"]], cfg.tipo, (v) => muda({ tipo: v }), "tipo")}</div>
-              <div className="gt-lin"><span>Cada barra</span>{seg([["auto", "Auto"], ["D", "Dia"], ["S", "Semana"], ["M", "Mês"]], cfg.cada, (v) => muda({ cada: v }), "cada")}</div>
-              <div className="gt-lin"><span>Escala</span>{seg([[false, "Normal"], [true, "Logarítmica"]], cfg.log, (v) => muda({ log: v }), "log")}</div>
-            </div>
-            <h4 className="gt-sec">No preço</h4>
-            <div className="gt-cx">
-              {opMM(2)}
-              <Op id="fibo" nome="Fibonacci" cor="gc-f" on={cfg.fibo.on} liga={() => obj("fibo", { on: !cfg.fibo.on })} />
-              <Op id="canal" nome="Canal de tendência" cor="gc-c" on={cfg.canal.on} liga={() => obj("canal", { on: !cfg.canal.on })} />
-              <Op id="hilo" nome="HiLo" cor="gc-h" on={cfg.hilo.on} liga={() => obj("hilo", { on: !cfg.hilo.on })}>
-                <Num rot="Barras" id="hilo-n" valor={cfg.hilo.n} min={2} max={60} onChange={(v) => obj("hilo", { n: v })} />
-              </Op>
-              <Op id="m52" nome="Máxima e mínima de 52 semanas" cor="gc-52" on={cfg.m52.on} liga={() => obj("m52", { on: !cfg.m52.on })} />
-            </div>
-            <h4 className="gt-sec">Embaixo do gráfico</h4>
-            <div className="gt-cx">
-              <Op id="est" nome="Estocástico" on={cfg.est.on} liga={() => obj("est", { on: !cfg.est.on })}>
-                <Num rot="Barras" id="est-n" valor={cfg.est.n} min={2} max={100} onChange={(v) => obj("est", { n: v })} />
-                <Num rot="%K" id="est-k" valor={cfg.est.k} min={1} max={30} onChange={(v) => obj("est", { k: v })} />
-                <Num rot="%D" id="est-d" valor={cfg.est.d} min={1} max={30} onChange={(v) => obj("est", { d: v })} />
-              </Op>
-              <Op id="adx" nome="ADX" on={cfg.adx.on} liga={() => obj("adx", { on: !cfg.adx.on })}>
-                <Num rot="Barras" id="adx-n" valor={cfg.adx.n} min={2} max={100} onChange={(v) => obj("adx", { n: v })} />
-              </Op>
-              <Op id="atr" nome="ATR (volatilidade)" on={cfg.atr.on} liga={() => obj("atr", { on: !cfg.atr.on })}>
-                <Num rot="Barras" id="atr-n" valor={cfg.atr.n} min={2} max={100} onChange={(v) => obj("atr", { n: v })} />
-              </Op>
-              {temVol && <Op id="obv" nome="OBV (saldo de volume)" on={cfg.obv.on} liga={() => obj("obv", { on: !cfg.obv.on })} />}
-            </div>
-          </div>}
           {nLinhas > 0 && <>
             <h4 className="gt-sec">Suas linhas</h4>
             <div className="gt-cx" id="gt-linhas">
@@ -216,19 +193,34 @@ function Painel({ g, id, titulo, valor, min, max, refs = [], linhasP = [], barra
 }
 
 function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, horaViva, temLogin, hoje }) {
-  const [cfg, setCfg] = useState(lerCfg);
+  const [cfg0, setCfg] = useState(lerCfg);
+  const simples = useMemo(() => modoGrafico() === "simples", []);
+  const cfg = useMemo(() => (simples ? { ...JSON.parse(JSON.stringify(PADRAO)), pm: { on: false } } : cfg0), [simples, cfg0]);
   const [ativo, setAtivo] = useState(null);
   const [sheet, setSheet] = useState(false);
   const [menu, setMenu] = useState(false);
   const [modo, setModo] = useState(null); // null | "h" (linha de preço) | "t" (tendência)
   const [p1, setP1] = useState(null);
   const [cheia, setCheia] = useState(false);
-  const [linhas, setLinhas] = useState(() => lerLinhas(t));
+  const [linhas0, setLinhas] = useState(() => lerLinhas(t));
+  const linhas = simples ? SEM_LINHAS : linhas0;
   const [altJ, setAltJ] = useState(typeof window !== "undefined" ? window.innerHeight : 800);
   const [refPlot, w] = useLarguraDe(300);
   const refSec = useRef(null); const [resto, setResto] = useState(300);
   useEffect(() => { setLinhas(lerLinhas(t)); setAtivo(null); setModo(null); setP1(null); }, [t]);
   useVoltar(cheia, () => setCheia(false));
+  useEffect(() => {
+    const el = refPlot.current; if (!el) return;
+    let d0 = 0, z0 = 0;
+    const dist = (e) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+    const ini = (e) => { if (e.touches.length === 2) { d0 = dist(e); z0 = zoomRef.current.diasVis; e.preventDefault(); } };
+    const mov = (e) => { if (e.touches.length === 2 && d0 > 0) { e.preventDefault(); const d = dist(e); if (d > 8) porZoom(z0 * (d0 / d)); } };
+    const fim = (e) => { if (e.touches.length < 2 && d0) { d0 = 0; setTimeout(() => setAtivo(null), 60); } };
+    const roda = (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); porZoom(zoomRef.current.diasVis * (e.deltaY > 0 ? 1.15 : 0.87)); };
+    el.addEventListener("touchstart", ini, { passive: false }); el.addEventListener("touchmove", mov, { passive: false });
+    el.addEventListener("touchend", fim); el.addEventListener("touchcancel", fim); el.addEventListener("wheel", roda, { passive: false });
+    return () => { el.removeEventListener("touchstart", ini); el.removeEventListener("touchmove", mov); el.removeEventListener("touchend", fim); el.removeEventListener("touchcancel", fim); el.removeEventListener("wheel", roda); };
+  }, [refPlot.current]);
   useEffect(() => {
     if (!cheia) return;
     const k = (e) => { if (e.key === "Escape") { e.stopImmediatePropagation(); setCheia(false); } }, r = () => setAltJ(window.innerHeight);
@@ -250,7 +242,18 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
     const temAb = x.ab > 0, o = temAb ? x.ab : i ? serie[i - 1].v : x.v;
     return { d: x.d, o, c: x.v, h: Math.max(x.mx || x.v, o, x.v), l: Math.min(x.mn || x.v, o, x.v), v: x.vol > 0 ? x.vol : null, semAb: !temAb, vivo: !!x.vivo, em: x.em };
   }), [serie]);
-  const corte = useMemo(() => new Date(Date.now() - FAIXAS[faixa] * 864e5).toISOString().slice(0, 10), [faixa]);
+  // zoom com dois dedos (ou Ctrl + rodinha): muda quantos dias aparecem; o botão de período acompanha
+  const [zoom, setZoom] = useState(null);
+  useEffect(() => { setZoom(null); }, [t]);
+  const maxDias = serie.length ? Math.max(31, Math.ceil((Date.now() - new Date(serie[0].d).getTime()) / 864e5) + 1) : 366;
+  const diasVis = zoom || FAIXAS[faixa];
+  const zoomRef = useRef({}); zoomRef.current = { diasVis, maxDias, faixas: ["1M", "3M", "6M", "12M", ...(temLongo ? ["2A", "5A"] : [])] };
+  const porZoom = (d) => {
+    const z = zoomRef.current, v = Math.round(Math.max(15, Math.min(Math.min(z.maxDias, 1830), d)));
+    const f = z.faixas.find((k) => FAIXAS[k] >= v * 0.9) || z.faixas[z.faixas.length - 1];
+    setZoom(v); setFaixa(f); setAtivo(null);
+  };
+  const corte = useMemo(() => new Date(Date.now() - diasVis * 864e5).toISOString().slice(0, 10), [diasVis]);
   const nDia = dia.filter((b) => b.d >= corte).length;
   const temVol = dia.some((b) => b.v !== null);
   const visDia = dia.filter((b) => b.d >= corte);
@@ -264,7 +267,14 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
   const cl = useMemo(() => base.map((b) => b.c), [base]);
 
   // contas (na série inteira, para a média de 200 existir no começo do período)
-  const mms = useMemo(() => cfg.mm.map((m) => (m.on ? (m.e ? T.mediaExp : T.media)(cl, m.n) : null)), [cl, cfg.mm]);
+  // No "Auto", as médias são sempre em dias (média de 200 = 200 dias), mesmo quando cada vela vira semana ou mês:
+  // a conta é feita dia a dia e cada vela mostra o valor do seu último dia. Semana/Mês escolhidos à mão contam em velas.
+  const mmDias = cfg.cada === "auto" && cada !== "D";
+  const mms = useMemo(() => {
+    if (!mmDias) return cfg.mm.map((m) => (m.on ? (m.e ? T.mediaExp : T.media)(cl, m.n) : null));
+    const cd = dia.map((b) => b.c), pos = new Map(dia.map((b, i) => [b.d, i]));
+    return cfg.mm.map((m) => { if (!m.on) return null; const r = (m.e ? T.mediaExp : T.media)(cd, m.n); return base.map((b) => { const k = pos.get(b.d); return k == null ? null : r[k]; }); });
+  }, [cl, cfg.mm, mmDias, dia, base]);
   const boll = useMemo(() => (cfg.boll.on ? T.bollinger(cl, cfg.boll.n, cfg.boll.k) : null), [cl, cfg.boll]);
   const hl = useMemo(() => (cfg.hilo.on ? T.hilo(base, cfg.hilo.n) : null), [base, cfg.hilo]);
   const vis = useMemo(() => base.slice(ini), [base, ini]);
@@ -338,7 +348,7 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
   if (ult) poe(ult.c, n2(ult.c), "ag " + (ult.c >= (base[base.length - 2] ? base[base.length - 2].c : ult.o) ? "up" : "down"), true);
   linhas.h.forEach((v) => poe(v, n2(v), "sua"));
   if (mostraPm) poe(pm, "PM " + n2(pm), "pm");
-  nv.forEach((g) => poe(g.v, n2(g.v), "sr"));
+  nv.forEach((g) => poe(g.v, n2(g.v), "sr " + g.tipo));
   // de cima para baixo, na ordem dos preços: quem encosta desce; a etiqueta do preço de agora não sai do lugar
   etq.sort((a, c) => a.y - c.y);
   for (let i = 1; i < etq.length; i++) {
@@ -351,6 +361,7 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
   const nX = largo ? 6 : 4, datasX = n > 2 ? [...Array(nX)].map((_, k) => ini + Math.round((k / (nX - 1)) * (n - 1))).filter((k, i, a) => a.indexOf(k) === i) : [];
   const anos = base.length && base[ini] ? (new Date(ult.d) - new Date(base[ini].d)) / 864e5 / 365 : 0;
   const dataX = (d) => { const [yy, mm, dd] = d.split("-").map(Number), mes = MONTHS_ABBR_PT[mm - 1].toLowerCase(); return anos > 2.5 ? String(yy) : anos < 0.3 && cada === "D" ? `${dd} ${mes}` : `${mes}/${String(yy).slice(2)}`; };
+  const dataX2 = (d) => { const [yy, mm, dd] = d.split("-").map(Number); return `${dd} de ${MONTHS_ABBR_PT[mm - 1].toLowerCase()}. de ${yy}`; };
   const dataTxt = (b) => { const [yy, mm, dd] = b.d.split("-").map(Number), mes = MONTHS_ABBR_PT[mm - 1].toLowerCase(); return cada === "M" ? `${mes}. de ${yy}` : cada === "S" ? `semana até ${dd} de ${mes}.` : b.d === hoje ? "hoje" : `${dd} de ${mes}. de ${yy}`; };
   const rotCada = { D: "dia", S: "semana", M: "mês" }[cada];
   const antSel = base[ia - 1], varSel = sel && antSel && antSel.c > 0 ? (sel.c / antSel.c - 1) * 100 : null;
@@ -362,13 +373,13 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
 
   const aviso = cfg.tipo !== "linha" && semVelas;
   return (
-    <section ref={refSec} className={"card pat-card anl-graf gt" + (cheia ? " gt-cheia" : "") + (modo ? " gt-desenhando" : "")} data-gt-tipo={tipo} data-gt-cada={cada} onPointerLeave={saiuDoGrafico(() => setAtivo(null))}>
+    <section ref={refSec} className={"card pat-card anl-graf gt" + (cheia ? " gt-cheia" : "") + (modo ? " gt-desenhando" : "")} data-gt-tipo={tipo} data-gt-cada={cada} data-gt-modo={simples ? "simples" : "analise"} onPointerLeave={saiuDoGrafico(() => setAtivo(null))}>
       <div className="pat-top">
         <span className="pat-l">{sel && sel.vivo ? "Preço agora" : "Preço de fechamento"}{vivo && <em className="anl-vivo"><i />atualizado às {horaViva}</em>}</span>
         <div className="pat-v mono">{comCentavos(fmtBRL(sel ? sel.c : 0))}</div>
-        <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({pct(difPct)})</b><span>{ativo !== null && sel ? dataTxt(sel) : faixa === "5A" && serie[0] && serie[0].d > new Date(Date.now() - 1800 * 864e5).toISOString().slice(0, 10) ? "desde " + serie[0].d.slice(5, 7) + "/" + serie[0].d.slice(0, 4) : TXT_FAIXA[faixa]}</span></div>
+        <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({pct(difPct)})</b><span>{ativo !== null && sel ? dataTxt(sel) : faixa === "5A" && serie[0] && serie[0].d > new Date(Date.now() - 1800 * 864e5).toISOString().slice(0, 10) ? "desde " + serie[0].d.slice(5, 7) + "/" + serie[0].d.slice(0, 4) : zoom && base[ini] ? "desde " + dataX2(base[ini].d) : TXT_FAIXA[faixa]}</span></div>
       </div>
-      <div className="gt-barra">
+      {!simples && <div className="gt-barra">
         <div className="gt-seg gt-tipo" role="tablist" aria-label="Tipo de gráfico">
           <button type="button" role="tab" aria-selected={cfg.tipo === "linha"} className={cfg.tipo === "linha" ? "on" : ""} data-gt-tipo="linha" onClick={() => muda({ tipo: "linha" })}>Linha</button>
           <button type="button" role="tab" aria-selected={cfg.tipo !== "linha"} className={cfg.tipo !== "linha" ? "on" : ""} data-gt-tipo="velas" onClick={() => cfg.tipo === "linha" && muda({ tipo: "velas" })}>Velas</button>
@@ -383,7 +394,7 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
           <button type="button" role="menuitem" data-gt-des="t" onClick={() => { setMenu(false); setModo("t"); setP1(null); setAtivo(null); }}>Linha de tendência</button>
           {linhas.h.length + linhas.t.length > 0 && <button type="button" role="menuitem" className="perigo" data-gt-des="apagar" onClick={() => { setMenu(false); mudaLinhas({ h: [], t: [] }); }}>Apagar minhas linhas ({linhas.h.length + linhas.t.length})</button>}
         </div>}
-      </div>
+      </div>}
       {modo && <div className="gt-modo" role="status">{modo === "h" ? "Toque no gráfico, no preço da linha." : p1 ? "Agora toque no segundo ponto." : "Toque no primeiro ponto da linha."}<button type="button" className="link-btn" onClick={() => { setModo(null); setP1(null); }}>Cancelar</button></div>}
       {aviso && <div className="gt-aviso" data-gt="sem-velas">{temLogin ? `Ainda sem abertura e volume de ${t}. Abra de novo daqui a pouco.` : `Entre na sua conta para ver as velas de ${t}.`}</div>}
       {/* 20/12/2026: topo enxuto (o João achou poluído): em cima do gráfico só os nomes das linhas; os números aparecem ao tocar */}
@@ -410,7 +421,7 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
             {boll && <><path d={caminho(boll.sup) + " " + [...Array(base.length - ini)].map((_, k) => { const i = base.length - 1 - k; return boll.inf[i] === null ? "" : "L" + X(i).toFixed(1) + " " + Y(boll.inf[i]).toFixed(1); }).join(" ") + " Z"} className="gt-boll-a" /><path d={caminho(boll.sup)} className="gt-l gc-b" fill="none" /><path d={caminho(boll.inf)} className="gt-l gc-b" fill="none" /><path d={caminho(boll.meio)} className="gt-l gc-b trac" fill="none" /></>}
             {fib && fib.niveis.map((f) => <g key={f.p}><line x1="0" x2={w} y1={Y(f.v)} y2={Y(f.v)} className="gt-fib" /><text x="4" y={Y(f.v) - 3} className="gt-fib-t">{(f.p * 100).toFixed(1).replace(".", ",").replace(",0", "")}% · {n2(f.v)}</text></g>)}
             {m52 && [m52.mx, m52.mn].map((v, k) => <line key={k} x1="0" x2={w} y1={Y(v)} y2={Y(v)} className="gt-52" />)}
-            {nv.map((g, k) => <line key={k} x1="0" x2={w} y1={Y(g.v)} y2={Y(g.v)} className="gt-sr" data-gt-sr={g.tipo} />)}
+            {nv.map((g, k) => <g key={k}><line x1="0" x2={w} y1={Y(g.v)} y2={Y(g.v)} className={"gt-sr " + g.tipo} data-gt-sr={g.tipo} /></g>)}
             {mostraPm && <line x1="0" x2={w} y1={Y(pm)} y2={Y(pm)} className="gt-pm" />}
             {can && [0, 1, -1].map((k) => <line key={k} x1={X(ini)} x2={X(base.length - 1)} y1={Y(can.a + k * can.dp)} y2={Y(can.a + can.b * (n - 1) + k * can.dp)} className={"gt-canal" + (k ? " lado" : "")} />)}
             {tipo === "linha" ? (<>
@@ -419,6 +430,7 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
             </>) : des.slice(ini).map((b, k) => { const i = ini + k, up = b.c >= b.o, cx = X(i), y1 = Y(Math.max(b.o, b.c)), y2 = Y(Math.min(b.o, b.c)); return <g key={b.d} className={up ? "gt-up" : "gt-dn"}><line x1={cx} x2={cx} y1={Y(b.h)} y2={Y(b.l)} /><rect x={cx - larg / 2} y={y1} width={larg} height={Math.max(1, y2 - y1)} rx={larg > 5 ? 1 : 0} /></g>; })}
             {hl && base.slice(ini).map((b, k) => { const i = ini + k, x = hl[i]; return x ? <line key={i} x1={X(i) - passo / 2} x2={X(i) + passo / 2} y1={Y(x.v)} y2={Y(x.v)} className={"gt-hilo " + (x.alta ? "up" : "down")} /> : null; })}
             {mms.map((m, i) => m && <path key={i} d={caminho(m)} className={"gt-l gc-" + (i + 1)} fill="none" />)}
+            {nv.map((g, k) => <React.Fragment key={"t" + k}>{/* o nome não repete em linhas do mesmo tipo coladas (ficava um por cima do outro) */}{!nv.some((o, j) => o.tipo === g.tipo && j !== k && Math.abs(Y(o.v) - Y(g.v)) < 14 && (Y(o.v) < Y(g.v) || (Y(o.v) === Y(g.v) && j < k))) && <text x="4" y={Y(g.v) - 3} className={"gt-sr-t " + g.tipo}>{g.tipo === "res" ? "Resistência" : "Suporte"}</text>}</React.Fragment>)}
             {linhas.h.map((v, k) => <line key={k} x1="0" x2={w} y1={Y(v)} y2={Y(v)} className="gt-sua" />)}
             {tend.map((l, k) => <line key={k} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} className="gt-sua" data-gt="tendencia" />)}
             {p1 && <circle cx={X(idxDe(p1.d))} cy={Y(p1.v)} r="4" className="gt-p1" />}
@@ -442,8 +454,8 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
         })}
         {datasX.length > 0 && <div className="anl-eixo-x" aria-hidden="true">{datasX.map((k, i) => <span key={k} className={i === 0 ? "ini" : i === datasX.length - 1 ? "fim" : ""} style={{ left: `${(X(k) / w) * 100}%` }}>{dataX(base[k].d)}</span>)}</div>}
       </div>
-      {nv.length > 0 && <div className="gt-niveis" data-gt="niveis">{[["res", "Resistência"], ["sup", "Suporte"]].map(([tp, rot]) => { const l = nv.filter((g) => g.tipo === tp).sort((a, c) => Math.abs(a.v - ult.c) - Math.abs(c.v - ult.c)); return l.length > 0 && <div key={tp} className="gt-niv"><small>{rot}</small>{l.map((g, k) => <span key={k} data-gt-nivel={tp} title={g.toques + (g.toques === 1 ? " toque" : " toques")}><b className="mono">{n2(g.v)}</b><i>{(g.v >= ult.c ? "+" : "−") + Math.abs((g.v / ult.c - 1) * 100).toFixed(1).replace(".", ",") + "%"}</i></span>)}</div>; })}</div>}
-      <div className="pat-f" role="tablist">{["1M", "3M", "6M", "12M", ...(temLongo ? ["2A", "5A"] : [])].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
+      {nv.length > 0 && <div className="gt-niveis" data-gt="niveis">{[["res", "Resistência"], ["sup", "Suporte"]].map(([tp, rot]) => { const l = nv.filter((g) => g.tipo === tp).sort((a, c) => Math.abs(a.v - ult.c) - Math.abs(c.v - ult.c)); return l.length > 0 && <div key={tp} className={"gt-niv " + tp}><small><i className={"gt-cor gc-" + tp} />{rot}</small>{l.map((g, k) => <span key={k} data-gt-nivel={tp} title={g.toques + (g.toques === 1 ? " toque" : " toques")}><b className="mono">{n2(g.v)}</b><i>{(g.v >= ult.c ? "+" : "−") + Math.abs((g.v / ult.c - 1) * 100).toFixed(1).replace(".", ",") + "%"}</i></span>)}</div>; })}</div>}
+      <div className="pat-f" role="tablist">{["1M", "3M", "6M", "12M", ...(temLongo ? ["2A", "5A"] : [])].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setZoom(null); setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
       {sheet && <IndicadoresSheet cfg={cfg} muda={muda} onClose={() => setSheet(false)} temPm={pm > 0} temVol={temVol} linhas={linhas} apagarLinha={(q, i) => mudaLinhas({ ...linhas, [q]: linhas[q].filter((_, j) => j !== i) })} apagarTodas={() => mudaLinhas({ h: [], t: [] })} padrao={padrao} />}
     </section>
   );

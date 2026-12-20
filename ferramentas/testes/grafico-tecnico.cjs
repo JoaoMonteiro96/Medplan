@@ -65,7 +65,7 @@ async function contas() {
   for (const [w, h, nome, escala, tema, comVelas] of casos) {
     const d = dadosDeTeste('completo');
     const ctx = await nav.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: FOTOS ? escala : 1, isMobile: w < 900, hasTouch: w < 900, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });
-    await ctx.addInitScript(([d, tema]) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-tema', tema); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [d, tema]);
+    await ctx.addInitScript(([d, tema]) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-grafico-modo', 'analise'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-tema', tema); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [d, tema]);
     const p = await ctx.newPage(); p.on('pageerror', (e) => falhas.push(nome + ' erro: ' + e.message));
     const H = hist(comVelas); let pediuVelas = 0;
     await p.route(/^https?:\/\/(?!localhost|127)/, (r) => {
@@ -134,9 +134,8 @@ async function contas() {
     // a janela abre enxuta: só os mais usados; o resto fica na gaveta "Mais indicadores e opções"
     { const j = await p.evaluate(() => ({ usados: [...document.querySelectorAll('#gt-usados [data-gt-op]')].map((e) => e.dataset.gtOp).join(), av: !!document.querySelector('#gt-avancado'), campos: document.querySelectorAll('#gt-sheet [data-gt-num]').length }));
       ok(/^mm0,mm1,mm3,sr,vol,ifr,macd,boll/.test(j.usados) && !j.av && j.campos === 0, `${nome}: a janela devia abrir só com os mais usados: ${JSON.stringify(j)}`); }
-    await p.click('#gt-mais'); await p.waitForTimeout(150);
-    ok(await p.$('#gt-avancado'), `${nome}: a gaveta dos outros indicadores não abriu`);
-    for (const k of ['mm3', 'boll', 'fibo', 'canal', 'hilo', 'm52', 'macd', 'est', 'adx', 'atr', 'obv']) { await p.click(`#gt-sheet [data-gt-op="${k}"] .gt-sw`); await p.waitForTimeout(60); }
+    ok(!(await p.$('#gt-mais')) && !(await p.$('#gt-sheet [data-gt-op="fibo"], #gt-sheet [data-gt-op="est"], #gt-sheet [data-gt-seg="cada"]')), `${nome}: a gaveta de extras devia ter saído`);
+    for (const k of ['mm3', 'boll', 'macd']) { await p.click(`#gt-sheet [data-gt-op="${k}"] .gt-sw`); await p.waitForTimeout(60); }
     // período da 1ª média: 9 -> 50 (o campo não pode perder o foco ao digitar)
     await p.click('#gt-sheet [data-gt-op="mm0"] .gt-op-n'); await p.waitForTimeout(100);
     await p.click('[data-gt-num="mm0"]'); await p.keyboard.press('Control+A'); await p.keyboard.type('50', { delay: 40 }); await p.waitForTimeout(150);
@@ -151,24 +150,39 @@ async function contas() {
     await p.click('#gt-pronto'); await p.waitForTimeout(400);
     ok(!(await p.$('#gt-sheet')), `${nome}: janela não fechou`); ok(await p.$('#analise-ativo'), `${nome}: fechar a janela fechou a Análise`);
     r = await ver('tudo ligado'); confere(r, 'tudo ligado');
-    ok(r.paineis.join() === 'vol,ifr,macd,est,adx,atr,obv', `${nome}: painéis de baixo: ${r.paineis}`);
-    ok(/MME50/.test(r.leg) && /Bollinger/.test(r.leg) && /HiLo/.test(r.leg) && /52 sem/.test(r.leg) && /Fibonacci/.test(r.leg) && /Canal/.test(r.leg), `${nome}: legenda incompleta: ${r.leg}`);
+    ok(r.paineis.join() === 'vol,ifr,macd', `${nome}: painéis de baixo: ${r.paineis}`);
+    ok(/MME50/.test(r.leg) && /Bollinger/.test(r.leg) && /MM200/.test(r.leg) && !/HiLo|52 sem|Fibonacci|Canal/.test(r.leg), `${nome}: legenda incompleta: ${r.leg}`);
     ok(r.sr >= 1 && r.niveis === r.sr, `${nome}: suporte e resistência (${r.sr} linhas, ${r.niveis} quadros)`);
-    ok(await p.$$eval(`${G} .gt-fib`, (a) => a.length) === 7 && await p.$$eval(`${G} .gt-canal`, (a) => a.length) === 3, `${nome}: Fibonacci ou canal faltando`);
     ok(JSON.parse(await p.evaluate(() => localStorage.getItem('mediplan-grafico'))).ifr.on === true, `${nome}: escolhas não ficaram guardadas`);
     await foto('4-tudo');
 
     // 5) períodos: 5 anos em velas junta os dias (semana ou mês) para caber
     for (const f of ['1M', '3M', '6M', '2A', '5A', '12M']) { await p.click(`${G} .pat-f button:text-is("${f}")`); await p.waitForTimeout(250); r = await ver(f); confere(r, f); if (f === '5A' && w < 900) ok(r.cada !== 'D', `${nome} 5A: devia juntar os dias (${r.cada})`); if (f === '1M') ok(r.cada === 'D' && r.velas >= 15 && r.velas <= 25, `${nome} 1M: ${r.velas} velas ${r.cada}`); }
 
+    // 5b) zoom com dois dedos: abrir os dedos mostra menos dias, fechar mostra mais, e o botão do período acompanha
+    {
+      const pinca = (de, para) => p.evaluate(async ([G, de, para]) => {
+        const el = document.querySelector(G + ' .anl-plot'), b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+        const ev = (tipo, d) => { const ts = d === null ? [] : [-1, 1].map((s, i) => new Touch({ identifier: i, target: el, clientX: cx + s * d / 2, clientY: cy })); el.dispatchEvent(new TouchEvent(tipo, { touches: ts, targetTouches: ts, changedTouches: ts, bubbles: true, cancelable: true })); };
+        ev('touchstart', de); for (let i = 1; i <= 6; i++) { ev('touchmove', de + (para - de) * i / 6); await new Promise((r) => setTimeout(r, 30)); } ev('touchend', null);
+      }, [G, de, para]);
+      const estado = () => p.evaluate((G) => { const g = document.querySelector(G); return { on: (g.querySelector('.pat-f button.on') || {}).innerText, velas: g.querySelectorAll('.gt-up, .gt-dn').length, cada: g.dataset.gtCada, txt: (g.querySelector('.pat-d span') || {}).innerText }; }, G);
+      const e0 = await estado();
+      await pinca(80, 240); await p.waitForTimeout(300); const e1 = await estado(); r = await ver('zoom+'); confere(r, 'zoom+');
+      ok(e0.on === '12M' && e1.on && e1.on !== '12M' && ['1M', '3M', '6M'].includes(e1.on), `${nome}: abrir os dedos devia encurtar o período (${e0.on} -> ${e1.on})`);
+      ok(/^desde /.test(e1.txt || ''), `${nome}: com zoom o texto devia dizer "desde ..." (${e1.txt})`);
+      await pinca(240, 20); await p.waitForTimeout(300); const e2 = await estado(); r = await ver('zoom-'); confere(r, 'zoom-');
+      ok(['2A', '5A'].includes(e2.on), `${nome}: fechar os dedos devia alongar o período (${e1.on} -> ${e2.on})`);
+      await p.click(`${G} .pat-f button:text-is("12M")`); await p.waitForTimeout(250); const e3 = await estado();
+      ok(e3.on === '12M' && !/^desde /.test(e3.txt || ''), `${nome}: o botão 12M devia tirar o zoom (${e3.on} ${e3.txt})`);
+      // suporte e resistência: cada linha diz o que é
+      const sr = await p.evaluate((G) => { const g = document.querySelector(G); return { l: g.querySelectorAll('.gt-sr').length, t: [...g.querySelectorAll('.gt-sr-t')].map((e) => e.textContent), e: g.querySelectorAll('.gt-etq.sr.res, .gt-etq.sr.sup').length }; }, G);
+      if (sr.l) ok(sr.t.length >= 1 && sr.t.length <= sr.l && sr.t.every((x) => x === 'Resistência' || x === 'Suporte'), `${nome}: linha de suporte/resistência sem nome (${sr.l} linhas, ${sr.t})`);
+    }
+
     // 6) deixa só o essencial para as fotos e para desenhar
     await tocar('#gt-ind'); await p.waitForTimeout(300); await p.click('#gt-padrao'); await p.waitForTimeout(150);
-    ok(!(await p.$('#gt-avancado')), `${nome}: "Só os mais usados" devia fechar a gaveta`);
-    await p.click('#gt-mais'); await p.waitForTimeout(150);
-    await p.click('#gt-sheet [data-gt-seg="tipo"] [data-v="heikin"]'); await p.waitForTimeout(100); await p.click('#gt-sheet [data-gt-seg="cada"] [data-v="S"]'); await p.waitForTimeout(100); await p.click('#gt-sheet [data-gt-seg="log"] [data-v="true"]'); await p.waitForTimeout(100);
     await p.click('#gt-pronto'); await p.waitForTimeout(400);
-    r = await ver('heikin semanal log'); confere(r, 'heikin semanal log'); ok(r.tipo === 'heikin' && r.cada === 'S' && /Heikin/.test(r.leg) && /semana/.test(r.leg), `${nome}: Heikin-Ashi semanal: ${r.tipo} ${r.cada} ${r.leg}`);
-    await tocar('#gt-ind'); await p.waitForTimeout(300); ok(await p.$('#gt-avancado'), `${nome}: com opção avançada ligada a gaveta devia abrir sozinha`); await p.click('#gt-sheet [data-gt-seg="tipo"] [data-v="velas"]'); await p.click('#gt-sheet [data-gt-seg="cada"] [data-v="auto"]'); await p.click('#gt-sheet [data-gt-seg="log"] [data-v="false"]'); await p.click('#gt-pronto'); await p.waitForTimeout(400);
     await p.click(`${G} .pat-f button:text-is("6M")`); await p.waitForTimeout(250);
     r = await ver('essencial'); confere(r, 'essencial'); ok(r.paineis.join() === 'vol,ifr' && /MM9/.test(r.leg) && /MM21/.test(r.leg) && !/MM200|MME|Bollinger|Fibonacci/.test(r.leg) && r.sr >= 1, `${nome}: essencial: ${r.paineis} ${r.leg}`);
     await foto('5-essencial');
@@ -200,6 +214,13 @@ async function contas() {
     await tocar(`${G} [data-gt-tipo="linha"]`); await p.waitForTimeout(250); await tocar('#gt-ind'); await p.waitForTimeout(300); await p.click('#gt-padrao'); await p.click('#gt-pronto'); await p.waitForTimeout(400);
     r = await ver('volta'); confere(r, 'volta'); ok(r.tipo === 'linha' && r.suas === 0 && !r.paineis.length, `${nome}: não voltou ao simples`);
     ok(!(await p.evaluate(() => (JSON.parse(localStorage.getItem('mediplan-grafico-linhas') || '{}')).RDOR3)), `${nome}: linhas apagadas continuam guardadas`);
+    // gráfico simples (Configurações › Aparência): só a linha, sem ferramentas; o que estava ligado não aparece
+    await p.evaluate(() => { localStorage.setItem('mediplan-grafico-modo', 'simples'); localStorage.setItem('mediplan-grafico', JSON.stringify({ tipo: 'velas', visto: true, sr: { on: true }, ifr: { on: true }, mm: [{ on: true }] })); });
+    await p.click('#analise-ativo .anl-voltar'); await p.waitForTimeout(500);
+    await p.fill('[data-busca-papel] input', 'rdor'); await p.waitForTimeout(900); await p.click('[data-busca="RDOR3"]'); await p.waitForTimeout(1600);
+    r = await ver('simples'); confere(r, 'simples');
+    ok(r.tipo === 'linha' && r.velas === 0 && !r.paineis.length && r.sr === 0 && !(await p.$(`${G} .gt-barra`)) && (await p.$(`${G} .pat-f`)), `${nome}: gráfico simples devia ser só a linha: ${r.tipo} ${r.paineis} ${r.sr}`);
+    await foto('8-simples');
     await ctx.close();
   }
   await nav.close(); s.fechar();
