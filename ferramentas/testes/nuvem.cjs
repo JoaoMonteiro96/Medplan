@@ -118,6 +118,9 @@ async function rota(r) {
   ok(await C.p.evaluate(() => !!document.querySelector('#auth-senha, .auth-card, input[type=password]')), 'depois de sair aparece a tela de entrar');
   ok(!C.erros.length, 'sair da conta sem erros ' + C.erros.join(' | ')); await C.ctx.close();
   // 5) excluir conta
+  // conta antiga sem especialidade: a janela "Complete seu cadastro" fica na frente; fecha com "Agora não"
+  const semPerfil = async (p) => { await p.evaluate(() => { const b = document.querySelector('#perfil-depois'); b && b.click(); }); await p.waitForTimeout(500); };
+  await semPerfil(B.p);
   B.p.on('dialog', (d) => d.type() === 'prompt' ? d.accept('EXCLUIR') : d.accept());
   await B.p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /engrenagem|Configura/i.test(x.getAttribute('aria-label') || '')); b && b.click(); });
   await B.p.waitForTimeout(800);
@@ -133,6 +136,7 @@ async function rota(r) {
   ok(resto.every((x) => !x || x === 'null' || !JSON.parse(x) || (JSON.parse(x).shifts || []).length === 0), 'aparelho limpo: ' + JSON.stringify(resto).slice(0, 120));
   // 6) excluir quando a parte do login falha: apaga os dados e avisa que o login ficou
   rpcFalha = true;
+  await semPerfil(A.p);
   A.p.on('dialog', (d) => d.type() === 'prompt' ? d.accept('EXCLUIR') : d.accept());
   await A.p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /engrenagem|Configura/i.test(x.getAttribute('aria-label') || '')); b && b.click(); });
   await A.p.waitForTimeout(800);

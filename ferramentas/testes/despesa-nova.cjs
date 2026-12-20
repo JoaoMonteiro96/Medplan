@@ -21,6 +21,11 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
     const tag = `${largura}${tema === 'escuro' ? 'e' : ''}`;
     await irPara(p, 'despesas'); await p.waitForTimeout(500);
     await abrirForm(p);
+    // 0) gasto só deste mês nasce com o vencimento de hoje (19/12/2026; antes vinha sempre dia 5)
+    await p.evaluate(() => [...document.querySelectorAll('#desp-form .seg-btn')].find((x) => /Só este mês/.test(x.textContent)).click()); await p.waitForTimeout(250);
+    const venc = await p.evaluate(() => { const i = document.querySelector('#desp-form input[type=date]'); const h = new Date(); return { v: i && i.value, hoje: `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}` }; });
+    ok(venc.v === venc.hoje, `${tag}: vencimento do gasto pontual devia ser hoje (${venc.hoje}): ${venc.v}`);
+    await p.evaluate(() => [...document.querySelectorAll('#desp-form .seg-btn')].find((x) => /Todo mês/.test(x.textContent)).click()); await p.waitForTimeout(200);
 
     // 1) categorias: 7 + Mais, as usadas primeiro, sem a caixa do IR
     let c = await cats(p);

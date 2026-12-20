@@ -567,6 +567,16 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   // que funciona; quando ela para de falar, o app entende sozinho.
   const iosApp = ehIos && typeof window !== "undefined" && (navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches));
   const Rec = micFalhou || iosApp ? null : Rec0;
+  // 19/12/2026 (pedido do João: "funcionar pelo botão do aplicativo, sem clicar em mais nada"): onde a escuta do navegador não
+  // funciona (Sallos aberto pelo ícone no iPhone, ou navegador sem escuta), o botão grava o áudio, para sozinho quando a pessoa
+  // termina de falar e manda para a função "voz" transformar em texto (modo "ouvir"). Precisa da conta aberta e da leitura de
+  // áudio ligada no servidor; sem isso, continua o microfone do teclado.
+  const podeGravar = typeof navigator !== "undefined" && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) && typeof window !== "undefined" && typeof window.MediaRecorder !== "undefined";
+  const [gravaFora, setGravaFora] = useState(() => { try { return sessionStorage.getItem("sallos-voz-grava-fora") === "1"; } catch (e) { return false; } });
+  const usaGravar = podeGravar && !gravaFora && (!!session || (typeof window !== "undefined" && !!window.__sallosVozAudio));
+  const gravRef = useRef(null), ouvidoRef = useRef("");
+  const [lendoAudio, setLendoAudio] = useState(false);
+  useEffect(() => () => { const g = gravRef.current; if (g) g.cancelar(); }, []);
   const [ditando, setDitando] = useState(false);
   const ditou = useRef(false), ditT = useRef(null);
   useEffect(() => () => clearTimeout(ditT.current), []);
@@ -615,7 +625,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   };
   // por que a IA não ajudou (aparece embaixo do "Não entendi", para a pessoa saber o que fazer)
   const iaMotivo = useRef("");
-  const MOTIVOS = { conta: "Entre na sua conta para a inteligência conferir as frases.", semnet: "Sem internet: usei só as regras simples.", login: "Sua conta não foi reconhecida. Saia e entre de novo.", uso: "A inteligência ainda não foi ligada (falta um passo no servidor).", limite: "Você chegou ao limite de frases com inteligência deste mês.", chave: "A chave da inteligência não foi aceita.", ia: "A inteligência não respondeu agora (pode ser falta de crédito).", ocupado: "A inteligência está ocupada. Tente de novo em instantes.", tempo: "A inteligência demorou demais. Tente de novo.", nada: "A inteligência também não entendeu essa frase.", fora: "Não consegui falar com a inteligência." };
+  const MOTIVOS = { conta: "Entre na sua conta para a inteligência conferir as frases.", semnet: "Sem internet: usei só as regras simples.", login: "Sua conta não foi reconhecida. Saia e entre de novo.", uso: "A inteligência ainda não foi ligada (falta um passo no servidor).", limite: "Você chegou ao limite de frases com inteligência deste mês.", chave: "A chave da inteligência não foi aceita.", ia: "A inteligência não respondeu agora (pode ser falta de crédito).", ocupado: "A inteligência está ocupada. Tente de novo em instantes.", tempo: "A inteligência demorou demais. Tente de novo.", nada: "A inteligência também não entendeu essa frase.", fora: "Não consegui falar com a inteligência.", ouvir_fora: "A leitura de áudio ainda não foi ligada no servidor.", chave_ouvir: "A chave da leitura de áudio não foi aceita.", ouvir: "A leitura de áudio não respondeu agora.", audio: "O áudio ficou curto ou comprido demais." };
   // devolve { fichas, v } (v = versão da função; a antiga manda só uma ficha e não conhece "recebi/paguei")
   const pedirIA = async (frase, extra = null) => {
     iaMotivo.current = "";
@@ -627,25 +637,27 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       const corpo = { ...(extra || {}), frase: frase.slice(0, 300), hoje, hospitais: hospitais.slice(0, 30).map((v) => ({ nome: v.nome, apelidos: (v.apelidos || []).slice(0, 5) })),
         cargos: cargos.slice(0, 12).map((v) => ({ nome: v.nome, dias: [...new Set((v.escala || []).flatMap((s) => s.dias || []))].sort().map((d) => DIAS_PT[d]) })),
         plantoes: shifts.filter((s) => s.date >= mais(hoje, -7) && s.date <= mais(hoje, 60)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 40).map((s) => ({ dia: s.date, hospital: (vMap[s.vinculoId] || {}).nome || "", turno: s.periodo || (Number(s.hours) === 24 ? "24h" : "") })) };
-      const ctl = new AbortController(), tm = setTimeout(() => { passou = true; ctl.abort(); }, 20000);
+      const ctl = new AbortController(), tm = setTimeout(() => { passou = true; ctl.abort(); }, extra && extra.modo === "ouvir" ? 30000 : 20000);
       const resp = await fetch(VOZ_URL, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: ctl.signal });
       clearTimeout(tm);
       let j = null; try { j = await resp.json(); } catch (e) {}
-      if (!resp.ok) { const m = j && j.erro; iaMotivo.current = MOTIVOS[m] ? m : "fora"; registrarUso("_voz:erro-" + iaMotivo.current); return null; }
+      if (j && typeof j.texto === "string") ouvidoRef.current = j.texto.trim();
+      if (!resp.ok) { let m = j && j.erro; if (extra && extra.modo === "ouvir" && m === "frase") m = "ouvir_fora"; /* função antiga, que ainda não lê áudio */ iaMotivo.current = MOTIVOS[m] ? m : "fora"; registrarUso("_voz:erro-" + iaMotivo.current); return null; }
       if (j && (j.ficha || (Array.isArray(j.fichas) && j.fichas.length))) return j;
       iaMotivo.current = "nada"; return null;
     } catch (e) { iaMotivo.current = passou ? "tempo" : "fora"; return null; }
   };
   // 14/12/2026 (pedido do João): toda frase passa pela inteligência; as regras do aparelho são a reserva (sem conta, sem internet
   // ou quando a inteligência falha). Pergunta que as regras leram com certeza é respondida na hora.
-  const entender = async (frase0) => {
+  const entender = async (frase0, pronto) => {
     const frase = String(frase0 === undefined ? txt : frase0).trim(); if (!frase || pensando) return;
     setErro(""); setNota(""); setAberto(-1);
     const regras = lerVarias(frase, ctx), r0 = regras[0];
     let lista = regras;
     if (!(regras.length === 1 && r0.acao === "pergunta" && r0.seguro)) {
       setPensando(true);
-      const j0 = (typeof window !== "undefined" && window.__sallosVozIA) ? await window.__sallosVozIA(frase, ctx) : await pedirIA(frase);
+      // áudio: a função já devolveu a ficha junto com o texto (pronto); null = ela tentou e não leu nada, não chama de novo
+      const j0 = pronto !== undefined ? pronto : (typeof window !== "undefined" && window.__sallosVozIA) ? await window.__sallosVozIA(frase, ctx) : await pedirIA(frase);
       setPensando(false);
       const j = !j0 ? null : Array.isArray(j0) ? { fichas: j0 } : j0.fichas || j0.ficha ? j0 : { ficha: j0 };
       if (j) {
@@ -684,8 +696,73 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     if (!lista.length) { setErro("Não consegui ler a foto. Tente com mais luz e o valor à vista." + (MOTIVOS[iaMotivo.current] && iaMotivo.current !== "nada" ? "\n" + MOTIVOS[iaMotivo.current] : "")); return; }
     setNota("Lido da foto."); setItens(lista.map(completar));
   };
+  // manda o áudio gravado: a função devolve o texto e, na mesma chamada, a ficha
+  const enviarAudio = async (blob) => {
+    setLendoAudio(true); ouvidoRef.current = ""; let j = null;
+    try {
+      if (typeof window !== "undefined" && window.__sallosVozAudio) { j = await window.__sallosVozAudio(blob); if (j && j.texto) ouvidoRef.current = String(j.texto); }
+      else { const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1] || ""); fr.onerror = no; fr.readAsDataURL(blob); });
+        j = await pedirIA("", { modo: "ouvir", audio: b64, tipo: (blob.type || "audio/mp4").split(";")[0] }); }
+    } catch (e) { j = null; }
+    setLendoAudio(false);
+    const texto = ouvidoRef.current;
+    if (!texto) {
+      const m = iaMotivo.current;
+      // servidor ainda sem a leitura de áudio: volta para o microfone do teclado (e não tenta gravar de novo nesta visita)
+      if (m === "ouvir_fora" || m === "chave_ouvir") { setGravaFora(true); try { sessionStorage.setItem("sallos-voz-grava-fora", "1"); } catch (e) {} registrarUso("_voz:audio-fora"); ditar(); return; }
+      setErro((m === "nada" || !m ? "Não entendi o áudio. Fale de novo, mais perto do celular, ou escreva." : "Não consegui ler o áudio agora. Escreva a frase ou use o microfone do teclado.") + (MOTIVOS[m] && m !== "nada" ? "\n" + MOTIVOS[m] : ""));
+      registrarUso("_voz:audio-falhou"); return;
+    }
+    registrarUso("_voz:audio"); setTxt(texto);
+    entender(texto, j && (j.ficha || (Array.isArray(j.fichas) && j.fichas.length)) ? j : null);
+  };
+  // grava pelo botão do app. Para sozinho 2 s depois que a pessoa para de falar; sem nenhuma fala em 7 s, desiste; tocar de novo para na hora.
+  const gravar = async () => {
+    if (gravRef.current) { gravRef.current.parar(); return; }
+    if (lendoAudio || pensando) return;
+    setErro(""); setNota(""); setItens(null); setDitando(false);
+    const AC = window.AudioContext || window.webkitAudioContext; let ac = null; try { ac = AC ? new AC() : null; } catch (e) { ac = null; } // criado no toque (o iPhone exige)
+    const ctl = { fim: false, cancelado: false, parar: () => {}, cancelar: () => {} }; gravRef.current = ctl; setOuvindo(true);
+    let stream = null;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { gravRef.current = null; setOuvindo(false); try { ac && ac.close(); } catch (er) {} setErro("O microfone não foi liberado.\nLibere o microfone para o Sallos nos ajustes do celular, ou escreva a frase."); return; }
+    const solta = () => { try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {} try { ac && ac.close(); } catch (e) {} };
+    if (ctl.cancelado) { solta(); return; }
+    const tipo = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => { try { return window.MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || "";
+    let rec = null; try { rec = new window.MediaRecorder(stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : undefined); } catch (e) { try { rec = new window.MediaRecorder(stream); } catch (er) { rec = null; } }
+    if (!rec) { solta(); gravRef.current = null; setOuvindo(false); setGravaFora(true); ditar(); return; }
+    const partes = []; let falou = false, mediu = false, relogio = null; const t0 = Date.now(); let ultimoSom = 0;
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) partes.push(e.data); };
+    ctl.parar = () => { if (ctl.fim) return; ctl.fim = true; clearInterval(relogio); try { rec.stop(); } catch (e) { solta(); gravRef.current = null; setOuvindo(false); } };
+    ctl.cancelar = () => { ctl.cancelado = true; ctl.parar(); };
+    rec.onstop = () => {
+      solta(); gravRef.current = null; setOuvindo(false);
+      if (ctl.cancelado) return;
+      const blob = new Blob(partes, { type: rec.mimeType || tipo || "audio/mp4" });
+      if ((mediu && !falou) || blob.size < 600) { setErro("Não ouvi. Toque no microfone e fale de novo, ou escreva."); return; }
+      enviarAudio(blob);
+    };
+    // mede o volume para saber quando a pessoa começou e quando parou de falar
+    let an = null, buf = null;
+    try { if (ac) { if (ac.state === "suspended") await ac.resume(); if (ac.state === "running") { an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an); buf = new Uint8Array(an.fftSize); } } } catch (e) { an = null; }
+    let piso = 0, nPiso = 0, seguidos = 0;
+    relogio = setInterval(() => {
+      const agora = Date.now(), dt = agora - t0;
+      if (an) {
+        an.getByteTimeDomainData(buf); let q = 0; for (let i = 0; i < buf.length; i++) { const x = (buf[i] - 128) / 128; q += x * x; } const rms = Math.sqrt(q / buf.length);
+        mediu = true;
+        if (dt < 300) { piso += rms; nPiso++; }
+        const limiar = Math.max(0.02, Math.min(0.06, (nPiso ? piso / nPiso : 0) * 3));
+        if (rms > limiar) { seguidos++; if (seguidos >= 2) { falou = true; ultimoSom = agora; } } else seguidos = 0;
+        if (falou && agora - ultimoSom > 2000) return ctl.parar();
+        if (!falou && dt > 7000) return ctl.parar();
+      } else if (dt > 15000) return ctl.parar(); // sem medir o volume: para em 15 s ou no toque
+      if (dt > 45000) ctl.parar();
+    }, 100);
+    try { rec.start(); } catch (e) { clearInterval(relogio); solta(); gravRef.current = null; setOuvindo(false); setGravaFora(true); ditar(); }
+  };
   const falar = (auto) => {
-    if (!Rec) { ditar(); return; }
+    if (!Rec) { if (usaGravar) gravar(); else ditar(); return; }
     if (ouvindo) { try { recRef.current.stop(); } catch (e) {} return; }
     try {
       // O navegador encerra sozinho depois de uma pausa curta. Para a pessoa poder falar devagar e pensando,
@@ -693,7 +770,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       const PAUSA_MS = 2500, ESPERA_MS = 7000;
       let base = "", atual = "", parar = false, relogio = null, acabou = false, negado = false;
       const tudo = () => (base + " " + atual).replace(/\s+/g, " ").trim();
-      const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else if (negado && auto === true) { /* abriu ouvindo e o aparelho não deixou: fica o botão do microfone para a pessoa tocar */ } else if (negado) { setMicFalhou(true); setErro("Não consegui ouvir por aqui. Toque no campo e use o microfone do teclado."); } else if (ehIos) { setMicFalhou(true); setErro("Não consegui ouvir por aqui. Toque no microfone de novo e fale pelo microfone do teclado."); } else setErro("Não ouvi. Fale de novo ou escreva."); };
+      const concluir = () => { if (acabou) return; acabou = true; clearTimeout(relogio); setOuvindo(false); const t = tudo(); if (t) entender(t); else if (negado && auto === true) { /* abriu ouvindo e o aparelho não deixou: fica o botão do microfone para a pessoa tocar */ } else if (negado) { setMicFalhou(true); setErro(usaGravar ? "Não consegui ouvir. Toque no microfone e fale de novo." : "Não consegui ouvir por aqui. Toque no campo e use o microfone do teclado."); } else if (ehIos) { setMicFalhou(true); setErro(usaGravar ? "Não consegui ouvir. Toque no microfone e fale de novo." : "Não consegui ouvir por aqui. Toque no microfone de novo e fale pelo microfone do teclado."); } else setErro("Não ouvi. Fale de novo ou escreva."); };
       const armar = (ms) => { clearTimeout(relogio); relogio = setTimeout(() => { parar = true; try { recRef.current.stop(); } catch (e) { concluir(); } }, ms); };
       const ouvir = () => {
         const rec = new Rec(); recRef.current = rec; rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = ehIos; // iPhone: uma escuta só, começada no toque (voltar a ouvir sem toque o iPhone recusa)
@@ -984,9 +1061,10 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
         <div className="fala-cx">
           <textarea ref={campo} id="voz-txt" rows={2} value={txt} placeholder="Ex.: Peguei um plantão SN na UPA Norte sexta" enterKeyHint="send" aria-label="O que aconteceu"
             onChange={aoDigitar} onBlur={() => { if (!ditou.current) setDitando(false); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); entender(); } }} />
-          {(Rec || ehIos) && <button type="button" className={`fala-mic ${ouvindo || ditando ? "on" : ""}`} id="voz-mic" aria-pressed={ouvindo || ditando} aria-label={ouvindo ? "Parar de ouvir" : "Falar"} onClick={() => falar()}><IcMic /></button>}
+          {(Rec || ehIos || usaGravar) && <button type="button" className={`fala-mic ${ouvindo || ditando ? "on" : ""}`} id="voz-mic" aria-pressed={ouvindo || ditando} aria-label={ouvindo ? "Parar de ouvir" : "Falar"} onClick={() => falar()}><IcMic /></button>}
         </div>
-        {ouvindo && <div className="fala-st" role="status">Ouvindo…</div>}
+        {ouvindo && <div className="fala-st" role="status" id="voz-ouvindo">Ouvindo…</div>}
+        {lendoAudio && <div className="fala-st" role="status" id="voz-lendo"><span className="giro" aria-hidden="true" /> Entendendo o que você falou…</div>}
         {ditando && !ouvindo && <div className="fala-st" role="status" id="voz-ditar">Toque no microfone do teclado e fale.</div>}
         {pensando && <div className="fala-st" role="status"><span className="giro" aria-hidden="true" /> Entendendo…</div>}
         {erro && <div className="fala-erro" role="alert" id="voz-erro">{erro.split("\n").map((l, k) => (k ? <small key={k} id="voz-motivo" style={{ display: "block", marginTop: 4, fontWeight: 400 }}>{l}</small> : <span key={k}>{l}</span>))}</div>}

@@ -1,3 +1,4 @@
+process.env.TZ = "America/Bahia"; // mesmo relógio do navegador do teste (depois das 21h de Brasília a máquina já está no dia seguinte)
 // Quem me deve como tela (19/12/2026, pedido do João): no modo Simples fica no lugar de Metas, na barra de baixo
 // e na barra do lado. Mostra o que falta receber, quanto já passou do dia e cada hospital; tocar abre os plantões,
 // com Recebi (e Desfazer) e Cobrar. "Vale a pena?" do Simples foi para a janela do botão +.

@@ -8,6 +8,21 @@
 5. Hoje › Sua semana: abre e fecha sem travar.
 6. Investimentos › pesquise um FII › Análise completa: os proventos aparecem logo.
 
+## Microfone pelo botão do app (19/12/2026)
+
+Vale depois que a função `voz` nova estiver publicada e a chave de leitura de áudio criada. Com a conta aberta.
+
+Pelo ícone do Sallos (Tela de Início):
+1. Toque no botão verde + e no microfone do canto de cima (ou em "Falar" na Agenda).
+2. Toque no microfone verde. Na primeira vez o iPhone pede o microfone: permita. Deve aparecer "Ouvindo…" e o teclado **não** deve abrir.
+3. Diga: "Gastei 50 reais no mercado". Pare de falar.
+4. Em uns 2 segundos aparece "Entendendo o que você falou…" e depois a confirmação, sem tocar em mais nada.
+5. Repita com uma frase comprida ("Peguei plantão sexta e sábado na UPA Norte") e com barulho em volta.
+6. Fique calado depois de tocar no microfone: em uns 7 segundos deve aparecer "Não ouvi".
+7. Feche o app e abra de novo: o iPhone pede o microfone outra vez? Anote.
+
+O que anotar se falhar: a frase do aviso vermelho e a linha pequena embaixo dela.
+
 ## Antigo (14/12/2026)
 
 Mudança: microfone do "Fale ou escreva".

@@ -2,6 +2,9 @@
 // Desde 14/12/2026 toda frase passa por aqui (as regras do app são a reserva). A IA NUNCA mexe nos dados: devolve só fichas
 // (ação, dia, hospital, turno, valor) e o app valida e pede a confirmação da pessoa.
 // Publicar com "Verify JWT" desligado (a função confere o login sozinha). Segredos no Supabase: ANTHROPIC_API_KEY.
+// 19/12/2026: modo "ouvir" (iPhone pelo ícone, onde o navegador não escuta): o app manda o áudio gravado, um serviço de
+// transcrição devolve o texto e a função segue como se fosse a frase. Segredo novo: OPENAI_API_KEY (só para transcrever).
+// Sem esse segredo a função responde { erro: "ouvir_fora" } e o app continua com o microfone do teclado. O áudio não é guardado.
 // Tabela voz_uso e função voz_contar: bloco "Sallos Voice" no fim do schema.sql.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -122,8 +125,13 @@ Deno.serve(async (req) => {
 
   let corpo: any;
   try { corpo = await req.json(); } catch { return resp({ erro: "corpo" }, 400); }
-  const modo = corpo?.modo === "foto" ? "foto" : corpo?.modo === "semana" ? "semana" : "frase";
-  const frase = String(corpo?.frase || "").trim().slice(0, 300);
+  const modo = corpo?.modo === "foto" ? "foto" : corpo?.modo === "semana" ? "semana" : corpo?.modo === "ouvir" ? "ouvir" : "frase";
+  let frase = String(corpo?.frase || "").trim().slice(0, 300);
+  // áudio (19/12/2026): base64, até uns 45 s; só tipos de áudio conhecidos
+  const audio = modo === "ouvir" ? String(corpo?.audio || "") : "";
+  const tipoAudio = ["audio/mp4", "audio/webm", "audio/ogg", "audio/wav", "audio/mpeg", "audio/aac", "audio/x-m4a"].includes(String(corpo?.tipo || "")) ? String(corpo.tipo) : "audio/mp4";
+  if (modo === "ouvir" && (audio.length < 800 || audio.length > 1_600_000 || !/^[A-Za-z0-9+/=]+$/.test(audio.slice(0, 200)))) return resp({ erro: "audio" }, 400);
+  if (modo === "ouvir" && !Deno.env.get("OPENAI_API_KEY")) return resp({ erro: "ouvir_fora" }, 501);
   const hoje = /^\d{4}-\d{2}-\d{2}$/.test(String(corpo?.hoje || "")) ? String(corpo.hoje) : new Date().toISOString().slice(0, 10);
   // foto (14/12/2026): só JPEG em base64, até uns 2 MB
   const imagem = modo === "foto" ? String(corpo?.imagem || "") : "";
@@ -142,6 +150,26 @@ Deno.serve(async (req) => {
   const { data: n, error: eUso } = await sb.rpc("voz_contar", { p_user: uid, p_mes: hoje.slice(0, 7), p_limite: LIMITE_MES });
   if (eUso) return resp({ erro: "uso" }, 500);
   if (n === -1) return resp({ erro: "limite" }, 429);
+
+  // transcreve o áudio e segue como frase. Os nomes dos hospitais e cargos vão como dica de vocabulário (ajuda a acertar os nomes)
+  let ouvido = "";
+  if (modo === "ouvir") {
+    try {
+      const bin = Uint8Array.from(atob(audio), (c) => c.charCodeAt(0));
+      const ext = tipoAudio.includes("webm") ? "webm" : tipoAudio.includes("ogg") ? "ogg" : tipoAudio.includes("wav") ? "wav" : tipoAudio.includes("mpeg") ? "mp3" : "m4a";
+      const dica = ("Médico plantonista falando de plantões, turnos (SD, SN, 24 horas), valores em reais e contas do mês. " + [...hospitais, ...cargos].map((h: any) => h.nome).join(", ")).slice(0, 600);
+      const pedir = (modelo: string) => { const fd = new FormData(); fd.append("file", new File([bin], "fala." + ext, { type: tipoAudio })); fd.append("model", modelo); fd.append("language", "pt"); fd.append("response_format", "json"); fd.append("prompt", dica);
+        return fetch("https://api.openai.com/v1/audio/transcriptions", { method: "POST", headers: { Authorization: "Bearer " + Deno.env.get("OPENAI_API_KEY") }, body: fd, signal: AbortSignal.timeout(15000) }); };
+      let r = await pedir(Deno.env.get("OUVIR_MODELO") || "gpt-4o-mini-transcribe");
+      if (r.status === 400 || r.status === 404) r = await pedir("whisper-1"); // modelo que a conta não tem: usa o clássico
+      if (r.status === 401 || r.status === 403) return resp({ erro: "chave_ouvir" }, 500);
+      if (!r.ok) return resp({ erro: "ouvir" }, 502);
+      const j = await r.json(); ouvido = String(j?.text || "").replace(/\s+/g, " ").trim().slice(0, 300);
+    } catch { return resp({ erro: "ouvir" }, 502); }
+    if (ouvido.length < 3) return resp({ texto: "", ficha: null, fichas: [], v: 2 });
+    frase = ouvido;
+  }
+  const comTexto = (o: Record<string, unknown>) => (ouvido ? { ...o, texto: ouvido } : o);
 
   const dia = new Date(hoje + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "long", timeZone: "UTC" });
   if (modo === "semana") {
@@ -178,18 +206,19 @@ Deno.serve(async (req) => {
       system: SISTEMA,
       messages: [{ role: "user", content: conteudo }],
     });
-    if (r.stop_reason === "refusal" || r.stop_reason === "max_tokens") return resp({ ficha: null });
+    if (r.stop_reason === "refusal" || r.stop_reason === "max_tokens") return resp(comTexto({ ficha: null }));
     const txt = r.content.find((b) => b.type === "text");
     let saida: any = null;
     try { saida = txt && txt.type === "text" ? JSON.parse(txt.text) : null; } catch { saida = null; }
     const fichas = (Array.isArray(saida?.fichas) ? saida.fichas : []).filter((f: any) => f && f.acao && f.acao !== "nenhuma").slice(0, 10);
-    if (!fichas.length) return resp({ ficha: null, fichas: [], v: 2 });
+    if (!fichas.length) return resp(comTexto({ ficha: null, fichas: [], v: 2 }));
     // "ficha" continua indo para o app antigo (que lê uma só); "v" diz ao app novo que esta função conhece recebi, paguei e várias coisas
-    return resp({ ficha: fichas[0], fichas, v: 2 });
+    return resp(comTexto({ ficha: fichas[0], fichas, v: 2 }));
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return resp({ erro: "ocupado" }, 429);
-    if (e instanceof Anthropic.AuthenticationError) return resp({ erro: "chave" }, 500);
-    if (e instanceof Anthropic.APIError) return resp({ erro: "ia" }, 502);
-    return resp({ erro: "ia" }, 502);
+    // no áudio, o texto ouvido vai mesmo quando a IA falha: o app segue com as regras dele
+    if (e instanceof Anthropic.RateLimitError) return resp(comTexto({ erro: "ocupado" }), 429);
+    if (e instanceof Anthropic.AuthenticationError) return resp(comTexto({ erro: "chave" }), 500);
+    if (e instanceof Anthropic.APIError) return resp(comTexto({ erro: "ia" }), 502);
+    return resp(comTexto({ erro: "ia" }), 502);
   }
 });

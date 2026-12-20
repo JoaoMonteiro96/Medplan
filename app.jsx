@@ -288,8 +288,75 @@ const tdNome = (titulo, venc) => titulo.replace(" Aposentadoria Extra", "") + " 
 const ehRendaFixa = (cat) => cat === "Renda Fixa" || cat === "Reserva de oportunidade" || cat === "Fundos";
 const rfGet = (path) => fetch("https://hhqxkizvcgnohklztkef.supabase.co/rest/v1/" + path, { headers: { apikey: "sb_publishable_-UA-2TWP5dNL3NLhMjdRhQ_LcT7DWRV", Authorization: "Bearer sb_publishable_-UA-2TWP5dNL3NLhMjdRhQ_LcT7DWRV" } })
   .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
-// fator do CDI entre o dia seguinte à data e o último dia publicado, com X% do CDI
-const fatorCdi = (cdi, desde, pct) => { let f = 1; const k = (Number(pct) || 0) / 100; for (const [d, t] of cdi) if (d > desde) f *= 1 + (t / 100) * k; return f; };
+// ---- renda fixa: estimativa do rendimento (19/12/2026). Só vale no título em que a pessoa ligou e disse quanto rende ----
+// rende = { t: "cdi" | "pre" | "ipca", v } : 110% do CDI, 12% ao ano ou IPCA + 6% ao ano. Fica guardado num lançamento de saldo (campo "rende").
+// RF_IDX = { desde, cdi: [[AAAA-MM-DD, taxa do dia em %]], ipca: [[AAAA-MM, taxa do mês em %]] }, lido das tabelas públicas cdi_diario e ipca_mensal.
+const RF_IDX_KEY = "mediplan-rf-indices";
+let RF_IDX = null; const RF_MEMO = new Map();
+try { const c = JSON.parse(localStorage.getItem(RF_IDX_KEY) || "null"); if (c && Array.isArray(c.cdi) && Array.isArray(c.ipca)) RF_IDX = c; } catch (e) {}
+const rendeOk = (r) => !!(r && (r.t === "cdi" || r.t === "pre" || r.t === "ipca") && Number(r.v) > 0);
+const rendeNum = (v) => String(Math.round(Number(v) * 100) / 100).replace(".", ",");
+const rendeTxt = (r) => (!rendeOk(r) ? "" : r.t === "cdi" ? `${rendeNum(r.v)}% do CDI` : r.t === "pre" ? `${rendeNum(r.v)}% ao ano` : `IPCA + ${rendeNum(r.v)}% ao ano`);
+const rendeCurto = (r) => (!rendeOk(r) ? "" : r.t === "cdi" ? `${rendeNum(r.v)}% do CDI` : r.t === "pre" ? `${rendeNum(r.v)}% ao ano` : `IPCA + ${rendeNum(r.v)}%`);
+const RF_FER = {};
+// dias úteis de d1 (incluído) até d2 (fora): juros ao ano contam 252 dias úteis
+function rfDiasUteis(d1, d2) {
+  let n = 0; const d = new Date(d1 + "T12:00:00");
+  for (let k = 0; k < 20000; k++) {
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (iso >= d2) break;
+    const y = d.getFullYear(); const fer = RF_FER[y] || (RF_FER[y] = feriadosBR(y));
+    if (d.getDay() !== 0 && d.getDay() !== 6 && !fer.has(iso)) n++;
+    d.setDate(d.getDate() + 1);
+  }
+  return n;
+}
+// quanto R$ 1 aplicado em d1 vira até d2. Devolve { f, ate } ou null quando ainda não há os índices daquele período
+function rfFator(r, d1, d2) {
+  if (!rendeOk(r) || !d1 || !d2) return null;
+  if (d2 <= d1) return { f: 1, ate: d2 };
+  const k = r.t + "|" + r.v + "|" + d1 + "|" + d2; if (RF_MEMO.has(k)) return RF_MEMO.get(k);
+  let res = null; const v = Number(r.v);
+  if (r.t === "pre") res = { f: Math.pow(1 + v / 100, rfDiasUteis(d1, d2) / 252), ate: d2 };
+  else if (RF_IDX && RF_IDX.desde <= d1) {
+    if (r.t === "cdi") {
+      const cdi = RF_IDX.cdi; if (cdi.length) { let f = 1, ate = ""; for (let i = cdi.length - 1; i >= 0 && cdi[i][0] >= d1; i--) if (cdi[i][0] < d2) { f *= 1 + (cdi[i][1] / 100) * (v / 100); if (!ate) ate = cdi[i][0]; } res = { f, ate: ate || d1 }; }
+    } else {
+      const ip = RF_IDX.ipca; if (ip.length) {
+        // IPCA acumulado até um dia: meses fechados inteiros e o mês do dia em proporção aos dias; mês ainda não divulgado não soma
+        const ind = (d) => { const m = d.slice(0, 7); let f = 1; for (const [mm, t] of ip) { if (mm < m) f *= 1 + t / 100; else if (mm === m) { const dim = new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0).getDate(); f *= Math.pow(1 + t / 100, (Number(d.slice(8, 10)) - 1) / dim); } } return f; };
+        res = { f: (ind(d2) / ind(d1)) * Math.pow(1 + v / 100, rfDiasUteis(d1, d2) / 252), ate: d2 };
+      }
+    }
+  }
+  if (res) RF_MEMO.set(k, res);
+  return res;
+}
+// saldo estimado de um título: cada aporte rende desde o seu dia; saldo informado (print ou à mão) vira o novo ponto de partida
+function rfEstimar(ev, rende, hoje) {
+  let bal = 0, d0 = "";
+  for (const e of ev) {
+    const d = !e.d || e.d > hoje ? hoje : e.d;
+    if (d0 && bal > 0 && d > d0) { const f = rfFator(rende, d0, d); if (!f) return null; bal *= f.f; }
+    if (!d0 || d > d0) d0 = d;
+    bal = Math.max(0, (e.v !== undefined ? e.v : bal) + e.dc);
+  }
+  if (!d0) return null;
+  const f = rfFator(rende, d0, hoje); if (!f) return null;
+  return { valor: Math.round(bal * f.f * 100) / 100, ate: f.ate };
+}
+// baixa o CDI e o IPCA desde a data pedida (só o que falta) e guarda no aparelho; devolve true quando chegou coisa nova
+async function carregarRfIdx(desde) {
+  const c = RF_IDX, tem = c && c.desde <= desde;
+  if (tem && Date.now() - (c.em || 0) < 6 * 3600e3) return false;
+  const ult = tem && c.cdi.length ? c.cdi[c.cdi.length - 1][0] : "";
+  const cdi = tem ? [...c.cdi] : [];
+  for (let o = 0; o < 20000; o += 1000) { const r = await rfGet(`cdi_diario?select=data,taxa&data=${ult ? "gt." + ult : "gte." + desde}&order=data.asc&limit=1000&offset=${o}`); r.forEach((x) => cdi.push([x.data, Number(x.taxa)])); if (r.length < 1000) break; }
+  const ipca = (await rfGet(`ipca_mensal?select=mes,taxa&mes=gte.${desde.slice(0, 7)}-01&order=mes.asc`)).map((x) => [String(x.mes).slice(0, 7), Number(x.taxa)]);
+  RF_IDX = { em: Date.now(), desde: tem ? c.desde : desde, cdi, ipca }; RF_MEMO.clear();
+  try { localStorage.setItem(RF_IDX_KEY, JSON.stringify(RF_IDX)); } catch (e) {}
+  return true;
+}
 
 const FIXED_INCOME_OPTIONS = [
   "Tesouro Selic", "Tesouro IPCA+", "Tesouro Prefixado", "Tesouro Renda+", "Tesouro IPCA+ com Juros Semestrais", "Tesouro Prefixado com Juros Semestrais", "Tesouro Educa+", "CDB", "CDB liquidez diária", "LCI", "LCA", "LC",
@@ -510,10 +577,13 @@ function computePortfolio(investments, cotacoes) {
     if (i.assetName && !g.assetName) g.assetName = i.assetName;
     // ajuste manual do preço médio: muda só o custo da posição, sem compra, venda nem movimento de caixa
     if (i.tipo === "ajuste" && i.saldoRF !== undefined) {
-      // renda fixa: saldo de hoje informado (como a corretora mostra); vale o mais novo
-      if (!g.saldoReg || (i.date || "") > g.saldoReg.d || ((i.date || "") === g.saldoReg.d && (Number(i.em) || 0) >= (g.saldoReg.em || 0)))
-        g.saldoReg = { v: Number(i.saldoRF) || 0, c: Number(i.base) || 0, d: i.date, em: Number(i.em) || 0, venc: i.venc || (g.saldoReg && g.saldoReg.venc) || "" };
-      else if (i.venc && !g.saldoReg.venc) g.saldoReg.venc = i.venc;
+      // renda fixa: saldo de hoje informado (como a corretora mostra), vencimento e quanto rende; de cada um vale o mais novo.
+      // Lançamento com saldo zero só carrega o vencimento ou o "quanto rende": não apaga o saldo informado antes.
+      const novo = (r) => !r || (i.date || "") > r.d || ((i.date || "") === r.d && (Number(i.em) || 0) >= (r.em || 0));
+      const marca = { d: i.date || "", em: Number(i.em) || 0 };
+      if (Number(i.saldoRF) > 0 && novo(g.saldoReg)) { g.saldoReg = { v: Number(i.saldoRF), c: Number(i.base) || 0, ...marca }; (g.ev = g.ev || []).push({ d: i.date, v: Number(i.saldoRF), dc: g.cost - (Number(i.base) || 0) }); }
+      if (i.venc && novo(g.vencReg)) g.vencReg = { venc: i.venc, ...marca };
+      if (i.rende !== undefined && novo(g.rendeReg)) g.rendeReg = { r: i.rende, ...marca };
       return;
     }
     // ajuste da quantidade (igualar à corretora): muda a quantidade e o custo pelo mesmo preço médio, sem mexer no caixa
@@ -525,7 +595,7 @@ function computePortfolio(investments, cotacoes) {
     if (i.tipo === "ajuste") {
       if (g.qty > 0) { const antes = g.cost; g.cost = Math.max(0, g.cost + Number(i.ajuste || 0)); if (usdCat) g.costBrl = Math.max(0, g.costBrl + (g.cost - antes) * fxI); }
       // renda fixa: corrige o valor investido (conta como carteira inicial, não como aporte nem como ganho)
-      else if (ehRendaFixa(cat)) { const d = Math.max(-g.cost, Number(i.ajuste || 0)); g.cost += d; g.legacyCost += d; if (d > 0) g.bought += d; else g.sold -= d; }
+      else if (ehRendaFixa(cat)) { const d = Math.max(-g.cost, Number(i.ajuste || 0)); g.cost += d; g.legacyCost += d; if (d > 0) g.bought += d; else g.sold -= d; (g.ev = g.ev || []).push({ d: i.date, dc: d }); }
       return;
     }
     const amt = Number(i.amount || 0);
@@ -545,7 +615,9 @@ function computePortfolio(investments, cotacoes) {
       if (q > 0 && i.tipo === "venda" && q0 > 0) { const parte = (q0 - g.qty) / q0; const tira = cb0 * parte; g.costBrl -= tira; g.realizedBrl += Math.abs(amt) * fxI - tira; }
       else g.costBrl += (g.cost - c0) * fxI;
     }
+    if (ehRendaFixa(cat)) (g.ev = g.ev || []).push({ d: i.date, dc: g.cost - c0 });
   });
+  const hojeRF = todayStr();
   const positions = Object.values(groups).filter((g) => g.qty > 0.0000001 || g.cost > 0.005).map((g) => {
     const meta = invCatMeta(g.category);
     const rf = ehRendaFixa(g.category); // renda fixa: só o valor investido (sem valor atual nem cotação)
@@ -553,9 +625,13 @@ function computePortfolio(investments, cotacoes) {
     const cot = !rf && cotacoes ? numOf(cotacoes[g.description]) : 0;
     // renda fixa: saldo de hoje digitado pela pessoa (ou lido do print da corretora); aportes e resgates depois dele entram pela diferença do investido
     const sRF = rf ? g.saldoReg || (cotacoes && cotacoes.__RF ? cotacoes.__RF[g.description] : null) : null;
-    const saldoRF = sRF && Number(sRF.v) > 0 ? Math.max(0, Number(sRF.v) + (g.cost - (Number(sRF.c) || 0))) : 0;
+    const saldoInf = sRF && Number(sRF.v) > 0 ? Math.max(0, Number(sRF.v) + (g.cost - (Number(sRF.c) || 0))) : 0;
+    // estimativa ligada pela pessoa neste título (fundos não têm taxa combinada): o valor de hoje cresce todo dia a partir do investido ou do último saldo informado
+    const rende = rf && g.category !== "Fundos" && g.rendeReg && rendeOk(g.rendeReg.r) ? g.rendeReg.r : null;
+    const est = rende && g.ev ? rfEstimar(g.ev, rende, hojeRF) : null;
+    const saldoRF = est ? est.valor : saldoInf;
     const value = rf ? (saldoRF > 0 ? saldoRF : g.cost) : isQty ? (cot > 0 ? g.qty * cot + g.legacyCost : g.cost) : (cot > 0 ? cot : g.cost);
-    const base = { ...g, meta, isQty, cotacao: cot, ...(rf ? { saldoRF: saldoRF > 0, saldoEm: sRF && sRF.d, venc: sRF && sRF.venc } : {}), avg: isQty ? g.cost / g.qty : 0, value, profit: value - g.cost, profitPct: g.cost > 0 ? ((value - g.cost) / g.cost) * 100 : 0 };
+    const base = { ...g, meta, isQty, cotacao: cot, ...(rf ? { saldoRF: saldoRF > 0, saldoInf: saldoInf > 0, saldoEm: sRF && sRF.d, venc: (g.vencReg && g.vencReg.venc) || (sRF && sRF.venc) || "", rende, estimado: !!est && saldoRF > 0, estAte: est ? est.ate : "", ev: undefined } : {}), avg: isQty ? g.cost / g.qty : 0, value, profit: value - g.cost, profitPct: g.cost > 0 ? ((value - g.cost) / g.cost) * 100 : 0 };
     if (meta.moeda !== "USD") return base;
     // exterior: rentabilidade em dólar (como na corretora); em reais, custo pelo dólar de cada compra e valor pelo de hoje
     const fx = fxHoje, valorBrl = value * fx, custoBrl = g.costBrl;
@@ -2042,7 +2118,7 @@ const IconSol = (p) => <Ico {...p}><circle cx="12" cy="12" r="4"/><line x1="12" 
 const AJUDA_CATS = [["comecar", "Começar"], ["plantoes", "Plantões"], ["receber", "Recebimentos"], ["contas", "Contas"], ["impostos", "Impostos"], ["invest", "Investimentos"], ["div", "Dividendos"], ["avisos", "Avisos"], ["conta", "Nuvem e conta"]];
 const AJUDA = [
   { c: "comecar", q: "Como o Sallos funciona?", p: ["Lance seus plantões, cargos fixos e contas (botão verde +).", "Quando o dinheiro cair ou você pagar uma conta, a Hoje pergunta Caiu na conta? ou Pagou esta conta?: toque em Sim.", "A tela Hoje mostra o saldo, o que falta receber e pagar e quanto sobrou no mês."], ir: "inicio" },
-  { c: "plantoes", q: "Como lançar falando (Fale ou escreva)?", p: ["Toque no botão verde + e em Fale ou escreva (ou em Falar, na Agenda e em Contas).", "Diga ou escreva numa frase: Peguei um plantão SN na UPA Norte sexta. No iPhone, toque no microfone verde, depois no microfone do teclado, e fale: quando você para, o Sallos entende sozinho.", "Confira o que o Sallos entendeu, ajuste se precisar e toque em Confirmar. Nada é gravado antes disso.", "Hospital que você já usa traz o valor e o turno do último plantão. Errou? O aviso tem Desfazer.", "Pode dizer várias coisas de uma vez: Peguei plantão sexta e sábado na UPA Norte. Aparece a lista, você confere e confirma tudo junto.", "Atalho: segure o botão verde + e ele já abre ouvindo."] },
+  { c: "plantoes", q: "Como lançar falando (Fale ou escreva)?", p: ["Toque no botão verde + e em Fale ou escreva (ou em Falar, na Agenda e em Contas).", "Diga ou escreva numa frase: Peguei um plantão SN na UPA Norte sexta. No iPhone, toque no microfone verde e fale: quando você para, o Sallos entende sozinho. Se ele pedir o microfone do teclado, toque nele e fale.", "Confira o que o Sallos entendeu, ajuste se precisar e toque em Confirmar. Nada é gravado antes disso.", "Hospital que você já usa traz o valor e o turno do último plantão. Errou? O aviso tem Desfazer.", "Pode dizer várias coisas de uma vez: Peguei plantão sexta e sábado na UPA Norte. Aparece a lista, você confere e confirma tudo junto.", "Atalho: segure o botão verde + e ele já abre ouvindo."] },
   { c: "receber", q: "Como marcar que o dinheiro caiu falando?", p: ["Abra Fale ou escreva (botão verde +).", "Diga: Caiu o pagamento do Hospital Central.", "O Sallos mostra o que está para receber desse hospital, com o que já devia ter caído marcado. Marque ou desmarque e toque em Confirmar.", "Marcou errado? Toque em Desfazer no aviso."] },
   { c: "contas", q: "Como dar baixa numa conta falando?", p: ["Abra Fale ou escreva (botão verde +, ou Falar em Contas).", "Diga: Paguei a internet. O Sallos acha a conta em aberto e marca como paga.", "Pagou um valor diferente? Diga: Paguei 150 de internet, ou ajuste o Valor pago antes de confirmar.", "Era um gasto novo e não uma conta que já existe? Toque em É um gasto novo."] },
   { c: "comecar", q: "O que posso perguntar ao Sallos falando?", p: ["Abra Fale ou escreva (botão verde +).", "Pergunte: Quanto tenho em caixa? Quanto gastei esse mês? Quanto gastei com mercado? Quanto o Hospital Central me deve? Quanto falta pagar? Quanto já recebi esse mês? Qual meu próximo plantão?", "A resposta aparece na hora. Com Ocultar valores ligado, os valores ficam escondidos."] },
@@ -2096,7 +2172,8 @@ const AJUDA = [
   { c: "invest", q: "A quantidade de um papel está errada. Como corrijo?", p: ["Em Investimentos › Ativos, toque no papel.", "Em Quantidade, digite a quantidade certa e toque em Salvar quantidade.", "O preço médio continua o mesmo. Não conta como compra nem como venda.", "Errou? Toque em Desfazer no aviso."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como corrijo o preço médio de um papel?", p: ["Em Investimentos › Ativos, toque no papel.", "Em Preço médio, digite o valor certo e toque em Salvar preço médio.", "Não mexe no seu caixa. Para desfazer, apague o ajuste na aba Lançamentos."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como mudo a ordem dos papéis na lista?", m: "completo", p: ["Em Investimentos › Ativos, abra a classe (Ações, FIIs...).", "Em Ordenar por, escolha Maior patrimônio, Maior valorização, Maior desvalorização ou Mais ações/cotas.", "Cada classe guarda a sua ordem."], ir: "investimentos" },
-  { c: "invest", q: "Como mostro o rendimento da renda fixa e dos fundos de investimento?", m: "completo", p: ["Em Investimentos › Ativos, toque no título ou no fundo.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app. O app lê o nome, o saldo e o rendimento da lista de renda fixa, da lista de fundos de investimento ou da tela de um título só.", "Se o título ou o fundo já está no app, o print só corrige o valor, sem somar.", "Atualize uma vez por mês; o app não calcula o rendimento sozinho."], ir: "investimentos" },
+  { c: "invest", q: "Como mostro o rendimento da renda fixa e dos fundos de investimento?", m: "completo", p: ["Em Investimentos › Ativos, toque no título ou no fundo.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app. O app lê o nome, o saldo e o rendimento da lista de renda fixa, da lista de fundos de investimento ou da tela de um título só.", "Se o título ou o fundo já está no app, o print só corrige o valor, sem somar.", "Atualize uma vez por mês. No CDB e na renda fixa, o app também pode estimar sozinho: toque em Estimar o rendimento."], ir: "investimentos" },
+  { c: "invest", q: "Como o Sallos estima o rendimento do CDB e da renda fixa?", m: "completo", p: ["Em Investimentos › Ativos, toque no título (CDB, LCI, LCA, Tesouro).", "Toque em Estimar o rendimento e escolha % do CDI, Prefixado ou IPCA +. Escreva o número (por exemplo, 110) e toque em Usar.", "O valor de hoje passa a crescer todo dia, com a marca estimado. A conta começa no dia do lançamento ou no último saldo que você informou.", "É uma estimativa, antes do imposto de renda: o saldo da corretora pode ser um pouco diferente. No Tesouro prefixado e IPCA+, o preço muda todo dia e a diferença pode ser maior.", "Quer acertar? Digite o Saldo hoje (ou mande o print da corretora): a estimativa continua a partir dele.", "Para parar, toque em Desligar. Fundos de investimento não têm estimativa."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa e nos fundos de investimento, mude o Valor investido e toque em Salvar valor.", "Para tirar um ativo que não foi vendido, toque em Remover e em Remover da carteira. Tem Desfazer."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", p: ["Lance a venda em Investimentos › Novo investimento › Venda / resgate, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Preciso pagar imposto sobre as vendas de ações?", p: ["Em Investimentos › Vendas, veja o quadro Imposto das vendas de (mês). Ele aparece no mês em que houve venda; exterior e cripto ficam de fora.", "Ações em swing trade: se as vendas de ações do mês somam até R$ 20 mil, o lucro é isento; passou, paga 15% do lucro.", "Day trade paga 20%; FII paga 20%; ETF paga 15%, sem isenção. Prejuízo de um mês abate o lucro dos meses seguintes.", "O app mostra o valor do DARF (código 6015) e a data limite: último dia útil do mês seguinte. Confira com seu contador."], m: "completo", ir: "investimentos" },
@@ -2652,7 +2729,7 @@ function InstalarSheet({ avisoConta = false, onFeito, onClose }) {
 // um convite por vez na Hoje: começar (sem dados), ligar lembretes e mandar para um colega (depois do 1º recebimento). Cada um some com "Agora não".
 // 19/12/2026: convite leva direto para "Criar conta" (sallos.com.br/?convite=1). Compartilha pelo menu do celular (WhatsApp, Telegram...) ou abre o WhatsApp.
 const CONVITE_LINK = "https://sallos.com.br/?convite=1";
-const CONVITE_COLEGA = "Estou testando o Sallos, um app para organizar os plantões, o que falta receber e as contas do mês. Te mandei um convite: é só abrir o link e criar sua conta.";
+const CONVITE_COLEGA = "Estou usando o Sallos, um app criado por um médico para facilitar a vida de quem trabalha de plantão e em cargo fixo.\n\nCom ele você entende o que ganha, como ganha, o que gasta e quem te deve.\n\nTe mandei um convite. É só abrir o link e criar sua conta:";
 async function convidarColega() {
   registrarUso("_m:indicou");
   try { if (navigator.share && /Android|iPhone|iPad|iPod/.test(navigator.userAgent)) { await navigator.share({ title: "Convite para o Sallos", text: CONVITE_COLEGA, url: CONVITE_LINK }); return; } }
@@ -4818,7 +4895,14 @@ function App() {
   // renda fixa: o saldo de hoje vira um lançamento próprio (ajuste de valor zero), para não se perder na sincronização
   // (antes ficava em cotacoes.__RF, que os outros aparelhos regravavam a cada atualização de cotações)
   const saldoRFItem = (desc, cat, assetName, saldo, base, venc, extra = {}) => ({ id: uid() + "s", description: desc, assetName: assetName || "", category: cat, date: todayStr(), tipo: "ajuste", qty: 0, price: 0, amount: 0, ajuste: 0, saldoRF: Math.round((Number(saldo) || 0) * 100) / 100, base: Math.round((Number(base) || 0) * 100) / 100, em: Date.now(), ...(venc ? { venc } : {}), ...extra });
-  const registrarSaldoRF = (p, saldo, base, venc) => setInvestments((prev) => [...prev.filter((i) => !(i.description === p.description && i.saldoRF !== undefined && i.date === todayStr() && !i.batch)), saldoRFItem(p.description, p.category, p.assetName, saldo, base, venc)]); // o do mesmo dia é substituído
+  const saldoDeHoje = (p) => (i) => i.description === p.description && i.saldoRF !== undefined && i.date === todayStr() && !i.batch;
+  // o do mesmo dia é substituído (o "quanto rende" que estava nele vai junto para o novo)
+  const registrarSaldoRF = (p, saldo, base, venc) => setInvestments((prev) => { const eh = saldoDeHoje(p), ant = prev.filter(eh).filter((i) => i.rende !== undefined).sort((a, b) => (Number(a.em) || 0) - (Number(b.em) || 0)).pop();
+    return [...prev.filter((i) => !eh(i)), saldoRFItem(p.description, p.category, p.assetName, saldo, base, venc, ant ? { rende: ant.rende } : {})]; });
+  // vencimento ou "quanto rende" de um título: fica no lançamento de saldo de hoje, ou num lançamento próprio de saldo zero (que não mexe no saldo informado)
+  const configRF = (p, mud) => setInvestments((prev) => { const eh = saldoDeHoje(p);
+    return prev.some(eh) ? prev.map((i) => (eh(i) ? { ...i, ...mud, em: Date.now() } : i)) : [...prev, saldoRFItem(p.description, p.category, p.assetName, 0, 0, "", mud)]; });
+  const estimarRF = (p, rende) => { const antes = p.rende || { t: "", v: 0 }; configRF(p, { rende }); avisar(rendeOk(rende) ? "Rende " + rendeCurto(rende) : "Estimativa desligada", () => configRF(p, { rende: antes })); };
   const ajustarInvestido = (p, novo, batch) => {
     const n = numOf(novo);
     if (!p || !ehRendaFixa(p.category) || !(n >= 0)) return false;
@@ -5321,7 +5405,21 @@ function App() {
     document.addEventListener("visibilitychange", vis);
     return () => { vivo = false; clearInterval(t); document.removeEventListener("visibilitychange", vis); };
   }, [criptoKey]);
-  const portfolio = useMemo(() => computePortfolio(investments, cotacoes), [investments, cotacoes]);
+  // renda fixa com estimativa ligada: busca o CDI e o IPCA desde o lançamento mais antigo desses títulos (só para quem ligou em algum)
+  const [rfIdxV, setRfIdxV] = useState(0);
+  const rfDesde = useMemo(() => {
+    const liga = {}; investments.forEach((i) => { if (i.saldoRF !== undefined && i.rende !== undefined) { const k = i.description, m = (i.date || "") + "|" + String(Number(i.em) || 0).padStart(15, "0"); if (!liga[k] || m >= liga[k].m) liga[k] = { m, r: i.rende }; } });
+    let d = ""; investments.forEach((i) => { const l = liga[i.description]; if (l && rendeOk(l.r) && l.r.t !== "pre" && ehRendaFixa(i.category) && i.date && (!d || i.date < d)) d = i.date; });
+    return d;
+  }, [investments]);
+  useEffect(() => {
+    if (!rfDesde) return; let vivo = true;
+    const busca = () => carregarRfIdx(rfDesde).then((novo) => { if (vivo && novo) setRfIdxV((n) => n + 1); }).catch(() => {});
+    busca(); const vis = () => { if (document.visibilityState === "visible") busca(); };
+    document.addEventListener("visibilitychange", vis);
+    return () => { vivo = false; document.removeEventListener("visibilitychange", vis); };
+  }, [rfDesde, todayStr()]);
+  const portfolio = useMemo(() => computePortfolio(investments, cotacoes), [investments, cotacoes, rfIdxV, todayStr()]);
   // variação de hoje (ou do último pregão) da carteira, para o bloco "Carteira hoje" da Hoje
   const carteiraDia = useMemo(() => {
     const antM = cotacoes.__ANT || {};
@@ -9246,6 +9344,16 @@ button.hj-lin{cursor:pointer}
 
 .rf-bar{grid-column:1/-1}
 .rf-quando{grid-column:1/-1;font-size:12px;color:var(--text-dim)}
+.rf-est-bt{display:flex;align-items:center;gap:8px;margin:2px 16px 10px;padding:0 14px;min-height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface);color:var(--verde-t);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.rf-est{display:flex;align-items:center;gap:12px;margin:2px 16px 10px;padding:10px 12px;border-radius:12px;background:var(--surface-3)}
+.rf-est-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.rf-est-t b{font-size:14px;font-weight:600}.rf-est-t small{font-size:12px;line-height:1.4;color:var(--text-dim)}
+.rf-est-a{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex:none}.rf-est-a .link-btn{font-size:13px;padding:5px 0;min-height:32px}
+.rf-est.form{display:block;padding:12px}.rf-est.form>b{display:block;font-size:14px;font-weight:600;margin-bottom:8px}
+.rf-est-tipos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rf-est-tipos .plf-t{padding:10px 4px;font-size:14px;font-weight:600}.rf-est-tipos .plf-t.on{color:#15803D}
+:root[data-theme="dark"] .rf-est-tipos .plf-t.on{color:#4ADE80}
+.rf-est-campo{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:14px;color:var(--text-dim)}.rf-est-campo input{width:110px;height:42px;font-size:16px;text-align:left}
+.rf-est.form .pm-btns{display:flex;gap:8px;margin:10px 0 6px}.rf-est.form small{display:block;font-size:12px;line-height:1.4;color:var(--text-dim)}
+@media (min-width:1100px){.rf-est-bt{display:inline-flex}.rf-est.form{max-width:460px}}
 .ac-stat b small{font-size:12px;font-weight:700}
 [data-rf-rend] small{display:block;margin-top:4px;font-size:12px;font-weight:700}
 
@@ -10219,7 +10327,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
         )}
         {activeTab === "investimentos" && (
           <InvestmentsTab investments={investments} portfolio={portfolio} cotacoes={cotacoes}
-            addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarQtd={ajustarQtd} ajustarInvestido={ajustarInvestido} registrarSaldoRF={registrarSaldoRF} removerAtivo={removerAtivo}
+            addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarQtd={ajustarQtd} ajustarInvestido={ajustarInvestido} registrarSaldoRF={registrarSaldoRF} configRF={configRF} estimarRF={estimarRF} removerAtivo={removerAtivo}
             setCotacao={setCotacao} brapiToken={brapiToken} setBrapiToken={setBrapiToken} refreshQuotes={refreshQuotes} quoteStatus={quoteStatus} quoteRun={quoteRun} usaCentral={!!(session && cloudCfg)}
             viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} abaPedida={invAbaPedida} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
             proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} tirarProvento={tirarProvento} provForaN={provForaN} voltarProventos={voltarProventos} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
@@ -13789,7 +13897,9 @@ function ExpensesTab({ onFalar, catsUso = {}, onFatura, marcarIR, catAprendida =
   const [mode, setMode] = useState("recorrente");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [dueDate, setDueDate] = useState(dateStr(viewYear, viewMonth, 5));
+  // gasto só deste mês nasce com o vencimento no dia em que é lançado (19/12/2026, pedido do João; antes vinha sempre dia 5). Vendo outro mês, o mesmo dia naquele mês.
+  const vencPadrao = () => { const h = new Date(); return dateStr(viewYear, viewMonth, Math.min(h.getDate(), new Date(viewYear, viewMonth + 1, 0).getDate())); };
+  const [dueDate, setDueDate] = useState(vencPadrao);
   const [diaVencimento, setDiaVencimento] = useState(5);
   const [cat, setCat] = useState("outros");
   const [catTouched, setCatTouched] = useState(false);
@@ -13808,7 +13918,7 @@ function ExpensesTab({ onFalar, catsUso = {}, onFatura, marcarIR, catAprendida =
   const [extraCats, setExtraCats] = useState([]);
   const today = todayStr();
 
-  useEffect(() => { setDueDate(dateStr(viewYear, viewMonth, 5)); }, [viewYear, viewMonth]);
+  useEffect(() => { setDueDate(vencPadrao()); }, [viewYear, viewMonth, showForm]);
   const onDesc = (v) => { setDescription(v); if (!catTouched) setCat(guessExpCat(v)); };
 
   const dedFinal = dedut === null ? IR_AUTO.includes(cat) : dedut;
@@ -14365,7 +14475,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
