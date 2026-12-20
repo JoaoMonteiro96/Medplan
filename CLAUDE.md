@@ -345,7 +345,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 - **Gráfico de velas (20/12/2026): feito pelo João.** Bloco do `schema.sql` rodado e `fundamentos` publicada; conferido por fora em 20/12/2026 (VAMO3 com abertura e volume, `histV: 2`). Falta só ver, depois do pregão de 21/12, se a `historico` nova grava a abertura do dia (roda às 8h).
 
-- **Microfone do Voice no iPhone (19/12/2026):** decidir se aceita o serviço pago de transcrição; se sim, criar a chave, guardar no Supabase como segredo `OPENAI_API_KEY` e publicar de novo a função `voz`. Depois, testar no iPhone pelo roteiro de `docs/iphone/ROTEIRO-APARELHO.md` e acrescentar a linha do áudio na Política.
+- **Microfone do Voice no iPhone (19/12/2026):** o João disse em 20/12/2026 que criou o segredo `OPENAI_API_KEY` e publicou a função `voz` (não dá para conferir por fora: a função só responde a quem está logado). A linha do áudio entrou na Política (`gerar.py`, 20/12/2026). Falta ele testar no iPhone pelo roteiro de `docs/iphone/ROTEIRO-APARELHO.md`.
 
 - **Diagnóstico de 17/12/2026 (17 agentes):** lista em `docs/agentes/RODADA-2026-12-17.md`; resumo numa página privada. Publicado em 17/12/2026: o conserto do "do mesmo mês" e o lote pedido pelo João (dia fixo, tudo em dia, falar com a gente, digital, Sua semana, visual, linhas dos dividendos). Funções `voz` e `proventos` publicadas pelo João em 17/12/2026 (a `proventos` respondeu em menos de 2 s, conferido por fora). Falta o João: confirmar o e-mail de contato.
 
