@@ -1110,11 +1110,12 @@ const letraAjustar = () => {
       if (Math.abs(k1 - 1) > 0.04 && Math.abs(k1 - 1) >= Math.abs(k0 - 1)) { letraPor("100%"); pct = 100; k1 = letraMedir(false); }
     }
     const r = (n) => Math.round(n * 100);
+    try { if (pct !== 100) localStorage.setItem("mediplan-letra", String(pct)); else localStorage.removeItem("mediplan-letra"); } catch (e) {}
     window.__sallosLetra = `${window.innerWidth}·${r(livre)}·${r(k0)}·${r(k1)}·${pct}`;
   } catch (e) {}
 };
 if (typeof window !== "undefined") {
-  const quando = () => { setTimeout(letraAjustar, 400); setTimeout(letraAjustar, 2500); };
+  const quando = () => { letraAjustar(); setTimeout(letraAjustar, 400); setTimeout(letraAjustar, 2500); };
   if (document.readyState === "complete") quando(); else window.addEventListener("load", quando);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(letraAjustar, 300); });
 }
