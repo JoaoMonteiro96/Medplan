@@ -1,31 +1,108 @@
 # Situação do projeto
 
-Atualizado em 26/11/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+Atualizado em 20/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+
+## Publicado em 20/12/2026 (versão 202612201546, com o ok do João)
+
+- Letra sempre no tamanho do app (não acompanha a letra grande do celular), cobrança por celular ou e-mail e "Continuar com o Google" na tela de entrar. O botão do Google só aparece depois que o João ligar o Google no Supabase. Detalhes no `CLAUDE.md`. Falta conferir em aparelho (S24 para a letra; Android e iPhone para o Google).
+
+## 17/12/2026: diagnóstico com os 17 agentes
+
+Lista em `RODADA-2026-12-17.md`. 67 de 68 testes passaram (o que sobra é lento, não falha). Erro real achado e consertado no ramo (não publicado): "do mesmo mês" no dia fixo podia pôr o pagamento antes do plantão. Também publicados em 16-17/12: proventos na hora na Análise e o intervalo de mês de cada hospital.
+
+## Publicado em 16/12/2026: Impostos só lembrete e valor estimado
+
+A tela Impostos ficou só com a guia estimada (porcentagem de cada hospital) e o lembrete de pagar. Saiu a escolha Simples/Presumido e as contas. Pagar a guia não tira mais do saldo (saía duas vezes). Teste: `imposto-guia.cjs`. Falta conferir no iPhone de verdade.
+
+## Pronto, esperando o ok do João (15/12/2026, noite)
+
+- Sua semana refeita em blocos (Trabalho, Dinheiro da semana, Próximos 30 dias, O que dá para fazer), selo IA no topo e frases mais completas. Função `voz` mudou (v 4): o João precisa publicar de novo. Detalhes no `CLAUDE.md`.
+
+## Publicado em 15/12/2026 (versão 202612142147, com o ok do João)
+
+- Sua semana em destaque na Hoje (trabalho, eventos, o que cai e o que vence), "De onde vem?" em conta simples (opção 1), Voice sem a lista de exemplos na abertura, linha da folga retirada e menu Mais no formato antigo. Detalhes no `CLAUDE.md`.
 
 ## No ar
 
-- Site e app em sallos.com.br (GitHub Pages, push no `main`). Página de apresentação em `/conheca`, Política em `/privacidade`, Termos em `/termos`.
-- Modos Simples e Completo, guia de abertura, tela Hoje nova no celular, Contas em 3 passos, Impostos, Investimentos (com cotações, cripto, análise de ações e FIIs, comparação com CDI, IPCA e Ibovespa), Férias, Cobrar pelo WhatsApp, excluir conta.
-- Supabase "mediplan-sp": dados de cada pessoa, central de cotações, renda fixa, histórico de preços, proventos, contagem anônima de uso.
+- Site e app em sallos.com.br (GitHub Pages, push no `main`), **versão 202612131013** (13/12/2026). Página de apresentação em `/conheca`, Política em `/privacidade`, Termos em `/termos`.
+- Modos Simples e Completo, guia de abertura, Hoje, Contas em 3 passos, Impostos, Investimentos (cotações, cripto, fundos de investimento, análise de ações e FIIs, dividendos, vendas e imposto das vendas, comparação com CDI, IPCA e Ibovespa), Férias, Cobrar pelo WhatsApp, avisos no celular (Android e iPhone), retrospectiva do ano, excluir conta.
+- Desde 12 e 13/12: direção visual B e movimento, barra verde no celular, barra lateral nova e site do computador mais completo (Visão do ano, busca, Recebimentos em tabela, Quem me deve, plantões por hospital, planilhas), ajustes do iPhone (confirmados pelo João no aparelho), senha com olho e "Repita a senha", apagar conta arrastando, WhatsApp de cobrança com Salvar/Editar, fundos lidos do print.
+- Supabase "mediplan-sp": dados de cada pessoa, central de cotações, renda fixa, histórico de preços, proventos, notícias, avisos do iPhone, contagem anônima de uso. Pendências de painel do João no `CLAUDE.md`.
 - Relatório de uso em PDF a cada 3 dias (tarefa agendada "Relatório de uso do Sallos").
 
-## Testes que existem
+## Testes
 
-- `ferramentas/testes/larguras.cjs`: larguras, temas, modos e guia.
-- `ferramentas/testes/nuvem.cjs`: sincronização com um Supabase de mentira.
-- `ferramentas/testes/telas.cjs`: fotos das telas.
-- `ferramentas/testes/calculos.cjs` (novo, 26/11/2026): 27 verificações dos cálculos de dinheiro (imposto da empresa, pró-labore, Simples, presumido, metas em plantões, "Vale a pena", férias). Só lê o `app.jsx`. Na rodada de 26/11, `larguras.cjs`, `nuvem.cjs` e `calculos.cjs` terminaram com "Tudo certo" (rodados pelo testador); `telas.cjs completo` gerou as fotos (rodado pela tipografia).
-- **Não existem ainda:** testes de parcelas do cartão, dólar na tela e renda fixa, e teste com o modo offline (service worker) ligado.
+- 58 arquivos em `ferramentas/testes/`. Na rodada de 13/12 o testador rodou todos: **47 passaram**; só `explorar-2026-11-29` estoura o tempo (problema do teste, não do app). Novos: `computador.cjs`, `calculos-bordas.cjs` (36 verificações) e `backup-ida-volta.cjs` (33 verificações).
+- Dois testes conferem números de imposto que estão errados no app (`calculos.cjs`: desconto simplificado antigo; `avisos-carteira.cjs`: JCP com 15%): passam porque repetem o erro.
+- **Sem teste ainda:** Férias, Metas e "Quando posso dar menos plantões?", tela de Impostos, importar planilha da B3, OFX e PDF de extrato, importação repetida, plantão noturno na virada do mês, login e nuvem de verdade, iPhone real.
 
-## Equipe
+## Equipe e rodadas
 
-- 17 agentes e 18 comandos criados em 26/11/2026.
-- Primeira rodada geral de diagnóstico feita em 26/11/2026 (16 relatórios). Lista consolidada e os 10 primeiros itens em `docs/agentes/RODADA-2026-11-26.md`. O relatório de negócio está em `privado/` (fora do Git).
-- Segunda rodada (05/12/2026): performance, auditor e dados/crescimento (estes dois em `privado/`), mais a varredura do `app.jsx` pelo orquestrador. 10 achados em `docs/agentes/RODADA-2026-12-05.md`: os mais sérios são configurações perdidas entre dois aparelhos e apagar conta fixa, receita fixa ou hospital apagando os meses passados. Nada mudado no app; nenhum teste rodado pelo orquestrador.
+- 18 agentes e 19 comandos (14/12/2026: entrou o `testador-iphone` e o `/testar-iphone`).
+- Rodadas consolidadas: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA-2026-12-06.md` e **`RODADA-2026-12-13.md`** (2ª rodada do diagnóstico completo, 12 e 13/12, 15 relatórios).
+- Resumo da rodada de 13/12: app firme; achadas contas de imposto erradas e fáceis (JCP no aviso, desconto simplificado do IR do ano, vencimento do carnê-leão); o que atrapalha vender está em volta do app (página com teste e Pix sem cobrança, sem contato nem responsável, Termos prometendo e-mails que não existem); pessoa nova tropeça no "pago no dia" do primeiro plantão, no convite de avisos tardio e na falta de "Instalar"; Ajuda com 10 respostas desatualizadas. 19 decisões esperando o João.
+- Relatório de desempenho de 12/12 (`docs/performance/detalhes-2026-12-12.md`) fechado em 13/12: abertura igual (2,6 s na primeira vez em celular fraco, 0,24 s depois); lento só com anos de dados (Lançamentos, digitar em Impostos); pessoa nova espera o guia 1 s a mais e a Hoje vazia pisca antes; a lista do "voltar" nunca esvazia (memória sobe devagar); 14 sugestões.
+- Segurança e negócio ficam só em `privado/` (fora do Git); o João recebe por página privada.
 
 ## Ainda não existe
 
-- Cobrança (assinatura mensal planejada).
-- Canal de contato e ajuda (as páginas de Privacidade e Termos ainda dizem "será publicado em breve").
-- Instagram do Sallos (o João vai criar).
-- App nas lojas (App Store, Google Play).
+- Cobrança (assinatura mensal planejada; a página /conheca já anuncia teste e preço).
+- Canal de contato (Política e Termos dizem "será publicado em breve").
+- Envio de e-mail próprio (os Termos prometem avisos por e-mail).
+- Instagram do Sallos (rascunho de 30 dias em `docs/marketing/detalhes-2026-12-12.md`).
+- App nas lojas (App Store, Google Play); lista do que falta em `docs/publicacao/detalhes-2026-12-12.md`.
+
+## 14/12/2026: leva 1 (menos o item 8) e leva 2 da avaliação (não publicado, aguardando o João validar as imagens)
+- Feito: "Outro valor?" depois do Recebi e "Como cada hospital paga" (prazo real e valor a menos), previsão do caixa com o atraso de costume, "E se o hospital atrasar?", blocos Carteira hoje / Plantões feitos / Folga por dia, linha do dia no aviso da manhã, plantões na agenda do celular (.ics), Nova despesa mais curta, Sua semana (IA só com números), perguntas novas no Voice, Ler foto no Voice, tom da cobrança, acabamentos e atritos da avaliação.
+- Teste novo: `levas-dez14.cjs`. Falta o João: validar imagens, autorizar a publicação e publicar de novo a função `voz`.
+
+## 14/12/2026: cotação parada aparecia como "agora" (publicado, versão 202612141202)
+
+- A Análise usava a hora do papel mais novo da carteira para todos; um preço parado desde 04/12 (RDOR3) aparecia como "agora". Agora cada papel tem a própria hora (`cotacoes.__EM`) e, se a central não atualiza um papel há mais de 26 h, o app pega o preço da lista pública da brapi. Testes: `analise-eixo.cjs` (com preço parado), `variacao-dia`, `busca-papel`, `nuvem`, `offline`, `telas-separadas`, `larguras`.
+
+## 13/12/2026: cinco consertos do diagnóstico, botões de prazo, "a cada 4 semanas" e barra do Início (publicados, versão 202612130821)
+
+JCP 17,5% no aviso do celular; carnê-leão no último dia útil; desconto simplificado do IR em R$ 17.640; colar valor em campo de dinheiro; "puxar para atualizar" de volta no Android e versão nova procurada com o app aberto (1 vez por hora). Teste novo: `ferramentas/testes/consertos-dez13.cjs`. No ar em sallos.com.br, conferido.
+
+## 13/12/2026: diagnóstico concluído
+
+Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do João. Cinco consertos feitos e no ar; cinco na fila esperando "pode fazer" (item vazio nos dados, "Sair da conta", Ajuda, primeiro plantão sem "No dia", contraste); quatro contas de imposto esperando contador; a venda depende das decisões do João. Também em 13/12: bolinhas do calendário na mesma linha (dia com cargo lançado à mão e escala fixa), pronto no ramo de trabalho, esperando o ok para publicar.
+
+## 13/12/2026: correções do diagnóstico (publicadas com o ok do João)
+
+- Publicado antes (versão 202612130854): bolinha torta no calendário.
+- No ramo `claude/blissful-euler-ghex8i`, publicado: item vazio nos dados, "Sair da conta" que limpa o aparelho, nota de conta apagada, Ajuda em dia (86 perguntas) e quatro mudanças com imagem (primeiro plantão com "Quando esse hospital costuma pagar?", verde de texto mais escuro, convite de avisos depois do 1º plantão, "Ponha o Sallos na tela do celular" nos Primeiros passos).
+- Achados novos, ainda abertos: ficha do hospital sem caminho direto; "Apagar este e os N seguintes" sem Desfazer; "Apagar dados" com dois textos diferentes; (o imposto padrão de pessoa nova passou a 15%, pedido do João).
+- O passo de instalar no iPhone foi feito por análise (não há iPhone neste ambiente).
+
+## 13/12/2026: Sallos Voice (no ramo de trabalho, esperando o ok do João)
+
+- Janela "Fale ou escreva" (botão +, Agenda e Contas): plantão novo, passar, passar à vista (saída pelo líquido), mudar, despesa do mês e 4 perguntas. Regras no aparelho; a IA (função `voz`, ainda não publicada) só quando as regras não entendem. Nada grava sem Confirmar; tudo com Desfazer; histórico "Feito por voz".
+- Teste novo: `ferramentas/testes/voz.cjs`. Não testado: microfone de verdade (Android) e iPhone.
+- Falta o João: ok nas imagens; bloco "Sallos Voice" do `schema.sql`; publicar a função `voz`; segredo `ANTHROPIC_API_KEY`.
+
+- 13/12/2026: Sallos Voice publicado (versão 202612131043). Três consertos de enquadramento do computador (conta do saldo, Quem me deve, Ganho por hora) prontos no ramo de trabalho, esperando o ok do João.
+- 13/12/2026: os três consertos de enquadramento do computador foram publicados (versão 202612131113). Função `voz` no ar (recusa quem não está logado); falta o João testar a IA no celular.
+- 13/12/2026 (tarde): publicados pausa do microfone do Voice, arrastar a linha dos avisos e das dicas, Recebimentos do computador em caixas por tipo, caminho do dinheiro equilibrado, atrasado em amarelo e gráfico Despesas mês a mês (versão 202612131206).
+
+- 13/12/2026 (tarde): Voice passou a entender cargo fixo (trocar o dia, não trabalhei, lançar horas). Falta o João publicar de novo a função `voz`.
+
+- 14/12/2026: Voice com IA primeiro (toda frase passa pela IA com a conta aberta; regras do aparelho de reserva) e cinco melhorias (várias coisas numa frase, recebi/paguei falando, categoria aprendida, segurar o + abre ouvindo, perguntas novas). Publicado em 14/12/2026 (versão 202612132125). Falta o João publicar de novo a função `voz`.
+- 14/12/2026: Voice no iPhone pelo ícone passa a usar o microfone do teclado (a escuta do navegador não devolve palavra ali). Feito e testado na simulação (`iphone.cjs`); publicado em 14/12/2026 (versão 202612132218); falta o teste do João no aparelho.
+- 14/12/2026: avaliação do app, concorrentes e hábito diário (três estudos em `docs/`); feito e ainda não publicado: "Folga até a próxima entrada" na Hoje com a janela "Seu caixa nos próximos 30 dias", pergunta da folga no Voice, número no ícone e consertos da avaliação ("Recebi os N até hoje" no celular, título cortado, plurais). Espera o ok do João.
+
+- 14/12/2026 (2ª rodada da validação): João cortou Folga por dia, "E se o hospital atrasar?", Ler foto e a mudança da Nova despesa; pediu "Atraso dos hospitais" (combinado x real e impacto no dinheiro) e o "De onde vem?" do saldo curto. Feito, não publicado.
+- 15/12/2026: publicado (versão 202612142115): folga, levas 1 e 2 com os cortes do João, Atraso dos hospitais, De onde vem em três blocos, um número só em Investimentos.
+
+- **Sua semana: só um parágrafo da IA** (15/12/2026, escolha do João: "Parágrafo em IA e o restante gerado pelo celular"; **publicado em 15/12/2026, versão 202612142246**). No topo da janela, o cartão lilás "O principal da semana" (`#semana-principal`, selo `#semana-ia`) é a única parte escrita pela IA (2 ou 3 frases que ligam trabalho, dinheiro e os próximos 30 dias; enquanto chega, "Lendo sua semana…"). Os três blocos, as opções e a linha da carteira são **sempre** do `semanaResumo` (aparelho), na hora. Sem conta, sem internet ou com a função antiga, o cartão some e o topo mostra "Sem IA agora" (`#semana-sem-ia`). A função `voz` (modo `semana`) devolve `{ principal, v: 5 }`; cache `mediplan-semana-ia` = `{ v: 5, sem, principal }`. Gancho de teste `window.__sallosSemanaIA(n)` devolve o texto. **O João precisa publicar de novo a função `voz`.** Teste: `levas-dez14.cjs`.
+
+- **Tabela de ativos, Desempenho e Contas (15/12/2026, pedidos do João; publicado em 15/12/2026, versão 202612142246)**: (1) no computador, os cabeçalhos Quant., Hoje, Rentabilidade e Saldo da tabela de Ativos ordenam os papéis: um clique mostra o maior primeiro (seta ↓), outro clique o menor (↑) (`COLS`, `ordCol`, `clCol`, `data-col`; ordens novas `valorMin`, `qtdMin`, `dia`, `diaMin` em `sorters`; papel sem variação do dia fica no fim); a caixinha "Ordenar por" ganhou Menor patrimônio, Maior alta/queda hoje e Menos ações/cotas. O "Hoje" de cada papel foi conferido com a lista pública da brapi (diferença só do horário do preço). (2) "Desempenho por ativo" (Resumo de Investimentos) com Total, Ações, FIIs, ETFs (`#perf-filtro`, `perfCat`; só as classes que a pessoa tem). (3) Contas no computador: a caixa de "Nova despesa"/"Falar" dentro da gaveta perdeu a borda que parecia uma pílula sem espaço (`.dgv-b>div>.card` sem borda).
+
+- **Sua semana: motivo quando a IA não escreve** (15/12/2026, a IA não respondeu no celular do João; **publicado em 15/12/2026, versão 202612142312**; o motivo era a chave `ANTHROPIC_API_KEY` recusada: o João criou uma nova no Supabase e a IA voltou a responder): embaixo da data aparece "IA: {motivo}" (`#semana-motivo`, `motivo`, `MOT`: sem internet, sem conta, chave, limite, serviço falhou, resposta cortada/vazia, função antiga, demorou). Na função `voz`, modo `semana`: `max_tokens` de 1000 para 4000 (o raciocínio da IA conta no limite e a resposta podia sair cortada) e as falhas devolvem `{ erro, v: 5 }` (`cortada`, `vazia`, `recusa`). Função publicada pelo João em 15/12/2026.
+- **Voice: série, escala inteira e troca com colega** (15/12/2026, pedidos do João; **publicado em 15/12/2026, versão 202612150708**). (1) **Série** (`lerCada`, `datasSerie`, `ateSerie` em `telas/voz.jsx`): "toda semana" e "toda segunda" viram série semanal; "quinzenal", "de 15 em 15 dias", "a cada 14 dias" ou "semana sim, semana não" viram quinzenal (semana sim, semana não, no mesmo dia da semana; botões Não, Semanal e Quinzenal; `cada` em dias, `ate`; padrão: fim do 2º mês depois do atual, no máximo 40 datas); a confirmação mostra "Primeiro plantão", "Repete" (`#voz-repete`, `data-cada`), "Até" (`#voz-ate`) e as datas (`#voz-serie`; as que já estão na agenda aparecem riscadas e são puladas); Confirmar lança todos com um Desfazer só. (2) **Escala inteira numa frase** ("faço SD quinzenal na UPA X, SN semanal na UTI Y e por aí vai"): cada parte vira uma série na lista (até 10 coisas por frase); sem o primeiro dia, a linha pede "Diga o dia do primeiro plantão." (3) **Troca com colega** (`acao: "troca"`, `lerTroca`, `lugarDe`, `RE_TROCA`, `RE_EU_VOU`): onde deixa de ir (hospital ou cargo) e onde vai (hospital, cargo ou nome novo), dias, turno, colega (`#voz-colega`) e **"Quem paga você?" sem resposta pronta** (`#voz-quem`, `data-quem`: `meu` = "Cada um recebe do seu hospital": o seu fica e a troca vira evento "Troca com X · Hospital Y" no calendário, op `evento` no `vozNucleo`; `onde` = "Recebo de onde trabalhei": o plantão sai da agenda (cargo: dia não trabalhado) e entra o plantão novo com valor e prazo, ou as horas no cargo). Função `voz`: campos `cada`, `ate`, `outro`, `colega`, ação `troca` e até 10 fichas (função publicada pelo João em 15/12/2026 e testada por ele no celular). Ajuda com 2 perguntas novas. Teste: `voz-serie.cjs`.
+
+- **Guia de abertura refeito** (15/12/2026, pedido do João com prints de referência; publicado em 15/12/2026): tela cheia, desenho grande, título com palavra sublinhada, uma frase, setas e bolinhas; 7 telas + modo (calendário igual ao do app, dinheiro que cai, contas, sobra, Voice, imposto, carteira ao vivo a cada 5 min). Arquivo `telas/abertura.jsx`, estilos `gb-*`/`gbi-*` no `app.jsx`.
+
+- 15/12/2026: guia de abertura 2ª versão (passagem de plantão, régua 07h-19h, marca-texto) e /conheca com Voice, Sua semana e Visão do ano: publicados. Troca de mês sem piscar: publicada.
+- 16/12/2026: vídeo curto da /conheca regravado com o guia de abertura e o Sallos Voice (publicado).
+- 17/12/2026: lote pedido pelo João depois do diagnóstico, publicado em 17/12/2026 (versão 202612170835): dia fixo em botões, "Tudo conferido"/"tudo recebido", Falar com a gente e versão nas Configurações, convite da digital na primeira semana, Sua semana virou "Como fechar o mês" (o app faz as contas de 7, 15 e 30 dias e fim do mês, a IA só interpreta; nada de investimento vai para a IA nem aparece na janela; função `voz` v6 a publicar), menos tamanhos de letra, toque que afunda nas linhas, cores do "Por ativo", listas com 16 px no iPhone, animações que param, linhas de valor no "Mês a mês" dos dividendos.

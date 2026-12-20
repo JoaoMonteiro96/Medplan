@@ -7,6 +7,7 @@ const { servidor, dadosDeTeste } = require('../comum.cjs');
   await p.route(/^https?:\/\/(?!localhost|127)/, (r) => r.abort());
   await p.addInitScript(([d]) => { localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [dadosDeTeste('completo')]);
   await p.goto(s.url); await p.waitForTimeout(2500);
+  await p.evaluate(() => window.__carregarImportar()); // a leitura de notas fica na tela de Importar (telas/importar.jsx)
   const b64 = fs.readFileSync(path.join(__dirname, '..', 'dados', 'nota-exterior-teste.pdf')).toString('base64');
   const r = await p.evaluate(async (b64) => {
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));

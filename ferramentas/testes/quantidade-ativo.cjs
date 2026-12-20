@@ -37,6 +37,10 @@ const OUT = path.join(__dirname, '..', 'saida');
     console.log('     preço médio depois:', pm);
     await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Desfazer$/.test(x.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(500);
     ok((await pos()).length === antes.length, w + ': Desfazer tira o ajuste');
+    // 08/12/2026: "1.500" é mil e quinhentos (antes virava 1,5)
+    await p.locator('input[aria-label="Quantidade de ITSA4"]').fill('1.500'); await p.waitForTimeout(300);
+    ok(/passa de 1\.300 para 1\.500/.test(await p.textContent('[data-qtd-bar]')), w + ': "1.500" vira mil e quinhentos');
+    await p.locator('input[aria-label="Quantidade de ITSA4"]').fill('1300'); await p.waitForTimeout(200);
     // diminuir
     await p.locator('input[aria-label="Quantidade de ITSA4"]').fill('1000'); await p.click('[data-qtd-salvar]'); await p.waitForTimeout(500);
     ok(await p.inputValue('input[aria-label="Quantidade de ITSA4"]') === '1000', w + ': diminuir para 1000');

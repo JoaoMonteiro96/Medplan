@@ -15,6 +15,7 @@ const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
   // 1) voltar com o cadastro aberto: fecha o cadastro, depois a folha do dia, e o app continua aberto
   await abrirDia();
   if (!(await folha())) falhas.push('não abriu o dia');
+  await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b) b.click(); }); await p.waitForTimeout(250);
   await p.click('#day-add-abrir'); await p.waitForTimeout(300);
   if (!(await cadastro())) falhas.push('não abriu o cadastro');
   await p.goBack(); await p.waitForTimeout(400);
@@ -24,7 +25,7 @@ const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
   if (await folha()) falhas.push('segundo voltar não fechou a folha do dia');
   if (!/localhost|127\.0\.0\.1/.test(p.url())) falhas.push('saiu do app: ' + p.url());
   // 2) salvar fecha tudo e volta ao calendário
-  await abrirDia(); await p.click('#day-add-abrir'); await p.waitForTimeout(300);
+  await abrirDia(); await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b) b.click(); }); await p.waitForTimeout(250); await p.click('#day-add-abrir'); await p.waitForTimeout(300);
   // formulário enxuto: escolhe o hospital no botão (valor e imposto já vêm), o turno e salva
   await p.click('[data-local="Hospital Central"]'); await p.click('[data-periodo="SD"]'); await p.fill('#pl-valor', '1200');
   await p.waitForTimeout(200);

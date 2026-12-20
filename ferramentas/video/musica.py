@@ -3,7 +3,7 @@ import numpy as np, wave, sys, json
 SR = 44100
 DUR = float(sys.argv[1]); cliques = json.loads(sys.argv[2]); out = sys.argv[3]
 N = int(SR * DUR); mix = np.zeros((N, 2)); rng = np.random.default_rng(7)
-bpm = 96; beat = 60 / bpm; bar = 4 * beat
+import os; bpm = float(os.environ.get("SALLOS_BPM", 96)); beat = 60 / bpm; bar = 4 * beat
 f = lambda m: 440 * 2 ** ((m - 69) / 12)
 # Dmaj9 - Bm9 - Gmaj9 - A6sus
 prog = [(38, [62, 66, 69, 73, 76]), (35, [59, 62, 66, 69, 73]), (31, [59, 62, 66, 67, 71]), (33, [57, 62, 64, 66, 69])]

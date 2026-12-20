@@ -1,6 +1,7 @@
 // Sallos: histórico de preços de fechamento da bolsa (para a "Análise completa" de cada ativo).
 // Lê o arquivo público de cotações históricas da B3 (COTAHIST) e grava o fechamento de cada ativo do
-// mercado à vista (ações, units, FIIs e ETFs), com a máxima e a mínima do dia, na tabela "precos_hist".
+// mercado à vista (ações, units, FIIs e ETFs), com a abertura, a máxima, a mínima e a quantidade negociada
+// do dia (20/12/2026, para o gráfico de velas), na tabela "precos_hist".
 //   ?dia=AAAA-MM-DD  -> arquivo de um dia (a tarefa "sallos-historico" chama sem nada = revê os últimos 5 dias úteis)
 //   ?mes=AAAA-MM     -> arquivo do mês inteiro (usado uma vez para montar os últimos 12 meses)
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -34,8 +35,9 @@ async function baixar(nome: string): Promise<string> {
   return new TextDecoder("latin1").decode(arqs[k]);
 }
 
+type Linha = { ticker: string; data: string; fechamento: number; maxima: number; minima: number; abertura?: number | null; volume?: number | null };
 function ler(txt: string) {
-  const rows: { ticker: string; data: string; fechamento: number; maxima: number; minima: number }[] = [];
+  const rows: Linha[] = [];
   let i = 0;
   while (i < txt.length) {
     let f = txt.indexOf("\n", i); if (f < 0) f = txt.length;
@@ -46,7 +48,9 @@ function ler(txt: string) {
         const d = txt.substr(i + 2, 8);
         const t = txt.substr(i + 12, 12).trim();
         const p = Number(txt.substr(i + 108, 13)) / 100, mx = Number(txt.substr(i + 69, 13)) / 100, mn = Number(txt.substr(i + 82, 13)) / 100;
-        if (t && p > 0) rows.push({ ticker: t, data: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, fechamento: p, maxima: mx || p, minima: mn || p });
+        // abertura (PREABE) e quantidade de papéis negociados no dia (QUATOT)
+        const ab = Number(txt.substr(i + 56, 13)) / 100, qt = Number(txt.substr(i + 152, 18));
+        if (t && p > 0) rows.push({ ticker: t, data: `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`, fechamento: p, maxima: mx || p, minima: mn || p, abertura: ab > 0 ? ab : null, volume: qt > 0 ? qt : null });
       }
     }
     i = f + 1;
@@ -54,11 +58,17 @@ function ler(txt: string) {
   return rows;
 }
 
+// enquanto o banco não tiver as colunas "abertura" e "volume", grava como antes (sem elas)
+let SEM_VELAS = false;
+const semVelas = (r: Linha) => ({ ticker: r.ticker, data: r.data, fechamento: r.fechamento, maxima: r.maxima, minima: r.minima });
 async function gravar(nome: string) {
   const rows = ler(await baixar(nome));
   for (let i = 0; i < rows.length; i += 2000) {
-    const { error } = await sb.from("precos_hist").upsert(rows.slice(i, i + 2000), { onConflict: "ticker,data" });
-    if (error) throw new Error("gravar: " + error.message);
+    const parte = rows.slice(i, i + 2000);
+    let erro = SEM_VELAS ? null : (await sb.from("precos_hist").upsert(parte, { onConflict: "ticker,data" })).error;
+    if (erro && /abertura|volume|PGRST204|42703/i.test(String(erro.message) + " " + String((erro as { code?: string }).code || ""))) { SEM_VELAS = true; erro = null; }
+    if (SEM_VELAS) erro = (await sb.from("precos_hist").upsert(parte.map(semVelas), { onConflict: "ticker,data" })).error;
+    if (erro) throw new Error("gravar: " + erro.message);
   }
   return rows.length;
 }
@@ -68,7 +78,7 @@ const nomeDia = (dia: string) => `COTAHIST_D${dia.slice(8, 10)}${dia.slice(5, 7)
 // segredo CRON_SEGREDO (guardado no painel, em Edge Functions). Sem esse segredo, a função aceita qualquer
 // chamada, para nada parar durante a troca.
 const CRON_SEGREDO = Deno.env.get("CRON_SEGREDO") ?? "";
-const doAgendador = (req: Request) => !CRON_SEGREDO || req.headers.get("x-sallos-cron") === CRON_SEGREDO;
+const doAgendador = (req: Request) => CRON_SEGREDO !== "" && !!CRON_SEGREDO && req.headers.get("x-sallos-cron") === CRON_SEGREDO; // sem segredo no painel, ninguém passa (09/12/2026)
 // aceita só AAAA-MM e AAAA-MM-DD de 2020 até hoje
 function dataOk(v: string | null, tam: number) {
   if (!v) return false;

@@ -497,6 +497,15 @@ begin
   if p_endpoint !~ '^https://(web\.push\.apple\.com|fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)/' then
     raise exception 'serviço de aviso desconhecido';
   end if;
+  -- 09/12/2026: limite para ninguém encher a lista com celulares inventados
+  if not exists (select 1 from public.push_inscricoes where endpoint = p_endpoint)
+     and (select count(*) from public.push_inscricoes) >= 50000 then
+    raise exception 'lista de avisos cheia';
+  end if;
+  if not exists (select 1 from public.push_inscricoes where endpoint = p_endpoint)
+     and (select count(*) from public.push_inscricoes where criado > now() - interval '1 hour') >= 500 then
+    raise exception 'muitas inscrições agora, tente mais tarde';
+  end if;
   insert into public.push_inscricoes (endpoint, p256dh, auth) values (p_endpoint, p_p256dh, p_auth)
   on conflict (endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth, visto = now(), falhas = 0;
 end $$;
@@ -573,3 +582,187 @@ begin
 end $$;
 revoke all on function public.excluir_minha_conta() from public, anon;
 grant execute on function public.excluir_minha_conta() to authenticated;
+
+-- =====================================================================
+-- Notícias da carteira (08/12/2026): fatos relevantes, comunicados, avisos e relatórios dos fundos,
+-- vindos da B3 (dados públicos). A função "noticias" guarda aqui 2 horas a lista de cada empresa ou fundo.
+-- Ninguém lê pelo app (sem regras de acesso): só a função. Depois de rodar, crie em Edge Functions a
+-- função "noticias" com o código de supabase/functions/noticias/index.ts e desligue "Verify JWT".
+-- =====================================================================
+create table if not exists public.noticias_b3 (
+  raiz  text primary key,          -- 4 primeiras letras do código (PETR, HGLG)
+  dados jsonb not null,
+  em    timestamptz not null default now()
+);
+alter table public.noticias_b3 enable row level security;
+
+-- ============ Sallos: preço de cada papel ao longo do dia (10/12/2026) ============
+-- A função cotacoes grava aqui cada preço lido no pregão (a cada 5 minutos) e apaga o que tem mais de 3 dias.
+-- O app lê para desenhar o gráfico do dia na janela "Ver o dia de cada papel".
+create table if not exists public.cotacoes_dia (
+  ticker text not null,
+  em     timestamptz not null,
+  preco  numeric not null,
+  primary key (ticker, em)
+);
+alter table public.cotacoes_dia enable row level security;
+drop policy if exists "logados leem cotacoes do dia" on public.cotacoes_dia;
+create policy "logados leem cotacoes do dia" on public.cotacoes_dia for select to authenticated using (true);
+
+-- =====================================================================
+-- Proteções de 12/12/2026 (diagnóstico antes de vender). Pode rodar o bloco
+-- inteiro mais de uma vez. Nada aqui muda o que o app mostra.
+-- =====================================================================
+
+-- 1) Códigos que a brapi recusou: a função "cotacoes" não tenta de novo por 7 dias
+--    (ninguém gasta a cota paga com código inventado). Só a função lê e grava.
+create table if not exists public.cotacoes_recusados (
+  ticker text primary key,
+  em     timestamptz not null default now()
+);
+alter table public.cotacoes_recusados enable row level security;
+revoke all on public.cotacoes_recusados from anon, authenticated;
+
+-- 2) Cada conta pode pedir cotação de até 300 papéis; o que passar disso é ignorado em silêncio.
+create or replace function public.limitar_pedidos() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from public.cotacoes_pedidos where user_id = new.user_id and ticker = new.ticker) then return new; end if;
+  if (select count(*) from public.cotacoes_pedidos where user_id = new.user_id) >= 300 then return null; end if;
+  return new;
+end $$;
+drop trigger if exists cotacoes_pedidos_limite on public.cotacoes_pedidos;
+create trigger cotacoes_pedidos_limite before insert on public.cotacoes_pedidos
+for each row execute function public.limitar_pedidos();
+-- pedidos que ninguém renova há 60 dias saem
+select cron.unschedule(jobname) from cron.job where jobname = 'sallos-pedidos-limpar';
+select cron.schedule('sallos-pedidos-limpar', '40 6 * * 0',
+  $$ delete from public.cotacoes_pedidos where visto_em < now() - interval '60 days';
+     delete from public.cotacoes_recusados where em < now() - interval '30 days' $$);
+
+-- 3) Tamanho por conta na nuvem: cada item até 1 MB e até 60.000 itens por conta
+--    (um uso normal de vários anos fica muito abaixo disso).
+create or replace function public.limitar_records() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if octet_length(new.data::text) > 1048576 then raise exception 'item grande demais'; end if;
+  if tg_op = 'INSERT' and (select count(*) from public.records where user_id = new.user_id) >= 60000 then raise exception 'limite de itens da conta'; end if;
+  return new;
+end $$;
+drop trigger if exists records_limite on public.records;
+create trigger records_limite before insert or update on public.records
+for each row execute function public.limitar_records();
+
+-- 4) Histórico (rede de segurança de 60 dias): quando a única coisa que mudou na linha de
+--    configurações foi a cotação dos papéis, guarda no máximo uma versão por dia
+--    (antes guardava uma a cada 5 minutos e o banco enchia). Qualquer outra mudança
+--    continua guardando a versão anterior na hora, como antes.
+create or replace function public.guardar_historico() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'DELETE' or old.data is distinct from new.data or old.deleted is distinct from new.deleted then
+    if tg_op = 'UPDATE' and old.collection = 'settings'
+       and old.deleted is not distinct from new.deleted
+       and (old.data - 'cotacoes') is not distinct from (new.data - 'cotacoes')
+       and exists (select 1 from public.records_hist h
+                    where h.user_id = old.user_id and h.collection = old.collection and h.id = old.id
+                      and h.guardado_em > now() - interval '24 hours') then
+      return new;
+    end if;
+    insert into public.records_hist (user_id, collection, id, data, deleted, updated_at)
+    values (old.user_id, old.collection, old.id, old.data, old.deleted, old.updated_at);
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end $$;
+create index if not exists records_hist_guardado_idx on public.records_hist (guardado_em);
+-- a limpeza diária também tira o histórico de contas que já não existem (LGPD)
+select cron.unschedule(jobname) from cron.job where jobname = 'sallos-hist-limpar';
+select cron.schedule('sallos-hist-limpar', '30 6 * * *',
+  $$ delete from public.records_hist where guardado_em < now() - interval '60 days';
+     delete from public.records_hist h where not exists (select 1 from auth.users u where u.id = h.user_id) $$);
+
+-- 5) Contagem anônima de uso: guarda só os últimos 400 dias
+select cron.unschedule(jobname) from cron.job where jobname = 'sallos-uso-limpar';
+select cron.schedule('sallos-uso-limpar', '50 6 * * 0', $$ delete from public.uso_telas where dia < current_date - 400 $$);
+
+-- 6) Pasta das notas fiscais: o servidor recusa arquivo acima de 10 MB e o que não for PDF ou foto
+update storage.buckets
+   set file_size_limit = 10485760,
+       allowed_mime_types = array['application/pdf', 'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif']
+ where id = 'notas';
+
+-- 7) Funções internas de gatilho: ninguém chama pela internet
+revoke execute on function public.guardar_historico() from public, anon, authenticated;
+revoke execute on function public.limitar_pedidos() from public, anon, authenticated;
+revoke execute on function public.limitar_records() from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = 'set_updated_at') then
+    revoke execute on function public.set_updated_at() from public, anon, authenticated;
+  end if;
+end $$;
+
+-- 8) Resumo de uso: hoje responde a qualquer visitante porque o segredo "sallos_relatorio"
+--    não existe no Vault. Para fechar: Supabase > Project Settings > Vault > New secret,
+--    nome sallos_relatorio, com uma senha longa escolhida por você (a mesma que o relatório
+--    automático usa no cabeçalho x-relatorio-key). Não há SQL para isso: é você quem digita.
+
+-- ============================================================
+-- Sallos Voice (13/12/2026): quantas frases de cada conta foram para a IA em cada mês.
+-- Só a função "voz" (com a chave do servidor) lê e grava; ninguém de fora enxerga.
+-- Rodar este bloco uma vez e depois publicar a função "voz" (Verify JWT desligado)
+-- com o segredo ANTHROPIC_API_KEY.
+-- ============================================================
+create table if not exists public.voz_uso (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  mes text not null,
+  n integer not null default 0,
+  primary key (user_id, mes)
+);
+alter table public.voz_uso enable row level security;
+revoke all on public.voz_uso from public, anon, authenticated;
+
+-- soma 1 e devolve o total do mês; devolve -1 (sem somar) se a conta já chegou ao limite
+create or replace function public.voz_contar(p_user uuid, p_mes text, p_limite integer)
+returns integer language plpgsql security definer set search_path = public as $$
+declare v integer;
+begin
+  insert into public.voz_uso (user_id, mes, n) values (p_user, p_mes, 1)
+  on conflict (user_id, mes) do update set n = public.voz_uso.n + 1
+    where public.voz_uso.n < p_limite
+  returning n into v;
+  return coalesce(v, -1);
+end $$;
+revoke execute on function public.voz_contar(uuid, text, integer) from public, anon, authenticated;
+
+select cron.unschedule(jobname) from cron.job where jobname = 'sallos-voz-limpar';
+select cron.schedule('sallos-voz-limpar', '40 6 1 * *', $$ delete from public.voz_uso where mes < to_char(now() - interval '400 days', 'YYYY-MM') $$);
+
+-- ============================================================
+-- Gráfico de velas na Análise completa (20/12/2026): abertura e volume de cada dia em "precos_hist".
+-- Rodar este bloco uma vez e depois publicar de novo as funções "historico" e "fundamentos".
+-- A função abaixo só é chamada pela "fundamentos" (com a chave do servidor): põe os dias que faltam e, no dia
+-- que já existe, só completa a abertura e o volume quando o fechamento é o mesmo (o preço da B3 não é trocado).
+-- ============================================================
+alter table public.precos_hist add column if not exists abertura numeric, add column if not exists volume numeric;
+
+create or replace function public.precos_hist_completar(linhas jsonb)
+returns integer language plpgsql security definer set search_path = public as $$
+declare v integer;
+begin
+  insert into public.precos_hist (ticker, data, fechamento, maxima, minima, abertura, volume)
+  select distinct on (x.ticker, x.data) x.ticker, x.data, x.fechamento, x.maxima, x.minima, x.abertura, x.volume
+  from jsonb_to_recordset(linhas) as x(ticker text, data date, fechamento numeric, maxima numeric, minima numeric, abertura numeric, volume numeric)
+  where x.ticker is not null and x.data is not null and x.fechamento > 0
+  order by x.ticker, x.data
+  on conflict (ticker, data) do update set
+    abertura = case when public.precos_hist.abertura is null and excluded.abertura > 0
+                     and abs(excluded.fechamento - public.precos_hist.fechamento) <= public.precos_hist.fechamento * 0.006
+                    then excluded.abertura else public.precos_hist.abertura end,
+    volume   = case when public.precos_hist.volume is null and excluded.volume > 0
+                     and abs(excluded.fechamento - public.precos_hist.fechamento) <= public.precos_hist.fechamento * 0.006
+                    then excluded.volume else public.precos_hist.volume end;
+  get diagnostics v = row_count;
+  return v;
+end $$;
+revoke execute on function public.precos_hist_completar(jsonb) from public, anon, authenticated;

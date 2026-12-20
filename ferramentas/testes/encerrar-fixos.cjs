@@ -42,7 +42,8 @@ const OUT = path.join(__dirname, '..', 'saida');
   // 2) cargo fixo em Plantões › Recebimentos
   await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(500);
   await p.evaluate(() => [...document.querySelectorAll('button')].find((b) => b.offsetParent && b.textContent.trim() === 'Recebimentos').click()); await p.waitForTimeout(600);
-  await p.click('#gaveta-todo-mes .fg-h'); await p.waitForTimeout(300);
+  if (await p.$('#gaveta-todo-mes .fg-h')) { await p.click('#gaveta-todo-mes .fg-h'); await p.waitForTimeout(300); }
+  if (await p.$('#fat-plantoes .pl-mais')) { await p.click('#fat-plantoes .pl-mais'); await p.waitForTimeout(300); } // recebidos ficam depois dos que faltam
   await p.evaluate(() => { const g = [...document.querySelectorAll('#gaveta-todo-mes .fg-h')].find((b) => /Diarismo Hospital Norte/.test(b.textContent) && !b.closest('#gaveta-todo-mes > .fg-h')); if (g) g.click(); }); await p.waitForTimeout(300);
   const ed = await p.evaluate(() => { const b = document.querySelector('[aria-label="Editar Diarismo Hospital Norte"]'); if (b) b.click(); return !!b; }); await p.waitForTimeout(400);
   if (!ed) falhas.push('não achou o cargo');
@@ -52,7 +53,7 @@ const OUT = path.join(__dirname, '..', 'saida');
     if (!dialogos.some((m) => /Encerrar .*a partir de/.test(m))) falhas.push('pergunta do cargo errada: ' + dialogos.join(' | '));
     const v1 = (await dados()).vinculos.find((x) => x.nome === 'Diarismo Hospital Norte');
     if (!v1 || v1.endMonth !== ant) falhas.push('cargo não encerrado: ' + JSON.stringify(v1 && v1.endMonth));
-    const some = await p.evaluate(() => !/Diarismo Hospital Norte/.test(document.querySelector('#gaveta-todo-mes') ? document.querySelector('#gaveta-todo-mes').innerText : ''));
+    const some = await p.evaluate(() => !/Diarismo Hospital Norte/.test((document.querySelector('#fat-plantoes') ? document.querySelector('#fat-plantoes').innerText : '') + (document.querySelector('#gaveta-todo-mes') ? document.querySelector('#gaveta-todo-mes').innerText : '')));
     if (!some) falhas.push('cargo encerrado ainda aparece no mês');
     if (!(await desfazer())) falhas.push('sem Desfazer no cargo');
     await p.waitForTimeout(400);

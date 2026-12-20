@@ -19,7 +19,7 @@ const ISIN: Record<string, string> = { "3": "ACNOR", "4": "ACNPR", "5": "ACNPA",
 
 const log: string[] = [];
 async function b3(url: string) {
-  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", Accept: "application/json, text/plain, */*", Referer: "https://sistemaswebb3-listados.b3.com.br/" } });
+  const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", Accept: "application/json, text/plain, */*", Referer: "https://sistemaswebb3-listados.b3.com.br/" }, signal: AbortSignal.timeout(8000) });
   const txt = await r.text();
   log.push(r.status + " " + txt.slice(0, 120));
   if (!r.ok) return null;
@@ -55,7 +55,7 @@ async function buscar(t: string) {
 // segredo CRON_SEGREDO (guardado no painel, em Edge Functions). Sem esse segredo, a função aceita qualquer
 // chamada, para nada parar durante a troca.
 const CRON_SEGREDO = Deno.env.get("CRON_SEGREDO") ?? "";
-const doAgendador = (req: Request) => !CRON_SEGREDO || req.headers.get("x-sallos-cron") === CRON_SEGREDO;
+const doAgendador = (req: Request) => CRON_SEGREDO !== "" && !!CRON_SEGREDO && req.headers.get("x-sallos-cron") === CRON_SEGREDO; // sem segredo no painel, ninguém passa (09/12/2026)
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return resp("ok");
   const u = new URL(req.url);
@@ -68,6 +68,31 @@ Deno.serve(async (req) => {
   // limite de buscas novas na B3: no máximo 200 por hora (o resto recebe o que já está guardado)
   const { count } = await sb.from("proventos_b3").select("ticker", { count: "exact", head: true }).gte("em", new Date(Date.now() - 3600e3).toISOString());
   if ((count ?? 0) >= 200) return resp(c ? c.dados : { proventos: [], aviso: "tente de novo em alguns minutos" });
+  // 12/12/2026: código que nunca foi negociado (não está no histórico de preços nem nas cotações) não vai à B3: ninguém gasta o limite com código inventado
+  if (!c && !debug) {
+    const [{ data: h1 }, { data: h2 }] = await Promise.all([sb.from("precos_hist").select("ticker").eq("ticker", t).limit(1), sb.from("cotacoes").select("ticker").eq("ticker", t).limit(1)]);
+    if (!(h1 ?? []).length && !(h2 ?? []).length) return resp({ proventos: [], nome: "" });
+  }
+  // 16/12/2026: quem já tem resposta guardada (mesmo velha) recebe ela na hora; a B3 é consultada por trás
+  // (a B3 às vezes leva 20 s e a pessoa ficava olhando "Buscando proventos")
+  if (c && !debug) {
+    const renovar = (async () => {
+      try {
+        const dados = await buscar(t);
+        const chave = (x: Prov) => `${x.data_com}|${x.tipo}|${x.valor}`;
+        const vistos = new Set(dados.proventos.map(chave));
+        for (const x of (c.dados?.proventos || []) as Prov[]) if (!vistos.has(chave(x))) dados.proventos.push(x);
+        dados.proventos.sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
+        if (dados.proventos.length || dados.nome) await sb.from("proventos_b3").upsert({ ticker: t, dados, em: new Date().toISOString() });
+      } catch (_e) { /* fica com o guardado */ }
+    })();
+    // deno-lint-ignore no-explicit-any
+    const er = (globalThis as any).EdgeRuntime;
+    if (er && typeof er.waitUntil === "function") { er.waitUntil(renovar); return resp(c.dados); }
+    await renovar; // sem o recurso de rodar por trás, segue como antes
+    const { data: n } = await sb.from("proventos_b3").select("dados").eq("ticker", t).maybeSingle();
+    return resp(n?.dados ?? c.dados);
+  }
   try {
     const dados = await buscar(t);
     dados.proventos.sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
@@ -83,6 +108,6 @@ Deno.serve(async (req) => {
     return resp(dados);
   } catch (e) {
     if (c) return resp(c.dados);
-    return resp({ erro: String(e), proventos: [] }, 200);
+    return resp({ erro: "não deu para buscar agora", proventos: [] }, 200);
   }
 });

@@ -38,10 +38,11 @@ const isoDaqui = (dias) => { const d = new Date(); d.setDate(d.getDate() + dias)
 
 // abre o app num navegador de teste.
 // cenario: 'completo' (com dados), 'simples' (com dados, modo Simples) ou 'novo' (sem dados: aparece o guia)
-async function abrirApp(navegador, url, { largura = 412, altura = 915, tema = 'claro', cenario = 'completo', escala = 2 } = {}) {
+async function abrirApp(navegador, url, { largura = 412, altura = 915, tema = 'claro', cenario = 'completo', escala = 2, mexer = null } = {}) {
   const cel = largura < 721;
   const ctx = await navegador.newContext({ viewport: { width: largura, height: altura }, deviceScaleFactor: escala, isMobile: cel, hasTouch: cel, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });
   const dados = cenario === 'novo' ? null : dadosDeTeste(cenario);
+  if (dados && mexer) mexer(dados);
   await ctx.addInitScript(([d, t]) => {
     if (sessionStorage.getItem('teste')) return; sessionStorage.setItem('teste', '1'); localStorage.clear();
     localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-tema', t);

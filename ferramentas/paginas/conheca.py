@@ -1,102 +1,90 @@
 # Gera conheca/index.html a partir de ferramentas/paginas/conheca-molde.html e das listas abaixo.
 # Uso, na raiz: python3 ferramentas/paginas/conheca.py ferramentas/paginas/conheca-molde.html conheca/index.html
 # As fotos das telas (img/n-*.jpg e img/pc-inicio.jpg) saem de: node ferramentas/paginas/capturar-telas.cjs
+# Página refeita em 11/12/2026: texto primeiro, telas reais, sem ícones decorativos.
 import html, sys
 e = html.escape
 
-OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"/></svg>'
-NAO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg>'
-X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg>'
-CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg>'
+# O botão leva para criar a conta.
+LINK_COMECAR = "/"
 
-# O problema: (antes, depois)
-DORES = [
- ("Você não sabe ao certo quanto cada hospital ainda te deve.", "Cada plantão vira um valor a receber, com a data. Atrasou? O app avisa e monta a cobrança."),
- ("O imposto chega de surpresa e o dinheiro já foi gasto.", "O app diz quanto separar de cada recebimento e lembra das guias antes de vencer."),
- ("No fim do mês, o dinheiro some e você não sabe para onde foi.", "Você vê o caminho: o que caiu, o que pagou, quanto investiu e quanto ainda está livre."),
+# Um mês comum: (dia, o que acontece na vida, o que o Sallos faz). <b> marca o que o app faz.
+MES = [
+ ("03", "Plantão noturno na UPA Norte. 12 horas.", "Você lança em <b>dois toques</b>. O app já sabe o valor, o imposto e o dia em que esse dinheiro deve cair."),
+ ("10", "O Hospital Central não pagou o mês passado.", "O app <b>avisa do atraso</b> e monta a mensagem de cobrança para o WhatsApp do financeiro."),
+ ("15", "Caíram R$ 8.200 na conta. Quanto disso é imposto?", "Ele diz <b>quanto separar, em reais</b>, e lembra da guia antes de vencer."),
+ ("20", "Vencem o aluguel, a escola e a fatura do cartão.", "As contas da semana aparecem numa lista. <b>Paguei</b> com um toque, e dá para desfazer."),
+ ("30", "Sobrou dinheiro este mês? Quanto?", "Você vê <b>o que entrou, o que saiu, o que investiu</b> e o que ainda está livre."),
 ]
 
-# Recursos: (rótulo, título, frase, itens, imagem, descrição da imagem)
-RECURSOS = [
- ("Hoje", "O seu mês numa tela só", "Saldo, o que já caiu, as contas pagas e quanto investiu. E o caminho do dinheiro: do que recebeu até o que ainda está livre.",
-  ["Próximo plantão com horário", "Para confirmar: um toque no que caiu ou foi pago"], "img/n-hoje.jpg", "Tela Hoje com saldo, anéis do mês e o caminho do dinheiro (dados de exemplo)"),
- ("Recebimentos", "Saiba o que cada hospital ainda te deve", "Cada plantão vira um valor a receber, separado por hospital. Se atrasou, o botão Cobrar abre o WhatsApp do financeiro com a mensagem pronta.",
-  ["Plantão fixo e cargo com salário", "Dividendos entram sozinhos"], "img/n-recebimentos.jpg", "Recebimentos do mês separados por hospital (dados de exemplo)"),
- ("Contas", "Recebe, paga e vê quanto sobra", "As contas fixas voltam sozinhas todo mês. A semana mostra o que vence em cada dia, e a fatura do cartão entra com cada compra separada.",
-  ["Paguei com um toque, com Desfazer", "Quanto ainda está livre para gastar"], "img/n-contas.jpg", "Tela Contas com a semana e a lista de contas (dados de exemplo)"),
- ("Impostos", "Quanto separar, sem fazer conta", "O app calcula o imposto do mês pelo jeito que você recebe, avisa o vencimento das guias e lembra das notas para emitir.",
-  ["Imposto de renda do ano", "Relatório para o contador"], "img/n-impostos.jpg", "Tela de impostos com o valor do mês e as guias (dados de exemplo)"),
- ("Investimentos", "A carteira com análise completa", "Ações, fundos imobiliários, renda fixa, exterior e bitcoin, com preço atualizado durante o pregão. Toque num ativo para ver os indicadores e 5 anos de gráfico.",
-  ["P/VP, rendimento, P/L e ROE", "Importe a nota da corretora"], "img/n-analise.jpg", "Análise completa de um fundo imobiliário com indicadores (dados de exemplo)"),
+# Telas: (rótulo, título, texto, detalhe, imagem, descrição)
+BLOCOS = [
+ ("Quem me deve", "Quem te deve, e há quantos dias", "Por hospital. Atrasou? Um toque em Cobrar.", "", "img/n-deve.jpg", "Tela Quem me deve: o que falta receber e o atraso de cada hospital (dados de exemplo)"),
+ ("Contas", "Quanto você tem e quanto vai pagar", "As contas da semana, com Paguei em um toque.", "", "img/n-contas.jpg", "Tela Contas com a semana e a lista de contas (dados de exemplo)"),
+ ("Impostos", "Quanto separar para o imposto", "Em reais, com lembrete no dia de pagar.", "", "img/n-impostos.jpg", "Tela de impostos com o valor estimado do mês e o lembrete da guia (dados de exemplo)"),
+ ("Metas", "Quando posso dar menos plantões?", "Uma simulação: o rendimento estimado, contado em plantões.", "", "img/n-menos.jpg", "Cartão Quando posso dar menos plantões (dados de exemplo)"),
 ]
 
-ICONES = {
- "cal": '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
- "sol": '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
- "balanca": '<path d="M12 4v16M7 20h10M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8zM19 8l-2.5 6a3 3 0 0 0 5 0L19 8z"/>',
- "alvo": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
- "ajuda": '<circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.5-2.7 4"/><path d="M12 17.3v.1"/>',
- "nuvem": '<path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.4 1.6 3.8 3.8 0 0 1-.6 7.4H7z"/>',
-}
-MAIS = [
- ("cal", "Calendário do mês", "Plantões de dia (SD) e de noite (SN), recebimentos, contas e seus eventos."),
- ("sol", "Férias sem susto", "Veja quanto deixa de receber e se as contas continuam pagas."),
- ("balanca", "Vale a pena esse plantão?", "Quanto entra de verdade e quanto dá por hora."),
- ("alvo", "Metas em plantões", "Quantos plantões em cada hospital pagam a sua meta."),
- ("ajuda", "Ajuda passo a passo", "Perguntas com o caminho de cada tela, dentro do app."),
- ("nuvem", "Celular e computador", "Os mesmos dados nos dois, com cópia na nuvem."),
+# O mês em dias: (dia, entra, valor, sai, valor, atrasou?). Dados de exemplo.
+FLUXO = [
+ ("05", "Hospital Central", "R$ 8.200", "Aluguel", "R$ 4.500", False),
+ ("10", "UPA Norte", "R$ 4.080", "Escola", "R$ 2.900", True),
+ ("15", "Salário do cargo fixo", "R$ 9.500", "", "", False),
+ ("17", "", "", "Fatura do cartão", "R$ 6.480", False),
+ ("20", "", "", "Imposto da empresa", "R$ 2.300", False),
+ ("25", "Hospital São Lucas", "R$ 5.440", "Condomínio", "R$ 1.200", False),
 ]
 
-# Planos: (nome, para quem, preço, sufixo, selo, itens [(ok?, texto)], botão, classe do botão, destaque?)
-PLANOS = [
- ("Grátis", "Para organizar o dia a dia", "R$ 0", "para sempre", "",
-  [(True, "Plantões, calendário e plantão fixo"), (True, "Recebimentos e cobrança no WhatsApp"), (True, "Contas fixas e o caminho do dinheiro"),
-   (True, "Quanto separar para o imposto"), (True, "Metas, férias e “Vale a pena?”"), (True, "Celular e computador, com cópia na nuvem"),
-   (False, "Até 3 hospitais"), (False, "Histórico dos últimos 12 meses")],
-  "Começar gratuitamente", "btn-claro", False),
- ("Completo", "Para cuidar também dos impostos e dos investimentos", "Em breve", "assinatura mensal", "Mais completo",
-  [(True, "<b>Tudo do Grátis</b>, sem limite de hospitais e de histórico"), (True, "Guias com vencimento, notas do mês e IR do ano"), (True, "Relatório pronto para o contador"),
-   (True, "Investimentos com preço atualizado no pregão"), (True, "Análise completa: indicadores e 5 anos de gráfico"), (True, "Dividendos que entram sozinhos nos recebimentos"),
-   (True, "Importar nota da corretora e fatura do cartão")],
-  "Criar minha conta", "btn-cheio", True),
+# Também faz: (título, frase)
+TAMBEM = [
+ ("Plantão e cargo fixo", "No mesmo calendário, cada hospital com a sua sigla e a sua cor."),
+ ("Atraso dos hospitais", "Quanto cada hospital costuma atrasar e quando o dinheiro deve cair de verdade."),
+ ("Resumo da manhã", "Um aviso no celular com o plantão do dia e as contas que vencem."),
+ ("Férias sem susto", "Veja quanto deixa de receber e se as contas continuam pagas."),
+ ("Vale a pena esse plantão?", "Quanto entra de verdade, depois do imposto, e quanto dá por hora."),
+ ("Funciona sem internet", "Lance no subsolo do hospital. Quando a internet voltar, tudo se sincroniza."),
+]
+
+INCLUI = [
+ "Plantões, cargo fixo e calendário",
+ "Quem me deve e cobrança pelo WhatsApp",
+ "Sallos Voice: lance e pergunte falando",
+ "Contas, fatura do cartão e metas",
+ "Impostos: guias, notas do mês e IR do ano",
+ "Investimentos com preço do pregão e dividendos",
+ "Importar nota da corretora",
+ "Celular e computador, com cópia na nuvem",
 ]
 
 FAQ = [
- ("Quanto custa?", "O plano Grátis é gratuito para sempre. O Completo terá uma assinatura mensal, com o preço anunciado no lançamento. Até lá, todos os recursos estão liberados."),
- ("Substitui o meu contador?", "Não. O Sallos organiza seus números e estima os impostos para você não ter surpresa. Ele também gera um relatório para mandar ao contador."),
- ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no navegador e coloque na tela inicial. Ele funciona como um aplicativo, inclusive sem internet."),
- ("Preciso entender de contabilidade?", "Não. Você lança o que recebe e o que paga, e o app mostra quanto separar para o imposto, em reais."),
- ("Meus dados ficam seguros?", "Ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. Ninguém mais vê. Dá para excluir tudo quando quiser."),
+ ("É pago?", "Agora não. O Sallos está em fase de testes e é gratuito. Se um dia houver cobrança, você é avisado 30 dias antes."),
+ ("Posso sair quando quiser?", "Pode. Seus dados continuam seus: dá para baixar uma cópia ou excluir tudo, em Configurações."),
+ ("Substitui o meu contador?", "Não. O Sallos organiza seus números e estima os impostos para você ter uma ideia do que separar. Confirme com seu contador. Ele também gera um relatório para mandar ao contador."),
+ ("Preciso entender de contabilidade?", "Não. Você lança o que recebe e o que paga, e o app mostra uma estimativa de quanto separar para o imposto, em reais."),
+ ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no celular e siga os 3 passos de instalar, logo acima. Ele abre como um aplicativo, inclusive sem internet."),
+ ("Só quero a agenda e saber quem me deve. Dá?", "Dá. No modo Simples o app mostra só plantões, recebimentos, contas e quem te deve. Impostos e investimentos ficam guardados para quando você quiser."),
+ ("Meus dados ficam seguros?", "A conexão é protegida e cada conta só enxerga os próprios dados. Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. Dá para exportar ou excluir tudo quando quiser."),
+ ("O Sallos usa inteligência artificial?", "Só quando você usa o Sallos Voice ou abre Sua semana. No Voice vão a frase que você disse e os nomes dos seus hospitais; em Sua semana, só números, sem nomes. Nada entra no app sem você confirmar."),
  ("O Sallos indica investimentos?", "Não. Ele organiza o que você já tem e mostra os números. As decisões são suas."),
 ]
 
-def svg(nome, tam=""):
-    return f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONES[nome]}</svg>'
+def seguro(t):  # escapa tudo, menos <b> e </b>
+    return e(t).replace("&lt;b&gt;", "<b>").replace("&lt;/b&gt;", "</b>")
 
-dores = "\n".join(f'''        <div class="dor rv" style="--d:{k * 0.1:.1f}s"><div class="antes">{X}<span>{e(a)}</span></div><hr /><div class="depois">{CHECK}<span>{e(d)}</span></div></div>''' for k, (a, d) in enumerate(DORES))
-rec = "\n".join(f'''          <div class="rec">
-            <small>{e(k)}</small><h3>{e(h)}</h3><p>{e(p)}</p>
-            <ul>{"".join(f"<li>{OK}<span>{e(i)}</span></li>" for i in itens)}</ul>
-            <div class="cel-m"><div class="cel"><div class="tela"><img class="on" src="{img}" alt="{e(alt)}" loading="lazy" width="390" height="844" /></div></div></div>
-          </div>''' for (k, h, p, itens, img, alt) in RECURSOS)
-telas = "\n".join(f'            <img src="{img}" alt="" loading="lazy" width="390" height="844" />' for (_, _, _, _, img, _) in RECURSOS)
-pontos = "".join("<i></i>" for _ in RECURSOS)
-mais = "\n".join(f'        <div class="rv" style="--d:{(k % 3) * 0.08:.2f}s">{svg(i)}<b>{e(t)}</b><span>{e(d)}</span></div>' for k, (i, t, d) in enumerate(MAIS))
-def plano(p, k):
-    nome, para, preco, suf, selo, itens, bt, cls, pro = p
-    li = "".join(f'<li class="{"" if ok else "nao"}">{OK if ok else NAO}<span>{t if "<b>" in t else e(t)}</span></li>' for ok, t in itens)
-    return f'''        <div class="plano rv {"pro" if pro else ""}" style="--d:{k * 0.1:.1f}s">{f'<span class="selo">{e(selo)}</span>' if selo else ""}
-          <h3>{e(nome)}</h3><p class="para">{e(para)}</p>
-          <div class="preco">{e(preco)}<small>{e(suf)}</small></div>
-          <ul>{li}</ul>
-          <a class="btn {cls}" href="/">{e(bt)}</a>
-        </div>'''
-planos = "\n".join(plano(p, k) for k, p in enumerate(PLANOS))
+mes = "\n".join(f'''        <div class="dia rv"><div class="n">dia<b>{d}</b></div><p class="vida">{e(v)}</p><p class="app">{seguro(a)}</p></div>''' for (d, v, a) in MES)
+blocos = "\n".join(f'''        <figure class="rv"><div class="foto-cel"><img src="{img}" alt="{e(alt)}" loading="lazy" width="390" height="844" /></div><figcaption><b>{e(t)}</b><span>{e(p)}</span></figcaption></figure>''' for (r, t, p, det, img, alt) in BLOCOS)
+def lado(nome, v, cls, atraso=False):
+    if not nome: return f'<div class="{cls}"></div>'
+    tag = '<span class="fx-tag">Atrasou</span>' if atraso else ''
+    return f'<div class="{cls}">{e(nome)}<b>{"+ " if cls == "fx-e" else "− "}{e(v)}</b>{tag}</div>'
+fluxo = "\n".join(f'        <div class="fx-l{" atraso" if at else ""}">{lado(en, ev, "fx-e", at)}<div class="fx-d">{d}</div>{lado(sa, sv, "fx-s")}</div>' for (d, en, ev, sa, sv, at) in FLUXO)
+tambem = "\n".join(f'        <div class="rv"><b>{e(t)}</b><span>{e(d)}</span></div>' for (t, d) in TAMBEM)
+inclui = "\n".join(f'            <li>{e(i)}</li>' for i in INCLUI)
 faq = "\n".join(f'        <details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for (q, r) in FAQ)
 
 tpl = open(sys.argv[1], encoding="utf-8").read()
-for k, v in {"<!--DORES-->": dores, "<!--RECURSOS-->": rec, "<!--RECURSOS_TELAS-->": telas, "<!--RECURSOS_PONTOS-->": pontos, "<!--MAIS-->": mais, "<!--PLANOS-->": planos, "<!--FAQ-->": faq}.items():
+for k, v in {"<!--BLOCOS-->": blocos, "<!--TAMBEM-->": tambem, "<!--INCLUI-->": inclui, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 open(sys.argv[2], "w", encoding="utf-8").write(tpl)
-print(len(DORES), "dores,", len(RECURSOS), "recursos,", len(MAIS), "extras,", len(PLANOS), "planos,", len(FAQ), "perguntas")
+print(len(MES), "dias,", len(BLOCOS), "telas,", len(TAMBEM), "extras,", len(FAQ), "perguntas")

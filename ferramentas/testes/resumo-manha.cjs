@@ -59,8 +59,9 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
   ok(env.a === 0, 'antes das 6h não manda');
   ok(env.b === 1 && env.c === 0, 'às 8h manda um resumo, e só um por dia');
   ok(env.dd === 0 && env.e === 0, 'app aberto depois das 6h: o resumo do dia não chega');
-  const acao = env.vistos[0] && env.vistos[0].o.acao;
-  ok(acao && /^Paguei: Conta de luz/.test(env.vistos[0].o.actions[0].title), 'aviso tem o botão "Já paguei" (' + (acao && acao.nome) + ')');
+  const vr = env.vistos.find((v) => v.o && v.o.acao) || env.vistos[0]; // o aviso de dividendo do dia pode vir antes do resumo
+  const acao = vr && vr.o.acao;
+  ok(acao && /^Paguei: Conta de luz/.test(vr.o.actions[0].title), 'aviso tem o botão "Já paguei" (' + (acao && acao.nome) + ')');
   // toca "Já paguei": o pedido fica guardado e o app marca ao voltar
   await sw.evaluate(async (acao) => { await remWrite('./__acoes.json', [{ ...acao, em: Date.now() }]); }, acao);
   await p.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
@@ -82,8 +83,10 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
     await remWrite('./__lembretes.json', guard); await remWrite('./__lembretes-enviados.json', {});
     self.registration.showNotification = orig; return vistos;
   });
-  ok(ps.length === 2 && /Plantão|plantões|contas/.test(ps[0].t) && ps[0].tag === 'sallos-resumo', 'toque das 7h (iPhone) mostra o resumo do dia [' + (ps[0] && ps[0].t) + ']');
-  ok(ps[1] && /Dia livre/.test(ps[1].t), 'toque sem nada no dia mostra "Dia livre" (o iPhone exige um aviso)');
+  // os avisos de dividendo que caem hoje (dados fictícios) podem vir junto: conta só os resumos
+  const psR = ps.filter((x) => !/^(Cai|Caem) hoje|Dividendo/.test(x.t));
+  ok(psR.length === 2 && /Plantão|plantões|contas/.test(psR[0].t) && psR[0].tag === 'sallos-resumo', 'toque das 7h (iPhone) mostra o resumo do dia [' + ps.map((x) => x.t).join(' | ') + ']');
+  ok(psR[1] && /Dia livre/.test(psR[1].t), 'toque sem nada no dia mostra "Dia livre" (o iPhone exige um aviso)');
   ok(await sw.evaluate(() => typeof self.registration.pushManager !== 'undefined'), 'service worker aceita aviso pelo servidor');
   ok(!erros.length, 'sem erros ' + erros.join(' | '));
   console.log(falhas ? falhas + ' falha(s)' : 'Tudo certo'); await nav.close(); srv.close(); process.exit(falhas ? 1 : 0);

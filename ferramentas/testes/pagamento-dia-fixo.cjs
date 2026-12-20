@@ -4,6 +4,8 @@ const { chromium } = require('playwright');
 const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
 const OUT = path.join(__dirname, '..', 'saida');
 const prox = (iso, dia) => { const [y, m] = iso.split('-').map(Number); const t = new Date(y, m, 1); const ult = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(Math.min(dia, ult)).padStart(2, '0')}`; };
+// dia fixo em botões (17/12/2026): clica no botão do valor; se não houver, "Outro" e a lista
+const prazoEsc = async (p, g, v) => { const b = await p.$(`[data-prazo-${g}] [data-v="${v}"]`); if (b) return b.click(); await p.click(`[data-prazo-${g}] [data-v="outro"]`); await p.waitForTimeout(100); await p.selectOption(`[data-prazo-${g}-lista]`, String(v)); };
 (async () => {
   const s = await servidor(); const nav = await chromium.launch(); let ok = true;
   const d = dadosDeTeste('completo');
@@ -43,11 +45,33 @@ const prox = (iso, dia) => { const [y, m] = iso.split('-').map(Number); const t 
   await p.addStyleTag({ content: '#splash{display:none!important} *,*::before,*::after{animation:none!important;transition:none!important}' });
   await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(600);
   await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === '3'); c.click(); }); await p.waitForTimeout(500);
+  await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b) b.click(); }); await p.waitForTimeout(250);
   await p.evaluate(() => document.querySelector('.dia-rap-b.outro').click()); await p.waitForTimeout(500);
   await p.click('#pl-mais'); await p.waitForTimeout(200);
   await p.click('[data-prazo-fixo]'); await p.waitForTimeout(200);
-  await p.selectOption('.prazo-fixo select', '15'); await p.waitForTimeout(200);
+  await prazoEsc(p, 'dia', '15'); await p.waitForTimeout(200);
   const hint = await p.evaluate(() => (document.querySelector('#pl-form .field-hint') || {}).textContent || '');
+  // 17/12/2026: hospital que conta o mês de 3 a 2: o plantão do dia 3 fecha no mês seguinte e cai dois meses depois
+  const mes0 = new Date().toISOString().slice(0, 7) + '-03', br = (iso) => iso.split('-').reverse().join('/');
+  const leHint = () => p.evaluate(() => (document.querySelector('#pl-form .field-hint') || {}).textContent || '');
+  await prazoEsc(p, 'corte', '2'); await p.waitForTimeout(200);
+  const h2 = await leHint(), e2 = br(prox(prox(mes0, 1), 15));
+  if (!h2.includes(e2)) { ok = false; console.log('mês de 3 a 2: data errada', h2, 'esperado', e2); }
+  const ex = await p.evaluate(() => (document.querySelector('[data-prazo-ex]') || {}).textContent || '');
+  if (!/Plantão de \d\d\/\d\d cai \d\d\/\d\d · de \d\d\/\d\d cai/.test(ex)) { ok = false; console.log('sem o exemplo do fechamento:', ex); }
+  await prazoEsc(p, 'mes', '1'); await p.waitForTimeout(200);
+  const h3 = await leHint(), e3 = br(prox(mes0, 15));
+  if (!h3.includes(e3)) { ok = false; console.log('mesmo mês do fechamento: data errada', h3, 'esperado', e3); }
+  // pagar no dia 15 com o mês fechando no 15: "do mesmo mês" cairia antes do plantão, então some
+  await prazoEsc(p, 'corte', '15'); await p.waitForTimeout(200);
+  if (await p.$('[data-prazo-mes]')) { ok = false; console.log('"do mesmo mês" aparece com pagamento antes do fechamento'); }
+  const h4 = await leHint(), e4 = br(prox(mes0, 15));
+  if (!h4.includes(e4)) { ok = false; console.log('fecha 15, paga 15: data errada', h4, 'esperado', e4); }
+  await prazoEsc(p, 'corte', '2'); await p.waitForTimeout(200);
+  await p.evaluate(() => document.querySelector('.prazo-fixo').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
+  await p.screenshot({ path: path.join(OUT, 'dia-fixo-corte.png') });
+  console.log('fechamento:', ex);
+  await prazoEsc(p, 'corte', '0'); await p.waitForTimeout(200);
   await p.evaluate(() => document.querySelector('.prazo-fixo').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
   await p.screenshot({ path: path.join(OUT, 'dia-fixo-form.png') });
   const esperado = prox(new Date().toISOString().slice(0, 7) + '-03', 15).split('-').reverse().join('/');

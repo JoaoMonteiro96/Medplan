@@ -11,17 +11,26 @@ function trecho(ini, fim) {
 }
 const codigo = [
   src.split("\n").find((l) => l.startsWith("const numOf = ")),
-  src.split("\n").find((l) => l.startsWith("const fatorCdi = ")),
+  "let RF_IDX = null; const RF_MEMO = new Map(); const rfIdx = (x) => { RF_IDX = x; RF_MEMO.clear(); };",
+  trecho("const rendeOk = ", "// baixa o CDI e o IPCA"),
+  trecho("function pascoa(", "function ultimoDiaUtil("),
   trecho("const SIMPLES_III", "const fmtHoras"),
   trecho("const IRPF_ANUAL_2026", "// guias do mês mk"),
   trecho("const valorNoMes = ", "const FORMAS = ["),
   trecho("const FORMAS = [", "const FORMA_CURTA"),
+  trecho("function irMensal(", "// tipos de receita"),
 ].join("\n");
-const api = new Function(codigo + "\nreturn { numOf, fatorCdi, simplesFaixa, irrfMensal2026, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, irAnual, liquidoDeVinc, r2, valorNoMes, comValorDesde };")();
+const api = new Function(codigo + "\nreturn { irMensal, numOf, rfIdx, rfFator, rfEstimar, rfDiasUteis, rendeTxt, simplesFaixa, irrfMensal2026, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, irAnual, liquidoDeVinc, r2, valorNoMes, comValorDesde };")();
 
 let falhas = 0, total = 0;
 const perto = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
 function ok(nome, cond, detalhe) { total++; if (cond) console.log("OK   " + nome); else { falhas++; console.log("FALHA " + nome + (detalhe ? "  -> " + detalhe : "")); } }
+
+// aluguel (carnê-leão): desconto simplificado de R$ 607,20 e redução da Lei 15.270 pelo valor recebido
+ok("Aluguel de R$ 4.000: sem imposto", api.irMensal(4000) === 0, String(api.irMensal(4000)));
+ok("Aluguel de R$ 5.000: sem imposto", api.irMensal(5000) === 0, String(api.irMensal(5000)));
+ok("Aluguel de R$ 6.000: R$ 394,54 (base 5.392,80; 27,5% − 908,73 = 574,29; redução 179,75)", perto(api.irMensal(6000), 394.54), String(api.irMensal(6000)));
+ok("Aluguel de R$ 8.000: R$ 1.124,29 (base 7.392,80; sem redução acima de 7.350)", perto(api.irMensal(8000), 1124.29), String(api.irMensal(8000)));
 
 // pró-labore e retenções
 ok("INSS do sócio: 11% até o teto", api.socioRetencoes(3000).inss === 330);
@@ -57,9 +66,9 @@ ok("Presumido comum: adicional de IRPJ = 1.200", p2.itens.find((i) => i.id === "
 
 // IRPF anual
 const a = api.irAnual(120000, 0);
-ok("IRPF anual: 120 mil, desconto simplificado limitado a 16.754,34", perto(a.simp, 16754.34));
-// 120.000 - 16.754,34 = 103.245,66 de base; 27,5% - 10.904,76 (tabela mensal de 2026 x 12) = 17.487,80
-ok("IRPF anual: tabela de 2026 (mensal x 12), 120 mil devem 17.487,80", perto(a.devido, 17487.80), String(a.devido));
+ok("IRPF anual: 120 mil, desconto simplificado limitado a 17.640 (ano-calendário 2026)", perto(a.simp, 17640));
+// 120.000 - 17.640 = 102.360 de base; 27,5% - 10.904,76 (tabela mensal de 2026 x 12) = 17.244,24
+ok("IRPF anual: tabela de 2026 (mensal x 12), 120 mil devem 17.244,24", perto(a.devido, 17244.24), String(a.devido));
 ok("IRPF anual: faixa isenta até 29.145,60 (2.428,80 x 12)", api.irAnual(36432, 0).bruto === 0, String(api.irAnual(36432, 0).bruto));
 ok("IRPF anual: renda de 50 mil (isenta pela redução) paga 0", api.irAnual(50000, 0).devido === 0, String(api.irAnual(50000, 0).devido));
 
@@ -83,10 +92,24 @@ ok("Carteira assinada: líquido = bruto", api.liquidoDeVinc({ forma: "clt" }, 10
 ok("Sócio com 15% já pago: 850", api.liquidoDeVinc({ forma: "socio", taxSocio: 15 }, 1000, netOf) === 850);
 ok("Forma antiga 'pf' vira sócio", api.liquidoDeVinc({ forma: "pf", taxSocio: 15 }, 1000, netOf) === 850);
 
-// CDI
-const cdi = [["2026-01-02", 0.05], ["2026-01-03", 0.05], ["2026-01-04", 0.05]];
-ok("CDI 100%: 2 dias depois de 02/01 = 1,0005^2", perto(api.fatorCdi(cdi, "2026-01-02", 100), 1.0005 * 1.0005, 1e-12));
-ok("CDI 110%: 1 dia = 1 + 0,055%", perto(api.fatorCdi([["2026-01-03", 0.05]], "2026-01-02", 110), 1.00055, 1e-12));
+// Renda fixa: estimativa do rendimento (19/12/2026)
+api.rfIdx({ desde: "2026-01-01", cdi: [["2026-01-02", 0.05], ["2026-01-05", 0.05], ["2026-01-06", 0.05]], ipca: [["2026-01", 0.4], ["2026-02", 0.4]] });
+ok("CDI 100%: de 02/01 a 06/01 contam os dias 02 e 05 = 1,0005^2", perto(api.rfFator({ t: "cdi", v: 100 }, "2026-01-02", "2026-01-06").f, 1.0005 * 1.0005, 1e-12));
+ok("CDI 110%: um dia = 1 + 0,055%", perto(api.rfFator({ t: "cdi", v: 110 }, "2026-01-05", "2026-01-06").f, 1.00055, 1e-12));
+ok("CDI: vale até o último dia publicado (06/01)", api.rfFator({ t: "cdi", v: 100 }, "2026-01-02", "2026-01-20").ate === "2026-01-06");
+ok("CDI: sem índice desde a data da compra, não estima", api.rfFator({ t: "cdi", v: 100 }, "2025-12-01", "2026-01-06") === null);
+ok("Dias úteis de 02/01 a 09/01/2026: 5", api.rfDiasUteis("2026-01-02", "2026-01-09") === 5);
+ok("Dias úteis pulam o Carnaval (13/02 a 19/02/2026: 2)", api.rfDiasUteis("2026-02-13", "2026-02-19") === 2);
+ok("Prefixado 12% ao ano em 5 dias úteis = 1,12^(5/252)", perto(api.rfFator({ t: "pre", v: 12 }, "2026-01-02", "2026-01-09").f, Math.pow(1.12, 5 / 252), 1e-12));
+ok("IPCA + 6%: janeiro inteiro = 1,004 x 1,06^(21/252)", perto(api.rfFator({ t: "ipca", v: 6 }, "2026-01-01", "2026-02-01").f, 1.004 * Math.pow(1.06, api.rfDiasUteis("2026-01-01", "2026-02-01") / 252), 1e-9));
+{
+  const e = api.rfEstimar([{ d: "2026-01-02", dc: 10000 }], { t: "cdi", v: 100 }, "2026-01-07");
+  ok("R$ 10.000 a 100% do CDI por 3 dias = 10.015,01", e && perto(e.valor, 10015.01, 0.005));
+  const e2 = api.rfEstimar([{ d: "2026-01-02", dc: 10000 }, { d: "2026-01-06", v: 10100, dc: 0 }], { t: "cdi", v: 100 }, "2026-01-07");
+  ok("Saldo informado em 06/01 vira o ponto de partida: 10.100 x 1,0005 = 10.105,05", e2 && perto(e2.valor, 10105.05, 0.005));
+  ok("Sem dizer quanto rende, não estima", api.rfEstimar([{ d: "2026-01-02", dc: 10000 }], { t: "", v: 0 }, "2026-01-07") === null);
+}
+ok("Texto: 110% do CDI, 12,5% ao ano, IPCA + 6% ao ano", api.rendeTxt({ t: "cdi", v: 110 }) === "110% do CDI" && api.rendeTxt({ t: "pre", v: 12.5 }) === "12,5% ao ano" && api.rendeTxt({ t: "ipca", v: 6 }) === "IPCA + 6% ao ano");
 
 // Digitação de número
 ok("numOf aceita vírgula decimal (12,5 = 12.5)", api.numOf("12,5") === 12.5);

@@ -24,10 +24,13 @@ TELAS = {
     "inicio": "Hoje", "calendario": "Agenda", "faturamento": "Recebimentos", "despesas": "Contas",
     "organizacao": "Organizar (antiga)", "investimentos": "Investimentos", "metas": "Metas", "visao": "Relatórios (antiga)",
     "contabilidade": "Contabilidade", "importar": "Importar", "backup": "Configurações",
-    "ferias": "Férias", "vale": "Vale a pena?", "metaplantoes": "Metas em plantões", "ajuda": "Ajuda",
+    "ferias": "Férias", "vale": "Vale a pena?", "metaplantoes": "Metas em plantões", "ajuda": "Ajuda", "menosplantoes": "Quando dar menos plantões", "retro": "Retrospectiva", "semana": "Sua semana",
     "_modo:simples": "Usou no modo Simples", "_modo:completo": "Usou no modo Completo",
     "_m:guia": "1º passo: viu o guia", "_m:plantao": "1º passo: lançou plantão", "_m:conta": "1º passo: lançou conta",
-    "_m:recebi": "1º passo: marcou recebido", "_m:indicou": "1º passo: indicou o app",
+    "_m:recebi": "1º passo: marcou recebido", "_m:indicou": "Convidou um colega",
+    "_m:convite": "Chegou por convite", "_guia:plantao": "Fim do guia: lançar 1º plantão", "_guia:ver": "Fim do guia: ver o app primeiro",
+    "_a:instalar": "Abriu como instalar",
+    "deve": "Quem me deve", "_a:fatura": "Importar fatura (pelo cadastro de despesa)",
 }
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]

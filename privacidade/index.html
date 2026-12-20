@@ -8,10 +8,7 @@
 <meta name="theme-color" content="#0B3D2E" />
 <link rel="icon" type="image/png" sizes="32x32" href="/sallos-32.png" />
 <link rel="apple-touch-icon" href="/sallos-180.png" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" />
-<style>
+<style>@font-face{{font-family:Inter;font-weight:400;font-display:swap;src:url(/fontes/inter-latin-400-normal.woff2) format("woff2")}}@font-face{{font-family:Inter;font-weight:500;font-display:swap;src:url(/fontes/inter-latin-500-normal.woff2) format("woff2")}}@font-face{{font-family:Inter;font-weight:600;font-display:swap;src:url(/fontes/inter-latin-600-normal.woff2) format("woff2")}}@font-face{{font-family:Inter;font-weight:700;font-display:swap;src:url(/fontes/inter-latin-700-normal.woff2) format("woff2")}}@font-face{{font-family:Manrope;font-weight:700;font-display:swap;src:url(/fontes/manrope-latin-700-normal.woff2) format("woff2")}}@font-face{{font-family:Manrope;font-weight:800;font-display:swap;src:url(/fontes/manrope-latin-800-normal.woff2) format("woff2")}}
   :root { --deep: #0B3D2E; --deep-2: #0E5640; --mint: #6EE7B7; --ink: #0F1A16; --dim: #5E6F69; --paper: #F3F5F4; --card: #FFFFFF; --line: rgba(15,26,22,0.09); --link: #0E6B4D; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #E8EFEB; --dim: #9AB0A8; --paper: #0A110F; --card: #111A17; --line: rgba(255,255,255,0.09); --link: #6EE7B7; } }
   :root[data-theme="dark"] { --ink: #E8EFEB; --dim: #9AB0A8; --paper: #0A110F; --card: #111A17; --line: rgba(255,255,255,0.09); --link: #6EE7B7; }
@@ -49,74 +46,94 @@
     <div class="topo"><a class="marca" href="/conheca/" aria-label="Sallos"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#34D399"/><g transform="translate(50 50) scale(.86) translate(-50 -46)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#0B3D2E"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#0B3D2E"/><circle cx="61.5" cy="17" r="7" fill="#FFFFFF"/></g></svg><span>Sa<i>ll</i>os</span></a><nav><a href="/privacidade/" aria-current="page">Privacidade</a><a href="/termos/">Termos</a></nav></div>
     <h1>Política de privacidade</h1>
     <p>Como o Sallos cuida dos seus dados: o que usa, onde guarda e o que você pode fazer com eles.</p>
-    <small>Atualizada em 22 de novembro de 2026</small>
+    <small>Atualizada em 20 de dezembro de 2026</small>
   </div>
 </header>
 <main>
   <div class="wrap">
-    <section class="curto" aria-label="Em poucas palavras"><h2>Em poucas palavras</h2><ul><li>Seus números são seus. Não vendemos, não alugamos e não usamos seus dados para propaganda.</li><li>Sem conta, tudo fica só no seu aparelho. Com conta, fica também na nuvem do Sallos, e só você consegue ler.</li><li>Você pode baixar uma cópia de tudo ou excluir sua conta e todos os dados quando quiser, pelo próprio app.</li></ul></section>
+    <section class="curto" aria-label="Em poucas palavras"><h2>Em poucas palavras</h2><ul><li>Seus números são seus. Não vendemos, não alugamos e não usamos seus dados para propaganda.</li><li>Sem conta, tudo fica só no seu aparelho. Com conta, fica também na nuvem do Sallos, separado dos dados das outras pessoas.</li><li>Você pode baixar uma cópia ou excluir sua conta e seus dados quando quiser, pelo próprio app.</li><li>O Sallos não acessa seu banco, não movimenta dinheiro e não guarda número de cartão.</li></ul></section>
 
     <h2>Quem cuida dos seus dados</h2>
-    <p>O Sallos é um app de organização financeira para médicos. Quem responde pelos dados tratados no app é a equipe do Sallos. Para qualquer dúvida ou pedido sobre seus dados, escreva para o e-mail de contato do Sallos (será publicado aqui em breve).</p>
+    <p>O Sallos é um app de organização financeira para médicos. Quem responde pelos dados tratados no app (o controlador, na linguagem da lei) é a equipe do Sallos. O contato para qualquer dúvida ou pedido sobre seus dados, inclusive com o encarregado de dados, é sallossuporte@gmail.com. Respondemos em até 15 dias.</p>
 
     <h2>Quais dados o app usa</h2>
     <div class="tabela">
-      <div><b>O que você lança</b><span>Plantões, hospitais e cargos, valores recebidos, contas, impostos, notas fiscais, investimentos, metas, férias e o número de WhatsApp do financeiro dos hospitais, se você salvar.</span></div>
-      <div><b>Sua conta</b><span>E-mail e senha, se você criar conta. A senha é guardada embaralhada pelo serviço de login; ninguém do Sallos consegue vê-la.</span></div>
-      <div><b>Uso do app</b><span>Quais telas são abertas e quantas vezes por dia, o modo usado (Simples ou Completo) e se os primeiros passos já foram feitos (terminou o guia, lançou o primeiro plantão, a primeira conta, o primeiro recebimento), tudo ligado a um código sorteado no aparelho. Não vai nenhum valor, nome ou e-mail. Essa contagem não fica ligada à sua conta, por isso não é apagada quando você exclui a conta. Dá para desligar em Configurações, Privacidade e trava.</span></div>
-      <div><b>Dados técnicos</b><span>Como em qualquer site, os servidores que entregam o app registram o endereço de internet (IP) e o tipo de aparelho.</span></div>
+      <div><b>O que você lança</b><span>Plantões, hospitais e cargos, valores recebidos, contas, impostos, notas fiscais que você anexar, investimentos, metas, férias, eventos do calendário e o WhatsApp ou o e-mail do financeiro dos hospitais, se você salvar.</span></div>
+      <div><b>Sua conta</b><span>Se você criar conta: nome completo, e-mail, data de nascimento, especialidade e senha. A senha é guardada embaralhada pelo serviço de login; ninguém do Sallos consegue vê-la. Guardamos também a data em que você aceitou os Termos e esta Política, e a versão aceita. Se você entrar com o Google, não há senha no Sallos: o Google nos informa seu nome, seu e-mail e a foto do perfil, e nada mais da sua conta do Google.</span></div>
+      <div><b>Seus papéis, para as cotações</b><span>Com conta, o servidor guarda a lista dos códigos dos seus investimentos (por exemplo, PETR4), ligada à sua conta, para buscar os preços. Não vai quantidade nem valor.</span></div>
+      <div><b>Avisos no celular</b><span>Se você ligar os lembretes, o navegador cria um endereço de aviso para o seu aparelho. No iPhone, esse endereço fica guardado no servidor do Sallos para o aviso da manhã chegar; ele não fica ligado à sua conta e não leva nenhum valor. O texto do aviso é montado no próprio aparelho.</span></div>
+      <div><b>Uso do app</b><span>Quais telas são abertas e quantas vezes por dia, o modo usado (Simples ou Completo) e se os primeiros passos já foram feitos, tudo ligado a um código sorteado no aparelho. Não vai nenhum valor, nome ou e-mail. Essa contagem não fica ligada à sua conta, por isso não é apagada quando você exclui a conta; ela é apagada sozinha depois de cerca de 13 meses. Dá para desligar em Configurações, Privacidade e trava.</span></div>
+      <div><b>Dados técnicos</b><span>Como em qualquer site, os servidores que entregam o app registram o endereço de internet (IP), a data e o tipo de aparelho.</span></div>
     </div>
-    <p>O Sallos não pede CPF, dados de cartão, senha de banco nem informações de saúde de pacientes.</p>
+    <p>O Sallos não pede senha de banco, não se liga à sua conta bancária e não deve ser usado para guardar informações de saúde de pacientes.</p>
 
     <h2>Onde os dados ficam</h2>
     <ul>
-      <li><b>No seu aparelho:</b> tudo o que você lança fica guardado no navegador ou no app instalado. Ler faturas e extratos para importar também acontece no aparelho; o arquivo não é enviado para ninguém.</li>
-      <li><b>Na nuvem, se você criar conta:</b> uma cópia vai para o banco de dados do Sallos no Supabase, para você usar no celular e no computador. As regras de acesso deixam cada pessoa ler e gravar só os próprios dados, e as notas fiscais ficam numa pasta privada sua.</li>
+      <li><b>No seu aparelho:</b> tudo o que você lança fica guardado no navegador ou no app instalado. Ler faturas, notas e extratos para importar também acontece no aparelho; o arquivo não é enviado para ninguém.</li>
+      <li><b>Na nuvem, se você criar conta:</b> uma cópia vai para o banco de dados do Sallos no Supabase, para você usar no celular e no computador. As regras de acesso separam os dados de cada conta: uma pessoa não consegue ler nem gravar os dados de outra. As notas fiscais ficam numa pasta privada da sua conta.</li>
+      <li><b>Quem do Sallos pode ver:</b> os dados ficam guardados no banco sem criptografia própria de cada usuário. Por isso, as poucas pessoas que administram o sistema conseguem tecnicamente acessá-los. Elas só fazem isso quando é preciso para atender um pedido seu, corrigir um problema, manter a segurança ou cumprir a lei.</li>
       <li>Toda a comunicação usa conexão criptografada (HTTPS).</li>
     </ul>
 
-    <h2>Para que usamos</h2>
-    <ul>
-      <li>Mostrar suas contas, plantões, impostos e investimentos, e guardar tudo entre seus aparelhos.</li>
-      <li>Buscar cotações de ações e do dólar.</li>
-      <li>Entender quais telas são mais usadas e se as pessoas voltam ao app, para melhorar o app.</li>
-    </ul>
-    <p>Usamos os dados para prestar o serviço que você pediu ao usar o app (Lei 13.709/2018, a LGPD, art. 7º, V) e, no caso da contagem de uso, pelo interesse em melhorar o app (art. 7º, IX), com a opção de desligar.</p>
+    <h2>Para que usamos e com que base na lei</h2>
+    <div class="tabela">
+      <div><b>Fazer o app funcionar</b><span>Mostrar suas contas, plantões, impostos e investimentos, guardar tudo entre seus aparelhos e buscar cotações. Base: prestar o serviço que você contratou (LGPD, art. 7º, V).</span></div>
+      <div><b>Avisos no celular</b><span>Só se você ligar. Base: seu consentimento (art. 7º, I). Você desliga quando quiser em Configurações, Lembretes no celular.</span></div>
+      <div><b>Conhecer quem usa o Sallos</b><span>Com o nome, a data de nascimento e a especialidade informados no cadastro, contamos quantas pessoas são de cada especialidade e faixa de idade, para decidir o que melhorar no app e como divulgá-lo. Esses números são vistos somados, nunca vendidos nem passados para anunciantes. Base: interesse legítimo (art. 7º, IX). Você pode pedir para corrigir ou apagar esses dados pelo contato acima.</span></div>
+      <div><b>Contagem de uso</b><span>Entender quais telas são mais usadas, para melhorar o app. Base: interesse legítimo (art. 7º, IX), com a opção de desligar.</span></div>
+      <div><b>Segurança e cópia de proteção</b><span>Guardar por 60 dias a versão anterior do que foi mudado ou apagado, para recuperar dados em caso de erro. Base: prestar o serviço e proteger seus dados.</span></div>
+      <div><b>Obrigações legais</b><span>Guardar registros de acesso pelo tempo que a lei exigir (art. 7º, II).</span></div>
+    </div>
+    <p>Não usamos seus dados para propaganda, não montamos perfil para vender e não tomamos decisões automáticas que afetem você.</p>
 
     <h2>Com quem os dados passam</h2>
     <p>Não vendemos nem compartilhamos seus dados com anunciantes. Alguns serviços ajudam o app a funcionar:</p>
     <div class="tabela">
       <div><b>Supabase</b><span>Banco de dados, login e pasta das notas fiscais (só para quem cria conta).</span></div>
+      <div><b>Google (entrar com o Google)</b><span>Só se você escolher Continuar com o Google: o Google confirma quem é você e fica sabendo que você entrou no Sallos. Não recebe nada do que você lança no app.</span></div>
       <div><b>GitHub Pages</b><span>Entrega as páginas do app e do site.</span></div>
+      <div><b>Apple, Google, Mozilla ou Microsoft</b><span>Entregam os avisos no celular, se você ligar. Recebem só o toque do aviso, sem valores.</span></div>
       <div><b>brapi, AwesomeAPI e CoinGecko</b><span>Cotações de ações, fundos, dólar e criptomoedas. Recebem só o código dos ativos (como PETR4 ou BTC), sem nada que identifique você.</span></div>
-      <div><b>B3, Tesouro Direto e Banco Central</b><span>Preços, proventos, CDI e IPCA. Quem busca esses dados é o servidor do Sallos, e não o seu aparelho; eles não recebem nada sobre você.</span></div>
-      <div><b>jsDelivr e cdnjs</b><span>Entregam partes do programa usadas só ao importar arquivos (PDF, planilha ou foto de extrato), como em muitos sites. As letras e o resto do app vêm do próprio Sallos.</span></div>
-      <div><b>Google Fonts</b><span>Letras das páginas do site (apresentação, esta Política e os Termos). Dentro do app, as letras vêm do próprio Sallos.</span></div>
-      <div><b>WhatsApp</b><span>Só quando você toca em Cobrar: o app abre o WhatsApp com a mensagem pronta, e quem envia é você.</span></div>
+      <div><b>B3, CVM, Tesouro Direto e Banco Central</b><span>Preços, proventos, notícias dos papéis, CDI e IPCA. Quem busca esses dados é o servidor do Sallos, e não o seu aparelho; eles não recebem nada sobre você.</span></div>
+      <div><b>Anthropic (inteligência artificial)</b><span>Só no Fale ou escreva, com a sua conta aberta: recebe cada frase que você fala ou escreve ali, os nomes dos seus hospitais e cargos e os dias dos plantões próximos, e devolve o que entendeu. Em Sua semana, recebe só números, sem nomes: os da semana (plantões, horas, eventos marcados, quanto entrou, saiu e ficou atrasado) e os do caixa até o fim do mês e nos próximos 30 dias (saldo que você informou, contas a pagar, valores a receber, dias de férias e a média dos seus gastos, em totais; nada dos seus investimentos). Fora isso, não recebe seus saldos, suas contas nem seu nome.</span></div>
+      <div><b>Microfone do celular</b><span>Quando você fala em vez de escrever, quem transforma a voz em texto é o teclado ou o navegador do seu aparelho (Apple ou Google). O Sallos recebe só o texto. No iPhone, com o app aberto pelo ícone e a sua conta aberta, o botão do microfone grava a sua fala e manda o áudio, com os nomes dos seus hospitais, para um serviço de transcrição (OpenAI), que devolve o texto. O áudio não fica guardado no Sallos.</span></div>
+      <div><b>WhatsApp e e-mail</b><span>Só quando você toca em Cobrar: o app abre o WhatsApp ou o seu app de e-mail com a mensagem pronta, e quem envia é você.</span></div>
     </div>
-    <p>Como em qualquer site, esses serviços recebem o endereço de internet (IP) do aparelho que faz o pedido. Alguns deles podem guardar dados fora do Brasil, seguindo as regras da LGPD para isso. Também podemos ter que entregar dados se uma lei ou ordem judicial exigir.</p>
+    <p><b>Dados fora do Brasil.</b> Supabase, GitHub, Apple, Google e outros desses serviços são empresas de fora do Brasil e podem guardar ou tratar dados em outros países. Quando isso acontece, seguimos as regras da LGPD para transferência internacional (arts. 33 a 36), usando os contratos de proteção de dados desses fornecedores.</p>
+    <p>Também podemos ter que entregar dados se uma lei ou ordem judicial exigir. Se o Sallos for vendido ou passar para outra empresa, avisaremos antes, e seus dados continuarão protegidos por esta Política.</p>
 
     <h2>Por quanto tempo</h2>
-    <p>Enquanto sua conta existir. Ao excluir a conta, os dados são apagados na hora do banco do Sallos; cópias de segurança automáticas do provedor podem levar alguns dias para sumir. Os dados que estão só no seu aparelho somem quando você exclui a conta, sai dela ou apaga os dados do navegador.</p>
+    <ul>
+      <li><b>Enquanto sua conta existir.</b> Você apaga quando quiser.</li>
+      <li><b>Ao excluir a conta:</b> seus lançamentos, suas notas e seu login saem do banco do Sallos em seguida, junto com as versões anteriores guardadas. Cópias de segurança automáticas do provedor podem levar até 30 dias para sumir.</li>
+      <li><b>Versões anteriores:</b> o que você muda ou apaga no dia a dia fica guardado por 60 dias como proteção e depois é apagado sozinho.</li>
+      <li><b>O que a lei manda guardar:</b> registros de acesso (6 meses, pelo Marco Civil da Internet) não podem ser apagados antes do prazo.</li>
+      <li><b>No aparelho:</b> os dados somem quando você exclui a conta, apaga os dados em Configurações ou limpa os dados do navegador.</li>
+    </ul>
 
     <h2>Seus direitos</h2>
-    <p>Pela LGPD, você pode a qualquer momento:</p>
+    <p>Pela LGPD (art. 18), você pode a qualquer momento:</p>
     <ul>
-      <li>ver e corrigir seus dados, direto no app;</li>
-      <li>baixar uma cópia de tudo, em Configurações, Backup dos dados;</li>
-      <li>excluir sua conta e todos os dados, em Configurações, Nuvem e conta, Excluir minha conta e meus dados;</li>
-      <li>desligar a contagem de uso, em Configurações, Privacidade e trava;</li>
-      <li>pedir informações sobre o uso dos seus dados ou reclamar, escrevendo para o e-mail de contato do Sallos (será publicado aqui em breve). Você também pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).</li>
+      <li>saber se tratamos dados seus e quais são, e ver tudo direto no app;</li>
+      <li>corrigir o que estiver errado, direto no app;</li>
+      <li>baixar uma cópia dos seus lançamentos, em Configurações, Seus dados. Os arquivos das notas fiscais não vão nessa cópia: peça pelo contato e enviamos em até 15 dias;</li>
+      <li>excluir sua conta e seus dados, em Configurações, Nuvem e conta, Excluir minha conta e meus dados;</li>
+      <li>desligar os avisos e a contagem de uso (retirar o consentimento ou se opor), em Configurações;</li>
+      <li>saber com quem seus dados foram compartilhados, o que está na lista acima;</li>
+      <li>pedir qualquer uma dessas coisas ou reclamar, escrevendo para sallossuporte@gmail.com. Você também pode procurar a Autoridade Nacional de Proteção de Dados (ANPD).</li>
     </ul>
 
     <h2>Segurança</h2>
-    <p>Usamos conexão criptografada, regras que separam os dados de cada pessoa e, se você quiser, uma trava com código ou digital no aparelho. Nenhum sistema é 100% à prova de falhas; se acontecer um incidente que possa trazer risco para você, avisaremos você e a ANPD, como pede a lei.</p>
+    <p>Usamos conexão criptografada, regras que separam os dados de cada conta, acesso restrito ao sistema e, se você quiser, uma trava com código ou digital no aparelho. Nenhum sistema é 100% à prova de falhas. Se acontecer um incidente que possa trazer risco ou dano relevante para você, avisaremos você e a ANPD no prazo que a lei pede.</p>
+
+    <h2>Cookies</h2>
+    <p>O Sallos não usa cookies de propaganda nem de rastreio. O app guarda no próprio aparelho só o que precisa para funcionar: seus dados, suas preferências e a sessão do login.</p>
 
     <h2>Menores de idade</h2>
     <p>O Sallos é feito para profissionais adultos e não deve ser usado por menores de 18 anos.</p>
 
     <h2>Mudanças nesta política</h2>
-    <p>Se algo importante mudar, avisaremos no app antes. A data no topo mostra a última atualização.</p>
+    <p>Se algo importante mudar, avisaremos no app antes de a mudança valer. A data no topo mostra a última atualização.</p>
 
   </div>
 </main>

@@ -1,0 +1,58 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Sallos: régua premium (protótipo, dados fictícios)</title>
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(../../fontes/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(../../fontes/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(../../fontes/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(../../fontes/inter-latin-700-normal.woff2)}
+@font-face{font-family:Manrope;font-weight:500;src:url(../../fontes/manrope-latin-500-normal.woff2)}
+@font-face{font-family:Manrope;font-weight:600;src:url(../../fontes/manrope-latin-600-normal.woff2)}
+@font-face{font-family:Manrope;font-weight:700;src:url(../../fontes/manrope-latin-700-normal.woff2)}
+@font-face{font-family:Manrope;font-weight:800;src:url(../../fontes/manrope-latin-800-normal.woff2)}
+*{box-sizing:border-box;margin:0}
+body{font-family:Inter,sans-serif;background:#dfe3e1;padding:20px;display:flex;gap:20px;align-items:flex-start}
+.col{width:390px;flex:none}.col>h2{font:700 15px Manrope;margin:0 0 4px}.col>p{font-size:12px;color:#475569;margin-bottom:10px;min-height:48px}
+.tela{background:var(--bg);padding:16px;border-radius:24px;--g:var(--gap)}
+.card{background:#fff;border-radius:var(--rc);padding:var(--pc);margin-bottom:var(--gap);border:1px solid var(--bd);box-shadow:var(--sh)}
+.rot{font:var(--rot-f);color:var(--dim);letter-spacing:var(--rot-ls);text-transform:var(--rot-tt)}
+.big{font-family:Manrope;font-weight:var(--bigw);font-size:var(--bigs);letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:var(--txt);line-height:1.1;margin:6px 0 14px}
+.big i{font-style:normal;font-size:.5em;font-weight:600;color:var(--dim);letter-spacing:0}
+.big u{text-decoration:none;font-size:.5em;font-weight:600;color:var(--dim);margin-right:3px;letter-spacing:0}
+.lin{display:flex;justify-content:space-between;align-items:center;padding:var(--pl) 0;border-top:1px solid var(--bd);font-size:14px}
+.lin:first-of-type{border-top:0}.lin b{font:var(--vw) 15px Manrope;font-variant-numeric:tabular-nums;color:var(--txt)}
+.lin small{display:block;font-size:12px;color:var(--dim);margin-top:2px}.lin span{color:var(--txt);font-weight:600}
+.ganho{color:var(--ok)!important}.perda{color:var(--ruim)!important}
+.btn{background:var(--btn);color:#fff;border-radius:var(--rb);font:700 14px Inter;padding:11px 20px;display:inline-block}
+.cfg{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--bd)}.cfg:first-child{border-top:0}
+.ic{width:38px;height:38px;border-radius:var(--ri);display:grid;place-items:center;color:#fff;font:700 13px Inter}
+.cfg b{font:600 15px Inter;display:block;color:var(--txt)}.cfg small{font-size:12px;color:var(--dim)}
+.sel{font:600 11px Inter;border-radius:999px;padding:3px 9px}
+.antes{--bg:#F2F4F3;--gap:14px;--rc:20px;--pc:18px;--bd:rgba(15,30,24,.07);--sh:0 1px 0 rgba(15,30,24,.02),0 14px 34px -26px rgba(15,30,24,.22);--rot-f:400 14px Inter;--dim:#64748B;--rot-ls:0;--rot-tt:none;--bigw:800;--bigs:36px;--txt:#0F172A;--pl:12px;--vw:800;--ok:#16A34A;--ruim:#B91C1C;--btn:#16A34A;--rb:999px;--ri:12px}
+.A{--bg:#F2F4F3;--gap:12px;--rc:20px;--pc:20px;--bd:rgba(15,30,24,.08);--sh:none;--rot-f:500 12px Inter;--dim:#566377;--rot-ls:0;--rot-tt:none;--bigw:700;--bigs:36px;--txt:#0F172A;--pl:14px;--vw:700;--ok:#15803D;--ruim:#B91C1C;--btn:#15803D;--rb:999px;--ri:12px}
+.B{--bg:#F6F7F6;--gap:12px;--rc:20px;--pc:20px;--bd:rgba(15,30,24,.08);--sh:0 1px 2px rgba(15,30,24,.05);--rot-f:600 11px Inter;--dim:#566377;--rot-ls:.06em;--rot-tt:uppercase;--bigw:600;--bigs:40px;--txt:#0F172A;--pl:14px;--vw:600;--ok:#15803D;--ruim:#B91C1C;--btn:#15803D;--rb:14px;--ri:10px}
+.C{--bg:#FFFFFF;--gap:0px;--rc:0;--pc:20px 4px;--bd:rgba(15,30,24,.09);--sh:none;--rot-f:600 11px Inter;--dim:#566377;--rot-ls:.08em;--rot-tt:uppercase;--bigw:600;--bigs:48px;--txt:#0B1F17;--pl:16px;--vw:600;--ok:#15803D;--ruim:#B91C1C;--btn:#0B3D2E;--rb:14px;--ri:10px}
+.C .card{border-width:0 0 1px;border-radius:0;margin:0}.C .card:last-child{border:0}
+.mono .ic{background:#EEF3EF!important;color:#0B3D2E!important}
+</style>
+<div class="col"><h2>Antes (hoje)</h2><p>Saldo 36 px peso 800, legenda 14 px, valores 800, verde #16A34A em botão e ganho, ícones de Ajustes com 5 cores, sombra funda de 34 px.</p>
+<div class="tela antes" id="t0"></div></div>
+<div class="col"><h2>A. Conservadora</h2><p>Mesmo desenho. Só a régua: pesos 700 e 600, legenda 12 px, sem sombra (borda fina), botão #15803D, cinza mais escuro.</p><div class="tela A" id="t1"></div></div>
+<div class="col"><h2>B. Intermediária</h2><p>Régua + rótulos pequenos em caixa alta, saldo 40 px peso 600, sombra mínima, botões de canto 14 px, ícones de Ajustes numa cor só.</p><div class="tela B mono" id="t2"></div></div>
+<div class="col"><h2>C. Mais ousada</h2><p>Menos caixas: seções separadas por linha fina sobre fundo branco, saldo 48 px peso 600, botão verde-escuro, números em destaque e quase nada de cartão.</p><div class="tela C mono" id="t3"></div></div>
+<script>
+const cores=['#16A34A','#3B82F6','#8B5CF6','#0EA5E9'];
+function tela(i){return `
+<div class="card"><div class="rot">Saldo em caixa</div>
+<div class="big"><u>R$</u>331.623<i>,50</i></div>
+<div class="lin"><span style="font-weight:400;color:var(--dim)">Recebido</span><b>R$ 44.255</b></div>
+<div class="lin"><span style="font-weight:400;color:var(--dim)">Contas pagas</span><b>R$ 12.620</b></div>
+<div class="lin"><span style="font-weight:400;color:var(--dim)">Investido</span><b class="ganho">+ R$ 16.740</b></div></div>
+<div class="card"><div class="rot" style="margin-bottom:6px">Próximas contas</div>
+<div class="lin"><div><span>Internet</span><small>13/12 · Moradia</small></div><b>R$ 149,90</b></div>
+<div class="lin"><div><span>Fatura do cartão</span><small>18/12 · Cartão</small></div><b>R$ 6.480,00</b></div>
+<div class="lin"><div><span>Escola</span><small>25/12 · Educação</small></div><b class="perda">− R$ 2.900,00</b></div>
+<div style="margin-top:14px"><span class="btn">Paguei</span></div></div>
+<div class="card" style="padding-top:8px;padding-bottom:8px"><div class="cfg"><div class="ic" style="background:${cores[0]}">M</div><div><b>Modo do app</b><small>Completo</small></div></div>
+<div class="cfg"><div class="ic" style="background:${cores[1]}">N</div><div><b>Nuvem e conta</b><small>Criar conta ou entrar</small></div></div>
+<div class="cfg"><div class="ic" style="background:${cores[2]}">A</div><div><b>Aparência</b><small>Claro</small></div></div></div>`}
+for(let i=0;i<4;i++)document.getElementById('t'+i).innerHTML=tela(i);
+</script></html>

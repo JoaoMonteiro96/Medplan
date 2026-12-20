@@ -10,11 +10,11 @@ const OUT = path.join(__dirname, '..', 'saida');
   for (const w of [412, 1440]) {
     const A = await abrirApp(nav, s.url, { largura: w, cenario: 'completo' }); const p = A.p;
     const abrir = async () => { await p.evaluate(() => { const b = [...document.querySelectorAll('.avisos-h')].find((x) => x.offsetParent && !x.closest('.ins-caixa')); if (b && b.getAttribute('aria-expanded') !== 'true') { b.scrollIntoView({ block: 'center' }); b.click(); } }); await p.waitForTimeout(400); };
-    const conta = () => p.evaluate(() => [...document.querySelectorAll('.av-arr')].filter((x) => x.offsetParent).length);
+    const conta = () => p.evaluate(() => [...document.querySelectorAll('.av-arr[data-aviso]')].filter((x) => x.offsetParent).length);
     await abrir(); const n0 = await conta();
     ok(n0 > 0, w + ': há avisos (' + n0 + ')');
     if (!n0) { await A.ctx.close(); continue; }
-    const caixa = async () => { const el = (await p.$$('.av-arr')).find(Boolean); await el.scrollIntoViewIfNeeded(); return [el, await el.boundingBox(), await el.getAttribute('data-aviso')]; };
+    const caixa = async () => { const el = (await p.$$('.av-arr[data-aviso]')).find(Boolean); await el.scrollIntoViewIfNeeded(); return [el, await el.boundingBox(), await el.getAttribute('data-aviso')]; };
     let [, b] = await caixa(); const y = b.y + b.height / 2;
     // arrasto curto: volta
     await p.mouse.move(b.x + 40, y); await p.mouse.down(); await p.mouse.move(b.x + 80, y, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(400);

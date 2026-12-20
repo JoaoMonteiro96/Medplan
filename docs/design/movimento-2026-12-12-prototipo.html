@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protótipo de movimento (12/12/2026): só para o João ver, não é o app</title>
+<!-- Protótipo isolado. Dados 100% fictícios. Não altera o app. Mostra as propostas 1, 2, 3, 4 e 6 de docs/design/movimento-2026-12-12.md -->
+<style>
+:root{
+  /* conjunto único proposto */
+  --d1:120ms; --d2:240ms; --d3:420ms; --dados:700ms;
+  --sai:cubic-bezier(.22,1,.36,1);      /* entrar e mover (já é a --ease do app) */
+  --vai:cubic-bezier(.4,0,1,1);         /* sair */
+  --mola:cubic-bezier(.34,1.3,.64,1);   /* só: soltar o dedo, check */
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#E9EEEB;font:15px/1.4 Inter,system-ui,sans-serif;color:#0F1A16;display:flex;justify-content:center}
+.tel{width:412px;min-height:100vh;background:#F2F4F3;padding:16px 14px 90px;position:relative}
+h1{font:800 13px Manrope,Inter,sans-serif;margin:0 0 10px;color:#475569}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mes{display:flex;align-items:center;gap:6px;font-weight:700}
+.mes button{width:34px;height:34px;border-radius:50%;border:1px solid #D7DFDB;background:#fff}
+.card{background:#fff;border:1px solid #E3E9E6;border-radius:20px;padding:14px;margin-bottom:12px}
+.tres{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cx small{display:block;font-size:12px;color:#64748B;font-weight:600}
+.cx b{font:800 20px Manrope,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.verde{grid-column:1/-1;background:#0B3D2E;color:#fff;border-radius:16px;padding:12px;display:flex;gap:12px;align-items:center}
+.verde small{color:#A7F3D0}
+.anel{width:44px;height:44px;transform:rotate(-90deg)}
+.anel circle{fill:none;stroke-width:6;stroke-linecap:round}
+.anel .t{stroke:rgba(255,255,255,.18)}
+.anel .a{stroke:#34D399;stroke-dasharray:113.1;transition:stroke-dashoffset var(--dados) var(--sai)}
+/* 1 · toque: afunda rápido, volta devagar (elástico). Só em quem tem mouse, o fundo de hover. */
+.tocavel{transition:transform var(--d3) var(--mola),background-color var(--d3) var(--sai);}
+.tocavel:active{transform:scale(.97);background-color:rgba(15,26,22,.05);transition-duration:80ms,80ms;transition-timing-function:var(--sai)}
+.linha{display:flex;align-items:center;gap:12px;padding:12px 4px;border-radius:12px;background:transparent;width:100%;border:0;text-align:left;font:inherit;color:inherit}
+@media (hover:hover){.linha:hover{background:rgba(15,26,22,.04)}}
+.btn{border:0;border-radius:14px;padding:12px 16px;font:700 14px Inter,sans-serif;background:#16A34A;color:#fff}
+.btn.c{background:#EEF1EF;color:#0F1A16}
+/* 2 · conta que sai da lista: recolhe a altura */
+.lista{display:grid;grid-template-rows:1fr}
+.item{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--d2) var(--sai),opacity var(--d2) var(--vai)}
+.item>div{overflow:hidden;min-height:0}
+.item.sai{grid-template-rows:0fr;opacity:0}
+.circ{width:28px;height:28px;border-radius:50%;border:2px solid #CBD5E1;background:#fff;display:grid;place-items:center;padding:0;flex:none;transition:background-color var(--d1),border-color var(--d1),transform var(--d3) var(--mola)}
+.circ svg{width:16px;height:16px}
+.circ path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:20;stroke-dashoffset:20}
+.circ.on{background:#16A34A;border-color:#16A34A;transform:scale(1.12)}
+.circ.on path{stroke-dashoffset:0;transition:stroke-dashoffset var(--d2) var(--sai) 60ms}
+.nome{flex:1}.nome small{display:block;color:#64748B;font-size:12px}
+.val{font:800 15px Manrope,sans-serif;font-variant-numeric:tabular-nums}
+/* aviso com barra de tempo */
+.aviso{position:fixed;left:50%;bottom:24px;transform:translate(-50%,0);width:376px;max-width:calc(100vw - 24px);background:#0F1A16;color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:center;overflow:hidden;opacity:0;pointer-events:none;transform:translate(-50%,12px);transition:opacity var(--d2) var(--vai),transform var(--d2) var(--vai)}
+.aviso.v{opacity:1;pointer-events:auto;transform:translate(-50%,0);transition:opacity var(--d3) var(--sai),transform var(--d3) var(--mola)}
+.aviso span{flex:1}.aviso button{background:none;border:0;color:#86EFAC;font:700 14px Inter;padding:10px 6px}
+.aviso i{position:absolute;left:0;bottom:0;height:2px;width:100%;background:#86EFAC;transform-origin:left;transform:scaleX(1)}
+.aviso.v i{animation:tempo 6s linear forwards}@keyframes tempo{to{transform:scaleX(0)}}
+/* 3 · troca de mês */
+.conteudo{transition:opacity var(--d1) var(--vai),transform var(--d2) var(--sai)}
+.conteudo.fora-e{opacity:0;transform:translateX(-12px)}.conteudo.fora-d{opacity:0;transform:translateX(12px)}
+.nota{font-size:12px;color:#64748B;margin:6px 2px 14px}
+.rr{position:fixed;right:10px;top:10px;background:#fff;border:1px solid #D7DFDB;border-radius:12px;padding:8px 10px;font-size:12px}
+/* movimento reduzido: tudo vira troca direta ou fade curtíssimo, sem deslocamento */
+.reduzido *,.reduzido *::before,.reduzido *::after{transition-duration:1ms!important;animation-duration:1ms!important;animation-delay:0s!important;transition-delay:0s!important}
+.reduzido .aviso i{animation:none!important}
+@media (prefers-reduced-motion:reduce){body:not(.forcar) .tel *{transition-duration:1ms!important;animation-duration:1ms!important}}
+</style>
+</head>
+<body>
+<label class="rr"><input type="checkbox" id="rr"> Simular "reduzir movimento"</label>
+<main class="tel" id="tel">
+  <h1>PROTÓTIPO · Contas (dados fictícios)</h1>
+  <div class="top">
+    <div class="mes"><button id="ant" class="tocavel" aria-label="Mês anterior">‹</button><span id="mesnome">Dez</span><button id="prox" class="tocavel" aria-label="Próximo mês">›</button></div>
+    <button class="btn c tocavel" id="reset">Recomeçar</button>
+  </div>
+
+  <section class="card conteudo" id="conteudo">
+    <div class="tres">
+      <div class="cx"><small>Recebi</small><b id="v-rec">R$ 0</b></div>
+      <div class="cx"><small>Paguei</small><b id="v-pag">R$ 0</b></div>
+      <div class="verde">
+        <svg class="anel" viewBox="0 0 44 44" aria-hidden="true"><circle class="t" cx="22" cy="22" r="18"/><circle class="a" id="arco" cx="22" cy="22" r="18" stroke-dashoffset="113.1"/></svg>
+        <div><small>Tenho agora</small><br><b id="v-ten" style="font:800 22px Manrope">R$ 0</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div style="font:800 15px Manrope;margin-bottom:4px">A pagar</div>
+    <div class="lista" id="lista"></div>
+  </section>
+
+  <section class="card">
+    <div style="font:800 15px Manrope;margin-bottom:8px">Toque (proposta 1): segure para sentir</div>
+    <button class="linha tocavel"><span class="nome">Linha clicável<small>afunda 80 ms, volta em 420 ms com mola</small></span></button>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn c tocavel">Ainda não</button><button class="btn tocavel">Sim</button></div>
+  </section>
+  <p class="nota">Valores fictícios. Durações: toque 80 ms / volta 420 ms; check 240 ms; linha recolhe 240 ms; números 420 ms; anel 700 ms; aviso entra 420 ms e sai 240 ms.</p>
+</main>
+<div class="aviso" id="aviso" role="status"><span id="av-t">Conta paga</span><button id="desfazer">Desfazer</button><i></i></div>
+
+<script>
+const R=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
+const rr=()=>document.getElementById('rr').checked||matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.getElementById('rr').onchange=e=>document.body.classList.toggle('reduzido',e.target.checked);
+// números que contam: 420 ms, ease-out cúbico, só quando muda
+const atual=new Map();
+function conta(el,para,dur=420){
+  const de=atual.get(el)??para; atual.set(el,para); if(rr()||de===para){el.textContent=R(para);return}
+  const t0=performance.now(); const f=t=>{const k=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-k,3); el.textContent=R(de+(para-de)*e); if(k<1)requestAnimationFrame(f)}; requestAnimationFrame(f);
+}
+const MESES={ 'Nov':{rec:41200,base:[['Aluguel',2800],['Internet',149.9],['Escola',2900]]}, 'Dez':{rec:44255,base:[['Internet',149.9],['Fatura do cartão',6480],['Escola',2900]]}, 'Jan':{rec:46100,base:[['Aluguel',2800],['Internet',149.9],['Escola',2900]]}};
+const ordem=['Nov','Dez','Jan']; let mi=1; let contas=[]; let ultimo=null; let tm=null;
+const PAGO0=3000;
+function totais(){const pag=PAGO0+contas.filter(c=>c.pago).reduce((s,c)=>s+c.v,0);const rec=MESES[ordem[mi]].rec;return {rec,pag,ten:rec-pag-8000, p:Math.min(1,pag/(pag+contas.filter(c=>!c.pago).reduce((s,c)=>s+c.v,0)))}}
+function pinta(){const t=totais();conta(document.getElementById('v-rec'),t.rec);conta(document.getElementById('v-pag'),t.pag);conta(document.getElementById('v-ten'),t.ten);document.getElementById('arco').style.strokeDashoffset=(113.1*(1-t.p)).toFixed(1)}
+function monta(){
+  const L=document.getElementById('lista'); L.innerHTML='';
+  contas.forEach((c,i)=>{const d=document.createElement('div');d.className='item'+(c.pago?' sai':'');d.innerHTML=`<div><button class="linha tocavel"><span class="circ ${c.pago?'on':''}" role="checkbox" aria-checked="${c.pago}" aria-label="Marcar ${c.n} como paga"><svg viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8"/></svg></span><span class="nome">${c.n}<small>${ordem[mi]}</small></span><span class="val">${R(c.v)}</span></button></div>`;
+    d.querySelector('button').onclick=()=>paga(i,d);L.appendChild(d)});
+}
+function paga(i,d){
+  const c=contas[i]; if(c.pago)return; c.pago=true; ultimo=i;
+  d.querySelector('.circ').classList.add('on');            // 1) o círculo enche e o check desenha (240 ms)
+  setTimeout(()=>d.classList.add('sai'),rr()?0:260);         // 2) a linha recolhe (240 ms), depois do check
+  setTimeout(pinta,rr()?0:120);                              // 3) números contam e o anel anda
+  aviso('Conta paga: '+c.n);
+}
+function aviso(t){const a=document.getElementById('aviso');document.getElementById('av-t').textContent=t;a.classList.remove('v');void a.offsetWidth;a.classList.add('v');clearTimeout(tm);tm=setTimeout(()=>a.classList.remove('v'),6000)}
+document.getElementById('desfazer').onclick=()=>{if(ultimo==null)return;contas[ultimo].pago=false;const it=document.querySelectorAll('.item')[ultimo];it.classList.remove('sai');it.querySelector('.circ').classList.remove('on');pinta();document.getElementById('aviso').classList.remove('v');ultimo=null};
+function carrega(){contas=MESES[ordem[mi]].base.map(([n,v])=>({n,v,pago:false}));monta();pinta();document.getElementById('mesnome').textContent=ordem[mi]}
+function troca(dir){const ni=mi+dir;if(ni<0||ni>2)return;const c=document.getElementById('conteudo');
+  const esp=rr()?0:120; c.classList.add(dir>0?'fora-e':'fora-d');
+  setTimeout(()=>{mi=ni;carrega();c.style.transition='none';c.classList.remove('fora-e','fora-d');c.classList.add(dir>0?'fora-d':'fora-e');void c.offsetWidth;c.style.transition='';c.classList.remove('fora-d','fora-e')},esp);}
+document.getElementById('ant').onclick=()=>troca(-1);document.getElementById('prox').onclick=()=>troca(1);
+document.getElementById('reset').onclick=()=>{atual.clear();carrega();setTimeout(pinta,30)};
+carrega();
+</script>
+</body>
+</html>
