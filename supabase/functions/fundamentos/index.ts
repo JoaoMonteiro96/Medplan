@@ -1,7 +1,8 @@
 // Sallos: indicadores de um FII ou de uma ação (plano Pro da brapi, 29/11/2026), dividend yield por ano (08/12/2026)
 // e histórico longo de preços.
 // O app chama ?t=HGLG11. A resposta fica guardada 24 horas na tabela "fundamentos".
-// Na primeira vez de cada ativo, também grava até 10 anos de fechamentos em "precos_hist" (sem apagar o que já existe).
+// Na primeira vez de cada ativo, também grava até 10 anos de preços em "precos_hist" (sem apagar o que já existe):
+// fechamento, máxima, mínima e, desde 20/12/2026, abertura e volume (para o gráfico de velas; marca "histV: 2").
 // O token fica no segredo BRAPI_TOKEN (Edge Functions > Secrets).
 // Só responde para quem está logado no app (para ninguém de fora gastar a cota da brapi); quem não está logado
 // lê o que já está guardado na tabela "fundamentos", que é aberta para leitura.
@@ -62,16 +63,32 @@ async function acao(t: string) {
     setor: s.sectorDisp || s.sector || null, industria: s.industryDisp || s.industry || null, listagem: s.listingSegment || null, funcionarios: n(s.fullTimeEmployees),
   };
 }
-// até 10 anos de fechamentos (preço do dia, sem ajuste), para o gráfico de 5 anos na Análise completa
+// até 10 anos de preços de cada dia, para o gráfico de 5 anos e as velas da Análise completa.
+// A abertura e o volume entram pela função do banco "precos_hist_completar", que só completa o dia que já existe
+// quando o fechamento é o mesmo (a B3 é quem manda). Sem essa função no banco, grava como antes e devolve velas: false.
 async function historico(t: string) {
   const j = await brapi("/api/quote/" + encodeURIComponent(t) + "?range=10y&interval=1d");
   const h = (j?.results?.[0]?.historicalDataPrice ?? []) as Record<string, number>[];
-  const linhas = h.filter((x) => n(x.close) && x.close > 0 && n(x.date)).map((x) => ({
-    ticker: t, data: new Date((x.date - 3 * 3600) * 1000).toISOString().slice(0, 10), // dia em Brasília
-    fechamento: Math.round(x.close * 100) / 100, maxima: n(x.high), minima: n(x.low),
-  }));
-  for (let i = 0; i < linhas.length; i += 1000) await sb.from("precos_hist").upsert(linhas.slice(i, i + 1000), { onConflict: "ticker,data", ignoreDuplicates: true });
-  return linhas.length;
+  const porDia = new Map<string, Record<string, unknown>>();
+  for (const x of h) {
+    if (!(n(x.close) && x.close > 0 && n(x.date))) continue;
+    const data = new Date((x.date - 3 * 3600) * 1000).toISOString().slice(0, 10); // dia em Brasília
+    porDia.set(data, {
+      ticker: t, data, fechamento: Math.round(x.close * 100) / 100, maxima: n(x.high), minima: n(x.low),
+      abertura: n(x.open) && x.open > 0 ? Math.round(x.open * 100) / 100 : null, volume: n(x.volume) && x.volume > 0 ? Math.round(x.volume) : null,
+    });
+  }
+  const linhas = [...porDia.values()];
+  let velas = linhas.length > 0;
+  for (let i = 0; velas && i < linhas.length; i += 1000) {
+    const { error } = await sb.rpc("precos_hist_completar", { linhas: linhas.slice(i, i + 1000) });
+    if (error) velas = false;
+  }
+  if (!velas) {
+    const antes = linhas.map((x) => ({ ticker: x.ticker, data: x.data, fechamento: x.fechamento, maxima: x.maxima, minima: x.minima }));
+    for (let i = 0; i < antes.length; i += 1000) await sb.from("precos_hist").upsert(antes.slice(i, i + 1000), { onConflict: "ticker,data", ignoreDuplicates: true });
+  }
+  return { n: linhas.length, velas };
 }
 
 // 08/12/2026: dividend yield de cada ano (proventos por ação/cota com data com no ano ÷ preço médio do ano),
@@ -114,16 +131,28 @@ Deno.serve(async (req) => {
   const t = (new URL(req.url).searchParams.get("t") || "").toUpperCase().trim();
   if (!/^[A-Z0-9]{4}\d{1,2}B?$/.test(t)) return resp({ erro: "código inválido" }, 400);
   const { data: guardado } = await sb.from("fundamentos").select("dados,atualizado,hist_em").eq("ticker", t).maybeSingle();
-  const fresco = guardado && (guardado.dados as Record<string, unknown>)?.versao === 3 && Date.now() - new Date(guardado.atualizado as string).getTime() < 24 * 3600e3;
-  if (fresco) return resp({ ticker: t, ...(guardado.dados as Record<string, unknown>), em: guardado.atualizado });
-  if (!(await logado(req))) return guardado ? resp({ ticker: t, ...(guardado.dados as Record<string, unknown>), em: guardado.atualizado }) : resp({ erro: "entre na sua conta para buscar" }, 401);
-  let dados = /11B?$/.test(t) ? await fii(t) : null;
-  if (!dados) dados = await acao(t);
-  if (!dados) return resp({ ticker: t, erro: "sem dados" }, guardado ? 200 : 404);
-  try { const dya = await dyAnos(t); if (dya && dya.length) (dados as Record<string, unknown>).dyAnos = dya; } catch (_e) { /* segue sem */ }
-  let histEm = guardado?.hist_em ?? null;
-  if (!histEm) { try { if (await historico(t)) histEm = new Date().toISOString(); } catch (_e) { /* tenta de novo amanhã */ } }
-  const agora = new Date().toISOString();
+  const dadosG = (guardado?.dados ?? null) as Record<string, unknown> | null;
+  const guardadoResp = () => resp({ ticker: t, ...(dadosG as Record<string, unknown>), em: guardado!.atualizado });
+  const fresco = !!guardado && dadosG?.versao === 3 && Date.now() - new Date(guardado.atualizado as string).getTime() < 24 * 3600e3;
+  const temVelas = Number(dadosG?.histV) >= 2; // abertura e volume desse papel já gravados
+  if (fresco && temVelas) return guardadoResp();
+  if (!(await logado(req))) return guardado ? guardadoResp() : resp({ erro: "entre na sua conta para buscar" }, 401);
+  let dados: Record<string, unknown> | null = null;
+  if (fresco) dados = { ...(dadosG as Record<string, unknown>) }; // indicadores em dia: falta só a abertura e o volume
+  else {
+    dados = /11B?$/.test(t) ? await fii(t) : null;
+    if (!dados) dados = await acao(t);
+    if (!dados) return resp({ ticker: t, erro: "sem dados" }, guardado ? 200 : 404);
+    try { const dya = await dyAnos(t); if (dya && dya.length) dados.dyAnos = dya; } catch (_e) { /* segue sem */ }
+  }
+  let histEm = guardado?.hist_em ?? null, velas = temVelas;
+  const tentou = Number(dadosG?.velasTent) || 0; // última tentativa de gravar as velas que não deu certo
+  if (!histEm || (!temVelas && Date.now() - tentou > 6 * 3600e3)) {
+    try { const r = await historico(t); if (r.n && !histEm) histEm = new Date().toISOString(); if (r.velas) velas = true; } catch (_e) { /* tenta de novo depois */ }
+    if (!velas) dados.velasTent = Date.now();
+  } else if (!temVelas && tentou) dados.velasTent = tentou;
+  if (velas) { dados.histV = 2; delete dados.velasTent; }
+  const agora = fresco ? (guardado!.atualizado as string) : new Date().toISOString();
   await sb.from("fundamentos").upsert({ ticker: t, dados, atualizado: agora, hist_em: histEm });
   return resp({ ticker: t, ...dados, em: agora });
 });

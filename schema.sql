@@ -737,3 +737,32 @@ revoke execute on function public.voz_contar(uuid, text, integer) from public, a
 
 select cron.unschedule(jobname) from cron.job where jobname = 'sallos-voz-limpar';
 select cron.schedule('sallos-voz-limpar', '40 6 1 * *', $$ delete from public.voz_uso where mes < to_char(now() - interval '400 days', 'YYYY-MM') $$);
+
+-- ============================================================
+-- Gráfico de velas na Análise completa (20/12/2026): abertura e volume de cada dia em "precos_hist".
+-- Rodar este bloco uma vez e depois publicar de novo as funções "historico" e "fundamentos".
+-- A função abaixo só é chamada pela "fundamentos" (com a chave do servidor): põe os dias que faltam e, no dia
+-- que já existe, só completa a abertura e o volume quando o fechamento é o mesmo (o preço da B3 não é trocado).
+-- ============================================================
+alter table public.precos_hist add column if not exists abertura numeric, add column if not exists volume numeric;
+
+create or replace function public.precos_hist_completar(linhas jsonb)
+returns integer language plpgsql security definer set search_path = public as $$
+declare v integer;
+begin
+  insert into public.precos_hist (ticker, data, fechamento, maxima, minima, abertura, volume)
+  select distinct on (x.ticker, x.data) x.ticker, x.data, x.fechamento, x.maxima, x.minima, x.abertura, x.volume
+  from jsonb_to_recordset(linhas) as x(ticker text, data date, fechamento numeric, maxima numeric, minima numeric, abertura numeric, volume numeric)
+  where x.ticker is not null and x.data is not null and x.fechamento > 0
+  order by x.ticker, x.data
+  on conflict (ticker, data) do update set
+    abertura = case when public.precos_hist.abertura is null and excluded.abertura > 0
+                     and abs(excluded.fechamento - public.precos_hist.fechamento) <= public.precos_hist.fechamento * 0.006
+                    then excluded.abertura else public.precos_hist.abertura end,
+    volume   = case when public.precos_hist.volume is null and excluded.volume > 0
+                     and abs(excluded.fechamento - public.precos_hist.fechamento) <= public.precos_hist.fechamento * 0.006
+                    then excluded.volume else public.precos_hist.volume end;
+  get diagnostics v = row_count;
+  return v;
+end $$;
+revoke execute on function public.precos_hist_completar(jsonb) from public, anon, authenticated;

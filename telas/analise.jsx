@@ -1,6 +1,7 @@
 // AnaliseAtivo: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
 import { MONTHS_ABBR_PT, diaBahia, rfGet, todayStr, fmtBRL, fmtDatePt, fmtEixo, saiuDoGrafico, useArrasto, SvgBarChart, fmtQty, comCentavos, DISCRETO, _sb, useVoltar, FII_SEG, FII_GRUPO, anlVal, provUnicos } from "../app.jsx";
+import GraficoTecnico from "./grafico.jsx";
 
 // ---- Análise completa de uma ação ou FII: preço (12 meses, B3), mínima/máxima, proventos (B3) ----
 const ANL_CACHE = {};
@@ -116,6 +117,8 @@ function AnlIndicadores({ f, fii, preco, prov = [] }) {
 // Indicador com mais de 24 h aparece na hora e é atualizado por trás; na 1ª vez de um ativo a função grava 10 anos de preços,
 // então os preços são lidos de novo depois dela.
 const ANL_PEDIDOS = {};
+const COLS_ANTES = "data,fechamento,maxima,minima";
+let SEM_COL_VELAS = false;
 const PROV_GUARDA = "mediplan-anl-prov";
 function provGuardado(t) {
   try { const g = JSON.parse(localStorage.getItem(PROV_GUARDA) || "{}")[t]; if (g && Array.isArray(g.proventos) && g.proventos.length) return g; } catch (e) {}
@@ -139,16 +142,19 @@ function carregarAnalise(t, onParte) {
   ANL_PEDIDOS[t] = ped;
   ped.p = (async () => {
     const desde = new Date(Date.now() - 1840 * 864e5).toISOString().slice(0, 10); // 5 anos (o banco entrega 1.000 linhas por vez)
-    const q = `precos_hist?ticker=eq.${encodeURIComponent(t)}&data=gte.${desde}&select=data,fechamento,maxima,minima&order=data.asc`;
-    const lerHist = () => Promise.all([rfGet(q + "&limit=1000&offset=0"), rfGet(q + "&limit=1000&offset=1000")]).then(([h1, h2]) => [...(Array.isArray(h1) ? h1 : []), ...(Array.isArray(h2) ? h2 : [])].map((h) => ({ d: h.data, v: Number(h.fechamento), mx: Number(h.maxima) || Number(h.fechamento), mn: Number(h.minima) || Number(h.fechamento) })));
-    const fundP = rfGet(`fundamentos?ticker=eq.${encodeURIComponent(t)}&select=dados,atualizado,hist_em`).then((g) => { const x = Array.isArray(g) && g[0]; if (!x) return { fund: null, semHist: true }; const novo = x.hist_em && x.dados && x.dados.versao >= 2 && Date.now() - new Date(x.atualizado).getTime() < 24 * 3600e3; return { fund: x.dados ? { ticker: t, ...x.dados } : null, velho: !novo, semHist: !x.hist_em }; }).catch(() => ({ fund: null }));
+    const q = `precos_hist?ticker=eq.${encodeURIComponent(t)}&data=gte.${desde}&order=data.asc&select=`;
+    const ler2 = (cols) => Promise.all([rfGet(q + cols + "&limit=1000&offset=0"), rfGet(q + cols + "&limit=1000&offset=1000")]).then(([h1, h2]) => [...(Array.isArray(h1) ? h1 : []), ...(Array.isArray(h2) ? h2 : [])].map((h) => ({ d: h.data, v: Number(h.fechamento), mx: Number(h.maxima) || Number(h.fechamento), mn: Number(h.minima) || Number(h.fechamento), ab: Number(h.abertura) || 0, vol: Number(h.volume) || 0 })));
+    // 20/12/2026: abertura e volume para as velas. Enquanto o banco não tiver as colunas novas, lê só o que já existia.
+    const lerHist = () => (SEM_COL_VELAS ? ler2(COLS_ANTES) : ler2(COLS_ANTES + ",abertura,volume").catch(() => { SEM_COL_VELAS = true; return ler2(COLS_ANTES); }));
+    const fundP = rfGet(`fundamentos?ticker=eq.${encodeURIComponent(t)}&select=dados,atualizado,hist_em`).then((g) => { const x = Array.isArray(g) && g[0]; if (!x) return { fund: null, semHist: true }; const novo = x.hist_em && x.dados && x.dados.versao >= 2 && Date.now() - new Date(x.atualizado).getTime() < 24 * 3600e3; const semVelas = !(x.dados && x.dados.histV >= 2); return { fund: x.dados ? { ticker: t, ...x.dados } : null, velho: !novo, semHist: !x.hist_em, semVelas }; }).catch(() => ({ fund: null }));
     const tokenP = (async () => { try { const sb = _sb; if (sb) { const { data } = await sb.auth.getSession(); return (data && data.session && data.session.access_token) || ""; } } catch (e) {} return ""; })();
     const histP = lerHist().catch(() => []);
     // proventos já vistos neste aparelho aparecem na hora; a busca nova entra por trás (a B3 às vezes leva 20 s)
     const guard = provGuardado(t);
     const provP = fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/proventos?t=" + encodeURIComponent(t)).then((r) => r.json()).then((j) => { if (j && Array.isArray(j.proventos) && j.proventos.length) { provGuardar(t, j); return j; } return guard || j; }).catch(() => guard || { proventos: [] });
     const [f0, token] = await Promise.all([fundP, tokenP]);
-    const funcP = (!f0.fund || f0.velho) && token ? fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/fundamentos?t=" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + token } }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
+    const pedeVelas = !!f0.semVelas && !SEM_COL_VELAS; // a função grava a abertura e o volume do papel na 1ª vez
+    const funcP = (!f0.fund || f0.velho || pedeVelas) && token ? fetch("https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/fundamentos?t=" + encodeURIComponent(t), { headers: { Authorization: "Bearer " + token } }).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null);
     const montar = (fund, hist, prov, provOk) => ({ em: Date.now(), fund: fund && !fund.erro ? fund : null, hist, prov: provUnicos((prov && prov.proventos) || []).sort((a, b) => String(b.data_com).localeCompare(String(a.data_com))), nome: String((prov && prov.nome) || "").trim(), temLogin: !!token || !!f0.fund, provOk });
     let hist = await histP;
     // proventos que chegaram antes dos preços vão juntos; senão a tela abre e eles entram depois
@@ -160,7 +166,7 @@ function carregarAnalise(t, onParte) {
     avisa(montar(f0.fund, hist, prov, true));
     const f2 = await funcP;
     let fund = f0.fund;
-    if (f2 && !f2.erro) { fund = f2; if (f0.semHist) hist = await lerHist().catch(() => hist); }
+    if (f2 && !f2.erro) { fund = f2; if (f0.semHist || (pedeVelas && f2.histV >= 2)) hist = await lerHist().catch(() => hist); }
     const out = montar(fund, hist, prov, true);
     ANL_CACHE[t] = out;
     return out;
@@ -176,7 +182,6 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   const [dados, setDados] = useState(ANL_CACHE[t] || null);
   const [erro, setErro] = useState(false);
   const [faixa, setFaixa] = useState("12M");
-  const [ativo, setAtivo] = useState(null);
   const [todos, setTodos] = useState(false);
   const hoje = todayStr();
   const carregar = () => { setErro(false); carregarAnalise(t, setDados).then(setDados).catch(() => setErro(true)); };
@@ -191,7 +196,12 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
     const busca = Number(p.preco) > 0 ? { v: Number(p.preco), em: p.precoEm || new Date().toISOString() } : null;
     const pr = central && (!busca || diaBahia(central.em) >= diaBahia(busca.em)) ? central : busca;
     const diaAgora = pr ? diaBahia(pr.em) : "";
-    if (pr && (!ult || diaAgora > ult.d)) h.push({ d: diaAgora, v: pr.v, mx: pr.v, mn: pr.v, vivo: diaAgora === hoje, em: pr.em });
+    if (pr && (!ult || diaAgora > ult.d)) {
+      // a barra de hoje usa os preços que o aparelho leu durante o dia (primeiro = abertura, maior e menor), quando há
+      let ab = 0, mx = pr.v, mn = pr.v;
+      try { const g = JSON.parse(localStorage.getItem("mediplan-intradia") || "null"), ps = g && g.d === diaAgora && g.t && Array.isArray(g.t[t]) ? g.t[t].map((x) => Number(x[1])).filter((x) => x > 0) : []; if (ps.length > 1) { ab = ps[0]; mx = Math.max(pr.v, ...ps); mn = Math.min(pr.v, ...ps); } } catch (e) {}
+      h.push({ d: diaAgora, v: pr.v, mx, mn, ab, vol: 0, vivo: diaAgora === hoje, em: pr.em });
+    }
     return h;
   }, [dados, cotacoes, t]);
   const ult = serie[serie.length - 1];
@@ -213,37 +223,10 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
     return out;
   }, [prov]);
   const temMeses = meses.some((m) => m.value > 0);
-  // gráfico de preço
-  const dias = { "1M": 31, "6M": 183, "12M": 366, "5A": 1830 }[faixa];
+  // gráfico de preço (telas/grafico.jsx)
   const temLongo = serie.length > 0 && serie[0].d < new Date(Date.now() - 420 * 864e5).toISOString().slice(0, 10);
-  const corte = new Date(Date.now() - dias * 864e5).toISOString().slice(0, 10);
-  const pts = serie.filter((x) => x.d >= corte);
-  const W = 600, H = 190, pt = 10, pb = 10;
-  const vs = pts.map((x) => x.v), vmin = vs.length ? Math.min(...vs) : 0, vmax = vs.length ? Math.max(...vs) : 1, fx = Math.max(0.01, vmax - vmin);
-  const X = (k) => (pts.length > 1 ? (k / (pts.length - 1)) * W : W / 2);
-  const Y = (v) => pt + (H - pt - pb) * (1 - (v - vmin) / fx) * 0.9 + (H - pt - pb) * 0.05;
-  const xy = pts.map((x, k) => [X(k), Y(x.v)]);
-  const linha = xy.map((q, k) => (k ? "L" : "M") + q[0].toFixed(1) + "," + q[1].toFixed(1)).join(" ");
-  const area = linha + ` L${W},${H} L0,${H} Z`;
-  // 10/12/2026: valores de referência ao lado (como o Google) e datas embaixo
-  const ticks = (() => {
-    if (!vs.length) return [];
-    if (vmax - vmin < 1e-9) return [vmin];
-    const bruto = (vmax - vmin) / 3, p10 = Math.pow(10, Math.floor(Math.log10(bruto))), m = bruto / p10;
-    const passo = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p10;
-    const out = []; for (let v = Math.ceil(vmin / passo - 1e-9) * passo; v <= vmax + 1e-9 && out.length < 8; v += passo) out.push(Math.round(v / passo) * passo);
-    return out.map((v) => ({ v, dec: passo >= 1 && Number.isInteger(passo) ? 0 : passo >= 0.1 && Number.isInteger(Math.round(passo * 10 * 1e6) / 1e6) ? 1 : 2 }));
-  })();
-  const tickTxt = (x) => (DISCRETO ? "••" : x.v.toFixed(x.dec).replace(".", ","));
-  const datasX = pts.length > 2 ? [0, 1, 2, 3].map((k) => Math.round((k / 3) * (pts.length - 1))).filter((k, i, a) => a.indexOf(k) === i) : [];
-  const dataX = (d) => { const [yy, mm, dd] = d.split("-").map(Number); const mes = MONTHS_ABBR_PT[mm - 1].toLowerCase(); return faixa === "1M" ? `${dd} ${mes}` : faixa === "5A" ? String(yy) : `${mes}/${String(yy).slice(2)}`; };
   const vivo = ult && ult.vivo && ult.em;
   const horaViva = vivo ? new Date(ult.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }) : "";
-  const ia = ativo !== null && ativo < pts.length ? ativo : pts.length - 1, sel = pts[ia];
-  const dif = sel && pts[0] ? sel.v - pts[0].v : 0, difPct = pts[0] && pts[0].v > 0 ? (dif / pts[0].v) * 100 : 0, sobe = dif >= 0;
-  const cor = sobe ? "#16A34A" : "#DC2626";
-  const arr = useArrasto(pts.length, (x) => Math.max(0, Math.min(pts.length - 1, Math.round((x / W) * (pts.length - 1)))), setAtivo, ativo);
-  const dataTxt = (d) => { const [yy, mm, dd] = d.split("-").map(Number); return d === hoje ? "hoje" : `${dd} de ${MONTHS_ABBR_PT[mm - 1].toLowerCase()}. de ${yy}`; };
   const unid = fii ? (p.qty === 1 ? "cota" : "cotas") : p.qty === 1 ? "ação" : "ações";
   const vazio = dados && !serie.length;
   return (
@@ -278,28 +261,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
           </section>
           {dados.fund && <AnlIndicadores f={dados.fund} fii={fii} preco={ult.v} prov={prov} />}
           {!dados.fund && !dados.temLogin && <section className="card anl-vazio" data-anl="sem-login">Entre na sua conta (Configurações › Nuvem e conta) para ver os indicadores de {t}, como P/L, P/VP e rendimento.</section>}
-          <section className="card pat-card anl-graf" onPointerLeave={saiuDoGrafico(() => setAtivo(null))}>
-            <div className="pat-top">
-              <span className="pat-l">{sel && sel.vivo ? "Preço agora" : "Preço de fechamento"}{vivo && <em className="anl-vivo"><i />atualizado às {horaViva}</em>}</span>
-              <div className="pat-v mono">{comCentavos(fmtBRL(sel ? sel.v : 0))}</div>
-              <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({anlPct(difPct)})</b><span>{ativo !== null && sel ? dataTxt(sel.d) : { "1M": "no último mês", "6M": "nos últimos 6 meses", "12M": "nos últimos 12 meses", "5A": serie[0] && serie[0].d > new Date(Date.now() - 1800 * 864e5).toISOString().slice(0, 10) ? "desde " + fmtDatePt(serie[0].d).slice(3) : "nos últimos 5 anos" }[faixa]}</span></div>
-            </div>
-            <div className="chart-box pat-ch anl-ch">
-              <div className="anl-plot">
-                <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" {...arr}>
-                  <defs><linearGradient id={"anl-" + faixa} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={cor} stopOpacity="0.22" /><stop offset="100%" stopColor={cor} stopOpacity="0" /></linearGradient></defs>
-                  {ticks.map((x) => <line key={x.v} x1="0" x2={W} y1={Y(x.v)} y2={Y(x.v)} className="anl-grade" vectorEffect="non-scaling-stroke" />)}
-                  {pts.length > 0 && <line x1="0" x2={W} y1={Y(pts[0].v)} y2={Y(pts[0].v)} className="pat-base" vectorEffect="non-scaling-stroke" />}
-                  <g className="revela" key={faixa}><path d={area} fill={`url(#anl-${faixa})`} /><path d={linha} fill="none" stroke={cor} strokeWidth="2.2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" /></g>
-                  {ativo !== null && xy[ia] && <line x1={xy[ia][0]} x2={xy[ia][0]} y1="0" y2={H} stroke="rgba(15,26,22,0.25)" vectorEffect="non-scaling-stroke" />}
-                </svg>
-                {xy[ia] && <span className={"pat-pt" + (vivo && ia === pts.length - 1 ? " anl-vivo-pt" : "")} style={{ left: `${(xy[ia][0] / W) * 100}%`, top: `${(xy[ia][1] / H) * 170}px`, background: cor, color: cor }} />}
-              </div>
-              <div className="anl-eixo-y" aria-hidden="true">{ticks.map((x) => <span key={x.v} className="mono" style={{ top: `${(Y(x.v) / H) * 170}px` }}>{tickTxt(x)}</span>)}</div>
-              {datasX.length > 0 && <div className="anl-eixo-x" aria-hidden="true">{datasX.map((k, i) => <span key={k} className={i === 0 ? "ini" : i === datasX.length - 1 ? "fim" : ""} style={{ left: `${(X(k) / W) * 100}%` }}>{dataX(pts[k].d)}</span>)}</div>}
-            </div>
-            <div className="pat-f" role="tablist">{["1M", "6M", "12M", ...(temLongo ? ["5A"] : [])].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
-          </section>
+          <GraficoTecnico t={t} serie={serie} faixa={faixa} setFaixa={setFaixa} temLongo={temLongo} pm={p.qty > 0 ? Number(p.avg) || 0 : 0} vivo={vivo} horaViva={horaViva} temLogin={dados.temLogin} hoje={hoje} />
           <h3 className="anl-sec">Proventos</h3>
           {!dados.provOk ? <section className="card anl-vazio anl-mini" data-anl="prov-carregando"><i className="anl-giro" aria-hidden="true" />Buscando proventos</section> : !ultProv ? <section className="card anl-vazio">A B3 não mostra proventos de {t} no último ano.</section> : (<>
             <section className="card anl-prov" data-anl="ultimo">
