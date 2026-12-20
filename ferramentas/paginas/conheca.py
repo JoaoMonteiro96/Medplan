@@ -57,10 +57,11 @@ INCLUI = [
 ]
 
 FAQ = [
+ ("É pago?", "Agora não. O Sallos está em fase de testes e é gratuito. Se um dia houver cobrança, você é avisado 30 dias antes."),
  ("Posso sair quando quiser?", "Pode. Seus dados continuam seus: dá para baixar uma cópia ou excluir tudo, em Configurações."),
  ("Substitui o meu contador?", "Não. O Sallos organiza seus números e estima os impostos para você ter uma ideia do que separar. Confirme com seu contador. Ele também gera um relatório para mandar ao contador."),
  ("Preciso entender de contabilidade?", "Não. Você lança o que recebe e o que paga, e o app mostra uma estimativa de quanto separar para o imposto, em reais."),
- ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no celular. No iPhone: Compartilhar e Adicionar à Tela de Início. No Android: menu do navegador e Instalar app. Ele abre como um aplicativo, inclusive sem internet."),
+ ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no celular e siga os 3 passos de instalar, logo acima. Ele abre como um aplicativo, inclusive sem internet."),
  ("Só quero a agenda e saber quem me deve. Dá?", "Dá. No modo Simples o app mostra só plantões, recebimentos, contas e quem te deve. Impostos e investimentos ficam guardados para quando você quiser."),
  ("Meus dados ficam seguros?", "A conexão é protegida e cada conta só enxerga os próprios dados. Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. Dá para exportar ou excluir tudo quando quiser."),
  ("O Sallos usa inteligência artificial?", "Só quando você usa o Sallos Voice ou abre Sua semana. No Voice vão a frase que você disse e os nomes dos seus hospitais; em Sua semana, só números, sem nomes. Nada entra no app sem você confirmar."),

@@ -1,9 +1,17 @@
+process.env.TZ = "America/Bahia"; // mesmo relógio do navegador (depois das 21h de Brasília a máquina já está no dia seguinte)
 // Fotos das telas para o vídeo curto (até 2 min). Dados fictícios. Uso: node ferramentas/video/curto/captura.cjs
 // Celular 390 x 844 em dobro; computador 1440 x 900. Saída em ferramentas/video/curto/cap/ + pontos.json (onde tocar).
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const { servidor, dadosDeTeste } = require('../../comum.cjs');
 const O = path.join(__dirname, 'cap'); fs.mkdirSync(O, { recursive: true });
-const seed = dadosDeTeste('completo', (x) => x.shifts.forEach((s) => { if (s.id === 'up1' || s.id === 'up2') s.recebido = false; }));
+// 20/12/2026: dois hospitais com atraso (Quem me deve), UPA à noite (lua) e um plantão de 24h, para o calendário com sigla
+const seed = dadosDeTeste('completo', (x) => {
+  const pl = (data, v) => x.shifts.find((s) => s.date === data && s.vinculoId === v);
+  x.shifts.forEach((s) => { if (s.id === 'up1' || s.id === 'up2') s.recebido = false; });
+  for (const [data, v] of [['2026-11-14', 'v3'], ['2026-11-16', 'v3'], ['2026-11-17', 'v5']]) { const s = pl(data, v); if (s) { s.recebido = false; delete s.recebidoEm; } }
+  x.shifts.forEach((s) => { if (s.date >= '2026-11-01') s.periodo = s.vinculoId === 'v5' ? 'SN' : 'SD'; });
+  const v24 = pl('2026-11-26', 'v4'); if (v24) { delete v24.periodo; v24.hours = 24; v24.gross = v24.gross * 2; }
+});
 const T = {};
 const CSS = '#splash{display:none!important} .aviso{display:none!important} *{scrollbar-width:none!important;caret-color:transparent!important} *,*::before,*::after{animation:none!important;transition:none!important}';
 (async () => {
@@ -41,7 +49,10 @@ const CSS = '#splash{display:none!important} .aviso{display:none!important} *{sc
   // Agenda: tocar num dia, lançar plantão com um toque
   await m.click('.dock .dk-btn[data-tab="calendario"]'); await m.waitForTimeout(900); await topo(m); await shot(m, 'm-cal');
   T['m-dock-cal'] = await caixa(m, '.dock .dk-btn[data-tab="calendario"]');
-  const dia = m.locator('.cal-cell', { has: m.locator('.cal-day-num', { hasText: /^19$/ }) }).last();
+  // um dia livre daqui a pelo menos 2 dias (sem etiqueta de plantão), para a cena de lançar
+  const livre = await m.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell.fut')].filter((x) => !x.querySelector('.cal-tag')); const n = c.map((x) => Number((x.querySelector('.cal-day-num') || {}).textContent)); return n[1] || n[0] || 28; });
+  console.log('dia livre', livre);
+  const dia = m.locator('.cal-cell.fut', { has: m.locator('.cal-day-num', { hasText: new RegExp('^' + livre + '$') }) }).last();
   T['m-cal-dia'] = await dia.evaluate((el) => { const b = el.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }).catch(() => null); await dia.click(); await m.waitForTimeout(700); if (await m.$('#dia-lancar-mais')) { await m.click('#dia-lancar-mais'); await m.waitForTimeout(500); } await shot(m, 'm-cal-sheet');
   T['m-rapido'] = await caixa(m, '.dia-rap-b[data-rapido="Hospital Central"]');
   await m.locator('.dia-rap-b[data-rapido="Hospital Central"]').first().click().catch(() => console.log('sem rapido')); await m.waitForTimeout(600);
@@ -57,8 +68,11 @@ const CSS = '#splash{display:none!important} .aviso{display:none!important} *{sc
   await fechar(m); await fechar(m); await topo(m);
   // Recebimentos e Cobrar
   await texto(m, '^Recebimentos'); await m.waitForTimeout(800); await full('m-receb'); T['m-receb-tab'] = await caixa(m, '.grupo-seg button:nth-child(2), button:has-text("Recebimentos")');
-  const cob = m.locator('button:has-text("Cobrar")').first(); T['m-cobrar'] = await caixa(m, 'button:has-text("Cobrar")');
-  await cob.click().catch(() => console.log('sem cobrar')); await m.waitForTimeout(600);
+  // Quem me deve (20/12/2026): o hospital que mais atrasou aberto, com Cobrar pelo WhatsApp
+  await m.click('.dk-btn[aria-label="Mais seções"]'); await m.waitForTimeout(450); await m.evaluate(() => { const b = document.querySelector('.dk-sheet [data-tab="deve"]'); if (b) b.click(); }); await m.waitForTimeout(900);
+  await m.evaluate(() => { const h = document.querySelector('#qdt-lista .qdt-cab'); if (h) h.click(); }); await m.waitForTimeout(500); await topo(m);
+  await full('m-deve'); T['m-cobrar'] = await caixa(m, '.qdt-cobrar');
+  await m.locator('.qdt-cobrar').first().click().catch(() => console.log('sem cobrar')); await m.waitForTimeout(600);
   await m.fill('#cob-num', '(11) 90000-0000').catch(() => {}); await m.locator('#cob-num').blur().catch(() => {}); await shot(m, 'm-cob'); T['m-cob-enviar'] = await caixa(m, '#cob-enviar');
   await fechar(m);
   // Contas
