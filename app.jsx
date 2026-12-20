@@ -12198,7 +12198,7 @@ function BackupTab({ onInstalar = null, calendarioCard = null, semanaSeg = false
         {onInstalar && row("instalar", "#0F766E", ic(<><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M12 7v7M9 11l3 3 3-3" /></>), "Instalar no celular", "Ícone na tela, abre como aplicativo", onInstalar)}
         {row("contato", "#0EA5E9", ic(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><polyline points="3.5 6.5 12 13 20.5 6.5" /></>), "Falar com a gente", "Dúvida, ideia ou algo que não funcionou", () => { registrarUso("contato"); const v = versaoApp(); location.href = `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent("Sallos: ")}&body=${encodeURIComponent("\n\n\n---\nVersão do app: " + v.txt + "\nAparelho: " + (/iPhone|iPad/.test(navigator.userAgent) ? "iPhone/iPad" : /Android/.test(navigator.userAgent) ? "Android" : "Computador"))}`; })}
       </div>
-      <div className="cfg-versao" id="cfg-versao">Sallos · versão de {versaoApp().txt}{typeof window !== "undefined" && window.__sallosLetra ? " · " + window.__sallosLetra : ""}</div>
+      <div className="cfg-versao" id="cfg-versao">Sallos · versão de {versaoApp().txt}</div>
     </div>
   );
 }
