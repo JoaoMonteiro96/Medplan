@@ -9916,6 +9916,7 @@ button.hj-lin{cursor:pointer}
 /* iPhone (12/12/2026): a tela não estica mais ao puxar e, se esticar num iPhone antigo, o verde continua acima da barra.
    Só no iPhone e no iPad (classe ios, posta pelo index.html): no Android a regra tirava o "puxar para atualizar" */
 html.ios,html.ios body{overscroll-behavior-y:none}
+html{touch-action:pan-x pan-y}
 html.ios .app select{font-size:16px}
 /* letra sempre no tamanho do app: não acompanha a "letra grande" do celular (pedido do João, 20/12/2026; print do S24 com tudo 30% maior) */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}

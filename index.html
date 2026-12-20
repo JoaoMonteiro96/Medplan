@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Bij+fPhPd1XIGDm0NdBH6iJA+d1/+ZDjyX/i3EBdUj0=' 'sha256-9nHuB23ZEVemCd6ZIjrbG6zxF3RsWT43Eh4BHTD6AyU=' 'sha256-L5yp4fMxJF4VuypMIhersDfNza2Mm7oMgya4TrSVWVQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://brapi.dev https://economia.awesomeapi.com.br https://olinda.bcb.gov.br https://api.coingecko.com; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Sallos</title>
 <meta name="description" content="Gestão financeira para médicos: plantões, vínculos, despesas e investimentos." />
 <link rel="manifest" href="manifest.json" />
@@ -44,6 +44,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :where(body *){max-height:9999999px}
 /* a tela não estica ao puxar, só no iPhone e no iPad (no Android a regra tirava o "puxar para atualizar") */
 html.ios,html.ios body{overscroll-behavior-y:none}
+html{touch-action:pan-x pan-y}
 /* abertura: o primeiro quadro é igual à tela do sistema (fundo verde liso e o ícone grande no centro); depois o ícone encolhe, sobe e o nome aparece */
 html:has(#splash){background:#0B3D2E}
 #splash{position:fixed;inset:0;z-index:9000;background:#0B3D2E;overflow:hidden;transition:opacity .5s cubic-bezier(.22,1,.36,1),visibility .5s}
@@ -93,9 +94,9 @@ try{if(/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==="MacInt
   setTimeout(function(){if(!window.__sallosAbriu)showError("o app não terminou de carregar");},20000);
   (function(){var b=document.getElementById("error-recarregar");if(b)b.addEventListener("click",function(){location.reload();});})();
 </script>
-<meta name="sallos-pedacos" content="js/computador-NYRG42W4.js js/voz-EFNZAT32.js js/importar-ZVCIWFPA.js js/impostos-DVPMZE3E.js js/analise-SBGG6NBQ.js js/retrospectiva-FPUJ7VG7.js js/abertura-A7KDPCH7.js js/investimentos-7XXAESX5.js js/metas-IHIWRLVM.js js/chunk-AFE4U7N7.js" />
-<link rel="modulepreload" href="js/chunk-AFE4U7N7.js" />
-<script type="module" src="app.js?v=202612201710"></script>
+<meta name="sallos-pedacos" content="js/computador-MVKFXVOH.js js/voz-HE7NHRPM.js js/importar-7LRMJIOK.js js/impostos-EAB4YOML.js js/analise-KR7K2OFW.js js/retrospectiva-KOYKWFA3.js js/abertura-2WSBHT6E.js js/investimentos-PDVYYLG2.js js/metas-LZE2NFX7.js js/chunk-QXROMY7G.js" />
+<link rel="modulepreload" href="js/chunk-QXROMY7G.js" />
+<script type="module" src="app.js?v=202612201747"></script>
 <script>
   if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("service-worker.js").catch(function () {}); }); }
 </script>
