@@ -341,7 +341,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 ## Pendências do João
 
-- **Entrar com o Google (20/12/2026):** o botão só aparece depois de ligar o Google no Supabase: criar o acesso no Google Cloud (tipo "Aplicativo da Web", endereço de volta `https://hhqxkizvcgnohklztkef.supabase.co/auth/v1/callback`), colar o ID e a senha do cliente em Authentication › Providers › Google e conferir que `https://sallos.com.br/**` está nos endereços de volta. Depois, testar no celular (Android e iPhone, pelo navegador e pelo ícone).
+- **Entrar com o Google (20/12/2026): ligado pelo João.** Conferido por fora em 20/12/2026: `external.google` ligado e o Supabase já manda para a tela do Google com o endereço de volta certo. Falta ele testar no celular (Android e iPhone, pelo navegador e pelo ícone; no iPhone pelo ícone a volta pode abrir fora do app).
 
 - **Gráfico de velas (20/12/2026): feito pelo João.** Bloco do `schema.sql` rodado e `fundamentos` publicada; conferido por fora em 20/12/2026 (VAMO3 com abertura e volume, `histV: 2`). Falta só ver, depois do pregão de 21/12, se a `historico` nova grava a abertura do dia (roda às 8h).
 
