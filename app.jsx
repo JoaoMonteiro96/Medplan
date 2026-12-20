@@ -4912,7 +4912,9 @@ function App() {
   // computador (13/12/2026): busca geral (Ctrl+K ou "/"), pergunta da Ajuda aberta pela busca e análise de um papel aberta pela busca
   const [buscaAberta, setBuscaAberta] = useState(false), [ajudaPergunta, setAjudaPergunta] = useState(""), [anlBusca, setAnlBusca] = useState(null);
   const [tourRever, setTourRever] = useState(false);
-  const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !["loading", "auth", "saving"].includes(cloud.status);
+  // quem entrou pelo Google completa o cadastro antes; o guia de abertura vem logo depois
+  const perfilGoogle = !!(session && session.user && pelaGoogle(session.user) && !(session.user.user_metadata || {}).especialidade);
+  const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !perfilGoogle && !["loading", "auth", "saving"].includes(cloud.status);
   // conta antiga sem especialidade: pede para completar (uma vez; "Agora não" volta em 3 dias)
   useEffect(() => {
     const u = session && session.user; if (!u) return;
@@ -4935,7 +4937,6 @@ function App() {
     if ((u.user_metadata || {}).aceite_em) return;
     getSupabase(cloudCfg).then((sb) => sb.auth.updateUser({ data: { aceite_em: ac.em, aceite_versao: ac.versao, entrou_por: "google" } })).catch(() => {});
   }, [session]);
-  const perfilGoogle = !!(session && session.user && pelaGoogle(session.user) && !(session.user.user_metadata || {}).especialidade);
   const salvarPerfil = async (d) => {
     const sb = await getSupabase(cloudCfg);
     const { data, error } = await sb.auth.updateUser({ data: d });
@@ -12205,7 +12206,7 @@ function BackupTab({ onInstalar = null, calendarioCard = null, semanaSeg = false
       <div className="cfg-group">
         {row("convidar", "#15803D", ic(<><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M19 8v6M16 11h6" /></>), "Convidar um colega", "O link abre direto na criação da conta", () => convidarColega())}
         {onInstalar && row("instalar", "#0F766E", ic(<><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M12 7v7M9 11l3 3 3-3" /></>), "Instalar no celular", "Ícone na tela, abre como aplicativo", onInstalar)}
-        {row("contato", "#0EA5E9", ic(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><polyline points="3.5 6.5 12 13 20.5 6.5" /></>), "Falar com a gente", "Dúvida, ideia ou algo que não funcionou", () => { registrarUso("contato"); const v = versaoApp(); location.href = `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent("Sallos: ")}&body=${encodeURIComponent("\n\n\n---\nVersão do app: " + v.txt + "\nAparelho: " + (/iPhone|iPad/.test(navigator.userAgent) ? "iPhone/iPad" : /Android/.test(navigator.userAgent) ? "Android" : "Computador"))}`; })}
+        {row("contato", "#0EA5E9", ic(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><polyline points="3.5 6.5 12 13 20.5 6.5" /></>), "Falar com a gente", CONTATO_EMAIL, () => { registrarUso("contato"); const v = versaoApp(); location.href = `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent("Sallos: ")}&body=${encodeURIComponent("\n\n\n---\nVersão do app: " + v.txt + "\nAparelho: " + (/iPhone|iPad/.test(navigator.userAgent) ? "iPhone/iPad" : /Android/.test(navigator.userAgent) ? "Android" : "Computador"))}`; })}
       </div>
       <div className="cfg-versao" id="cfg-versao">Sallos · versão de {versaoApp().txt}</div>
     </div>

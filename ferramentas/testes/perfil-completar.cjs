@@ -72,11 +72,12 @@ const MOCK = (meta) => `(() => {
       ok(!(await p.$('#perfil-depois')), 'pelo Google não devia ter "Agora não"' + L);
       ok((await p.inputValue('#perfil-nome')) === 'Bia Lima', 'o nome do Google devia vir preenchido' + L);
       const cima = await p.evaluate(() => { const b = document.querySelector('#perfil-ok').getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(e && e.closest('#perfil-sheet')); });
-      ok(cima, 'a janela devia ficar por cima do guia' + L);
+      ok(cima && !(await p.$('#boas-vindas')), 'a janela devia vir antes do guia' + L);
       if (fotos) await p.screenshot({ path: `ferramentas/saida/cadastro/google-${largura}.png` });
       await p.mouse.click(5, 5); await p.waitForTimeout(300); ok(await p.$('#perfil-sheet'), 'tocar fora não devia fechar' + L);
       await p.fill('#perfil-nasc', '1991-05-20'); await p.selectOption('#perfil-espec', 'Pediatria'); await p.click('#perfil-ok'); await p.waitForTimeout(700);
       ok(!(await p.$('#perfil-sheet')), 'salvar devia fechar a janela do Google' + L);
+      await p.waitForTimeout(600); ok(await p.$('#boas-vindas'), 'depois do cadastro devia vir o guia de abertura' + L);
     }
     await ctx.close();
   }
