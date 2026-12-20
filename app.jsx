@@ -1081,7 +1081,7 @@ function RangeTabs({ value, onChange, options = [3, 6, 12, 24] }) {
 }
 
 // contato do suporte (17/12/2026: confirmar o endereço com o João antes de publicar)
-const CONTATO_EMAIL = "contato@sallos.com.br";
+const CONTATO_EMAIL = "sallossuporte@gmail.com";
 // versão que está rodando, lida do app.js?v=AAAAMMDDHHMM do index.html
 // Letra grande do Android (20/12/2026, S24 do João): o Chrome aumenta o texto das páginas com a letra do sistema e só "text-size-adjust:100%" não bastou.
 // O app mede quanto o texto está saindo maior que o pedido (texto na página x a mesma palavra medida num desenho, que o Android não aumenta) e,

@@ -1,7 +1,7 @@
 import os, sys
 B = sys.argv[1]
 LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#34D399"/><g transform="translate(50 50) scale(.86) translate(-50 -46)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#0B3D2E"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#0B3D2E"/><circle cx="61.5" cy="17" r="7" fill="#FFFFFF"/></g></svg>'
-CONTATO = os.environ.get("CONTATO") or 'o e-mail de contato do Sallos (será publicado aqui em breve)'
+CONTATO = os.environ.get("CONTATO") or 'sallossuporte@gmail.com'
 RESP = os.environ.get("RESP") or 'a equipe do Sallos'
 DATA = "20 de dezembro de 2026"
 
