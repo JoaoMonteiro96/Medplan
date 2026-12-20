@@ -340,7 +340,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 - **Entrar com o Google (20/12/2026):** o botão só aparece depois de ligar o Google no Supabase: criar o acesso no Google Cloud (tipo "Aplicativo da Web", endereço de volta `https://hhqxkizvcgnohklztkef.supabase.co/auth/v1/callback`), colar o ID e a senha do cliente em Authentication › Providers › Google e conferir que `https://sallos.com.br/**` está nos endereços de volta. Depois, testar no celular (Android e iPhone, pelo navegador e pelo ícone).
 
-- **Gráfico de velas (20/12/2026):** no Supabase, rodar o bloco "Gráfico de velas" do fim do `schema.sql` e publicar de novo as funções `historico` e `fundamentos` (nesta ordem). Sem isso o gráfico novo funciona em linha, com médias e indicadores, mas sem velas e sem volume.
+- **Gráfico de velas (20/12/2026): feito pelo João.** Bloco do `schema.sql` rodado e `fundamentos` publicada; conferido por fora em 20/12/2026 (VAMO3 com abertura e volume, `histV: 2`). Falta só ver, depois do pregão de 21/12, se a `historico` nova grava a abertura do dia (roda às 8h).
 
 - **Microfone do Voice no iPhone (19/12/2026):** decidir se aceita o serviço pago de transcrição; se sim, criar a chave, guardar no Supabase como segredo `OPENAI_API_KEY` e publicar de novo a função `voz`. Depois, testar no iPhone pelo roteiro de `docs/iphone/ROTEIRO-APARELHO.md` e acrescentar a linha do áudio na Política.
 
