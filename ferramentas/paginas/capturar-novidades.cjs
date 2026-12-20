@@ -1,3 +1,4 @@
+process.env.TZ = "America/Bahia"; // mesmo relógio do navegador (depois das 21h de Brasília a máquina já está no dia seguinte)
 // Fotos das novidades para a página /conheca (15/12/2026), com dados fictícios:
 //   conheca/img/n-voz.jpg     Sallos Voice: a escala inteira numa frase, pronta para confirmar
 //   conheca/img/n-semana.jpg  Sua semana: o resumo da IA (texto de exemplo, sem chamar a IA)
@@ -31,7 +32,7 @@ const prep = (d) => ([d]) => {
   await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(500);
   await p.evaluate(() => { const b = document.querySelector('.sheet-backdrop'); if (b) b.click(); }); await p.waitForTimeout(500);
   // Sua semana: o parágrafo da IA é um texto de exemplo
-  await p.evaluate(() => { localStorage.removeItem('mediplan-semana-ia'); window.__sallosSemanaIA = async () => 'Semana cheia: 4 turnos e 48 horas, e a próxima vem ainda mais puxada. Entrou o dobro do que saiu. Nos próximos 30 dias ainda caem R$ 39 mil e nenhum hospital está atrasado.'; });
+  await p.evaluate(() => { localStorage.removeItem('mediplan-semana-ia'); window.__sallosSemanaIA = async () => 'O mês fecha com folga: o que ainda vai cair cobre as contas que faltam. O ponto de atenção são os R$ 2.720 que já passaram do dia: vale cobrar esta semana. A próxima semana vem mais puxada, com 5 turnos.'; });
   await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
   await p.click('#hoje-semana').catch(() => console.log('faltou #hoje-semana')); await p.waitForTimeout(1800);
   await foto('n-semana');

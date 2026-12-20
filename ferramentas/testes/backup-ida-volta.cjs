@@ -11,7 +11,7 @@ const LISTAS = ['vinculos', 'shifts', 'presencas', 'extraRecurringIncomes', 'exp
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bkv-'));
   const abrirConfig = async (p) => {
     await p.evaluate(() => { const b = [...document.querySelectorAll('.tb-gear')].find((x) => x.offsetParent); if (b) b.click(); }); await p.waitForTimeout(800);
-    await p.evaluate(() => { const b = document.querySelector('[data-cfg="backup"]'); if (b) b.click(); }); await p.waitForTimeout(600);
+    await p.evaluate(() => { const b = document.querySelector('[data-cfg="dados"]'); if (b) b.click(); }); await p.waitForTimeout(600);
   };
   let original;
   // 1) ida: app cheio, com férias, token e um dado com acento e centavos

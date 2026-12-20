@@ -10,9 +10,9 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
     const { ctx, p, erros } = await abrirApp(nav, s.url, { largura, altura: largura > 1000 ? 900 : 880, escala: 1 });
     const dados = () => p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')));
     const aviso = () => p.evaluate(() => { const a = document.querySelector('.aviso'); return a ? a.innerText.replace(/\s+/g, ' ') : ''; });
-    // Configurações › WhatsApp de cobrança
+    // Configurações › Hospitais (imposto padrão + WhatsApp de cobrança, juntos desde 20/12/2026)
     await p.evaluate(() => { const b = [...document.querySelectorAll('#dsb-config, .tb-gear')].find((x) => x.offsetParent); if (b) b.click(); }); await p.waitForTimeout(700);
-    await p.evaluate(() => { const l = [...document.querySelectorAll('button, [role="button"]')].find((x) => x.offsetParent && /^WhatsApp de cobrança/.test((x.innerText || '').trim())); if (l) l.click(); }); await p.waitForTimeout(500);
+    await p.evaluate(() => { const l = document.querySelector('[data-cfg="hospitais"]'); if (l) l.click(); }); await p.waitForTimeout(500);
     ok(await p.$('#cfg-cobranca'), 'cartão do WhatsApp de cobrança não abriu' + L);
     if (!(await p.$('#cfg-cobranca'))) { await ctx.close(); continue; }
     const id = await p.evaluate(() => (document.querySelector('#cfg-cobranca input[type="tel"]') || {}).id || '');

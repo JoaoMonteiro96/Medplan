@@ -19,9 +19,9 @@ MES = [
 
 # Telas: (rótulo, título, texto, detalhe, imagem, descrição)
 BLOCOS = [
- ("Recebimentos", "Quanto cada hospital ainda te deve", "Atrasou? Um toque em Cobrar.", "", "img/n-recebimentos.jpg", "Recebimentos do mês separados por hospital (dados de exemplo)"),
+ ("Quem me deve", "Quem te deve, e há quantos dias", "Por hospital. Atrasou? Um toque em Cobrar.", "", "img/n-deve.jpg", "Tela Quem me deve: o que falta receber e o atraso de cada hospital (dados de exemplo)"),
  ("Contas", "Quanto você tem e quanto vai pagar", "As contas da semana, com Paguei em um toque.", "", "img/n-contas.jpg", "Tela Contas com a semana e a lista de contas (dados de exemplo)"),
- ("Impostos", "Quanto separar para o imposto", "Em reais, e as guias com o vencimento.", "", "img/n-impostos.jpg", "Tela de impostos com o valor do mês e as guias (dados de exemplo)"),
+ ("Impostos", "Quanto separar para o imposto", "Em reais, com lembrete no dia de pagar.", "", "img/n-impostos.jpg", "Tela de impostos com o valor estimado do mês e o lembrete da guia (dados de exemplo)"),
  ("Metas", "Quando posso dar menos plantões?", "Uma simulação: o rendimento estimado, contado em plantões.", "", "img/n-menos.jpg", "Cartão Quando posso dar menos plantões (dados de exemplo)"),
 ]
 
@@ -31,13 +31,13 @@ FLUXO = [
  ("10", "UPA Norte", "R$ 4.080", "Escola", "R$ 2.900", True),
  ("15", "Salário do cargo fixo", "R$ 9.500", "", "", False),
  ("17", "", "", "Fatura do cartão", "R$ 6.480", False),
- ("20", "", "", "DAS e pró-labore", "R$ 2.300", False),
+ ("20", "", "", "Imposto da empresa", "R$ 2.300", False),
  ("25", "Hospital São Lucas", "R$ 5.440", "Condomínio", "R$ 1.200", False),
 ]
 
 # Também faz: (título, frase)
 TAMBEM = [
- ("Calendário de plantões", "Plantão de dia (SD), de noite (SN) e de 24 horas, cada hospital com a sua cor."),
+ ("Plantão e cargo fixo", "No mesmo calendário, cada hospital com a sua sigla e a sua cor."),
  ("Atraso dos hospitais", "Quanto cada hospital costuma atrasar e quando o dinheiro deve cair de verdade."),
  ("Resumo da manhã", "Um aviso no celular com o plantão do dia e as contas que vencem."),
  ("Férias sem susto", "Veja quanto deixa de receber e se as contas continuam pagas."),
@@ -46,12 +46,13 @@ TAMBEM = [
 ]
 
 INCLUI = [
- "Plantões, calendário e cobrança pelo WhatsApp",
+ "Plantões, cargo fixo e calendário",
+ "Quem me deve e cobrança pelo WhatsApp",
  "Sallos Voice: lance e pergunte falando",
- "Contas, metas e “Quando posso dar menos plantões?”",
+ "Contas, fatura do cartão e metas",
  "Impostos: guias, notas do mês e IR do ano",
  "Investimentos com preço do pregão e dividendos",
- "Importar nota da corretora e fatura do cartão",
+ "Importar nota da corretora",
  "Celular e computador, com cópia na nuvem",
 ]
 
@@ -59,7 +60,8 @@ FAQ = [
  ("Posso sair quando quiser?", "Pode. Seus dados continuam seus: dá para baixar uma cópia ou excluir tudo, em Configurações."),
  ("Substitui o meu contador?", "Não. O Sallos organiza seus números e estima os impostos para você ter uma ideia do que separar. Confirme com seu contador. Ele também gera um relatório para mandar ao contador."),
  ("Preciso entender de contabilidade?", "Não. Você lança o que recebe e o que paga, e o app mostra uma estimativa de quanto separar para o imposto, em reais."),
- ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no navegador e coloque na tela inicial. Ele funciona como um aplicativo, inclusive sem internet."),
+ ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no celular. No iPhone: Compartilhar e Adicionar à Tela de Início. No Android: menu do navegador e Instalar app. Ele abre como um aplicativo, inclusive sem internet."),
+ ("Só quero a agenda e saber quem me deve. Dá?", "Dá. No modo Simples o app mostra só plantões, recebimentos, contas e quem te deve. Impostos e investimentos ficam guardados para quando você quiser."),
  ("Meus dados ficam seguros?", "A conexão é protegida e cada conta só enxerga os próprios dados. Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. Dá para exportar ou excluir tudo quando quiser."),
  ("O Sallos usa inteligência artificial?", "Só quando você usa o Sallos Voice ou abre Sua semana. No Voice vão a frase que você disse e os nomes dos seus hospitais; em Sua semana, só números, sem nomes. Nada entra no app sem você confirmar."),
  ("O Sallos indica investimentos?", "Não. Ele organiza o que você já tem e mostra os números. As decisões são suas."),

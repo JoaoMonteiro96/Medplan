@@ -142,7 +142,7 @@ priv = f"""
     <ul>
       <li>saber se tratamos dados seus e quais são, e ver tudo direto no app;</li>
       <li>corrigir o que estiver errado, direto no app;</li>
-      <li>baixar uma cópia dos seus lançamentos, em Configurações, Backup dos dados. Os arquivos das notas fiscais não vão nessa cópia: peça pelo contato e enviamos em até 15 dias;</li>
+      <li>baixar uma cópia dos seus lançamentos, em Configurações, Seus dados. Os arquivos das notas fiscais não vão nessa cópia: peça pelo contato e enviamos em até 15 dias;</li>
       <li>excluir sua conta e seus dados, em Configurações, Nuvem e conta, Excluir minha conta e meus dados;</li>
       <li>desligar os avisos e a contagem de uso (retirar o consentimento ou se opor), em Configurações;</li>
       <li>saber com quem seus dados foram compartilhados, o que está na lista acima;</li>
@@ -191,7 +191,7 @@ termos = f"""
     </ul>
 
     <h2>Seus dados</h2>
-    <p>O que você lança é seu. Usamos esses dados só para fazer o app funcionar, como explica a <a href="/privacidade/">Política de privacidade</a>. Sem conta, os dados ficam só no aparelho: se o aparelho for perdido ou os dados do navegador forem apagados, eles somem. Por isso, baixe uma cópia de vez em quando em Configurações, Backup dos dados. A cópia leva seus lançamentos; os arquivos das notas fiscais anexadas não vão nela.</p>
+    <p>O que você lança é seu. Usamos esses dados só para fazer o app funcionar, como explica a <a href="/privacidade/">Política de privacidade</a>. Sem conta, os dados ficam só no aparelho: se o aparelho for perdido ou os dados do navegador forem apagados, eles somem. Por isso, baixe uma cópia de vez em quando em Configurações, Seus dados. A cópia leva seus lançamentos; os arquivos das notas fiscais anexadas não vão nela.</p>
 
     <h2>Uso gratuito</h2>
     <p>Nesta fase de testes, o Sallos é gratuito. Se um dia ele passar a ser pago, avisaremos no app e por e-mail com pelo menos 30 dias de antecedência, o preço e as condições aparecerão antes de qualquer cobrança, e nada será cobrado sem você aceitar. Quem não quiser assinar continuará podendo entrar, baixar sua cópia dos dados e excluir a conta.</p>

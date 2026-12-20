@@ -1,3 +1,4 @@
+process.env.TZ = "America/Bahia"; // mesmo relógio do navegador (depois das 21h de Brasília a máquina já está no dia seguinte)
 // Foto da janela "Variação de hoje" (o dia de cada papel) para a página de apresentação: conheca/img/n-dia.jpg.
 // Dados fictícios. Uso: node ferramentas/paginas/capturar-dia.cjs
 const path = require('path');

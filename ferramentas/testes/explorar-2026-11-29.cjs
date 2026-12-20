@@ -137,7 +137,7 @@ const cortado = (p) => p.evaluate(() => [...document.querySelectorAll('.mono, [c
     await passo('Configurações WhatsApp', async () => {
       await p.locator('button[aria-label*="onfigura"], button[aria-label*="Ajustes"], .gear, [data-tab="backup"]').first().click({ timeout: 4000 }).catch(async () => { await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.querySelector('svg') && /onfig|juste/i.test((x.getAttribute('aria-label') || '') + (x.title || ''))); b && b.click(); }); });
       await p.waitForTimeout(800); await foto('config');
-      await p.locator('button, [role="button"], div', { hasText: /^WhatsApp de cobrança/ }).last().click({ timeout: 4000 }).catch((e) => console.log('   clique linha WhatsApp falhou'));
+      await p.locator('[data-cfg="hospitais"]').first().click({ timeout: 4000 }).catch((e) => console.log('   clique linha WhatsApp falhou'));
       await p.waitForTimeout(500);
       const campo = p.locator('#cfg-cobranca input[type="tel"]').first();
       nota(T + 'campo de WhatsApp existe', await campo.count() > 0);

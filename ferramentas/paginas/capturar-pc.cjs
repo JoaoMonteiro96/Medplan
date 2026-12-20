@@ -1,3 +1,4 @@
+process.env.TZ = "America/Bahia"; // mesmo relógio do navegador (depois das 21h de Brasília a máquina já está no dia seguinte)
 // Fotos do computador para a página de apresentação (dados fictícios):
 //   conheca/img/pc-entra-sai.jpg  "O dinheiro do mês, semana a semana" + "Próximos lançamentos" (Início)
 //   conheca/img/cel-entra-sai.jpg e cel-cartao.jpg: as mesmas duas, tiradas numa tela estreita, para quem abre a página no celular
