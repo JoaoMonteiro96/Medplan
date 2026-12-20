@@ -41,7 +41,6 @@ TAMBEM = [
  ("Atraso dos hospitais", "Quanto cada hospital costuma atrasar e quando o dinheiro deve cair de verdade."),
  ("Resumo da manhã", "Um aviso no celular com o plantão do dia e as contas que vencem."),
  ("Férias sem susto", "Veja quanto deixa de receber e se as contas continuam pagas."),
- ("Vale a pena esse plantão?", "Quanto entra de verdade, depois do imposto, e quanto dá por hora."),
  ("Funciona sem internet", "Lance no subsolo do hospital. Quando a internet voltar, tudo se sincroniza."),
 ]
 
