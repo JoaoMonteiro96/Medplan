@@ -146,7 +146,7 @@ function Desenho({ id }) {
 // "passagem de plantão" com a régua de 07h a 19h no topo, texto à esquerda, marca-texto verde e a voz de quem dá plantão.
 const BV_PASSOS = [
   ["cal", "Agenda", "Escala e dinheiro na ", "mesma folha", "", "Plantão, pagamento e conta, cada um no seu dia. Sem caderninho."],
-  ["receber", "Recebimentos e Quem me deve", "Plantão feito é plantão ", "pago", "", "O Sallos sabe quando cada hospital deve pagar. Atrasou? A cobrança vai pronta no WhatsApp."],
+  ["receber", "Recebimentos e Quem me deve", "Plantão feito é plantão ", "pago", "", "O Sallos sabe quando cada hospital deve pagar. Atrasou? A cobrança vai pronta, no WhatsApp ou no e-mail."],
   ["contas", "Contas", "Nenhum boleto vence ", "escondido", "", "Cadastre uma vez. Às 7h o celular avisa o que vence no dia."],
   ["saldo", "Hoje", "Quanto sobra, ", "sem planilha", "", "O que caiu menos o que saiu, num número só. Todo dia."],
   ["voz", "Sallos Voice", "Saiu do plantão? É ", "só falar", "", "Segure o + e conte o que aconteceu. Você confere antes de salvar."],

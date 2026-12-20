@@ -419,7 +419,7 @@ function QuemDeve({ itens = [], hojeIso, onCobrar }) {
 // Celular e computador: total que falta, quanto já passou do dia, barra por tempo de atraso e um hospital por linha;
 // tocar no hospital abre o que falta cair, com "Recebi" em cada um e "Cobrar".
 const QD_FX = [["No prazo", (d) => d <= 0], ["1 a 30 dias", (d) => d >= 1 && d <= 30], ["31 a 60 dias", (d) => d >= 31 && d <= 60], ["Mais de 60 dias", (d) => d > 60]];
-function QuemDeveTela({ itens = [], hojeIso, onCobrar }) {
+function QuemDeveTela({ itens = [], hojeIso, onCobrar, viaDe }) {
   const [ab, setAb] = useState(null);
   const dm = (iso) => fmtDatePt(iso).slice(0, 5);
   const mapa = new Map();
@@ -466,7 +466,7 @@ function QuemDeveTela({ itens = [], hojeIso, onCobrar }) {
                     <button type="button" className="pl-rb" onClick={() => recebi(it)} aria-label={"Marcar como recebido: " + it.nome}>Recebi</button>
                   </div>
                 ))}
-                {onCobrar && atr > 0.004 && <button type="button" className="btn btn-ghost qdt-cobrar" onClick={() => onCobrar(o.k)}>Cobrar pelo WhatsApp</button>}
+                {onCobrar && atr > 0.004 && <button type="button" className="btn btn-ghost qdt-cobrar" onClick={() => onCobrar(o.k)}>{viaDe && viaDe(o.k) === "email" ? "Cobrar por e-mail" : "Cobrar pelo WhatsApp"}</button>}
               </div>
             )}
           </div>

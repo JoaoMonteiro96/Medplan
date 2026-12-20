@@ -2146,7 +2146,7 @@ const AJUDA = [
   { c: "comecar", q: "Como vejo o ano inteiro de uma vez?", pc: true, p: ["No computador, abra Visão do ano, na barra do lado.", "O gráfico e a tabela mostram os 12 meses: quanto entrou, quanto saiu e a sobra. Clique em Mais detalhes para ver também imposto e investido.", "Use as abas para ver Por hospital, Despesas e Plantões.", "A última coluna soma até o mês de hoje. Os meses à frente aparecem mais claros: é o que já está lançado.", "Clique no nome de um mês (ou na barra dele) para abrir aquele mês.", "Para ver outro ano, use as setas ao lado do ano, no topo.", "Baixar planilha salva o ano num arquivo que abre no Excel."], ir: "ano" },
   { c: "comecar", q: "Como procuro uma tela, um hospital ou uma conta?", pc: true, p: ["No computador, clique em Buscar, no topo, ou aperte Ctrl + K (no Mac, ⌘ + K) ou a tecla /.", "Digite o que procura: o nome de uma tela, de um hospital, de uma conta, o código de um papel ou um mês (ex.: março).", "Use as setas para escolher e Enter para abrir."] },
   { c: "comecar", q: "Como baixo uma planilha (Excel)?", pc: true, p: ["No computador, as tabelas têm o botão Baixar planilha: Visão do ano, Recebimentos, Plantões por hospital, Contas, Rentabilidade mês a mês e Dividendos por papel.", "O arquivo abre no Excel, no Google Planilhas e no Numbers.", "Abriu tudo numa coluna só? No Excel, use Dados › De Texto/CSV e escolha ponto e vírgula como separador.", "Com os valores ocultos (olho), a planilha não baixa: mostre os valores antes."] },
-  { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", p: ["No celular: no modo Simples, toque em Me devem, na barra de baixo; no Completo, em Mais e depois em Quem me deve. No computador: Quem me deve, na barra do lado.", "No topo aparece quanto falta receber e quanto já passou do dia de cair. A barra separa o que está no prazo do que atrasou há até 30 dias, de 31 a 60 e há mais de 60.", "Toque num hospital para ver cada plantão que falta cair. Toque em Recebi quando o dinheiro entrar.", "Cobrar pelo WhatsApp abre a mensagem pronta para o financeiro do hospital."], ir: "deve" },
+  { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", p: ["No celular: no modo Simples, toque em Me devem, na barra de baixo; no Completo, em Mais e depois em Quem me deve. No computador: Quem me deve, na barra do lado.", "No topo aparece quanto falta receber e quanto já passou do dia de cair. A barra separa o que está no prazo do que atrasou há até 30 dias, de 31 a 60 e há mais de 60.", "Toque num hospital para ver cada plantão que falta cair. Toque em Recebi quando o dinheiro entrar.", "Cobrar abre a mensagem pronta para o financeiro do hospital, no WhatsApp ou no e-mail."], ir: "deve" },
   { c: "plantoes", q: "Como lanço um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia. Em Lançar neste dia, toque no hospital: já entra com o valor e o turno do último. Se o dia já tem plantão, toque antes em Lançar mais neste dia.", "Para outro valor ou turno, toque em Outro (na primeira vez, Plantão, cargo ou evento): escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Plantão que se repete: em Mais opções, use Repete a cada (1, 2, 3 ou 4 semanas). Pelo +, escolha Fixo, se repete."], ir: "calendario" },
   { c: "plantoes", q: "Mudei o valor de um plantão. Dá para mudar os outros do mesmo hospital?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Mude o valor, o turno ou as horas. Já fica salvo.", "Em Valer para quais plantões?, toque em Daqui em diante: os próximos plantões do hospital ainda não recebidos mudam juntos.", "Os anteriores não mudam. Errou? Toque em Desfazer."], ir: "calendario" },
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Em Plantões (no celular, aba Agenda): toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
@@ -2192,7 +2192,7 @@ const AJUDA = [
   { c: "avisos", q: "O aviso do celular não chegou. O que faço?", p: ["Toque na engrenagem, abra Lembretes no celular e veja se estão ligados. Toque em Enviar aviso de teste.", "O teste não chegou? Libere as notificações: toque no cadeado ao lado do endereço do site, em Permissões e em Notificações.", "No iPhone, só funciona com o Sallos na Tela de Início, aberto pelo ícone (iOS 16.4 ou mais novo).", "Vale para cada aparelho: ligue em cada um. E, se você já abriu o app no dia, o resumo daquele dia não vem."], ir: "backup" },
   { c: "avisos", q: "Como recebo aviso de dividendos e notícias dos meus papéis?", p: ["Toque na engrenagem e abra Lembretes no celular. Ligue os lembretes, se ainda não ligou.", "Em O que avisar, deixe marcado Dividendos e Notícias da sua carteira (cada um liga e desliga sozinho).", "Dividendos: aviso no dia em que cai e quando uma ação ou fundo seu anuncia um pagamento, com quanto você recebe e a data. Com os valores ocultos, o aviso não mostra quanto você recebe.", "Notícias: fato relevante, comunicado ao mercado, aviso aos investidores e relatório gerencial dos papéis que você tem, direto da B3. Toque no aviso para ler o documento.", "Só no modo Completo, onde fica a carteira. Os avisos chegam de manhã, com o app fechado."], ir: "backup" },
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na Hoje, o app pergunta Caiu na conta?: toque em Sim.", "Ou em Plantões › Recebimentos, toque em Recebi na linha. Recebi todos marca tudo de uma vez.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
-  { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Na primeira vez, digite o WhatsApp do financeiro e toque em Salvar.", "Escolha o tom da mensagem: Cordial, Direto ou Firme. Dá para mudar o texto à mão.", "Toque em Enviar pelo WhatsApp: a conversa abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o número, toque em Editar ao lado dele (ali mesmo ou na engrenagem, em Hospitais)."], ir: "faturamento" },
+  { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Escolha por onde cobrar: Celular (WhatsApp) ou E-mail.", "Na primeira vez, digite o WhatsApp ou o e-mail do financeiro e toque em Salvar.", "Escolha o tom da mensagem: Cordial, Direto ou Firme. Dá para mudar o texto à mão.", "Toque em Enviar: o WhatsApp ou o seu app de e-mail abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o contato, toque em Editar ao lado dele (ali mesmo ou na engrenagem, em Hospitais)."], ir: "faturamento" },
   { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Plantões › Recebimentos, toque na linha do cargo. Receita que se repete: abra Recebimentos de todo mês, toque nela e no lápis.", "Digite o valor novo.", "Em Vale para quais meses?, escolha Só (o mês aberto), Daqui em diante ou Todos os meses, e toque em Salvar alterações.", "Com Só ou Daqui em diante, os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
   { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital costuma pagar?, toque em Dia fixo do mês e, em Que dia o dinheiro cai?, toque no dia (5, 10, 15, 20, 25, 30 ou Outro).", "Hospital que já existe: ao lançar o plantão, abra Mais opções e, em Quando você recebe? (pelo botão +, Quando paga), toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Se o hospital não conta o mês de 1 a 31, escolha em Quais plantões entram em cada pagamento? (De 16 a 15, De 21 a 20 ou Outro). Embaixo aparece um exemplo de quando cada plantão cai.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
@@ -2212,8 +2212,8 @@ const AJUDA = [
   { c: "impostos", q: "Como o Sallos calcula meus impostos?", m: "completo", p: ["O valor é uma estimativa: a porcentagem que você pôs em cada hospital vezes o que recebeu dele.", "Em Impostos, a guia do mês mostra a soma do mês anterior e o dia de pagar. Com os lembretes ligados, o celular avisa no dia.", "Para mudar a porcentagem ou o dia do lembrete, abra Ajustar o imposto.", "O valor certo de cada guia quem informa é o contador."], ir: "contabilidade" },
   { c: "impostos", q: "A tela Impostos sumiu. O que é o Imposto padrão?", p: ["A tela Impostos só aparece no modo Completo. Para trocar, toque na engrenagem, em Modo do app.", "Imposto padrão (engrenagem › Hospitais) é a porcentagem com que um hospital novo começa. Dá para mudar a de cada hospital depois."], ir: "backup" },
   { c: "avisos", q: "Tem atalho para lançar plantão direto do ícone?", p: ["No Android, com o Sallos instalado na tela inicial, segure o dedo no ícone.", "Escolha Lançar plantão (abre o cadastro) ou Pagar conta (abre Contas).", "No iPhone o sistema ainda não mostra esses atalhos."] },
-  { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Para criar a conta: nome, e-mail, data de nascimento, especialidade, senha de 8 ou mais caracteres e o link de confirmação que chega no e-mail.", "No outro aparelho, abra sallos.com.br e entre com o mesmo e-mail e senha. Os dados aparecem lá.", "Sem conta, os dados ficam só neste aparelho."], ir: "backup" },
-  { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha nome completo, e-mail, data de nascimento e especialidade. Escolha uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Abra o link que chega no e-mail e depois entre. Não chegou? Veja a caixa de spam e se o e-mail foi digitado certo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
+  { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Para criar a conta: nome, e-mail, data de nascimento, especialidade, senha de 8 ou mais caracteres e o link de confirmação que chega no e-mail. Se aparecer o botão Continuar com o Google, dá para criar e entrar por ele, sem senha.", "No outro aparelho, abra sallos.com.br e entre do mesmo jeito (mesmo e-mail e senha, ou a mesma conta do Google). Os dados aparecem lá.", "Sem conta, os dados ficam só neste aparelho."], ir: "backup" },
+  { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha nome completo, e-mail, data de nascimento e especialidade. Escolha uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Se aparecer o botão Continuar com o Google, toque nele e escolha a sua conta do Google: não precisa de senha nem de link. O app pede depois a data de nascimento e a especialidade.", "Abra o link que chega no e-mail e depois entre. Não chegou? Veja a caixa de spam e se o e-mail foi digitado certo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
   { c: "conta", q: "Abri o app e está vazio. O que faço?", p: ["Não apague nada. Primeiro confira o mês, no topo da tela.", "Tinha conta? Toque na engrenagem, em Nuvem e conta e em Entrar ou criar conta, com o mesmo e-mail. Os dados voltam da nuvem.", "Tem um arquivo de backup? Engrenagem › Seus dados › Importar backup.", "Sem conta e sem backup, os dados estavam só no aparelho ou no navegador antigo. Não há como trazer de volta."], ir: "backup" },
   { c: "conta", q: "Apareceu \"Os dados deste aparelho não abriram\" ou \"Sem espaço no aparelho\". E agora?", p: ["Os dados deste aparelho não abriram: toque em Baixar cópia e guarde o arquivo.", "Tem conta? Entre nela: o que estava na nuvem volta. Sem conta, use Importar backup (engrenagem › Seus dados), se tiver um.", "Sem espaço no aparelho: as últimas mudanças não foram salvas. Libere espaço no celular e toque em Tentar de novo."], ir: "backup" },
   { c: "conta", q: "Como convido um colega para usar o Sallos?", p: ["Toque na engrenagem e em Convidar um colega (o convite também aparece na Hoje, depois do primeiro plantão).", "Escolha por onde mandar (WhatsApp, por exemplo). A mensagem já vai pronta, com o link.", "O colega abre o link e cai direto em Criar conta.", "No iPhone, o melhor é ele instalar o Sallos na Tela de Início antes de criar a conta."], ir: "backup" },
@@ -2393,6 +2393,21 @@ function FeriasSheet({ lista = [], calcular, onSalvar, onApagar, onTirar, onClos
 const soDigitos = (t) => String(t || "").replace(/\D/g, "");
 const linkWhats = (num, texto) => { let d = soDigitos(num); if (d && d.length <= 11) d = "55" + d; return `https://wa.me/${d}?text=${encodeURIComponent(texto)}`; };
 const fmtFone = (t) => { const d = soDigitos(t).replace(/^55(?=\d{10,11}$)/, ""); if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return t || ""; };
+// cobrança por celular (WhatsApp) ou por e-mail (20/12/2026, pedido do João): cada hospital guarda cobrarWhats, cobrarEmail e cobrarVia ("whats" | "email")
+const emailOk = (t) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(t || "").trim());
+const viaCobranca = (v) => (v && (v.cobrarVia === "email" || (!v.cobrarVia && v.cobrarEmail && !v.cobrarWhats)) ? "email" : "whats");
+const linkEmail = (email, assunto, texto) => `mailto:${emailOk(email) ? String(email).trim() : ""}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(texto)}`;
+const assuntoCobranca = (itens) => { const pl = itens.length > 0 && itens.every((i) => i.tipo === "plantao"), um = itens.length === 1; return um ? (pl ? "Pagamento de plantão em aberto" : "Pagamento em aberto") : (pl ? "Pagamentos de plantões em aberto" : "Pagamentos em aberto"); };
+const IconCel = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>;
+const IconCarta = ({ size = 16 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 7.5 8.5 6 8.5-6" /></svg>;
+// escolha de por onde cobrar: Celular (WhatsApp) ou E-mail
+function ViaCobranca({ id, via, onMuda }) {
+  return (
+    <div className="cob-via" role="radiogroup" aria-label="Cobrar por" id={id}>
+      {[["whats", "Celular", <IconCel key="i" />], ["email", "E-mail", <IconCarta key="i" />]].map(([k, l, ic]) => <button key={k} type="button" role="radio" aria-checked={via === k} data-via={k} className={via === k ? "on" : ""} onClick={() => via !== k && onMuda(k)}>{ic}{l}</button>)}
+    </div>
+  );
+}
 function mensagemCobranca(itens, tom = "cordial") {
   const dm = (it) => { const m = String(it.dateLabel || "").match(/(\d{2})\/(\d{2})/); return m ? `${m[1]}/${m[2]}` : fmtDatePt(it.dateIso).slice(0, 5); };
   const tot = itens.reduce((a, i) => a + (Number(i.gross) || Number(i.net) || 0), 0);
@@ -2410,72 +2425,88 @@ function mensagemCobranca(itens, tom = "cordial") {
   return `Olá, tudo bem? ${oQue} ainda não ${um ? "caiu" : "caíram"} na minha conta. Consegue verificar, por favor? Obrigado!`;
 }
 // campo do WhatsApp de cobrança com Salvar e Editar (13/12/2026, pedido do João): o número salvo aparece escrito, com "Editar"
-function FoneCobranca({ id, salvo = "", nome = "", onSalvar, onMuda }) {
-  const dSalvo = soDigitos(salvo);
-  const [valor, setValor] = useState(() => fmtFone(salvo || ""));
+// tipo "email" (20/12/2026): o mesmo campo guarda o e-mail do financeiro
+function FoneCobranca({ id, salvo = "", nome = "", onSalvar, onMuda, tipo = "fone" }) {
+  const mail = tipo === "email", rot = mail ? "E-mail" : "WhatsApp";
+  const limpa = (t) => (mail ? String(t || "").trim().toLowerCase() : soDigitos(t));
+  const mostra = (t) => (mail ? String(t || "").trim() : fmtFone(t));
+  const dSalvo = limpa(salvo);
+  const [valor, setValor] = useState(() => mostra(salvo || ""));
   const [editando, setEditando] = useState(!dSalvo);
   const [erro, setErro] = useState("");
   const ref = useRef(null);
   const muda = (t) => { setValor(t); setErro(""); onMuda && onMuda(t); };
   const salvar = () => {
-    const d = soDigitos(valor);
-    if (d && (d.length < 10 || d.length > 13)) { setErro("Coloque o número com DDD, como (71) 99999-9999."); return; }
-    if (d !== dSalvo) { onSalvar(d); avisar(d ? `WhatsApp${nome ? " de " + nome : ""} salvo` : `WhatsApp${nome ? " de " + nome : ""} apagado`); }
-    muda(fmtFone(d)); setEditando(!d);
+    const d = limpa(valor);
+    if (mail ? (d && !emailOk(d)) : (d && (d.length < 10 || d.length > 13))) { setErro(mail ? "Confira o e-mail, como financeiro@hospital.com.br." : "Coloque o número com DDD, como (71) 99999-9999."); return; }
+    if (d !== dSalvo) { onSalvar(d); avisar(d ? `${rot}${nome ? " de " + nome : ""} salvo` : `${rot}${nome ? " de " + nome : ""} apagado`); }
+    muda(mostra(d)); setEditando(!d);
   };
   if (!editando && dSalvo) return (
     <div className="fone-cob salvo">
-      <span className="fone-cob-n mono" id={id + "-txt"}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>{fmtFone(salvo)}</span>
-      <button type="button" className="btn btn-ghost sm" id={id + "-editar"} aria-label={"Editar o WhatsApp" + (nome ? " de " + nome : "")} onClick={() => { muda(fmtFone(salvo)); setEditando(true); setTimeout(() => { try { ref.current && ref.current.focus(); } catch (e) {} }, 40); }}>Editar</button>
+      <span className={"fone-cob-n" + (mail ? "" : " mono")} id={id + "-txt"}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16A34A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg><i>{mostra(salvo)}</i></span>
+      <button type="button" className="btn btn-ghost sm" id={id + "-editar"} aria-label={"Editar o " + (mail ? "e-mail" : "WhatsApp") + (nome ? " de " + nome : "")} onClick={() => { muda(mostra(salvo)); setEditando(true); setTimeout(() => { try { ref.current && ref.current.focus(); } catch (e) {} }, 40); }}>Editar</button>
     </div>
   );
   return (
     <>
       <div className="fone-cob">
-        <input ref={ref} id={id} type="tel" inputMode="tel" autoComplete="off" placeholder="(71) 99999-9999" value={valor} aria-invalid={erro ? "true" : undefined}
-          onChange={(e) => muda(e.target.value)} onBlur={() => muda(fmtFone(valor))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); salvar(); } }} />
+        <input ref={ref} id={id} type={mail ? "email" : "tel"} inputMode={mail ? "email" : "tel"} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="off" placeholder={mail ? "financeiro@hospital.com.br" : "(71) 99999-9999"} value={valor} aria-invalid={erro ? "true" : undefined}
+          onChange={(e) => muda(e.target.value)} onBlur={() => muda(mostra(valor))} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); salvar(); } }} />
         <button type="button" className="btn btn-primary sm" id={id + "-salvar"} onClick={salvar}>Salvar</button>
       </div>
       {erro && <div className="field-hint fone-cob-erro" role="alert">{erro}</div>}
     </>
   );
 }
-// Configurações › WhatsApp de cobrança (28/11/2026): o número do financeiro de cada hospital, usado no botão Cobrar
-function CobrancaCard({ vinculos = [], onSalvar }) {
+// Configurações › Hospitais › Contato de cobrança (28/11/2026; celular ou e-mail desde 20/12/2026): o contato do financeiro de cada hospital, usado no botão Cobrar
+function CobrancaCard({ vinculos = [], onSalvar, onContato }) {
   const ativos = vinculos.filter((v) => !v.arquivado);
-  if (!ativos.length) return <div className="card"><div className="card-head"><h3 className="card-title">WhatsApp de cobrança</h3></div><div className="empty-state">Cadastre um hospital ou clínica para guardar o WhatsApp do financeiro.</div></div>;
+  if (!ativos.length) return <div className="card"><div className="card-head"><h3 className="card-title">Contato de cobrança</h3></div><div className="empty-state">Cadastre um hospital ou clínica para guardar o contato do financeiro.</div></div>;
   return (
     <div className="card cob-cfg" id="cfg-cobranca">
-      <div className="card-head"><h3 className="card-title">WhatsApp de cobrança</h3></div>
-      <p className="line-sub" style={{ marginTop: 0 }}>Quando um pagamento atrasa, o botão Cobrar abre a conversa com este número e a mensagem pronta.</p>
-      {ativos.map((v) => (
-        <div key={v.id} className="field cob-cfg-l">
-          <label htmlFor={"cobw-" + v.id}><span className="legend-dot" style={{ background: v.cor }} />{v.nome}</label>
-          <FoneCobranca id={"cobw-" + v.id} salvo={v.cobrarWhats || ""} nome={v.nome} onSalvar={(d) => onSalvar(v.id, d)} />
+      <div className="card-head"><h3 className="card-title">Contato de cobrança</h3></div>
+      <p className="line-sub" style={{ marginTop: 0 }}>Quando um pagamento atrasa, o botão Cobrar abre o WhatsApp ou o e-mail com a mensagem pronta.</p>
+      {ativos.map((v) => { const via = viaCobranca(v), mail = via === "email"; return (
+        <div key={v.id} className="field cob-cfg-l" data-cob-hosp={v.nome}>
+          <label htmlFor={(mail ? "cobe-" : "cobw-") + v.id}><span className="legend-dot" style={{ background: v.cor }} />{v.nome}</label>
+          <ViaCobranca id={"cobv-" + v.id} via={via} onMuda={(k) => onContato && onContato(v.id, { cobrarVia: k })} />
+          {mail ? <FoneCobranca key="e" tipo="email" id={"cobe-" + v.id} salvo={v.cobrarEmail || ""} nome={v.nome} onSalvar={(d) => onContato && onContato(v.id, { cobrarEmail: d })} />
+            : <FoneCobranca key="w" id={"cobw-" + v.id} salvo={v.cobrarWhats || ""} nome={v.nome} onSalvar={(d) => onSalvar(v.id, d)} />}
         </div>
-      ))}
+      ); })}
     </div>
   );
 }
-function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onClose }) {
+function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onSalvarContato, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   const [num, setNum] = useState(fmtFone(vinculo.cobrarWhats || ""));
+  // celular (WhatsApp) ou e-mail (20/12/2026): a escolha fica guardada no hospital
+  const [via, setVia] = useState(() => viaCobranca(vinculo)), mail = via === "email";
+  const [email, setEmail] = useState(vinculo.cobrarEmail || "");
+  const trocarVia = (k) => { setVia(k); onSalvarContato && onSalvarContato(vinculo.id, { cobrarVia: k }); };
   const [tom, setTom] = useState("cordial");
   const [texto, setTexto] = useState(() => mensagemCobranca(itens));
   const trocarTom = (t) => { setTom(t); setTexto(mensagemCobranca(itens, t)); };
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
-  const enviar = () => { const d = soDigitos(num); if (d !== soDigitos(vinculo.cobrarWhats) && (!d || (d.length >= 10 && d.length <= 13))) onSalvarNumero(vinculo.id, d); window.open(linkWhats(d, texto), "_blank", "noopener"); onClose(); };
+  const enviar = () => {
+    if (mail) { const m = String(email || "").trim().toLowerCase(); if (m !== (vinculo.cobrarEmail || "") && (!m || emailOk(m)) && onSalvarContato) onSalvarContato(vinculo.id, { cobrarEmail: m }); window.open(linkEmail(m, assuntoCobranca(itens), texto), "_self"); onClose(); return; }
+    const d = soDigitos(num); if (d !== soDigitos(vinculo.cobrarWhats) && (!d || (d.length >= 10 && d.length <= 13))) onSalvarNumero(vinculo.id, d); window.open(linkWhats(d, texto), "_blank", "noopener"); onClose();
+  };
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet cob" role="dialog" aria-modal="true" aria-label={"Cobrar " + vinculo.nome} id="cobrar-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="cob-h"><span className="legend-dot" style={{ background: vinculo.cor }} /><div className="sheet-title" style={{ margin: 0 }}>Cobrar {vinculo.nome}</div></div>
         <div className="cob-lista">{itens.map((it) => <div key={it.key}><span>{it.tipo === "plantao" ? "Plantão " + (String(it.dateLabel || "").match(/\d{2}\/\d{2}/) || [""])[0] : it.dateLabel}<small>devia ter caído em {fmtDatePt(it.dateIso).slice(0, 5)}</small></span><b className="mono">{fmtBRL(Number(it.gross) || Number(it.net) || 0)}</b></div>)}</div>
-        <div className="field"><label htmlFor="cob-num">WhatsApp do financeiro</label><FoneCobranca id="cob-num" salvo={vinculo.cobrarWhats || ""} nome={vinculo.nome} onSalvar={(d) => onSalvarNumero(vinculo.id, d)} onMuda={setNum} />
-          {!vinculo.cobrarWhats && <div className="field-hint">Sem número, você escolhe o contato no WhatsApp.</div>}</div>
+        <ViaCobranca id="cob-via" via={via} onMuda={trocarVia} />
+        {mail ? <div className="field"><label htmlFor="cob-mail">E-mail do financeiro</label><FoneCobranca key="e" tipo="email" id="cob-mail" salvo={vinculo.cobrarEmail || ""} nome={vinculo.nome} onSalvar={(d) => onSalvarContato && onSalvarContato(vinculo.id, { cobrarEmail: d })} onMuda={setEmail} />
+          {!vinculo.cobrarEmail && <div className="field-hint">Sem e-mail, você escolhe para quem mandar no seu app de e-mail.</div>}</div>
+          : <div className="field"><label htmlFor="cob-num">WhatsApp do financeiro</label><FoneCobranca key="w" id="cob-num" salvo={vinculo.cobrarWhats || ""} nome={vinculo.nome} onSalvar={(d) => onSalvarNumero(vinculo.id, d)} onMuda={setNum} />
+          {!vinculo.cobrarWhats && <div className="field-hint">Sem número, você escolhe o contato no WhatsApp.</div>}</div>}
         <div className="cob-tom chip-row" role="radiogroup" aria-label="Tom da mensagem" id="cob-tom">{[["cordial", "Cordial"], ["direto", "Direto"], ["firme", "Firme"]].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={tom === k} data-tom={k} className={`chip sm ${tom === k ? "active" : ""}`} onClick={() => trocarTom(k)}>{l}</button>)}</div>
         <div className="field"><label htmlFor="cob-txt">Mensagem</label><textarea id="cob-txt" rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
-        <button type="button" className="btn btn-primary cob-env" id="cob-enviar" onClick={enviar}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20l1.3-5.1A8.4 8.4 0 1 1 21 11.5Z" /></svg>Enviar pelo WhatsApp</button>
+        <button type="button" className="btn btn-primary cob-env" id="cob-enviar" data-via={via} onClick={enviar}>{mail ? <><IconCarta size={18} />Enviar por e-mail</> : <><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20l1.3-5.1A8.4 8.4 0 1 1 21 11.5Z" /></svg>Enviar pelo WhatsApp</>}</button>
       </div>
     </div>
   );
@@ -2574,7 +2605,7 @@ function ValorCaiuSheet({ v, onSalvar, onClose }) {
 // quem criou a conta antes de 18/12/2026 não tem nome, nascimento e especialidade: pede uma vez (volta em 3 dias com "Agora não")
 function PerfilSheet({ inicial = {}, onSalvar, onDepois }) {
   useVoltar(true, onDepois);
-  const [nome, setNome] = useState(inicial.nome || "");
+  const [nome, setNome] = useState(inicial.nome || inicial.full_name || inicial.name || ""); // quem entrou pelo Google já vem com o nome
   const [nasc, setNasc] = useState(inicial.nascimento || "");
   const [espec, setEspec] = useState("");
   const [especOutra, setEspecOutra] = useState("");
@@ -3191,10 +3222,14 @@ const AUTH_CSS = `
   .auth-legal { margin-top: 12px; font-size: 14px; color: #566377; line-height: 1.5; text-align: center; } .auth-legal a { display: inline-block; padding: 10px 8px; }
   .auth-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(15,30,24,.08); font-size: 14px; color: #566377; text-align: center; }
   .auth-foot .auth-link { display: block; margin: 0 auto; }
+  .auth-google { width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid #D5DCE3; border-radius: 14px; background: #fff; color: #0F172A; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .auth-google:disabled { opacity: .6; } .auth-google:focus-visible { outline: 2px solid #15803D; outline-offset: 1px; } .auth-google svg { flex: none; }
+  .auth-google-nota { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #566377; text-align: center; } .auth-google-nota a { color: #15803D; font-weight: 600; }
+  .auth-ou { display: flex; align-items: center; gap: 12px; margin: 16px 0 2px; font-size: 12px; color: #64748B; } .auth-ou::before, .auth-ou::after { content: ""; flex: 1; height: 1px; background: rgba(15,30,24,.1); }
 `;
 
 // versão dos Termos e da Política que a pessoa aceitou ao criar a conta (fica em mediplan-aceite, com a data)
-const TERMOS_VERSAO = "2026-12-18";
+const TERMOS_VERSAO = "2026-12-20";
 // especialidades da tela "Criar conta" (ficam no cadastro, user_metadata.especialidade)
 const ESPECIALIDADES = ["Alergia e imunologia", "Anestesiologia", "Cardiologia", "Cirurgião", "Clínica médica", "Dermatologia", "Endocrinologia e metabologia", "Endoscopia", "Gastroenterologia", "Genética médica", "Geriatria", "Ginecologia e obstetrícia", "Hematologia e hemoterapia", "Homeopatia", "Infectologia", "Medicina de emergência", "Medicina de família e comunidade", "Medicina intensiva", "Medicina legal e perícia médica", "Nefrologia", "Neurocirurgia", "Neurologia", "Nutrologia", "Oftalmologia", "Oncologia clínica", "Ortopedia e traumatologia", "Otorrinolaringologia", "Patologia clínica / medicina laboratorial", "Pediatria", "Pneumologia", "Psiquiatria", "Radiologia e diagnóstico por imagem", "Radioterapia", "Reumatologia"];
 const ESPEC_OUTRAS = ["Residente", "Estudante de medicina", "Outra especialidade"];
@@ -3208,7 +3243,18 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const [pw2, setPw2] = useState(""); // repetir a senha (ao criar a conta e ao trocar a senha)
   const [verSenha, setVerSenha] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState(aviso ? { text: aviso, err: false } : null);
+  const [msg, setMsg] = useState(() => {
+    if (aviso) return { text: aviso, err: false };
+    try { // volta com erro no endereço (Google recusado, link vencido): avisa e limpa o endereço
+      const t = location.search.replace(/^\?/, "") + "&" + location.hash.replace(/^#/, "");
+      if (/(^|&)error(_code|_description)?=/.test(t)) {
+        const venceu = /otp_expired|expired/.test(t);
+        history.replaceState(history.state, "", location.pathname);
+        return { err: true, text: venceu ? "Esse link já venceu. Peça outro e abra logo que chegar." : "Não deu para entrar. Tente de novo ou use e-mail e senha." };
+      }
+    } catch (e) {}
+    return null;
+  });
   const [aceite, setAceite] = useState(false);
   const [nome, setNome] = useState("");
   const [nasc, setNasc] = useState("");
@@ -3225,6 +3271,19 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   );
   const run = async (fn) => { setBusy(true); setMsg(null); try { await fn(await getSupabase(cfg)); } catch (e) { setMsg({ err: true, text: authMsg(e) }); } finally { setBusy(false); } };
   const back = window.location.origin + window.location.pathname;
+  // "Continuar com o Google" (20/12/2026, pedido do João): entra ou cria a conta com o Gmail. O botão só aparece quando o Google está
+  // ligado na nuvem (pergunta pública /auth/v1/settings); até lá a tela fica como era. O aceite dos Termos fica anotado no toque.
+  const [google, setGoogle] = useState(() => { try { return sessionStorage.getItem("sallos-google") === "1"; } catch (e) { return false; } });
+  useEffect(() => {
+    if (!cfg || !cfg.url) return; let vivo = true;
+    fetch(cfg.url + "/auth/v1/settings", { headers: { apikey: cfg.key } }).then((r) => r.json()).then((d) => { const on = !!(d && d.external && d.external.google); try { sessionStorage.setItem("sallos-google", on ? "1" : "0"); } catch (e) {} if (vivo) setGoogle(on); }).catch(() => {});
+    return () => { vivo = false; };
+  }, []);
+  const comGoogle = () => run(async (sb) => {
+    try { localStorage.setItem("mediplan-google-aceite", JSON.stringify({ em: new Date().toISOString(), versao: TERMOS_VERSAO })); } catch (e) {}
+    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: back, queryParams: { prompt: "select_account" } } });
+    if (error) throw error;
+  });
   const submit = () => {
     const senhasDiferentes = () => setMsg({ err: true, text: "As duas senhas não são iguais. Digite de novo." });
     if (mode === "nova" && pw.length >= 8 && pw !== pw2) return senhasDiferentes();
@@ -3266,6 +3325,14 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
             <button className={mode === "criar" ? "on" : ""} onClick={() => trocarModo("criar")}>Criar conta</button>
           </div>
         )}
+        {google && !navDentroDeApp() && (mode === "entrar" || mode === "criar") && (<>
+          <button type="button" className="auth-google" id="auth-google" disabled={busy} onClick={comGoogle}>
+            <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z" /><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z" /><path fill="#FBBC05" d="M10.5 28.6A14.5 14.5 0 0 1 9.7 24c0-1.6.3-3.2.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z" /><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z" /></svg>
+            Continuar com o Google
+          </button>
+          <p className="auth-google-nota">Ao continuar com o Google, você aceita os <a href="/termos/" target="_blank" rel="noopener">Termos</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de privacidade</a>.</p>
+          <div className="auth-ou" aria-hidden="true"><span>ou</span></div>
+        </>)}
         {mode === "criar" && (<><label htmlFor="auth-nome">Nome completo</label><input id="auth-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Como no seu CRM" /></>)}
         {mode !== "nova" && (<><label htmlFor="auth-email">E-mail</label><input id="auth-email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
         {mode === "criar" && (<>
@@ -4395,6 +4462,7 @@ function App() {
   const siglaDoVinculo = (id, sigla) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, sigla: siglaLimpa(sigla) } : v));
   const updateShiftPrazo = (id, val) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, prazoDias: Number(val) || 0, payDate: pagEm(s.date, Number(val) || 0) } : s));
   const salvarNumeroCobranca = (id, num) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cobrarWhats: num } : v));
+  const salvarContatoCobranca = (id, d) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, ...(d || {}) } : v)); // cobrarEmail, cobrarVia
   // tudo que esse hospital ainda deve (este mês e o anterior), para a mensagem de cobrança
   const atrasadosDe = (vid) => {
     const h = new Date(), hoje = todayStr();
@@ -4816,6 +4884,16 @@ function App() {
     const t = setTimeout(() => setPerfilAb(true), 2500);
     return () => clearTimeout(t);
   }, [session, bvAberto]);
+  // conta criada ou aberta pelo Google (20/12/2026): o aceite dos Termos, anotado no toque em "Continuar com o Google", vai para a conta
+  useEffect(() => {
+    const u = session && session.user; if (!u || !cloudCfg) return;
+    let ac = null; try { ac = JSON.parse(localStorage.getItem("mediplan-google-aceite") || "null"); } catch (e) {}
+    if (!ac || !ac.em) return;
+    lsSet("mediplan-google-aceite", null);
+    if (!lsGet("mediplan-aceite")) lsSet("mediplan-aceite", JSON.stringify(ac));
+    if ((u.user_metadata || {}).aceite_em) return;
+    getSupabase(cloudCfg).then((sb) => sb.auth.updateUser({ data: { aceite_em: ac.em, aceite_versao: ac.versao, entrou_por: "google" } })).catch(() => {});
+  }, [session]);
   const salvarPerfil = async (d) => {
     const sb = await getSupabase(cloudCfg);
     const { data, error } = await sb.auth.updateUser({ data: d });
@@ -8138,6 +8216,12 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .fone-cob-n { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; color: var(--text); min-width: 0; }
         .fone-cob.salvo .btn { min-height: 36px; border: 0; background: none; color: var(--verde-t); font-weight: 600; }
         .field-hint.fone-cob-erro { color: var(--brick, #B91C1C); }
+        .fone-cob-n i { font-style: normal; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fone-cob-n svg { flex: none; }
+        /* cobrar por celular ou por e-mail (20/12/2026) */
+        .cob-via { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); margin: 0 0 12px; }
+        .cob-via button { flex: 1; min-width: 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; border-radius: 10px; background: none; color: var(--text-dim); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .cob-via button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(15,30,24,.12); }
+        .cob-cfg .cob-via { margin: 0 0 8px; }
         .cob .field .fone-cob + .field-hint { margin-top: 6px; }
         /* modo Simples x Completo */
         .modo-esc { display: grid; gap: 10px; }
@@ -10409,7 +10493,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
         )}
         {activeTab === "deve" && (
-          <QuemDeveTela itens={quemDeve()} hojeIso={todayStr()} desk={desk}
+          <QuemDeveTela itens={quemDeve()} hojeIso={todayStr()} desk={desk} viaDe={(id) => viaCobranca(vinculos.find((x) => x.id === id))}
             onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} />
         )}
         {activeTab === "metas" && (
@@ -10434,7 +10518,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             catAprendida={contab.catAprendida || {}} aprenderCat={(desc, cat) => { const k = chaveLoja(desc); if (k) setContab((p) => ({ ...p, catAprendida: { ...(p.catAprendida || {}), [k]: cat } })); }} />
         )}
         {activeTab === "backup" && (
-          <BackupTab onInstalar={desk || appInstalado() ? null : abrirInstalar} cobrancaCard={<CobrancaCard vinculos={vinculos} onSalvar={salvarNumeroCobranca} />} nCobranca={vinculos.filter((v) => !v.arquivado && v.cobrarWhats).length} modo={modoApp} onModo={trocarModo} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} downloadBackup={downloadBackup} fileInputRef={fileInputRef} handleImportFile={handleImportFile} saveError={saveError}
+          <BackupTab onInstalar={desk || appInstalado() ? null : abrirInstalar} cobrancaCard={<CobrancaCard vinculos={vinculos} onSalvar={salvarNumeroCobranca} onContato={salvarContatoCobranca} />} nCobranca={vinculos.filter((v) => !v.arquivado && (v.cobrarWhats || v.cobrarEmail)).length} modo={modoApp} onModo={trocarModo} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} downloadBackup={downloadBackup} fileInputRef={fileInputRef} handleImportFile={handleImportFile} saveError={saveError}
             notifCard={<LembretesCard on={notifOn} setOn={setNotifOn} itens={lembretes} tipos={notifTipos} setTipo={setNotifTipo} carteira={!simples} />}
             themeCard={<ThemeCard tema={tema} setTema={setTema} />} calendarioCard={<CalendarioCfgCard onAgenda={() => { const n = baixarAgenda(shifts, vinculoMap); avisar(n ? "Abra o arquivo baixado para pôr os plantões na agenda" : "Nenhum plantão de hoje em diante"); registrarUso("agenda-ics"); }} nAgenda={shifts.filter((x) => x.date >= todayStr() && !x.passado).length} semanaSeg={!!contab.semanaSegunda} setSemanaSeg={(v) => setContab((c) => ({ ...c, semanaSegunda: v }))} mostra={contab.calMostra || "tudo"} setMostra={(v) => setContab((c) => ({ ...c, calMostra: v }))} />} semanaSeg={!!contab.semanaSegunda} calMostra={contab.calMostra || "tudo"} goTab={goTab} conta={session && session.user ? session.user.email : ""} cloudLabel={cloudLabel} resumo={{ tema, discreto, pinOn: !!pinHash, notifOn }}
             privacyCard={<PrivacyCard discreto={discreto} setDiscreto={setDiscreto} pinOn={!!pinHash} onSetPin={setPinHash} bioId={bioId} onSetBio={setBioId} onRemovePin={() => { if (window.confirm("Remover a trava deste aparelho?")) setPinHash(""); }} />}
@@ -10459,7 +10543,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {semanaAb && <SemanaSheet numeros={semanaNumeros} logado={!!(session && session.user)} onClose={() => setSemanaAb(false)} />}
       {caixaAb && <CaixaSheet c={caixaPrev} onClose={() => setCaixaAb(false)} />}
       {instalar.ab && <InstalarSheet avisoConta={!session && shifts.length + expenses.length + recurringExpenses.length + investments.length > 0} onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={() => setInstalar((p) => ({ ...p, ab: false }))} />}
-      {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
+      {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarContato={salvarContatoCobranca} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
@@ -12069,7 +12153,7 @@ function BackupTab({ onInstalar = null, calendarioCard = null, semanaSeg = false
         {row("lembretes", "#F59E0B", ic(<><path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7" /><path d="M10 20a2 2 0 0 0 4 0" /></>), "Lembretes no celular", resumo.notifOn ? "Ligados" : "Desligados")}
       </div>
       <div className="cfg-group">
-        {row("hospitais", "#14B8A6", ic(<><path d="M4 21V6.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 16 6.5V21" /><path d="M16 11h2.5a1.5 1.5 0 0 1 1.5 1.5V21" /><path d="M2.5 21h19" /><path d="M10 8.5v4M8 10.5h4" /><path d="M8.5 21v-3.5h3V21" /></>), "Hospitais", "Imposto " + (Number(taxRateGeral) || 0).toLocaleString("pt-BR") + "% · " + (nCobranca ? nCobranca + (nCobranca === 1 ? " WhatsApp de cobrança" : " WhatsApps de cobrança") : "WhatsApp de cobrança"))}
+        {row("hospitais", "#14B8A6", ic(<><path d="M4 21V6.5a1.5 1.5 0 0 1 1.5-1.5h9A1.5 1.5 0 0 1 16 6.5V21" /><path d="M16 11h2.5a1.5 1.5 0 0 1 1.5 1.5V21" /><path d="M2.5 21h19" /><path d="M10 8.5v4M8 10.5h4" /><path d="M8.5 21v-3.5h3V21" /></>), "Hospitais", "Imposto " + (Number(taxRateGeral) || 0).toLocaleString("pt-BR") + "% · " + (nCobranca ? nCobranca + (nCobranca === 1 ? " contato de cobrança" : " contatos de cobrança") : "contato de cobrança"))}
         {row("dados", "#3B82F6", ic(<><ellipse cx="12" cy="6" rx="7.5" ry="3" /><path d="M4.5 6v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6" /><path d="M4.5 12v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6" /></>), "Seus dados", modo !== "simples" ? "Backup, carteira inicial e apagar" : "Backup e apagar")}
       </div>
       {/* 17/12/2026: falar com a gente e a versão do app (para o suporte saber qual versão a pessoa tem) */}

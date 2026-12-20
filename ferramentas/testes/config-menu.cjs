@@ -1,6 +1,6 @@
 // 20/12/2026 (pedido do João: "compile esse menu de configurações... retire isso de tela de imposto"):
 // menu das Configurações mais curto. Saiu "Tela Impostos" (a tela aparece sempre no Completo, mesmo para quem tinha escondido);
-// "Hospitais" junta Imposto padrão e WhatsApp de cobrança; "Seus dados" junta Backup, Posição inicial (só no Completo) e Apagar dados.
+// "Hospitais" junta Imposto padrão e Contato de cobrança; "Seus dados" junta Backup, Posição inicial (só no Completo) e Apagar dados.
 // Aceita "fotos" (ferramentas/saida/config). Só dados fictícios.
 const { chromium } = require('playwright');
 const { servidor, abrirApp, irPara } = require('../comum.cjs');
@@ -21,10 +21,10 @@ const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const ou
     if (await p.evaluate(() => /Tela Impostos/.test(document.querySelector('.cfg') ? document.querySelector('.cfg').innerText : ''))) falhas.push('"Tela Impostos" ainda escrito' + L);
     const larg = await p.evaluate(() => document.documentElement.scrollWidth); if (larg > w + 1) falhas.push('menu sai da tela (' + larg + ')' + L);
     if (FOTOS) await p.screenshot({ path: `${out}/menu-${w}-${tema}-${cenario}.png`, fullPage: w < 1100 });
-    // Hospitais: imposto padrão + WhatsApp de cobrança
+    // Hospitais: imposto padrão + Contato de cobrança
     await p.click('[data-cfg="hospitais"]'); await p.waitForTimeout(500);
     if (!(await p.$('#cfg-tax'))) falhas.push('Hospitais sem o imposto padrão' + L);
-    if (!(await p.$('#cfg-cobranca'))) falhas.push('Hospitais sem o WhatsApp de cobrança' + L);
+    if (!(await p.$('#cfg-cobranca'))) falhas.push('Hospitais sem o Contato de cobrança' + L);
     if (await p.evaluate(() => document.querySelector('#cfg-tax').disabled)) falhas.push('imposto padrão travado' + L);
     await p.fill('#cfg-tax', '12'); await p.waitForTimeout(300);
     let l2 = await p.evaluate(() => document.documentElement.scrollWidth); if (l2 > w + 1) falhas.push('Hospitais sai da tela (' + l2 + ')' + L);
