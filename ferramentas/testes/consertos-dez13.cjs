@@ -55,6 +55,9 @@ const FOTOS = process.argv.includes('fotos');
   // ---- 3) puxar para atualizar: travado só no iPhone e no iPad ----
   const trava = (pg) => pg.evaluate(() => ({ html: getComputedStyle(document.documentElement).overscrollBehaviorY, body: getComputedStyle(document.body).overscrollBehaviorY, ios: document.documentElement.classList.contains('ios'), vp: document.querySelector('meta[name="viewport"]').content }));
   const a = await trava(p);
+  // letra sempre no tamanho do app: não acompanha a "letra grande" do celular (20/12/2026, print de um S24 com tudo 30% maior)
+  const tsa = await p.evaluate(() => { const c = getComputedStyle(document.documentElement); return c.textSizeAdjust || c.webkitTextSizeAdjust; });
+  ok(tsa === '100%', 'a letra não acompanha a letra grande do celular', String(tsa));
   ok(a.html !== 'none' && a.body !== 'none' && !a.ios, 'Android e computador: a tela pode ser puxada para atualizar', JSON.stringify(a));
   const ctxI = await nav.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block', userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
   const pi = await ctxI.newPage(); await pi.goto(srv.url); await pi.waitForTimeout(2600);

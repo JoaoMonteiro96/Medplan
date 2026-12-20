@@ -9797,6 +9797,8 @@ button.hj-lin{cursor:pointer}
    Só no iPhone e no iPad (classe ios, posta pelo index.html): no Android a regra tirava o "puxar para atualizar" */
 html.ios,html.ios body{overscroll-behavior-y:none}
 html.ios .app select{font-size:16px}
+/* letra sempre no tamanho do app: não acompanha a "letra grande" do celular (pedido do João, 20/12/2026; print do S24 com tudo 30% maior) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (max-width:1099px){:root .app.app .topwrap::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:60vh;background:#0B3D2E;pointer-events:none}}
 @media print{:root .app.app .topwrap::before{display:none}}
 /* revisão do print: nome que a pessoa escreve quando a leitura não achou (título grande da tela de um investimento) */

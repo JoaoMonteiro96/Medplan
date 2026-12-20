@@ -39,6 +39,8 @@
 @font-face{font-family:"Manrope Marca";font-style:normal;font-weight:800;font-display:swap;src:url(fontes/manrope-latin-800-normal.woff2) format("woff2")}
 
 body{margin:0;background:#F3F5F4;font-family:Inter,system-ui,sans-serif}
+/* letra sempre no tamanho do app: não acompanha a "letra grande" do celular (pedido do João, 20/12/2026) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* a tela não estica ao puxar, só no iPhone e no iPad (no Android a regra tirava o "puxar para atualizar") */
 html.ios,html.ios body{overscroll-behavior-y:none}
 /* abertura: o primeiro quadro é igual à tela do sistema (fundo verde liso e o ícone grande no centro); depois o ícone encolhe, sobe e o nome aparece */
@@ -89,9 +91,9 @@ try{if(/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==="MacInt
   setTimeout(function(){if(!window.__sallosAbriu)showError("o app não terminou de carregar");},20000);
   (function(){var b=document.getElementById("error-recarregar");if(b)b.addEventListener("click",function(){location.reload();});})();
 </script>
-<meta name="sallos-pedacos" content="js/computador-AJVYQCBO.js js/voz-CWMPCAMK.js js/importar-4PYTTUNE.js js/impostos-LJM5Q5TS.js js/analise-DKRUKG2W.js js/retrospectiva-2XBFFXRD.js js/abertura-GNSUE32V.js js/investimentos-2A2KSFJI.js js/metas-HHZBRGK5.js js/chunk-DEWB6MPU.js" />
-<link rel="modulepreload" href="js/chunk-DEWB6MPU.js" />
-<script type="module" src="app.js?v=202612201322"></script>
+<meta name="sallos-pedacos" content="js/computador-3OHPP2UE.js js/voz-2BQRFCHJ.js js/importar-IULUZDC3.js js/impostos-B5T4TFRI.js js/analise-N4NP2U5E.js js/retrospectiva-QVPU3LV7.js js/abertura-H4D74JYC.js js/investimentos-BOVJFHF7.js js/metas-CMB2OO6H.js js/chunk-ZKPGQ2Z6.js" />
+<link rel="modulepreload" href="js/chunk-ZKPGQ2Z6.js" />
+<script type="module" src="app.js?v=202612201531"></script>
 <script>
   if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("service-worker.js").catch(function () {}); }); }
 </script>
