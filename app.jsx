@@ -1083,6 +1083,41 @@ function RangeTabs({ value, onChange, options = [3, 6, 12, 24] }) {
 // contato do suporte (17/12/2026: confirmar o endereço com o João antes de publicar)
 const CONTATO_EMAIL = "contato@sallos.com.br";
 // versão que está rodando, lida do app.js?v=AAAAMMDDHHMM do index.html
+// Letra grande do Android (20/12/2026, S24 do João): o Chrome aumenta o texto das páginas com a letra do sistema e só "text-size-adjust:100%" não bastou.
+// O app mede quanto o texto está saindo maior que o pedido (texto na página x a mesma palavra medida num desenho, que o Android não aumenta) e,
+// se estiver maior, pede a letra menor na mesma proporção. Confere de novo; se não ficou certo, desfaz. O resultado aparece ao lado da versão, em Configurações.
+const letraMedir = (semTrava) => {
+  try {
+    const d = document.createElement("div"), sp = document.createElement("span");
+    d.setAttribute("aria-hidden", "true");
+    d.style.cssText = "visibility:hidden;pointer-events:none;height:0;overflow:hidden;font:normal 400 40px/1 sans-serif;letter-spacing:0;white-space:normal;" + (semTrava ? "max-height:none;" : "");
+    sp.textContent = "Sallos mm"; d.appendChild(sp); document.body.appendChild(d);
+    const w = sp.getBoundingClientRect().width; d.remove();
+    const cx = document.createElement("canvas").getContext("2d"); cx.font = "normal 400 40px sans-serif";
+    const w0 = cx.measureText("Sallos mm").width;
+    return w0 > 0 && w > 0 ? w / w0 : 1;
+  } catch (e) { return 1; }
+};
+const letraPor = (pct) => { const h = document.documentElement.style; h.setProperty("-webkit-text-size-adjust", pct); h.setProperty("text-size-adjust", pct); };
+const letraAjustar = () => {
+  if (typeof document === "undefined" || !document.body) return;
+  try {
+    letraPor("100%");
+    const livre = letraMedir(true), k0 = letraMedir(false);
+    let k1 = k0, pct = 100;
+    if (k0 > 1.04 || k0 < 0.96) {
+      pct = Math.round(1000 / k0) / 10; letraPor(pct + "%"); k1 = letraMedir(false);
+      if (Math.abs(k1 - 1) > 0.04 && Math.abs(k1 - 1) >= Math.abs(k0 - 1)) { letraPor("100%"); pct = 100; k1 = letraMedir(false); }
+    }
+    const r = (n) => Math.round(n * 100);
+    window.__sallosLetra = `${window.innerWidth}·${r(livre)}·${r(k0)}·${r(k1)}·${pct}`;
+  } catch (e) {}
+};
+if (typeof window !== "undefined") {
+  const quando = () => { setTimeout(letraAjustar, 400); setTimeout(letraAjustar, 2500); };
+  if (document.readyState === "complete") quando(); else window.addEventListener("load", quando);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(letraAjustar, 300); });
+}
 const versaoApp = () => { const sc = typeof document !== "undefined" && document.querySelector('script[src*="app.js?v="]'); const m = sc && /v=(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(sc.getAttribute("src")); return m ? { v: m.slice(1).join(""), txt: `${m[3]}/${m[2]}/${m[1]} ${m[4]}h${m[5]}` } : { v: "", txt: "desconhecida" }; };
 // valor curto para eixos: R$ 12 mil, R$ 1,2 mi
 const fmtEixo = (v) => { if (DISCRETO) return "••"; const a = Math.abs(v), s = v < 0 ? "−" : ""; if (a >= 1e6) return s + "R$ " + (a / 1e6).toFixed(1).replace(".", ",").replace(",0", "") + " mi"; if (a >= 1e3) return s + "R$ " + Math.round(a / 1e3) + " mil"; return s + "R$ " + Math.round(a); };
@@ -9883,6 +9918,7 @@ html.ios,html.ios body{overscroll-behavior-y:none}
 html.ios .app select{font-size:16px}
 /* letra sempre no tamanho do app: não acompanha a "letra grande" do celular (pedido do João, 20/12/2026; print do S24 com tudo 30% maior) */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:where(body *){max-height:9999999px}
 @media (max-width:1099px){:root .app.app .topwrap::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:60vh;background:#0B3D2E;pointer-events:none}}
 @media print{:root .app.app .topwrap::before{display:none}}
 /* revisão do print: nome que a pessoa escreve quando a leitura não achou (título grande da tela de um investimento) */
@@ -12162,7 +12198,7 @@ function BackupTab({ onInstalar = null, calendarioCard = null, semanaSeg = false
         {onInstalar && row("instalar", "#0F766E", ic(<><rect x="7" y="2.5" width="10" height="19" rx="2.5" /><path d="M12 7v7M9 11l3 3 3-3" /></>), "Instalar no celular", "Ícone na tela, abre como aplicativo", onInstalar)}
         {row("contato", "#0EA5E9", ic(<><rect x="3" y="5" width="18" height="14" rx="2.5" /><polyline points="3.5 6.5 12 13 20.5 6.5" /></>), "Falar com a gente", "Dúvida, ideia ou algo que não funcionou", () => { registrarUso("contato"); const v = versaoApp(); location.href = `mailto:${CONTATO_EMAIL}?subject=${encodeURIComponent("Sallos: ")}&body=${encodeURIComponent("\n\n\n---\nVersão do app: " + v.txt + "\nAparelho: " + (/iPhone|iPad/.test(navigator.userAgent) ? "iPhone/iPad" : /Android/.test(navigator.userAgent) ? "Android" : "Computador"))}`; })}
       </div>
-      <div className="cfg-versao" id="cfg-versao">Sallos · versão de {versaoApp().txt}</div>
+      <div className="cfg-versao" id="cfg-versao">Sallos · versão de {versaoApp().txt}{typeof window !== "undefined" && window.__sallosLetra ? " · " + window.__sallosLetra : ""}</div>
     </div>
   );
 }

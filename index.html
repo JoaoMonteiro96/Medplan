@@ -41,6 +41,7 @@
 body{margin:0;background:#F3F5F4;font-family:Inter,system-ui,sans-serif}
 /* letra sempre no tamanho do app: não acompanha a "letra grande" do celular (pedido do João, 20/12/2026) */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:where(body *){max-height:9999999px}
 /* a tela não estica ao puxar, só no iPhone e no iPad (no Android a regra tirava o "puxar para atualizar") */
 html.ios,html.ios body{overscroll-behavior-y:none}
 /* abertura: o primeiro quadro é igual à tela do sistema (fundo verde liso e o ícone grande no centro); depois o ícone encolhe, sobe e o nome aparece */
@@ -91,9 +92,9 @@ try{if(/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==="MacInt
   setTimeout(function(){if(!window.__sallosAbriu)showError("o app não terminou de carregar");},20000);
   (function(){var b=document.getElementById("error-recarregar");if(b)b.addEventListener("click",function(){location.reload();});})();
 </script>
-<meta name="sallos-pedacos" content="js/computador-7ZVY5BJ6.js js/voz-L7REVQDL.js js/importar-VKKKOIYJ.js js/impostos-BJGD5ZFA.js js/analise-AHG6VRR4.js js/retrospectiva-2LZPEGZW.js js/abertura-SNEGVZFZ.js js/investimentos-FS63EQ4M.js js/metas-EETWSTUH.js js/chunk-NKKKQS4F.js" />
-<link rel="modulepreload" href="js/chunk-NKKKQS4F.js" />
-<script type="module" src="app.js?v=202612201546"></script>
+<meta name="sallos-pedacos" content="js/computador-QMRKNZYE.js js/voz-MPDXK5M5.js js/importar-XA7GV5SC.js js/impostos-WQUGHPPP.js js/analise-6N4ZLWNA.js js/retrospectiva-ZDWMCJSX.js js/abertura-C2PSH7QT.js js/investimentos-G2GEXEIH.js js/metas-OHW4ATMV.js js/chunk-NTVZ3S3B.js" />
+<link rel="modulepreload" href="js/chunk-NTVZ3S3B.js" />
+<script type="module" src="app.js?v=202612201621"></script>
 <script>
   if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("service-worker.js").catch(function () {}); }); }
 </script>
