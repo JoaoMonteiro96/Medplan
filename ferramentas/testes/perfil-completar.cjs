@@ -22,7 +22,7 @@ const MOCK = (meta) => `(() => {
   const abrir = async (meta, largura = 412, extra = {}) => {
     const ctx = await nav.newContext({ viewport: { width: largura, height: largura > 1000 ? 900 : 860 }, isMobile: largura < 721, hasTouch: largura < 721, deviceScaleFactor: fotos ? 2 : 1, locale: 'pt-BR', serviceWorkers: 'block' });
     await ctx.addInitScript(([d, ex]) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo');
-      localStorage.setItem('mediplan-cloud-config', JSON.stringify({ url: 'https://mock.supabase.co', key: 'sb_publishable_teste1234567890' })); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); Object.entries(ex).forEach(([k, v]) => localStorage.setItem(k, v)); }, [dadosDeTeste('completo'), extra]);
+      localStorage.setItem('mediplan-cloud-config', JSON.stringify({ url: 'https://mock.supabase.co', key: 'sb_publishable_teste1234567890' })); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); Object.entries(ex).forEach(([k, v]) => (v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v))); }, [dadosDeTeste('completo'), extra]);
     await ctx.route('**/libs/supabase-2.45.4.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: MOCK(meta) }));
     await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     const p = await ctx.newPage(); const erros = []; p.on('pageerror', (e) => erros.push(e.message));
@@ -64,6 +64,20 @@ const MOCK = (meta) => `(() => {
     // 4) conta já completa: nunca aparece
     ({ ctx, p } = await abrir({ nome: 'Ana Souza', nascimento: '1990-01-01', especialidade: 'Pediatria' }, largura));
     ok(!(await p.$('#perfil-sheet')), 'conta completa não devia ver a janela' + L);
+    await ctx.close();
+    // 5) entrou pelo Google (pessoa nova, com o guia de abertura): a janela vem na hora, por cima do guia, sem "Agora não"
+    ({ ctx, p } = await abrir({ full_name: 'Bia Lima', entrou_por: 'google' }, largura, { 'mediplan-data-v2': null, 'mediplan-guia': null, 'mediplan-perfil-depois': String(Date.now()) }));
+    ok(await p.$('#perfil-sheet'), 'quem entra pelo Google devia ver a janela na hora' + L);
+    if (await p.$('#perfil-sheet')) {
+      ok(!(await p.$('#perfil-depois')), 'pelo Google não devia ter "Agora não"' + L);
+      ok((await p.inputValue('#perfil-nome')) === 'Bia Lima', 'o nome do Google devia vir preenchido' + L);
+      const cima = await p.evaluate(() => { const b = document.querySelector('#perfil-ok').getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(e && e.closest('#perfil-sheet')); });
+      ok(cima, 'a janela devia ficar por cima do guia' + L);
+      if (fotos) await p.screenshot({ path: `ferramentas/saida/cadastro/google-${largura}.png` });
+      await p.mouse.click(5, 5); await p.waitForTimeout(300); ok(await p.$('#perfil-sheet'), 'tocar fora não devia fechar' + L);
+      await p.fill('#perfil-nasc', '1991-05-20'); await p.selectOption('#perfil-espec', 'Pediatria'); await p.click('#perfil-ok'); await p.waitForTimeout(700);
+      ok(!(await p.$('#perfil-sheet')), 'salvar devia fechar a janela do Google' + L);
+    }
     await ctx.close();
   }
   await nav.close(); s.close && s.close();

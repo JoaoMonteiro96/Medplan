@@ -38,6 +38,8 @@ function lerCfg() {
   if (c.tipo === "heikin") c.tipo = "velas";
   c.cada = "auto"; c.log = false; c.mm[2].on = false;
   ["fibo", "canal", "hilo", "m52", "est", "adx", "atr", "obv"].forEach((k) => { c[k].on = false; });
+  // gráfico enxuto: suporte e resistência só quando a pessoa liga (quem tinha ligado sozinho pelas velas começa desligado)
+  if (!g.v2) { c.sr.on = false; } c.v2 = true;
   return c;
 }
 function lerLinhas(t) {
@@ -194,8 +196,10 @@ function Painel({ g, id, titulo, valor, min, max, refs = [], linhasP = [], barra
 
 function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, horaViva, temLogin, hoje }) {
   const [cfg0, setCfg] = useState(lerCfg);
-  const simples = useMemo(() => modoGrafico() === "simples", []);
-  const cfg = useMemo(() => (simples ? { ...JSON.parse(JSON.stringify(PADRAO)), pm: { on: false } } : cfg0), [simples, cfg0]);
+  // 20/12/2026 (pedido do João: "ficou muita coisa"): só Linha ou Velas, o volume embaixo das velas
+  // e Suporte e resistência quando a pessoa liga. Médias, IFR, MACD, Bollinger, preço médio e o lápis saíram.
+  const simples = false;
+  const cfg = useMemo(() => ({ ...JSON.parse(JSON.stringify(PADRAO)), tipo: cfg0.tipo, visto: true, pm: { on: false }, sr: { ...PADRAO.sr, on: !!cfg0.sr.on }, vol: { ...PADRAO.vol, on: cfg0.tipo !== "linha" } }), [cfg0]);
   const [ativo, setAtivo] = useState(null);
   const [sheet, setSheet] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -203,7 +207,7 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
   const [p1, setP1] = useState(null);
   const [cheia, setCheia] = useState(false);
   const [linhas0, setLinhas] = useState(() => lerLinhas(t));
-  const linhas = simples ? SEM_LINHAS : linhas0;
+  const linhas = SEM_LINHAS;
   const [altJ, setAltJ] = useState(typeof window !== "undefined" ? window.innerHeight : 800);
   const [refPlot, w] = useLarguraDe(300);
   const refSec = useRef(null); const [resto, setResto] = useState(300);
@@ -230,7 +234,6 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
   const muda = (p) => setCfg((c) => {
     let n = { ...c, ...p };
     // primeira vez nas velas: já liga os mais usados, para o gráfico não abrir "pelado"
-    if (p.tipo && p.tipo !== "linha" && !c.visto) n = essencial({ ...n, visto: true });
     lsSet(CHAVE, JSON.stringify(n)); return n;
   });
   // "Voltar ao padrão": na linha, o gráfico limpo; nas velas, só os mais usados
@@ -385,15 +388,9 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
           <button type="button" role="tab" aria-selected={cfg.tipo !== "linha"} className={cfg.tipo !== "linha" ? "on" : ""} data-gt-tipo="velas" onClick={() => cfg.tipo === "linha" && muda({ tipo: "velas" })}>Velas</button>
         </div>
         <div className="gt-bts">
-          <button type="button" className={"gt-bt" + (ligados ? " tem" : "")} id="gt-ind" onClick={() => { setMenu(false); setSheet(true); }}><Ic d={IC_IND} size={18} /><span>Indicadores</span></button>
-          <button type="button" className={"gt-bt ic" + (menu || modo ? " on" : "")} id="gt-des" aria-label="Desenhar no gráfico" title="Desenhar no gráfico" aria-expanded={menu} onClick={() => { if (modo) { setModo(null); setP1(null); } else setMenu(!menu); }}><Ic d={IC_DES} size={18} /></button>
+          <button type="button" className={"gt-bt gt-srb" + (cfg.sr.on ? " on" : "")} id="gt-sr" aria-pressed={cfg.sr.on} onClick={() => muda({ sr: { ...cfg0.sr, on: !cfg.sr.on } })}><span>Suporte e resistência</span></button>
           <button type="button" className="gt-bt ic" id="gt-cheia" aria-label={cheia ? "Sair da tela cheia" : "Tela cheia"} title={cheia ? "Sair da tela cheia" : "Tela cheia"} onClick={() => setCheia(!cheia)}><Ic d={cheia ? IC_SAIR : IC_CHEIA} size={18} /></button>
         </div>
-        {menu && <div className="gt-menu" role="menu" id="gt-menu">
-          <button type="button" role="menuitem" data-gt-des="h" onClick={() => { setMenu(false); setModo("h"); setAtivo(null); }}>Linha de preço</button>
-          <button type="button" role="menuitem" data-gt-des="t" onClick={() => { setMenu(false); setModo("t"); setP1(null); setAtivo(null); }}>Linha de tendência</button>
-          {linhas.h.length + linhas.t.length > 0 && <button type="button" role="menuitem" className="perigo" data-gt-des="apagar" onClick={() => { setMenu(false); mudaLinhas({ h: [], t: [] }); }}>Apagar minhas linhas ({linhas.h.length + linhas.t.length})</button>}
-        </div>}
       </div>}
       {modo && <div className="gt-modo" role="status">{modo === "h" ? "Toque no gráfico, no preço da linha." : p1 ? "Agora toque no segundo ponto." : "Toque no primeiro ponto da linha."}<button type="button" className="link-btn" onClick={() => { setModo(null); setP1(null); }}>Cancelar</button></div>}
       {aviso && <div className="gt-aviso" data-gt="sem-velas">{temLogin ? `Ainda sem abertura e volume de ${t}. Abra de novo daqui a pouco.` : `Entre na sua conta para ver as velas de ${t}.`}</div>}
@@ -456,7 +453,6 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
       </div>
       {nv.length > 0 && <div className="gt-niveis" data-gt="niveis">{[["res", "Resistência"], ["sup", "Suporte"]].map(([tp, rot]) => { const l = nv.filter((g) => g.tipo === tp).sort((a, c) => Math.abs(a.v - ult.c) - Math.abs(c.v - ult.c)); return l.length > 0 && <div key={tp} className={"gt-niv " + tp}><small><i className={"gt-cor gc-" + tp} />{rot}</small>{l.map((g, k) => <span key={k} data-gt-nivel={tp} title={g.toques + (g.toques === 1 ? " toque" : " toques")}><b className="mono">{n2(g.v)}</b><i>{(g.v >= ult.c ? "+" : "−") + Math.abs((g.v / ult.c - 1) * 100).toFixed(1).replace(".", ",") + "%"}</i></span>)}</div>; })}</div>}
       <div className="pat-f" role="tablist">{["1M", "3M", "6M", "12M", ...(temLongo ? ["2A", "5A"] : [])].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setZoom(null); setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
-      {sheet && <IndicadoresSheet cfg={cfg} muda={muda} onClose={() => setSheet(false)} temPm={pm > 0} temVol={temVol} linhas={linhas} apagarLinha={(q, i) => mudaLinhas({ ...linhas, [q]: linhas[q].filter((_, j) => j !== i) })} apagarTodas={() => mudaLinhas({ h: [], t: [] })} padrao={padrao} />}
     </section>
   );
 }

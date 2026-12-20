@@ -110,51 +110,29 @@ async function contas() {
       await ctx.close(); continue;
     }
 
-    // 2) velas: na primeira vez liga só os mais usados (médias 9 e 21, suporte e resistência, volume e IFR)
+    // 2) velas: só as velas e o volume embaixo; nada de médias, IFR ou linhas sem a pessoa pedir
+    ok(!(await p.$('#gt-ind')) && !(await p.$('#gt-des')), `${nome}: Indicadores e o lápis deviam ter saído`);
     await tocar(`${G} [data-gt-tipo="velas"]`); await p.waitForTimeout(350);
     r = await ver('velas'); confere(r, 'velas');
     ok(r.tipo === 'velas' && r.velas > 40, `${nome}: velas não apareceram (${r.velas})`);
-    ok(/MM9/.test(r.leg) && /MM21/.test(r.leg), `${nome}: médias 9 e 21 não ligaram: ${r.leg}`);
-    ok(r.paineis.join() === 'vol,ifr' && r.sr >= 1 && !/MM200|Bollinger/.test(r.leg), `${nome}: os mais usados não ligaram (ou ligou demais): ${r.paineis} ${r.sr} ${r.leg}`);
-    // topo enxuto: sem a leitura fixa da vela e sem números na legenda (só aparecem ao tocar)
-    ok(!r.ohlc && !/\d,\d\d/.test(r.leg) && !(await p.$(`${G} .gt-bt b`)), `${nome}: o topo devia estar limpo: [${r.ohlc}] [${r.leg}]`);
+    ok(r.paineis.join() === 'vol' && r.sr === 0 && !/MM|Bollinger/.test(r.leg || ''), `${nome}: velas deviam ter só o volume: ${r.paineis} ${r.sr} ${r.leg}`);
+    ok(!r.ohlc, `${nome}: o topo devia estar limpo: [${r.ohlc}]`);
     await foto('1-velas');
 
     // 3) toque numa vela mostra o dia
     { const b = await (await p.$(`${G} [data-gt="plot"]`)).boundingBox(); if (w < 900) await p.touchscreen.tap(b.x + b.width * 0.6, b.y + b.height * 0.5); else await p.mouse.move(b.x + b.width * 0.6, b.y + b.height * 0.5); await p.waitForTimeout(250);
-      r = await ver('toque'); ok(/ de \w{3}\. de \d{4}|semana até \d+ de \w{3}/.test(r.ohlc), `${nome}: toque não mostrou o dia: ${r.ohlc}`); ok(/Abert\./.test(r.ohlc) && /Máx\./.test(r.ohlc) && /Fech\./.test(r.ohlc) && /MM9\s*\d/.test(r.leg), `${nome}: leitura da vela ao tocar: ${r.ohlc} | ${r.leg}`);
+      r = await ver('toque'); ok(/ de \w{3}\. de \d{4}|semana até \d+ de \w{3}/.test(r.ohlc), `${nome}: toque não mostrou o dia: ${r.ohlc}`); ok(/Abert\./.test(r.ohlc) && /Máx\./.test(r.ohlc) && /Fech\./.test(r.ohlc), `${nome}: leitura da vela ao tocar: ${r.ohlc}`);
       { const j = await p.evaluate((G) => { const o = document.querySelector(G + ' .gt-ohlc').getBoundingClientRect(), q = document.querySelector(G + ' .anl-plot').getBoundingClientRect(); return o.left >= q.left - 1 && o.right <= q.right + 1 && o.top >= q.top - 1; }, G); ok(j, `${nome}: a leitura da vela saiu do gráfico`); }
       await foto('1b-toque'); ok(await p.$(`${G} .gt-mira`), `${nome}: sem a linha do dia tocado`);
       if (w >= 900) await p.mouse.move(5, 5); else await p.touchscreen.tap(b.x + b.width * 0.6, b.y + b.height * 0.5); await p.waitForTimeout(200); }
 
-    // 4) indicadores: liga tudo
-    await tocar('#gt-ind'); await p.waitForTimeout(350);
-    ok(await p.$('#gt-sheet'), `${nome}: janela de indicadores não abriu`);
-    await foto('2-janela');
-    // a janela abre enxuta: só os mais usados; o resto fica na gaveta "Mais indicadores e opções"
-    { const j = await p.evaluate(() => ({ usados: [...document.querySelectorAll('#gt-usados [data-gt-op]')].map((e) => e.dataset.gtOp).join(), av: !!document.querySelector('#gt-avancado'), campos: document.querySelectorAll('#gt-sheet [data-gt-num]').length }));
-      ok(/^mm0,mm1,mm3,sr,vol,ifr,macd,boll/.test(j.usados) && !j.av && j.campos === 0, `${nome}: a janela devia abrir só com os mais usados: ${JSON.stringify(j)}`); }
-    ok(!(await p.$('#gt-mais')) && !(await p.$('#gt-sheet [data-gt-op="fibo"], #gt-sheet [data-gt-op="est"], #gt-sheet [data-gt-seg="cada"]')), `${nome}: a gaveta de extras devia ter saído`);
-    for (const k of ['mm3', 'boll', 'macd']) { await p.click(`#gt-sheet [data-gt-op="${k}"] .gt-sw`); await p.waitForTimeout(60); }
-    // período da 1ª média: 9 -> 50 (o campo não pode perder o foco ao digitar)
-    await p.click('#gt-sheet [data-gt-op="mm0"] .gt-op-n'); await p.waitForTimeout(100);
-    await p.click('[data-gt-num="mm0"]'); await p.keyboard.press('Control+A'); await p.keyboard.type('50', { delay: 40 }); await p.waitForTimeout(150);
-    ok(await p.evaluate(() => document.activeElement && document.activeElement.dataset.gtNum === 'mm0' && document.activeElement.value === '50'), `${nome}: o campo da média perdeu o foco ou o valor`);
-    await p.click('#gt-sheet [data-gt-seg="mm0"] [data-v="true"]'); await p.waitForTimeout(100);
-    // tocar no nome explica
-    await p.click('#gt-sheet [data-gt-op="ifr"] .gt-op-n'); await p.waitForTimeout(100);
-    ok(/força relativa/i.test(await p.innerText('#gt-sheet [data-gt-op="ifr"]')), `${nome}: tocar no nome não explicou o IFR`);
-    ok(!(await p.evaluate(() => /compre|venda agora|recomend/i.test(document.querySelector('#gt-sheet').innerText))), `${nome}: a janela não pode recomendar nada`);
-    { const j = await p.evaluate(() => { const e = document.querySelector('#gt-sheet').getBoundingClientRect(); return { fora: e.right > innerWidth + 1 || e.left < -1 || e.bottom > innerHeight + 1 || e.top < -1, rol: document.documentElement.scrollWidth > innerWidth + 1 }; }); ok(!j.fora && !j.rol, `${nome}: janela de indicadores fora da tela`); }
-    await foto('3-janela-ligados');
-    await p.click('#gt-pronto'); await p.waitForTimeout(400);
-    ok(!(await p.$('#gt-sheet')), `${nome}: janela não fechou`); ok(await p.$('#analise-ativo'), `${nome}: fechar a janela fechou a Análise`);
-    r = await ver('tudo ligado'); confere(r, 'tudo ligado');
-    ok(r.paineis.join() === 'vol,ifr,macd', `${nome}: painéis de baixo: ${r.paineis}`);
-    ok(/MME50/.test(r.leg) && /Bollinger/.test(r.leg) && /MM200/.test(r.leg) && !/HiLo|52 sem|Fibonacci|Canal/.test(r.leg), `${nome}: legenda incompleta: ${r.leg}`);
-    ok(r.sr >= 1 && r.niveis === r.sr, `${nome}: suporte e resistência (${r.sr} linhas, ${r.niveis} quadros)`);
-    ok(JSON.parse(await p.evaluate(() => localStorage.getItem('mediplan-grafico'))).ifr.on === true, `${nome}: escolhas não ficaram guardadas`);
-    await foto('4-tudo');
+    // 4) suporte e resistência: liga e desliga no botão, e fica guardado
+    await tocar('#gt-sr'); await p.waitForTimeout(300);
+    r = await ver('sr'); confere(r, 'sr');
+    ok(r.sr >= 1 && r.niveis === r.sr && r.paineis.join() === 'vol', `${nome}: suporte e resistência (${r.sr} linhas, ${r.niveis} quadros, ${r.paineis})`);
+    ok(JSON.parse(await p.evaluate(() => localStorage.getItem('mediplan-grafico'))).sr.on === true, `${nome}: a escolha não ficou guardada`);
+    ok(!(await p.evaluate((G) => /compre|venda agora|recomend|rompeu|sinal/i.test(document.querySelector(G).innerText), G)), `${nome}: o gráfico não pode recomendar nada`);
+    await foto('4-sr');
 
     // 5) períodos: 5 anos em velas junta os dias (semana ou mês) para caber
     for (const f of ['1M', '3M', '6M', '2A', '5A', '12M']) { await p.click(`${G} .pat-f button:text-is("${f}")`); await p.waitForTimeout(250); r = await ver(f); confere(r, f); if (f === '5A' && w < 900) ok(r.cada !== 'D', `${nome} 5A: devia juntar os dias (${r.cada})`); if (f === '1M') ok(r.cada === 'D' && r.velas >= 15 && r.velas <= 25, `${nome} 1M: ${r.velas} velas ${r.cada}`); }
@@ -180,23 +158,8 @@ async function contas() {
       if (sr.l) ok(sr.t.length >= 1 && sr.t.length <= sr.l && sr.t.every((x) => x === 'Resistência' || x === 'Suporte'), `${nome}: linha de suporte/resistência sem nome (${sr.l} linhas, ${sr.t})`);
     }
 
-    // 6) deixa só o essencial para as fotos e para desenhar
-    await tocar('#gt-ind'); await p.waitForTimeout(300); await p.click('#gt-padrao'); await p.waitForTimeout(150);
-    await p.click('#gt-pronto'); await p.waitForTimeout(400);
     await p.click(`${G} .pat-f button:text-is("6M")`); await p.waitForTimeout(250);
-    r = await ver('essencial'); confere(r, 'essencial'); ok(r.paineis.join() === 'vol,ifr' && /MM9/.test(r.leg) && /MM21/.test(r.leg) && !/MM200|MME|Bollinger|Fibonacci/.test(r.leg) && r.sr >= 1, `${nome}: essencial: ${r.paineis} ${r.leg}`);
     await foto('5-essencial');
-
-    // 7) desenhar: linha de preço e linha de tendência (ficam guardadas no aparelho)
-    const toque = async (fx, fy) => { const b = await (await p.$(`${G} [data-gt="plot"]`)).boundingBox(); if (w < 900) await p.touchscreen.tap(b.x + b.width * fx, b.y + b.height * fy); else await p.mouse.click(b.x + b.width * fx, b.y + b.height * fy); await p.waitForTimeout(200); };
-    await tocar('#gt-des'); await p.waitForTimeout(150); await p.click('[data-gt-des="h"]'); await p.waitForTimeout(150);
-    ok(/preço da linha/.test(await p.innerText(`${G} .gt-modo`)), `${nome}: sem a instrução de desenhar`);
-    await toque(0.5, 0.3);
-    await tocar('#gt-des'); await p.waitForTimeout(150); await p.click('[data-gt-des="t"]'); await p.waitForTimeout(150);
-    await toque(0.25, 0.7); ok(/segundo ponto/.test(await p.innerText(`${G} .gt-modo`)), `${nome}: não pediu o segundo ponto`); await toque(0.7, 0.4);
-    r = await ver('linhas'); confere(r, 'linhas'); ok(r.suas === 2 && !(await p.$(`${G} .gt-modo`)), `${nome}: esperava 2 linhas da pessoa (${r.suas})`);
-    { const l = JSON.parse(await p.evaluate(() => localStorage.getItem('mediplan-grafico-linhas')) || '{}').RDOR3; ok(l && l.h.length === 1 && l.t.length === 1 && l.t[0].d1 < l.t[0].d2, `${nome}: linhas não guardadas: ${JSON.stringify(l)}`); }
-    await foto('6-linhas');
 
     // 8) tela cheia: abre, e Esc (ou voltar) fecha só ela
     await tocar('#gt-cheia'); await p.waitForTimeout(350);
@@ -207,20 +170,19 @@ async function contas() {
     if (w >= 900) await p.keyboard.press('Escape'); else await p.goBack(); await p.waitForTimeout(450);
     r = await ver('saiu da tela cheia'); ok(!r.nada && !r.cheia, `${nome}: não saiu da tela cheia`); ok(await p.$('#analise-ativo'), `${nome}: sair da tela cheia fechou a Análise`);
 
-    // 9) apagar as linhas e voltar para a linha simples
-    await tocar('#gt-ind'); await p.waitForTimeout(300);
-    ok(await p.$$eval('#gt-linhas [data-gt-apaga]', (a) => a.length) === 2, `${nome}: a janela não lista as 2 linhas`);
-    await p.click('#gt-apaga-todas'); await p.waitForTimeout(150); await p.click('#gt-pronto'); await p.waitForTimeout(400);
-    await tocar(`${G} [data-gt-tipo="linha"]`); await p.waitForTimeout(250); await tocar('#gt-ind'); await p.waitForTimeout(300); await p.click('#gt-padrao'); await p.click('#gt-pronto'); await p.waitForTimeout(400);
-    r = await ver('volta'); confere(r, 'volta'); ok(r.tipo === 'linha' && r.suas === 0 && !r.paineis.length, `${nome}: não voltou ao simples`);
-    ok(!(await p.evaluate(() => (JSON.parse(localStorage.getItem('mediplan-grafico-linhas') || '{}')).RDOR3)), `${nome}: linhas apagadas continuam guardadas`);
-    // gráfico simples (Configurações › Aparência): só a linha, sem ferramentas; o que estava ligado não aparece
-    await p.evaluate(() => { localStorage.setItem('mediplan-grafico-modo', 'simples'); localStorage.setItem('mediplan-grafico', JSON.stringify({ tipo: 'velas', visto: true, sr: { on: true }, ifr: { on: true }, mm: [{ on: true }] })); });
+    // 9) desliga suporte e resistência; na linha não tem volume
+    await tocar('#gt-sr'); await p.waitForTimeout(250); r = await ver('sem sr'); ok(r.sr === 0 && r.niveis === 0, `${nome}: suporte e resistência não desligou`);
+    await tocar(`${G} [data-gt-tipo="linha"]`); await p.waitForTimeout(250);
+    r = await ver('volta'); confere(r, 'volta'); ok(r.tipo === 'linha' && !r.paineis.length, `${nome}: a linha devia ficar sem volume: ${r.paineis}`);
+    await tocar('#gt-sr'); await p.waitForTimeout(250); r = await ver('linha sr'); confere(r, 'linha sr'); ok(r.sr >= 1, `${nome}: suporte e resistência devia valer na linha`);
+    await foto('8-linha-sr');
+    // quem tinha o gráfico antigo cheio de coisa abre enxuto; a escolha antiga das Configurações não vale mais
+    await p.evaluate(() => { localStorage.setItem('mediplan-grafico-modo', 'simples'); localStorage.setItem('mediplan-grafico', JSON.stringify({ tipo: 'velas', visto: true, sr: { on: true }, ifr: { on: true }, macd: { on: true }, mm: [{ on: true }] })); });
     await p.click('#analise-ativo .anl-voltar'); await p.waitForTimeout(500);
     await p.fill('[data-busca-papel] input', 'rdor'); await p.waitForTimeout(900); await p.click('[data-busca="RDOR3"]'); await p.waitForTimeout(1600);
-    r = await ver('simples'); confere(r, 'simples');
-    ok(r.tipo === 'linha' && r.velas === 0 && !r.paineis.length && r.sr === 0 && !(await p.$(`${G} .gt-barra`)) && (await p.$(`${G} .pat-f`)), `${nome}: gráfico simples devia ser só a linha: ${r.tipo} ${r.paineis} ${r.sr}`);
-    await foto('8-simples');
+    r = await ver('antigo'); confere(r, 'antigo');
+    ok(r.tipo === 'velas' && r.paineis.join() === 'vol' && r.sr === 0 && !/MM/.test(r.leg || '') && (await p.$(`${G} .gt-barra`)), `${nome}: gráfico antigo devia abrir enxuto: ${r.tipo} ${r.paineis} ${r.sr} ${r.leg}`);
+
     await ctx.close();
   }
   await nav.close(); s.fechar();

@@ -2201,8 +2201,7 @@ const AJUDA = [
   { c: "invest", q: "O app não leu minha nota ou minha fatura. O que faço?", p: ["Use o arquivo original da corretora ou do banco. Fatura: prefira CSV ou OFX; PDF escaneado o app não lê. Nota escaneada: envie como foto.", "Foto da nota: de frente, nítida, só a parte dos negócios. PDF com senha: o app pede (em geral, os primeiros dígitos do CPF).", "Apareceu A soma não bate com a nota? Compare as linhas com a nota. Na que estiver errada, escolha Ignorar e lance à mão em Investimentos.", "Importou errado? Em Importar, em Importações anteriores, toque em Desfazer."], m: "completo", ir: "importar" },
   { c: "invest", q: "Como lanço cripto ou ações dos Estados Unidos?", p: ["Em Investimentos, toque em Novo investimento e escolha Compra / aporte.", "Cripto (Bitcoin ou Ethereum): digite a quantidade e quanto pagou em reais. A cotação atualiza sozinha.", "Exterior: digite a quantidade e o preço médio em dólar. O app guarda o dólar do dia de cada compra e mostra quanto o dólar fez você ganhar ou perder."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, gráfico e proventos. Os indicadores (P/L, P/VP, rendimento) aparecem para quem entrou na conta.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], m: "completo", ir: "investimentos" },
-  { c: "invest", q: "Como vejo o gráfico de velas, as médias e os indicadores de um papel?", p: ["Primeiro ligue o gráfico com análise: engrenagem › Aparência › Gráfico dos papéis › Análise gráfica. (Em Simples, o gráfico mostra só a linha do preço.)", "Abra o papel: em Investimentos › Ativos, toque nele e em Análise completa, ou pesquise o código no topo de Investimentos.", "No gráfico, toque em Velas. Cada vela é um dia (em períodos longos, uma semana ou um mês): verde quando fechou acima da abertura, vermelha quando fechou abaixo.", "Os mais usados já vêm ligados: médias de 9 e de 21, Suporte e resistência, Volume e IFR. Em Indicadores você liga e desliga cada um, e também a média de 200, o MACD e as Bandas de Bollinger. Tocar no nome mostra o que ele quer dizer e deixa mudar o período. Só os mais usados volta ao começo.", "As médias contam em dias: a de 200 é sempre a dos últimos 200 dias, mesmo quando cada vela é uma semana.", "Suporte e resistência: as linhas laranja, acima do preço, são as resistências; as azuis, abaixo, são os suportes. São preços em que o papel parou outras vezes.", "Para aproximar ou afastar, abra ou feche dois dedos em cima do gráfico (no computador, Ctrl + rodinha). O período acompanha.", "Toque numa vela para ver abertura, máxima, mínima, fechamento e volume do dia. O botão do canto abre o gráfico em tela cheia.", "O gráfico é por dia (não é minuto a minuto). São só contas sobre o preço: o Sallos não diz quando comprar nem vender."], m: "completo", ir: "investimentos" },
-  { c: "invest", q: "Como desenho minhas linhas no gráfico de um papel?", p: ["No gráfico da Análise completa, toque no lápis (ele aparece com o gráfico em Análise gráfica: engrenagem › Aparência › Gráfico dos papéis).", "Linha de preço: toque na altura do preço que quer marcar (um suporte ou uma resistência sua, por exemplo).", "Linha de tendência: toque no primeiro ponto e depois no segundo. A linha segue até a ponta do gráfico.", "As linhas ficam guardadas neste aparelho, por papel. Para tirar, toque no lápis › Apagar minhas linhas, ou em Indicadores › Suas linhas."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "Como vejo o gráfico de velas e os suportes e resistências de um papel?", p: ["Abra o papel: em Investimentos › Ativos, toque nele e em Análise completa, ou pesquise o código no topo de Investimentos.", "No gráfico, escolha Linha ou Velas. Cada vela é um dia (em períodos longos, uma semana ou um mês): verde quando fechou acima da abertura, vermelha quando fechou abaixo. Com as velas, o volume aparece embaixo.", "Toque em Suporte e resistência para ligar as linhas: as laranja, acima do preço, são as resistências; as azuis, abaixo, são os suportes. São preços em que o papel parou outras vezes. Tocar de novo tira.", "Para aproximar ou afastar, abra ou feche dois dedos em cima do gráfico (no computador, Ctrl + rodinha). O período acompanha.", "Toque numa vela para ver abertura, máxima, mínima, fechamento e volume do dia. O botão do canto abre o gráfico em tela cheia.", "O gráfico é por dia (não é minuto a minuto). São só contas sobre o preço: o Sallos não diz quando comprar nem vender."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "O que mostra o gráfico do patrimônio?", m: "completo", p: ["Em Investimentos, o cartão do topo mostra uma barra por mês.", "A parte verde-escura é o que você aplicou. Em cima, verde-claro é o ganho e vermelho é a perda daquele mês.", "Os valores ficam ao lado. No computador, clique numa barra para ver o valor do mês.", "Use 1M, 6M, 1A e Tudo para mudar o período."], ir: "investimentos" },
   { c: "invest", q: "Como comparo minha carteira com o CDI, o IPCA e o Ibovespa?", m: "completo", p: ["Abra Investimentos › Evolução.", "A linha verde é quanto a sua carteira rendeu, sem contar o dinheiro novo que você colocou.", "Toque em CDI, IPCA ou Ibovespa para colocar a linha deles no mesmo gráfico (dá para ver vários juntos).", "A escala em % fica ao lado e as datas embaixo. Tudo começa no primeiro dia em que o app guardou a sua carteira."], ir: "investimentos" },
   { c: "invest", q: "Como vejo quanto cada papel subiu ou caiu hoje?", m: "completo", p: ["Abra Investimentos › Ativos.", "No cartão Carteira, toque em Ver o dia de cada papel.", "Aparece cada ação, FII e ETF com quanto subiu ou caiu no dia, em R$ e em %, e o gráfico do dia.", "Filtre por Ações, FIIs ou ETFs e ordene por maior alta ou maior queda. Durante o pregão, atualiza sozinho a cada 5 minutos."], ir: "investimentos" },
@@ -2256,7 +2255,7 @@ const AJUDA = [
   { c: "conta", q: "Como falo com a equipe do Sallos?", p: ["Toque na engrenagem e, no fim da lista, em Falar com a gente.", "Abre um e-mail já com a versão do app e o tipo de aparelho. Conte o que aconteceu ou a sua ideia.", "Logo abaixo aparece a versão do app que está no seu aparelho."], ir: "backup" },
   { c: "conta", q: "Como escondo os valores da tela?", p: ["Toque no olho, ao lado do nome da tela (no computador, na barra de cima).", "Os valores viram pontinhos em todas as telas.", "Toque de novo para mostrar."] },
   { c: "conta", q: "Como coloco senha para abrir o app?", p: ["Toque na engrenagem e abra Privacidade e trava.", "Digite um código de 4 números, repita e toque em Ativar trava.", "O app pede o código ao abrir e depois de mais de 1 minuto fora dele. Se o aparelho permitir, toque em Usar digital ou rosto para abrir com a digital.", "Na primeira semana, a Hoje também mostra o convite Abrir com a digital: Ligar leva direto para essa tela.", "Vale só neste aparelho. Esqueceu? Na tela do código, toque em Esqueci o código: a trava sai e os dados continuam."], ir: "backup" },
-  { c: "conta", q: "Como mudo para o tema escuro? Como desligo a vibração?", p: ["Toque na engrenagem e abra Aparência.", "Escolha Claro, Escuro ou Igual ao celular.", "Ali também dá para desligar Vibrar ao tocar e ao arrastar nos gráficos (só aparece no celular que vibra).", "Gráfico dos papéis: Simples mostra só a linha do preço; Análise gráfica mostra velas, médias e indicadores."], ir: "backup" },
+  { c: "conta", q: "Como mudo para o tema escuro? Como desligo a vibração?", p: ["Toque na engrenagem e abra Aparência.", "Escolha Claro, Escuro ou Igual ao celular.", "Ali também dá para desligar Vibrar ao tocar e ao arrastar nos gráficos (só aparece no celular que vibra)."], ir: "backup" },
   { c: "conta", q: "Meus dados estão seguros?", p: ["Os dados ficam no seu aparelho. Se você criar conta, uma cópia vai para a nuvem do Sallos, por conexão protegida.", "Uma conta não lê os dados de outra. As poucas pessoas que administram o sistema conseguem acessar, e só fazem isso para atender um pedido seu, corrigir um problema, manter a segurança ou cumprir a lei.", "O Sallos não pede senha de banco e não movimenta dinheiro.", "Para proteger mais: ligue a trava (engrenagem › Privacidade e trava, onde também está a Política de privacidade) e baixe um backup (engrenagem › Seus dados)."] },
   { c: "conta", q: "O que o Sallos conta sobre o meu uso? Como desligo?", p: ["O app conta quais telas são abertas, o modo (Simples ou Completo) e se os primeiros passos foram feitos, ligado a um código sorteado no aparelho.", "Não vai nenhum valor, nome ou e-mail.", "Para desligar: engrenagem › Privacidade e trava › Parar de enviar. Para ligar de novo, Voltar a ajudar."], ir: "backup" },
   { c: "conta", q: "Como faço e como volto um backup?", p: ["Toque na engrenagem e abra Seus dados.", "Baixar backup salva um arquivo com os seus dados. Guarde de vez em quando. Os arquivos das notas fiscais não vão no backup.", "Para voltar, toque em Importar backup e escolha o arquivo. O app mostra o que tem nele e pede confirmação.", "Mudou de ideia? Toque em Desfazer no aviso."], ir: "backup" },
@@ -2639,8 +2638,11 @@ function ValorCaiuSheet({ v, onSalvar, onClose }) {
   );
 }
 // quem criou a conta antes de 18/12/2026 não tem nome, nascimento e especialidade: pede uma vez (volta em 3 dias com "Agora não")
-function PerfilSheet({ inicial = {}, onSalvar, onDepois }) {
-  useVoltar(true, onDepois);
+// conta aberta pelo Google: não passou pelos campos de "Criar conta"
+const pelaGoogle = (u) => !!u && (((u.app_metadata || {}).provider === "google") || ((u.app_metadata || {}).providers || []).includes("google") || (u.user_metadata || {}).entrou_por === "google");
+function PerfilSheet({ inicial = {}, onSalvar, onDepois: depois0, obrigatorio = false }) {
+  const onDepois = obrigatorio ? () => {} : depois0;
+  useVoltar(!obrigatorio, onDepois);
   const [nome, setNome] = useState(inicial.nome || inicial.full_name || inicial.name || ""); // quem entrou pelo Google já vem com o nome
   const [nasc, setNasc] = useState(inicial.nascimento || "");
   const [espec, setEspec] = useState("");
@@ -2663,13 +2665,13 @@ function PerfilSheet({ inicial = {}, onSalvar, onDepois }) {
       <div className="sheet vcaiu perfil" role="dialog" aria-modal="true" aria-label="Complete seu cadastro" id="perfil-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sheet-title">Complete seu cadastro</div>
-        <div className="vcaiu-sub">Leva 20 segundos e nos ajuda a melhorar o Sallos para a sua área.</div>
+        <div className="vcaiu-sub">{obrigatorio ? "Falta pouco para começar. Leva 20 segundos." : "Leva 20 segundos e nos ajuda a melhorar o Sallos para a sua área."}</div>
         <div className="field"><label htmlFor="perfil-nome">Nome completo</label><input id="perfil-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
         <div className="field"><label htmlFor="perfil-nasc">Data de nascimento</label><input id="perfil-nasc" type="date" autoComplete="bday" min="1920-01-01" max={nascMax} value={nasc} onChange={(e) => setNasc(e.target.value)} /></div>
         <div className="field"><label htmlFor="perfil-espec">Especialidade</label><select id="perfil-espec" value={espec} onChange={(e) => setEspec(e.target.value)}><option value="" disabled>Escolha</option><option>Clínico geral</option>{ESPECIALIDADES.map((x) => <option key={x}>{x}</option>)}<option disabled>──────────</option>{ESPEC_OUTRAS.map((x) => <option key={x}>{x}</option>)}</select></div>
         {espec === "Outra especialidade" && <div className="field"><label htmlFor="perfil-espec-outra">Qual especialidade?</label><input id="perfil-espec-outra" type="text" maxLength={60} value={especOutra} onChange={(e) => setEspecOutra(e.target.value)} placeholder="Escreva aqui" /></div>}
         {msg && <div className="note-warn" id="perfil-msg" style={{ margin: "4px 0 10px" }}>{msg}</div>}
-        <div className="vcaiu-bt"><button type="button" className="btn btn-ghost" id="perfil-depois" onClick={onDepois}>Agora não</button><button type="button" className="btn btn-primary" id="perfil-ok" disabled={busy} onClick={salvar}>{busy ? "Salvando…" : "Salvar"}</button></div>
+        <div className="vcaiu-bt">{!obrigatorio && <button type="button" className="btn btn-ghost" id="perfil-depois" onClick={onDepois}>Agora não</button>}<button type="button" className="btn btn-primary" id="perfil-ok" disabled={busy} onClick={salvar}>{busy ? "Salvando…" : "Salvar"}</button></div>
       </div>
     </div>
   );
@@ -4913,8 +4915,11 @@ function App() {
   const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !["loading", "auth", "saving"].includes(cloud.status);
   // conta antiga sem especialidade: pede para completar (uma vez; "Agora não" volta em 3 dias)
   useEffect(() => {
-    const u = session && session.user; if (!u || bvAberto) return;
+    const u = session && session.user; if (!u) return;
     const m = u.user_metadata || {}; if (m.especialidade) return;
+    // quem entrou pelo Google (20/12/2026, pedido do João): a janela vem na hora, antes do guia, e não dá para pular
+    if (pelaGoogle(u)) { const t = setTimeout(() => setPerfilAb(true), 400); return () => clearTimeout(t); }
+    if (bvAberto) return;
     if (lsGet("mediplan-perfil-ok") === u.id) return;
     const dep = Number(lsGet("mediplan-perfil-depois") || 0); if (dep && Date.now() - dep < 3 * 864e5) return;
     const t = setTimeout(() => setPerfilAb(true), 2500);
@@ -4930,6 +4935,7 @@ function App() {
     if ((u.user_metadata || {}).aceite_em) return;
     getSupabase(cloudCfg).then((sb) => sb.auth.updateUser({ data: { aceite_em: ac.em, aceite_versao: ac.versao, entrou_por: "google" } })).catch(() => {});
   }, [session]);
+  const perfilGoogle = !!(session && session.user && pelaGoogle(session.user) && !(session.user.user_metadata || {}).especialidade);
   const salvarPerfil = async (d) => {
     const sb = await getSupabase(cloudCfg);
     const { data, error } = await sb.auth.updateUser({ data: d });
@@ -8775,7 +8781,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .gt-seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(15,26,22,.14); }
         .gt-bts { display: flex; gap: 6px; align-items: center; }
         .gt-bt { display: inline-flex; align-items: center; gap: 6px; border: none; background: none; color: var(--text-dim); font: 600 13px Inter, sans-serif; border-radius: 10px; padding: 0 9px; height: 38px; cursor: pointer; } .gt-bt:hover { background: var(--surface-3); color: var(--text); }
-        .gt-bt.ic { width: 38px; padding: 0; justify-content: center; } .gt-bt.on, .gt-bt.on:hover { background: var(--text); color: var(--surface); }
+        .gt-srb { border: 1px solid var(--border); font-size: 12px; line-height: 1.15; text-align: center; } .gt-srb span { display: inline !important; } .gt-bt.ic { width: 38px; padding: 0; justify-content: center; } .gt-bt.on, .gt-bt.on:hover { background: var(--text); color: var(--surface); }
         .gt-bt { position: relative; } .gt-bt b { position: absolute; top: -6px; right: -6px; font: 700 11px Inter, sans-serif; background: #15803D; color: #fff; border-radius: 999px; min-width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; box-shadow: 0 0 0 2px var(--surface); }
         .gt-menu { position: absolute; right: 0; top: 44px; z-index: 5; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(15,26,22,.16); padding: 6px; display: grid; min-width: 220px; }
         .gt-menu button { border: none; background: none; text-align: left; font: 500 14px Inter, sans-serif; color: var(--text); padding: 11px 12px; border-radius: 8px; cursor: pointer; } .gt-menu button:hover { background: var(--surface-3); } .gt-menu button.perigo { color: #B91C1C; }
@@ -10577,7 +10583,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {apagarPlId && vinculos.some((v) => v.id === apagarPlId) && <ApagarPlantoesSheet vinculo={vinculos.find((v) => v.id === apagarPlId)} shifts={shifts} onApagar={(modo) => apagarPlantoesDe(apagarPlId, modo)} onClose={() => setApagarPlId(null)} />}
       {backupPend && <BackupConfirma p={backupPend} atual={{ plantoes: shifts.length, contas: expenses.length + recurringExpenses.length, inv: investments.length }} onOk={confirmarBackup} onCancel={() => setBackupPend(null)} />}
       {feriasAberto && <FeriasSheet lista={contab.ferias || []} calcular={resumoFerias} onSalvar={salvarFerias} onApagar={apagarFerias} onTirar={tirarPlantoes} onClose={() => setFeriasAberto(false)} />}
-      {perfilAb && session && <PerfilSheet inicial={(session.user && session.user.user_metadata) || {}} onSalvar={salvarPerfil} onDepois={() => { lsSet("mediplan-perfil-depois", String(Date.now())); setPerfilAb(false); }} />}
+      {perfilAb && session && <PerfilSheet obrigatorio={perfilGoogle} inicial={(session.user && session.user.user_metadata) || {}} onSalvar={salvarPerfil} onDepois={() => { lsSet("mediplan-perfil-depois", String(Date.now())); setPerfilAb(false); }} />}
       {valorCaiu && <ValorCaiuSheet v={valorCaiu} onSalvar={(n) => { salvarValorCaiu(valorCaiu.id, n); avisar("Valor guardado: " + fmtBRL(n)); }} onClose={() => setValorCaiu(null)} />}
       {semanaAb && <SemanaSheet numeros={semanaNumeros} logado={!!(session && session.user)} onClose={() => setSemanaAb(false)} />}
       {caixaAb && <CaixaSheet c={caixaPrev} onClose={() => setCaixaAb(false)} />}
@@ -12061,19 +12067,6 @@ function ThemeCard({ tema, setTema }) {
         ))}
       </div>
       <VibrarOpcao />
-      <GraficoOpcao />
-    </div>
-  );
-}
-// Gráfico dos papéis na Análise: simples (só a linha) ou com análise gráfica (velas, médias, indicadores)
-function GraficoOpcao() {
-  const [m, setM] = useState(() => { const v = lsGet("mediplan-grafico-modo"); if (v === "simples" || v === "analise") return v; try { const g = JSON.parse(lsGet("mediplan-grafico") || "null"); if (g && (g.visto || (g.tipo && g.tipo !== "linha"))) return "analise"; } catch (e) {} return "simples"; });
-  return (
-    <div className="graf-op" id="cfg-grafico">
-      <span>Gráfico dos papéis</span>
-      <div className="chip-row" role="group" aria-label="Gráfico dos papéis">
-        {[["simples", "Simples"], ["analise", "Análise gráfica"]].map(([k, l]) => <button key={k} type="button" data-grafico={k} className={`chip sm ${m === k ? "active" : ""}`} aria-pressed={m === k} onClick={() => { setM(k); lsSet("mediplan-grafico-modo", k); }}>{l}</button>)}
-      </div>
     </div>
   );
 }
