@@ -116,12 +116,15 @@ async function contas() {
     ok(r.tipo === 'velas' && r.velas > 40, `${nome}: velas não apareceram (${r.velas})`);
     ok(/MM9/.test(r.leg) && /MM21/.test(r.leg), `${nome}: médias 9 e 21 não ligaram: ${r.leg}`);
     ok(r.paineis.join() === 'vol,ifr' && r.sr >= 1 && !/MM200|Bollinger/.test(r.leg), `${nome}: os mais usados não ligaram (ou ligou demais): ${r.paineis} ${r.sr} ${r.leg}`);
-    ok(/Abert\./.test(r.ohlc) && /Máx\./.test(r.ohlc) && /Fech\./.test(r.ohlc), `${nome}: leitura da vela: ${r.ohlc}`);
+    // topo enxuto: sem a leitura fixa da vela e sem números na legenda (só aparecem ao tocar)
+    ok(!r.ohlc && !/\d,\d\d/.test(r.leg) && !(await p.$(`${G} .gt-bt b`)), `${nome}: o topo devia estar limpo: [${r.ohlc}] [${r.leg}]`);
     await foto('1-velas');
 
     // 3) toque numa vela mostra o dia
     { const b = await (await p.$(`${G} [data-gt="plot"]`)).boundingBox(); if (w < 900) await p.touchscreen.tap(b.x + b.width * 0.6, b.y + b.height * 0.5); else await p.mouse.move(b.x + b.width * 0.6, b.y + b.height * 0.5); await p.waitForTimeout(250);
-      r = await ver('toque'); ok(/ de \w{3}\. de \d{4}|semana até \d+ de \w{3}/.test(r.ohlc), `${nome}: toque não mostrou o dia: ${r.ohlc}`); ok(await p.$(`${G} .gt-mira`), `${nome}: sem a linha do dia tocado`);
+      r = await ver('toque'); ok(/ de \w{3}\. de \d{4}|semana até \d+ de \w{3}/.test(r.ohlc), `${nome}: toque não mostrou o dia: ${r.ohlc}`); ok(/Abert\./.test(r.ohlc) && /Máx\./.test(r.ohlc) && /Fech\./.test(r.ohlc) && /MM9\s*\d/.test(r.leg), `${nome}: leitura da vela ao tocar: ${r.ohlc} | ${r.leg}`);
+      { const j = await p.evaluate((G) => { const o = document.querySelector(G + ' .gt-ohlc').getBoundingClientRect(), q = document.querySelector(G + ' .anl-plot').getBoundingClientRect(); return o.left >= q.left - 1 && o.right <= q.right + 1 && o.top >= q.top - 1; }, G); ok(j, `${nome}: a leitura da vela saiu do gráfico`); }
+      await foto('1b-toque'); ok(await p.$(`${G} .gt-mira`), `${nome}: sem a linha do dia tocado`);
       if (w >= 900) await p.mouse.move(5, 5); else await p.touchscreen.tap(b.x + b.width * 0.6, b.y + b.height * 0.5); await p.waitForTimeout(200); }
 
     // 4) indicadores: liga tudo

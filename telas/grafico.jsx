@@ -39,7 +39,7 @@ function gravarLinhas(t, l) {
 const EXPLICA = {
   mm: "Média do fechamento das últimas barras. A simples dá o mesmo peso a todas; a exponencial dá mais peso às mais novas.",
   boll: "Uma média com duas faixas, a alguns desvios-padrão dela. As faixas abrem quando o preço oscila mais e fecham quando oscila menos.",
-  sr: "Preços em que o papel bateu e voltou mais de uma vez no período. Abaixo do preço de hoje chama suporte; acima, resistência.",
+  sr: "Topos e fundos do período: preços em que o papel bateu e voltou. Abaixo do preço de hoje chama suporte; acima, resistência. É uma conta sobre o que já aconteceu, não uma previsão.",
   fibo: "Divide a distância entre o fundo e o topo do período em 23,6%, 38,2%, 50%, 61,8% e 78,6%.",
   canal: "A reta que melhor acompanha os fechamentos do período e duas paralelas, a 2 desvios dela.",
   hilo: "Média das máximas e das mínimas das últimas barras. A linha fica abaixo do preço enquanto ele fecha acima da média das máximas, e acima quando fecha abaixo da média das mínimas.",
@@ -374,7 +374,7 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
           <button type="button" role="tab" aria-selected={cfg.tipo !== "linha"} className={cfg.tipo !== "linha" ? "on" : ""} data-gt-tipo="velas" onClick={() => cfg.tipo === "linha" && muda({ tipo: "velas" })}>Velas</button>
         </div>
         <div className="gt-bts">
-          <button type="button" className={"gt-bt" + (ligados ? " tem" : "")} id="gt-ind" onClick={() => { setMenu(false); setSheet(true); }}><Ic d={IC_IND} size={18} /><span>Indicadores</span>{ligados > 0 && <b>{ligados}</b>}</button>
+          <button type="button" className={"gt-bt" + (ligados ? " tem" : "")} id="gt-ind" onClick={() => { setMenu(false); setSheet(true); }}><Ic d={IC_IND} size={18} /><span>Indicadores</span></button>
           <button type="button" className={"gt-bt ic" + (menu || modo ? " on" : "")} id="gt-des" aria-label="Desenhar no gráfico" title="Desenhar no gráfico" aria-expanded={menu} onClick={() => { if (modo) { setModo(null); setP1(null); } else setMenu(!menu); }}><Ic d={IC_DES} size={18} /></button>
           <button type="button" className="gt-bt ic" id="gt-cheia" aria-label={cheia ? "Sair da tela cheia" : "Tela cheia"} title={cheia ? "Sair da tela cheia" : "Tela cheia"} onClick={() => setCheia(!cheia)}><Ic d={cheia ? IC_SAIR : IC_CHEIA} size={18} /></button>
         </div>
@@ -386,23 +386,24 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
       </div>
       {modo && <div className="gt-modo" role="status">{modo === "h" ? "Toque no gráfico, no preço da linha." : p1 ? "Agora toque no segundo ponto." : "Toque no primeiro ponto da linha."}<button type="button" className="link-btn" onClick={() => { setModo(null); setP1(null); }}>Cancelar</button></div>}
       {aviso && <div className="gt-aviso" data-gt="sem-velas">{temLogin ? `Ainda sem abertura e volume de ${t}. Abra de novo daqui a pouco.` : `Entre na sua conta para ver as velas de ${t}.`}</div>}
-      {tipo !== "linha" && selD && <div className="gt-ohlc mono" data-gt="ohlc">
-        {ativo !== null && <em>{dataTxt(sel)}</em>}
-        <span>Abert. <b>{n2(sel.o)}</b></span><span>Máx. <b>{n2(sel.h)}</b></span><span>Mín. <b>{n2(sel.l)}</b></span><span>Fech. <b>{n2(sel.c)}</b></span>
-        {varSel !== null && <span className={varSel >= 0 ? "up" : "down"}><b>{pct(varSel)}</b></span>}
-        {sel.v !== null && <span>Vol. <b>{fmtVol(sel.v)}</b></span>}
-      </div>}
-      {(temSobre || tipo !== "linha") && <div className="gt-leg" data-gt="legenda">
-        {tipo !== "linha" && <span className="gt-leg-c">1 vela = 1 {rotCada}{tipo === "heikin" ? " · Heikin-Ashi" : ""}</span>}
-        {cfg.mm.map((m, i) => m.on && <span key={i}><i className={"gt-cor gc-" + (i + 1)} />{m.e ? "MME" : "MM"}{m.n} <b className="mono">{n2(mms[i][ia])}</b></span>)}
-        {boll && <span><i className="gt-cor gc-b" />Bollinger <b className="mono">{n2(boll.inf[ia])} a {n2(boll.sup[ia])}</b></span>}
-        {hl && hl[ia] && <span><i className="gt-cor gc-h" />HiLo <b className="mono">{n2(hl[ia].v)}</b></span>}
-        {m52 && <span><i className="gt-cor gc-52" />52 sem. <b className="mono">{n2(m52.mn)} a {n2(m52.mx)}</b></span>}
+      {/* 20/12/2026: topo enxuto (o João achou poluído): em cima do gráfico só os nomes das linhas; os números aparecem ao tocar */}
+      {(temSobre || cada !== "D" || tipo === "heikin") && <div className="gt-leg" data-gt="legenda">
+        {tipo !== "linha" && (cada !== "D" || tipo === "heikin") && <span className="gt-leg-c">{cada !== "D" ? "1 vela = 1 " + rotCada : ""}{tipo === "heikin" ? (cada !== "D" ? " · " : "") + "Heikin-Ashi" : ""}</span>}
+        {cfg.mm.map((m, i) => m.on && <span key={i}><i className={"gt-cor gc-" + (i + 1)} />{m.e ? "MME" : "MM"}{m.n}{ativo !== null && <b className="mono">{n2(mms[i][ia])}</b>}</span>)}
+        {boll && <span><i className="gt-cor gc-b" />Bollinger{ativo !== null && <b className="mono">{n2(boll.inf[ia])} a {n2(boll.sup[ia])}</b>}</span>}
+        {hl && hl[ia] && <span><i className="gt-cor gc-h" />HiLo{ativo !== null && <b className="mono">{n2(hl[ia].v)}</b>}</span>}
+        {m52 && <span><i className="gt-cor gc-52" />52 sem.{ativo !== null && <b className="mono">{n2(m52.mn)} a {n2(m52.mx)}</b>}</span>}
         {fib && <span><i className="gt-cor gc-f" />Fibonacci</span>}
         {can && <span><i className="gt-cor gc-c" />Canal</span>}
       </div>}
       <div className="chart-box pat-ch anl-ch gt-ch">
         <div className="anl-plot" ref={refPlot} style={{ height: alt }}>
+          {tipo !== "linha" && selD && ativo !== null && <div className={"gt-ohlc mono" + (ativo - ini < (base.length - ini) / 2 ? " dir" : "")} data-gt="ohlc">
+            <em>{dataTxt(sel)}</em>
+            <span>Abert. <b>{n2(sel.o)}</b></span><span>Máx. <b>{n2(sel.h)}</b></span><span>Mín. <b>{n2(sel.l)}</b></span><span>Fech. <b>{n2(sel.c)}</b></span>
+            {varSel !== null && <span className={varSel >= 0 ? "up" : "down"}><b>{pct(varSel)}</b></span>}
+            {sel.v !== null && <span>Vol. <b>{fmtVol(sel.v)}</b></span>}
+          </div>}
           <svg viewBox={`0 0 ${w} ${alt}`} width={w} height={alt} {...arr} style={{ ...arr.style, height: alt }} onPointerDown={tocar} data-gt="plot">
             <defs><linearGradient id={"gt-" + faixa} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={cor} stopOpacity="0.22" /><stop offset="100%" stopColor={cor} stopOpacity="0" /></linearGradient></defs>
             {ticks.map((v) => <line key={v} x1="0" x2={w} y1={Y(v)} y2={Y(v)} className="anl-grade" />)}
