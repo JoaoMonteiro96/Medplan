@@ -362,7 +362,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - **Supabase (09/12/2026, não urgente, fazer quando mexer no painel de novo):** rodar de novo o `registrar_push` do `schema.sql` (limite de inscrições) e publicar de novo as funções `cotacoes`, `historico`, `proventos`, `push-manha` e `rendafixa` (sem `CRON_SEGREDO` ninguém passa; confirmar antes que o segredo existe).
 - **Supabase:** tudo rodado pelo João até 08/12/2026 (inclui notícias da carteira e o rendimento por ano na `fundamentos`). Conferido por fora em 08/12/2026.
 
-- E-mail de suporte recebido em 20/12/2026 (`sallossuporte@gmail.com`, no app, na Política e nos Termos). Falta mandar o responsável (nome e CPF ou empresa e CNPJ) para completar a Política de privacidade e os Termos.
+- E-mail de suporte recebido em 20/12/2026 (`sallossuporte@gmail.com`, no app, na Política e nos Termos; publicado em 20/12/2026, versão 202612201953). Falta mandar o responsável (nome e CPF ou empresa e CNPJ) para completar a Política de privacidade e os Termos.
 
 ## Visual (padrão atual)
 
