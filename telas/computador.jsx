@@ -466,7 +466,7 @@ function QuemDeveTela({ itens = [], hojeIso, onCobrar, viaDe }) {
                     <button type="button" className="pl-rb" onClick={() => recebi(it)} aria-label={"Marcar como recebido: " + it.nome}>Recebi</button>
                   </div>
                 ))}
-                {onCobrar && atr > 0.004 && <button type="button" className="btn btn-ghost qdt-cobrar" onClick={() => onCobrar(o.k)}>{viaDe && viaDe(o.k) === "email" ? "Cobrar por e-mail" : "Cobrar pelo WhatsApp"}</button>}
+                {onCobrar && atr > 0.004 && <button type="button" className="btn btn-ghost qdt-cobrar" onClick={() => onCobrar(o.k)}>Cobrar</button>}
               </div>
             )}
           </div>
