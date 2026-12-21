@@ -1517,7 +1517,6 @@ const PAGE_TITLES = {
   backup: ["Configurações", "Conta, nuvem, tributação e backup"],
   importar: ["Importar", "Notas de corretagem, carteira e fatura do cartão"],
   ano: ["Visão do ano", "O ano inteiro, mês a mês"],
-  vale: ["Vale a pena esse plantão?", "Quanto entra de verdade e quanto dá por hora"],
 };
 const IconRefresh = (p) => <Ico {...p}><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></Ico>;
 const prefersReducedMotion = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
@@ -1994,7 +1993,7 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, onA
       <nav className="dsb-nav">
         <div className="dsb-sec"><span className="dsb-lb">Dia a dia</span>{grupo(["inicio", "faturamento", "deve", "calendario", "despesas", "ano"])}</div>
         {["investimentos", "metas"].some((id) => !ocultar.includes(id)) && <div className="dsb-sec"><span className="dsb-lb">Patrimônio</span>{grupo(["investimentos", "metas"])}</div>}
-        <div className="dsb-sec"><span className="dsb-lb">Ferramentas</span>{grupo(["contabilidade", "importar"])}{onVale && <button type="button" className={`dsb-i ${active === "vale" ? "on" : ""}`} id="dsb-vale" aria-current={active === "vale" ? "page" : undefined} onClick={onVale}><ProIc n="calculo" size={18} /><span>Vale a pena?</span></button>}</div>
+        <div className="dsb-sec"><span className="dsb-lb">Ferramentas</span>{grupo(["contabilidade", "importar"])}{onVale && <button type="button" className="dsb-i" id="dsb-vale" onClick={onVale}><ProIc n="calculo" size={18} /><span>Vale a pena?</span></button>}</div>
       </nav>
       {onModo && <ModoTroca valor={modo} onTrocar={onModo} />}
       <div className="dsb-pe">
@@ -2008,8 +2007,8 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, onA
 
 // barra de ações suspensa (celular): 5 seções + "Mais", que abre as outras numa folha
 // barra de baixo do celular: Hoje, Plantões, +, Contas e Mais
-const SECAO_TOPO = { deve: "Dia a dia", ano: "Dia a dia", inicio: "Dia a dia", faturamento: "Dia a dia", calendario: "Dia a dia", despesas: "Dia a dia", organizacao: "Dia a dia", investimentos: "Patrimônio", metas: "Patrimônio", contabilidade: "Ferramentas", importar: "Ferramentas", vale: "Ferramentas", visao: "Ferramentas", backup: "Sua conta" };
-const TITULO_CURTO = { vale: "Vale a pena?", deve: "Quem me deve", ano: "Visão do ano", inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
+const SECAO_TOPO = { deve: "Dia a dia", ano: "Dia a dia", inicio: "Dia a dia", faturamento: "Dia a dia", calendario: "Dia a dia", despesas: "Dia a dia", organizacao: "Dia a dia", investimentos: "Patrimônio", metas: "Patrimônio", contabilidade: "Ferramentas", importar: "Ferramentas", visao: "Ferramentas", backup: "Sua conta" };
+const TITULO_CURTO = { deve: "Quem me deve", ano: "Visão do ano", inicio: "Hoje", calendario: "Plantões", faturamento: "Plantões", despesas: "Contas", organizacao: "Contas", investimentos: "Investimentos", metas: "Metas", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
 const DOCK_GRUPOS = [["inicio", "Hoje", ["inicio"]], ["calendario", "Plantões", ["calendario", "faturamento"]], null, ["despesas", "Contas", ["despesas", "organizacao"]]];
 const DOCK_MAIS = ["investimentos", "metas", "deve", "contabilidade", "importar"]; // Ajustes só pela engrenagem; "Vale a pena?" saiu daqui em 19/12/2026 (fica no canto da janela do botão +)
 const DOCK_NOMES = { investimentos: "Investimentos", metas: "Metas", deve: "Quem me deve", visao: "Relatórios", contabilidade: "Impostos", importar: "Importar", backup: "Configurações" };
@@ -4385,13 +4384,10 @@ function App() {
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [desk]);
   useEffect(() => { if (!desk && activeTab === "ano") setActiveTab("inicio"); }, [desk, activeTab]);
-  // "Vale a pena?": no computador é uma página (pedido do João, 20/12/2026); no celular continua a janela que sobe
-  const abrirVale = () => { if (desk) { setValeAberto(false); goTab("vale"); } else setValeAberto(true); };
-  useEffect(() => { if (!desk && activeTab === "vale") { setActiveTab("inicio"); setValeAberto(true); } if (desk && valeAberto) { setValeAberto(false); goTab("vale"); } }, [desk, activeTab, valeAberto]);
   const quickGo = (kind) => {
     setQuickOpen(false);
     if (kind === "cargo") { setCargoOpen(true); return; }
-    if (kind === "vale") { abrirVale(); return; }
+    if (kind === "vale") { setValeAberto(true); return; }
     if (kind === "plantao") {
       const t = new Date(); setViewYear(t.getFullYear()); setViewMonth(t.getMonth()); setSelectedDay(t.getDate()); goTab("calendario");
     } else if (kind === "despesa") { setSignals((x) => ({ ...x, despesas: x.despesas + 1 })); goTab("despesas"); }
@@ -5302,7 +5298,7 @@ function App() {
     const L = [];
     const pistas = { inicio: "inicio saldo resumo", faturamento: "receber receita hospital pagamento", calendario: "agenda escala calendario", despesas: "contas despesas pagar gastos cartao", ano: "ano relatorio mes a mes", investimentos: "carteira acoes fii dividendos patrimonio", metas: "teto objetivo menos plantoes", deve: "quem me deve atrasado atraso hospital cobrar", contabilidade: "imposto das guia nota ir", importar: "nota corretagem fatura print planilha", backup: "ajustes conta nuvem backup tema" };
     ["inicio", "faturamento", "deve", "calendario", "despesas", "ano", "investimentos", "metas", "contabilidade", "importar", "backup"].filter((id) => !ocultasNav.includes(id)).forEach((id) => L.push({ g: "Telas", t: NAV_LABELS[id], k: pistas[id], ic: id, run: () => goTab(id) }));
-    L.push({ g: "Telas", t: "Vale a pena esse plantão?", k: "calculo simular", ic: "vale", run: () => abrirVale() }, { g: "Telas", t: "Ajuda", k: "duvida como faco", ic: "ajuda", run: () => setAjudaAberta(true) });
+    L.push({ g: "Telas", t: "Vale a pena esse plantão?", k: "calculo simular", ic: "vale", run: () => setValeAberto(true) }, { g: "Telas", t: "Ajuda", k: "duvida como faco", ic: "ajuda", run: () => setAjudaAberta(true) });
     L.push({ g: "Lançar", t: "Plantão", k: "novo lancar adicionar", ic: "mais", run: () => quickGo("plantao") }, { g: "Lançar", t: "Despesa", k: "nova conta gasto lancar adicionar", ic: "mais", run: () => quickGo("despesa") }, { g: "Lançar", t: "Cargo fixo", k: "novo salario lancar adicionar", ic: "mais", run: () => quickGo("cargo") });
     if (!simples) L.push({ g: "Lançar", t: "Investimento", k: "novo aporte compra lancar adicionar", ic: "mais", run: () => quickGo("aporte") });
     vinculos.forEach((v) => L.push({ g: "Hospitais", t: v.nome, s: v.tipo === "mensal" ? "Cargo fixo" : "Plantões", cor: v.cor, run: () => goTab("faturamento") }));
@@ -8114,15 +8110,6 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .vale-meta { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border-radius: 12px; background: var(--surface-3); font-size: 14px; line-height: 1.45; }
         .vale-meta i { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none; }
         .vale-vazio { padding: 18px 0 8px; text-align: center; color: var(--text-dim); font-size: 14px; }
-.vale-pag { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px; align-items: start; max-width: 1100px; }
-.vale-pag > .card { padding: 22px 24px; margin: 0; }
-.vale-pag-h { margin: 0 0 14px; font-size: 16px; font-weight: 600; }
-.vale-pag .vale-campos { display: grid; gap: 4px; margin-top: 14px; }
-.vale-pag .field { margin-bottom: 14px; }
-.vale-pag .vale-res { margin-top: 0; }
-.vale-pag .vale-res b { font-size: 28px; }
-.vale-pag .vale-b { grid-template-columns: minmax(0, 170px) 1fr auto; font-size: 14px; }
-.vale-pag .vale-vazio { padding: 40px 0; }
         :root[data-theme="dark"] .vale-tom.bom { background: rgba(34,197,94,.12); color: #86EFAC; } :root[data-theme="dark"] .vale-tom.baixo { background: rgba(245,158,11,.12); color: #FCD34D; }
         .ct-hero { border-radius: 20px; padding: 20px 22px; margin-bottom: 14px; color: #fff; background: radial-gradient(120% 140% at 100% 0%, rgba(52,211,153,0.20) 0%, rgba(52,211,153,0) 46%), linear-gradient(155deg, #0E5640 0%, #0B3D2E 58%, #08291F 100%); box-shadow: 0 18px 40px -18px rgba(8,41,31,0.55); }
         .ct-hero-l { display: block; font-size: 14px; color: rgba(255,255,255,.72); }
@@ -10431,7 +10418,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
         <header className={`topbar2 t-${activeTab}`}>
           <div className="tb-left">
             <div className="tb-logo"><IconLogo size={28} /><span className={`tb-selo ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></div>
-            {(() => { const n = NAV_ALL.find((t) => t.id === activeTab); const Ic = activeTab === "backup" ? IconGear : activeTab === "vale" ? ((pp) => <ProIc n="calculo" {...pp} />) : n ? n.icon : IconHome; return <span className="tb-pg" aria-hidden="true"><Ic size={20} /></span>; })()}
+            {(() => { const n = NAV_ALL.find((t) => t.id === activeTab); const Ic = activeTab === "backup" ? IconGear : n ? n.icon : IconHome; return <span className="tb-pg" aria-hidden="true"><Ic size={20} /></span>; })()}
             <div className="tb-nome">
               <span className="tb-marca" aria-hidden="true">Sa<span>ll</span>os</span>
               <span className="tb-kick">{SECAO_TOPO[activeTab] || ""}</span>
@@ -10463,7 +10450,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
         <NavStrip items={NAV_ALL.filter((t) => !["backup", "importar", "visao", "ano"].includes(t.id) && !ocultasNav.includes(t.id))} active={activeTab} onPick={goTab} />
       </div>
       <Dock active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onFalar={() => { setQuickOpen(false); setVozAberta("ouvir"); }} onVale={() => setValeAberto(true)} ocultar={ocultasNav} semMais={simples} />
-      <DSide active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={abrirVale} ocultar={ocultasNav} onAjuda={() => setAjudaAberta(true)} nuvem={cloud.status} nuvemTxt={cloudLabel} />
+      <DSide active={activeTab} onPick={goTab} onNovo={() => setQuickOpen(true)} onVale={() => setValeAberto(true)} ocultar={ocultasNav} onAjuda={() => setAjudaAberta(true)} nuvem={cloud.status} nuvemTxt={cloudLabel} />
 
       <div className="page">
       <div className={`pg-zona${activeTab === "inicio" ? " hoje" : ""}`} aria-hidden="true" />
@@ -10540,7 +10527,6 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} abaPedida={invAbaPedida} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
             proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} tirarProvento={tirarProvento} provForaN={provForaN} voltarProventos={voltarProventos} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
         )}
-        {activeTab === "vale" && desk && <ValePlantao pagina vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => goTab("inicio")} />}
         {activeTab === "ano" && (
           <VisaoAno ano={viewYear} mes={viewMonth} anoDe={anoDe} simples={simples} discreto={discreto}
             abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
@@ -10550,7 +10536,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} />
         )}
         {activeTab === "metas" && (
-          <GoalsTab menosPlantoes={simples ? null : { carteira: portfolio.totalValue || 0, gastoMedio, aporteMedio, hospital: valoresPlantao[0] || null, renda: rendaCarteira, plantoesMes }} onVale={simples ? abrirVale : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
+          <GoalsTab menosPlantoes={simples ? null : { carteira: portfolio.totalValue || 0, gastoMedio, aporteMedio, hospital: valoresPlantao[0] || null, renda: rendaCarteira, plantoesMes }} onVale={simples ? () => setValeAberto(true) : null} valoresPlantao={valoresPlantao} goals={goals} addGoal={addGoal} removeGoal={removeGoal} contributeGoal={contributeGoal} valorDaMeta={valorDaMeta} setGoalFonte={setGoalFonte} setGoalPatch={setGoalPatch} aporteMedio={aporteMedio} monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
         )}
         {activeTab === "visao" && (
           <OverviewTab chartScope={chartScope} setChartScope={setChartScope} expensesByDesc={expensesByDesc} investByCategory={investByCategory}
@@ -10599,11 +10585,11 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarContato={salvarContatoCobranca} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
-      {valeAberto && !desk && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
+      {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
         <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={vinculos} shifts={shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
-          addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(abrirVale, 150); }} />
+          addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
 
       {cargoOpen && (
@@ -13185,14 +13171,14 @@ function PagarAgoraMini({ p, onVer }) {
   );
 }
 // ---- "Vale a pena esse plantão?": quanto entra, quanto dá por hora e como fica perto da média e da meta ----
-function ValePlantao({ vinculos = [], netOf, info, onClose, pagina = false }) {
-  useVoltar(!pagina, onClose); // gesto voltar do celular fecha esta tela
+function ValePlantao({ vinculos = [], netOf, info, onClose }) {
+  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { registrarUso("vale"); }, []);
   const locais = vinculos.filter((v) => v.tipo === "plantao");
   const [vid, setVid] = useState(locais[0] ? locais[0].id : "");
   const [valor, setValor] = useState("");
   const [horas, setHoras] = useState(12);
-  useEffect(() => { if (pagina) return; const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const v = locais.find((x) => x.id === vid) || null;
   const bruto = Number(valor) || 0, h = Number(horas) || 0;
   const liq = bruto > 0 ? liquidoDeVinc(v, bruto, netOf) : 0;
@@ -13203,8 +13189,11 @@ function ValePlantao({ vinculos = [], netOf, info, onClose, pagina = false }) {
   const barras = [["Este plantão", porHora, "#16A34A"], ["Sua média", media, "#94A3B8"]].concat(melhor && melhor.hourly > 0 ? [[melhor.nome, melhor.hourly, melhor.cor || "#2563EB"]] : []);
   const maxB = Math.max(1, ...barras.map((b) => b[1]));
   const meta = info.meta;
-  const entradasEl = (
-    <>
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet vale" role="dialog" aria-modal="true" aria-label="Vale a pena esse plantão?" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title" style={{ marginTop: 0 }}>Vale a pena esse plantão?</div>
         {locais.length > 0 && (
           <div className="field"><label>Onde</label>
             <div className="chip-row">
@@ -13219,10 +13208,6 @@ function ValePlantao({ vinculos = [], netOf, info, onClose, pagina = false }) {
             <div className="chip-row">{[6, 12, 24].map((x) => <button key={x} type="button" className={`chip sm ${Number(horas) === x ? "active" : ""}`} aria-pressed={Number(horas) === x} onClick={() => setHoras(x)}>{x}h</button>)}</div>
           </div>
         </div>
-    </>
-  );
-  const resultadoEl = (
-    <>
         {bruto > 0 && h > 0 ? (
           <>
             <div className="vale-res">
@@ -13242,21 +13227,6 @@ function ValePlantao({ vinculos = [], netOf, info, onClose, pagina = false }) {
             )}
           </>
         ) : <div className="vale-vazio">Digite o valor oferecido para ver a conta.</div>}
-    </>
-  );
-  if (pagina) return (
-    <div className="vale-pag" id="vale-pagina">
-      <section className="card vale-pag-ent"><h3 className="vale-pag-h">O plantão oferecido</h3>{entradasEl}</section>
-      <section className="card vale-pag-res"><h3 className="vale-pag-h">A conta</h3>{resultadoEl}</section>
-    </div>
-  );
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet vale" role="dialog" aria-modal="true" aria-label="Vale a pena esse plantão?" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-handle" />
-        <div className="sheet-title" style={{ marginTop: 0 }}>Vale a pena esse plantão?</div>
-        {entradasEl}
-        {resultadoEl}
       </div>
     </div>
   );
