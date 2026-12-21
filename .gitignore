@@ -26,3 +26,9 @@ ferramentas/video/curto/pontos.json
 # segredos nunca entram no repositório
 .env
 .env.*
+
+# segredos nunca entram no repositório (precaução, 21/12/2026)
+.env
+.env.*
+*.pem
+*.key
