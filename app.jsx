@@ -3275,8 +3275,12 @@ const ESPEC_OUTRAS = ["Residente", "Estudante de medicina", "Outra especialidade
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const convite = (() => { try { return /[?&]convite=/.test(location.search); } catch (e) { return false; } })();
   const [mode, setMode] = useState(recovery ? "nova" : convite ? "criar" : "entrar");
-  const [instAb, setInstAb] = useState(false);
-  const instDica = convite && !appInstalado() && ehIphone();
+  // como instalar logo no início, antes de criar a conta (20/12/2026, pedido do João): aberto na primeira vez neste aparelho
+  const [instAb, setInstAb] = useState(() => { try { if (appInstalado() || window.innerWidth >= 1100 || lsGet("mediplan-instalar-inicio") === "1") return false; lsSet("mediplan-instalar-inicio", "1"); return true; } catch (e) { return false; } });
+  const [podeInst, setPodeInst] = useState(!!instalarEv);
+  useEffect(() => { const t = setInterval(() => setPodeInst(!!instalarEv), 800); return () => clearInterval(t); }, []);
+  const instJa = async () => { const ev = instalarEv; if (!ev) return; instalarEv = null; setPodeInst(false); try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstAb(false); } } catch (e) {} };
+  const instDica = !appInstalado() && typeof window !== "undefined" && window.innerWidth < 1100 && (ehIphone() || /Android/i.test(navigator.userAgent));
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState(""); // repetir a senha (ao criar a conta e ao trocar a senha)
@@ -3355,9 +3359,10 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         <div className="auth-logo"><span><IconLogo size={30} /></span><span className="brand-nm">Sa<span>ll</span>os</span></div>
         {convite && mode === "criar" ? <p className="auth-sub" id="auth-convite"><b>Você recebeu um convite para testar o Sallos.</b><br />Crie sua conta para começar.</p>
           : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>}
-        {instDica && mode === "criar" && <div className="auth-inst" id="auth-inst">
-          <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>No iPhone, instale o app antes</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
-          {instAb && <ol>{passosInstalar(true).map(([, t], i) => <li key={i}>{t}</li>)}</ol>}
+        {instDica && (mode === "criar" || mode === "entrar") && <div className="auth-inst" id="auth-inst">
+          <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>{ehIphone() ? "No iPhone, instale o app antes" : "Instale o Sallos no celular"}</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
+          {instAb && <ol>{passosInstalar(mode === "criar").map(([, t], i) => <li key={i}>{t}</li>)}</ol>}
+          {instAb && podeInst && <button type="button" className="auth-btn" id="auth-inst-ja" style={{ margin: "0 14px 14px", width: "calc(100% - 28px)" }} onClick={instJa}>Instalar agora</button>}
         </div>}
         {(mode === "entrar" || mode === "criar") && (
           <div className="auth-tabs">
