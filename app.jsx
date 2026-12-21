@@ -2771,7 +2771,7 @@ function passosInstalar(criar = false) {
     ["app", <>Abra o Sallos pelo ícone novo, como qualquer aplicativo.</>],
   ];
 }
-function InstalarSheet({ avisoConta = false, onFeito, onClose }) {
+function InstalarSheet({ avisoConta = false, aposConta = false, onFeito, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const ios = ehIphone(), passos = passosInstalar();
@@ -2781,8 +2781,8 @@ function InstalarSheet({ avisoConta = false, onFeito, onClose }) {
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet inst" role="dialog" aria-modal="true" aria-label="Sallos na tela do celular" id="instalar-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
-        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>Instale o Sallos no celular</div>
-        <p className="inst-por">Fica com ícone na tela e abre em tela cheia, como qualquer aplicativo.</p>
+        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>{aposConta ? "Conta criada. Agora instale o Sallos" : "Instale o Sallos no celular"}</div>
+        <p className="inst-por">{aposConta ? "São 3 passos. Fica com ícone na tela e abre como qualquer aplicativo." : "Fica com ícone na tela e abre em tela cheia, como qualquer aplicativo."}</p>
         {podeInstalar && <button type="button" className="btn btn-primary" id="inst-ja" style={{ width: "100%", marginTop: 6 }} onClick={instalarJa}>Instalar agora</button>}
         {podeInstalar && <div className="inst-ou">ou, pelo navegador:</div>}
         <ol className="inst-l">
@@ -2793,6 +2793,7 @@ function InstalarSheet({ avisoConta = false, onFeito, onClose }) {
         </ol>
         {ios && avisoConta && <div className="note-warn" id="inst-conta" style={{ marginBottom: 12 }}>No iPhone, o que você já lançou aqui só aparece no ícone se você tiver conta. Crie a conta antes, em Configurações.</div>}
         <button type="button" className={"btn " + (podeInstalar ? "btn-ghost" : "btn-primary")} id="inst-feito" style={{ width: "100%" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
+        {aposConta && <button type="button" className="link-btn" id="inst-depois" style={{ display: "block", margin: "12px auto 0" }} onClick={onClose}>Agora não</button>}
       </div>
     </div>
   );
@@ -3342,6 +3343,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       const perfil = { nome: nome.trim().replace(/\s+/g, " "), nascimento: nasc, especialidade: espec === "Outra especialidade" ? especOutra.trim().replace(/\s+/g, " ") : espec, especialidade_outra: espec === "Outra especialidade", aceite_em: new Date().toISOString(), aceite_versao: TERMOS_VERSAO };
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: back, data: perfil } });
       if (error) throw error;
+      lsSet("mediplan-instalar-conta", "1"); // conta nova: ao entrar, mostra como pôr o Sallos na tela do celular
       if (!data.session) setMsg({ text: "Conta criada. Enviamos um link de confirmação para o seu e-mail. Depois de confirmar, volte aqui e entre." });
     });
     return run(async (sb) => { const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error; });
@@ -4914,7 +4916,12 @@ function App() {
   const [tourRever, setTourRever] = useState(false);
   // quem entrou pelo Google completa o cadastro antes; o guia de abertura vem logo depois
   const perfilGoogle = !!(session && session.user && pelaGoogle(session.user) && !(session.user.user_metadata || {}).especialidade);
-  const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !perfilGoogle && !["loading", "auth", "saving"].includes(cloud.status);
+  // conta recém-criada, no celular e ainda pelo navegador (20/12/2026, pedido do João): mostra como instalar, antes do guia
+  const [instConta, setInstConta] = useState(() => lsGet("mediplan-instalar-conta") === "1");
+  const instPend = instConta && !!session && !perfilGoogle && !appInstalado() && typeof window !== "undefined" && window.innerWidth < 1100;
+  useEffect(() => { if (!session) return; const f = lsGet("mediplan-instalar-conta") === "1"; if (!f) return; if (appInstalado() || window.innerWidth >= 1100) { lsSet("mediplan-instalar-conta", null); setInstConta(false); } else if (!instConta) setInstConta(true); }, [session]);
+  const fecharInstConta = () => { lsSet("mediplan-instalar-conta", null); setInstConta(false); };
+  const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !perfilGoogle && !instPend && !["loading", "auth", "saving"].includes(cloud.status);
   // conta antiga sem especialidade: pede para completar (uma vez; "Agora não" volta em 3 dias)
   useEffect(() => {
     const u = session && session.user; if (!u) return;
@@ -4942,6 +4949,7 @@ function App() {
     const { data, error } = await sb.auth.updateUser({ data: d });
     if (error) throw error;
     lsSet("mediplan-perfil-ok", session.user.id); lsSet("mediplan-perfil-depois", null);
+    if (perfilGoogle && lsGet("mediplan-instalado") !== "1") { lsSet("mediplan-instalar-conta", "1"); setInstConta(true); }
     if (data && data.user) setSession((s) => (s ? { ...s, user: data.user } : s));
     setPerfilAb(false); avisar("Cadastro completo. Obrigado!");
   };
@@ -10588,6 +10596,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {valorCaiu && <ValorCaiuSheet v={valorCaiu} onSalvar={(n) => { salvarValorCaiu(valorCaiu.id, n); avisar("Valor guardado: " + fmtBRL(n)); }} onClose={() => setValorCaiu(null)} />}
       {semanaAb && <SemanaSheet numeros={semanaNumeros} logado={!!(session && session.user)} onClose={() => setSemanaAb(false)} />}
       {caixaAb && <CaixaSheet c={caixaPrev} onClose={() => setCaixaAb(false)} />}
+      {instPend && loaded && !instalar.ab && <InstalarSheet aposConta onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={fecharInstConta} />}
       {instalar.ab && <InstalarSheet avisoConta={!session && shifts.length + expenses.length + recurringExpenses.length + investments.length > 0} onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={() => setInstalar((p) => ({ ...p, ab: false }))} />}
       {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarContato={salvarContatoCobranca} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
