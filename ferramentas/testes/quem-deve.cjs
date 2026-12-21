@@ -47,14 +47,18 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
     const temCob = await p.evaluate(() => { const b = document.querySelector('#qdt-lista .qdt-cobrar'); if (b) b.click(); return !!b; }); await p.waitForTimeout(500);
     if (temCob) { ok(/Cobrar|WhatsApp/.test(await p.evaluate(() => { const e = document.querySelector('.sheet'); return e ? e.innerText : ''; })), `${tag}: Cobrar não abriu a janela`); await foto(p, `${tag}-3-cobrar`); await p.keyboard.press('Escape'); await p.waitForTimeout(500); }
 
-    // "Vale a pena?" no botão + (só no celular; no computador fica na barra do lado)
+    // "Vale a pena?" no botão + (no computador, só no +; saiu da barra do lado)
     if (largura < 1100) {
       await p.evaluate(() => document.querySelector('.dock .dk-novo').click()); await p.waitForTimeout(600);
       ok(!!(await p.$('#add-vale')), `${tag}: "Vale a pena?" não está na janela do +`);
       await foto(p, `${tag}-4-mais`);
       await p.click('#add-vale'); await p.waitForTimeout(900);
       ok(/Vale a pena/.test(await p.evaluate(() => document.body.innerText)), `${tag}: Vale a pena não abriu`);
-    } else ok(!!(await p.$('#dsb-vale')), `${tag}: sem Vale a pena na barra do lado`);
+    } else {
+      ok(!(await p.$('#dsb-vale')), `${tag}: Vale a pena ainda está na barra do lado`);
+      await p.click('.dsb-new'); await p.waitForTimeout(600);
+      ok(!!(await p.$('#add-vale')), `${tag}: "Vale a pena?" não está na janela do + do computador`);
+    }
     ok(erros.length === 0, `${tag}: erros: ${erros.join(' | ')}`);
     await ctx.close();
   }
