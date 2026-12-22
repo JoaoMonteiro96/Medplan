@@ -7,7 +7,7 @@ const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const ou
 (async () => {
   const s = await servidor(); const nav = await chromium.launch(); const falhas = []; const ok = (c, m) => { if (!c) falhas.push(m); };
   const hash = (p, pin) => p.evaluate(async (x) => { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mediplan:' + x)); return Array.from(new Uint8Array(b)).map((v) => v.toString(16).padStart(2, '0')).join(''); }, pin);
-  const digitar = async (p, pin) => { await p.fill('#trava input', pin); await p.click('#trava .btn-primary'); await p.waitForTimeout(250); };
+  const digitar = async (p, pin) => { await p.fill('#trava input', pin); await p.click('#trava-entrar'); await p.waitForTimeout(250); };
   for (const [w, h, tema] of [[412, 900, 'claro'], [344, 740, 'escuro']]) {
     const L = ` (${w} ${tema})`;
     const { ctx, p, erros } = await abrirApp(nav, s.url, { largura: w, altura: h, tema });

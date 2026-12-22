@@ -10287,7 +10287,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .qdt-it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px dashed var(--border)}
 .qdt-it span b{display:block;font-size:14px;font-weight:600}.qdt-it span small{display:block;font-size:12px;color:var(--text-dim)}.qdt-it>b{font:600 14px Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .app .qdt-it .pl-rb{min-height:40px;padding:4px 14px}
-.qdt-it>span{display:contents}.qdt-it>span b{grid-column:1;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qdt-it>span small{grid-column:1 / -1;grid-row:2}.qdt-it>b{grid-row:1}.qdt-it>.pl-rb{grid-row:1}
+@media (max-width:720px){.qdt-it{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:11px 0}.qdt-it>span{grid-column:1;grid-row:1 / span 2;align-self:center}.qdt-it>b{grid-column:2;grid-row:1;justify-self:end}.qdt-it>.pl-rb{grid-column:2;grid-row:2;justify-self:end}}
 .app .qdt-det .qdt-cobrar{margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;min-height:40px;padding:6px 18px;font-size:14px}
 .qdt-vazio{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:34px 20px;color:var(--text-dim);font-size:15px}.qdt-vazio b{color:var(--text);font:600 17px Manrope,system-ui,sans-serif}
 :root[data-theme="dark"] .qdt-topo .qdt-sub b,:root[data-theme="dark"] .qdt-a1{color:#FBBF24}:root[data-theme="dark"] .qdt-topo .qdt-sub.ok b{color:var(--verde-t)}:root[data-theme="dark"] .qdt-a2{color:#FB923C}:root[data-theme="dark"] .qdt-a3{color:#F87171}
@@ -11835,47 +11835,60 @@ function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair }) {
   };
   const tirarComDigital = async () => { if (await bioConfirmar(bioId)) { certo(); onForget(); } else setErro("Não reconheci a digital."); };
   const esperaTxt = espera > 0 ? `Muitas tentativas. Espere ${espera >= 60 ? Math.ceil(espera / 60) + " min" : espera + " s"}.` : "";
+  const esc = typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "dark";
+  const TX = esc ? "#E8EFEB" : "#0F1A16", DIM = esc ? "#9AB0A8" : "#5E6F69";
+  const E = {
+    fundo: { position: "fixed", inset: 0, background: esc ? "#0A110F" : "#F2F4F3", color: TX, display: "grid", placeItems: "center", padding: 16, zIndex: 1000, fontFamily: "Inter, system-ui, sans-serif" },
+    cx: { width: "100%", maxWidth: 320, textAlign: "center" },
+    h: { margin: "0 0 6px", font: "700 22px Manrope, Inter, sans-serif", color: TX },
+    p: { margin: "0 0 16px", color: DIM, fontSize: 15, lineHeight: 1.45 },
+    campo: { width: "100%", boxSizing: "border-box", padding: 12, borderRadius: 14, border: "1px solid " + (esc ? "rgba(255,255,255,.18)" : "rgba(15,26,22,.18)"), background: esc ? "#111A17" : "#fff", color: TX, fontFamily: "inherit" },
+    bt: { width: "100%", minHeight: 48, borderRadius: 14, border: 0, background: "#15803D", color: "#fff", font: "600 16px Inter, sans-serif", cursor: "pointer" },
+    bt2: { width: "100%", minHeight: 48, borderRadius: 14, border: "1px solid " + (esc ? "rgba(255,255,255,.2)" : "rgba(15,26,22,.18)"), background: "none", color: TX, font: "600 16px Inter, sans-serif", cursor: "pointer", marginTop: 10 },
+    link: { minHeight: 40, padding: "0 12px", border: 0, background: "none", color: esc ? "#34D399" : "#15803D", font: "600 15px Inter, sans-serif", cursor: "pointer" },
+    erro: { marginTop: 10, marginBottom: 10, padding: "10px 12px", borderRadius: 12, background: esc ? "rgba(239,68,68,.15)" : "#FEF2F2", color: esc ? "#FCA5A5" : "#B91C1C", fontSize: 14 },
+  };
   const comSenha = conta && !conta.espera && !conta.google && conta.email;
   return (
-    <div style={{ position: "fixed", inset: 0, background: "var(--bg, #f5f5f5)", display: "grid", placeItems: "center", padding: 16, zIndex: 1000 }}>
+    <div style={E.fundo}>
       {!esq ? (
-      <div style={{ width: "100%", maxWidth: 320, textAlign: "center" }} id="trava">
-        <h2 style={{ margin: "0 0 6px" }}>Sallos bloqueado</h2>
-        <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Digite seu código de 4 números.</p>
+      <div style={E.cx} id="trava">
+        <h2 style={E.h}>Sallos bloqueado</h2>
+        <p style={E.p}>Digite seu código de 4 números.</p>
         <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} aria-label="Código" value={pin} autoFocus disabled={espera > 0}
           onChange={(e) => { setPin(e.target.value.replace(/\D/g, "").slice(0, 4)); setErro(""); }}
           onKeyDown={(e) => { if (e.key === "Enter" && pin.length === 4) tentar(); }}
-          style={{ fontSize: 24, textAlign: "center", letterSpacing: 8, width: "100%", padding: 10 }} />
-        {(esperaTxt || erro) && <div className="note-bad" id="trava-erro" style={{ marginTop: 10 }}>{esperaTxt || erro}</div>}
-        <button className="btn btn-primary" style={{ marginTop: 14, width: "100%" }} disabled={pin.length !== 4 || espera > 0} onClick={tentar}>Entrar</button>
-        {bioId && <button className="btn btn-ghost" style={{ marginTop: 10, width: "100%" }} onClick={usarDigital}>Usar digital ou rosto</button>}
-        <div style={{ marginTop: 14 }}><button className="link-btn" id="trava-esqueci" style={{ minHeight: 40 }} onClick={() => { setErro(""); setEsq(true); }}>Esqueci o código</button></div>
+          style={{ ...E.campo, fontSize: 24, textAlign: "center", letterSpacing: 8 }} />
+        {(esperaTxt || erro) && <div id="trava-erro" role="alert" style={E.erro}>{esperaTxt || erro}</div>}
+        <button id="trava-entrar" style={{ ...E.bt, marginTop: 14, opacity: pin.length !== 4 || espera > 0 ? 0.5 : 1 }} disabled={pin.length !== 4 || espera > 0} onClick={tentar}>Entrar</button>
+        {bioId && <button style={E.bt2} onClick={usarDigital}>Usar digital ou rosto</button>}
+        <div style={{ marginTop: 14 }}><button  id="trava-esqueci" style={E.link} onClick={() => { setErro(""); setEsq(true); }}>Esqueci o código</button></div>
       </div>
       ) : (
-      <div style={{ width: "100%", maxWidth: 320, textAlign: "center" }} id="trava-tirar">
-        <h2 style={{ margin: "0 0 6px" }}>Tirar a trava</h2>
+      <div style={E.cx} id="trava-tirar">
+        <h2 style={E.h}>Tirar a trava</h2>
         {comSenha ? (<>
-          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Digite a senha da sua conta.</p>
+          <p style={E.p}>Digite a senha da sua conta.</p>
           <input type="password" id="trava-senha" autoComplete="current-password" aria-label="Senha da conta" value={senha} autoFocus disabled={espera > 0}
             onChange={(e) => { setSenha(e.target.value); setErro(""); }} onKeyDown={(e) => { if (e.key === "Enter") tirarComSenha(); }}
-            style={{ fontSize: 16, width: "100%", padding: 12 }} />
-          {(esperaTxt || erro) && <div className="note-bad" id="trava-erro" style={{ marginTop: 10 }}>{esperaTxt || erro}</div>}
-          <button className="btn btn-primary" id="trava-senha-ok" style={{ marginTop: 14, width: "100%" }} disabled={!senha || busy || espera > 0} onClick={tirarComSenha}>{busy ? "Aguarde" : "Tirar a trava"}</button>
+            style={{ ...E.campo, fontSize: 16 }} />
+          {(esperaTxt || erro) && <div id="trava-erro" role="alert" style={E.erro}>{esperaTxt || erro}</div>}
+          <button  id="trava-senha-ok" style={{ ...E.bt, marginTop: 14 }} disabled={!senha || busy || espera > 0} onClick={tirarComSenha}>{busy ? "Aguarde" : "Tirar a trava"}</button>
         </>) : bioId ? (<>
-          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Confirme com a digital ou o rosto.</p>
-          {erro && <div className="note-bad" id="trava-erro" style={{ marginBottom: 10 }}>{erro}</div>}
-          <button className="btn btn-primary" id="trava-bio-ok" style={{ width: "100%" }} onClick={tirarComDigital}>Usar digital ou rosto</button>
+          <p style={E.p}>Confirme com a digital ou o rosto.</p>
+          {erro && <div id="trava-erro" role="alert" style={E.erro}>{erro}</div>}
+          <button  id="trava-bio-ok" style={{ ...E.bt, marginTop: 14 }} onClick={tirarComDigital}>Usar digital ou rosto</button>
         </>) : conta && conta.espera ? (<>
-          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }} id="trava-espera">Abrindo sua conta. Espere um instante.</p>
+          <p style={E.p} id="trava-espera">Abrindo sua conta. Espere um instante.</p>
         </>) : conta ? (<>
-          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Saia da conta e entre de novo. Seus dados continuam na nuvem.</p>
-          <button className="btn btn-primary" id="trava-sair" style={{ width: "100%" }} onClick={onSair}>Sair da conta</button>
+          <p style={E.p}>Saia da conta e entre de novo. Seus dados continuam na nuvem.</p>
+          <button  id="trava-sair" style={{ ...E.bt, marginTop: 14 }} onClick={onSair}>Sair da conta</button>
         </>) : (<>
-          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Seus dados continuam neste aparelho.</p>
-          <button className="btn btn-primary" id="trava-tirar-ok" style={{ width: "100%" }} onClick={() => { certo(); onForget(); }}>Tirar a trava</button>
+          <p style={E.p}>Seus dados continuam neste aparelho.</p>
+          <button  id="trava-tirar-ok" style={{ ...E.bt, marginTop: 14 }} onClick={() => { certo(); onForget(); }}>Tirar a trava</button>
         </>)}
-        {comSenha && bioId && <button className="btn btn-ghost" style={{ marginTop: 10, width: "100%" }} onClick={tirarComDigital}>Usar digital ou rosto</button>}
-        <div style={{ marginTop: 14 }}><button className="link-btn" id="trava-voltar" style={{ minHeight: 40 }} onClick={() => { setErro(""); setEsq(false); }}>Voltar</button></div>
+        {comSenha && bioId && <button style={E.bt2} onClick={tirarComDigital}>Usar digital ou rosto</button>}
+        <div style={{ marginTop: 14 }}><button  id="trava-voltar" style={E.link} onClick={() => { setErro(""); setEsq(false); }}>Voltar</button></div>
       </div>
       )}
     </div>
