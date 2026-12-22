@@ -2232,7 +2232,7 @@ const AJUDA = [
   { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital costuma pagar?, toque em Dia fixo do mês e, em Que dia o dinheiro cai?, toque no dia (5, 10, 15, 20, 25, 30 ou Outro).", "Hospital que já existe: ao lançar o plantão, abra Mais opções e, em Quando você recebe? (pelo botão +, Quando paga), toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Se o hospital não conta o mês de 1 a 31, escolha em Quais plantões entram em cada pagamento? (De 16 a 15, De 21 a 20 ou Outro). Embaixo aparece um exemplo de quando cada plantão cai.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa? E um gasto de uma vez só?", p: ["Toque no + e escolha Despesa.", "Digite o nome e o valor e escolha a categoria (as que você mais usa aparecem primeiro; Mais mostra todas).", "Conta fixa: marque Todo mês e ponha o dia do vencimento. Ela volta sozinha nos próximos meses.", "Gasto de uma vez só: deixe Só este mês. O vencimento já vem no dia de hoje; mude se for vencer em outro dia."], ir: "despesas" },
-  { c: "contas", q: "Como anexo a nota ou o recibo de uma despesa? O que é o selo \"IR\"?", p: ["Ao lançar a despesa (+ › Despesa), toque em Anexar recibo. Numa conta já lançada, abra a conta em Contas e toque em Anexar nota fiscal ou recibo.", "Vale PDF ou foto de até 10 MB. Fica guardado no aparelho e, com a conta ligada, na sua nuvem.", "O selo IR aparece ao lado do gasto que conta no imposto de renda. Saúde e educação entram sozinhos; toque no selo para ver o motivo ou tirar aquele gasto.", "Para marcar outro gasto, abra a conta em Contas e toque no IR cinza ao lado de Categoria.", "A soma aparece em Impostos › IR do ano e no relatório do contador (modo Completo)."], ir: "despesas" },
+  { c: "contas", q: "Como anexo a nota ou o recibo de uma despesa? O que é o selo \"IR\"?", p: ["Ao lançar a despesa (+ › Despesa), toque em Anexar recibo. Numa conta já lançada, abra a conta em Contas e toque em Anexar nota fiscal ou recibo.", "Vale PDF ou foto de até 10 MB. Fica guardado no aparelho e, com a conta ligada, na sua nuvem.", "O selo IR aparece ao lado do gasto que conta no imposto de renda. Plano de saúde, consulta, exame, escola e faculdade entram sozinhos; remédio, óculos, curso e congresso não. Toque no selo para ver o motivo ou tirar aquele gasto.", "Para marcar outro gasto, abra a conta em Contas e toque no IR cinza ao lado de Categoria.", "A soma aparece em Impostos › IR do ano e no relatório do contador (modo Completo)."], ir: "despesas" },
   { c: "contas", q: "Como marco uma conta como paga?", p: ["Em Contas, em Esta semana, toque em Paguei na conta. Dá para pagar antes do vencimento.", "Em Todas as contas, toque no círculo ao lado da conta.", "Para desfazer, toque em Paga (ou no círculo de novo)."], ir: "despesas" },
   { c: "contas", q: "Como apago uma conta?", p: ["No celular, em Contas, arraste a conta para a esquerda e toque em Apagar.", "No computador, clique no lápis da conta e em Excluir.", "Apagou sem querer? Toque em Desfazer no aviso que aparece embaixo.", "Conta de todo mês para a partir do mês aberto. Os meses anteriores continuam como estão."], ir: "despesas" },
   { c: "contas", q: "O que é o Tenho agora?", p: ["Em Contas, Tenho agora é o que já caiu no mês, menos as contas já pagas, menos o que você investiu.", "Embaixo, Depois das contas mostra quanto fica quando você pagar as que ainda faltam.", "Toque na caixinha para ver a conta passo a passo."], ir: "despesas" },
@@ -2245,7 +2245,7 @@ const AJUDA = [
   { c: "impostos", q: "Como marco uma guia paga ou uma nota emitida?", m: "completo", p: ["Em Impostos, aba Este mês, toque em Paguei na guia.", "Na aba Notas, toque em Emiti em cada nota do mês.", "Na mesma aba sai o relatório para o contador.", "Pagar a guia não tira nada do saldo: o imposto já saiu do líquido de cada plantão. Só a mensalidade do contador entra como conta paga."], ir: "contabilidade" },
   { c: "impostos", q: "Como mudo a porcentagem de imposto de um hospital?", m: "completo", p: ["Em Impostos, abra Ajustar o imposto.", "Cada hospital aparece com a sua porcentagem. Digite o número novo.", "Em Hospital novo começa com, fica a porcentagem que já vem preenchida quando você cadastra um hospital."], ir: "contabilidade" },
   { c: "impostos", q: "Como o Sallos calcula meus impostos?", m: "completo", p: ["O valor é uma estimativa: a porcentagem que você pôs em cada hospital vezes o que recebeu dele.", "Em Impostos, a guia do mês mostra a soma do mês anterior e o dia de pagar. Com os lembretes ligados, o celular avisa no dia.", "Para mudar a porcentagem ou o dia do lembrete, abra Ajustar o imposto.", "O valor certo de cada guia quem informa é o contador."], ir: "contabilidade" },
-  { c: "impostos", q: "A tela Impostos sumiu. O que é o Imposto padrão?", p: ["A tela Impostos só aparece no modo Completo. Para trocar, toque na engrenagem, em Modo do app.", "Imposto padrão (engrenagem › Hospitais) é a porcentagem com que um hospital novo começa. Dá para mudar a de cada hospital depois."], ir: "backup" },
+  { c: "impostos", q: "A tela Impostos sumiu. O que é o Imposto padrão?", p: ["A tela Impostos só aparece no modo Completo. Para trocar, toque na engrenagem, em Modo do app.", "Imposto padrão (engrenagem › Hospitais, em Hospital novo começa com) é a porcentagem com que um hospital novo começa. Dá para mudar a de cada hospital depois."], ir: "backup" },
   { c: "avisos", q: "Tem atalho para lançar plantão direto do ícone?", p: ["No Android, com o Sallos instalado na tela inicial, segure o dedo no ícone.", "Escolha Lançar plantão (abre o cadastro) ou Pagar conta (abre Contas).", "No iPhone o sistema ainda não mostra esses atalhos."] },
   { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Para criar a conta: nome, e-mail, data de nascimento, especialidade, senha de 8 ou mais caracteres e o link de confirmação que chega no e-mail. Se aparecer o botão Continuar com o Google, dá para criar e entrar por ele, sem senha.", "No outro aparelho, abra sallos.com.br e entre do mesmo jeito (mesmo e-mail e senha, ou a mesma conta do Google). Os dados aparecem lá.", "Sem conta, os dados ficam só neste aparelho."], ir: "backup" },
   { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha nome completo, e-mail, data de nascimento e especialidade. Escolha uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Se aparecer o botão Continuar com o Google, toque nele e escolha a sua conta do Google: não precisa de senha nem de link. O app pede depois a data de nascimento e a especialidade.", "Abra o link que chega no e-mail e depois entre. Não chegou? Veja a caixa de spam e se o e-mail foi digitado certo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
@@ -2254,7 +2254,7 @@ const AJUDA = [
   { c: "conta", q: "Como convido um colega para usar o Sallos?", p: ["Toque na engrenagem e em Convidar um colega (o convite também aparece na Hoje, depois do primeiro plantão).", "Escolha por onde mandar (WhatsApp, por exemplo). A mensagem já vai pronta, com o link.", "O colega abre o link e cai direto em Criar conta.", "No iPhone, o melhor é ele instalar o Sallos na Tela de Início antes de criar a conta."], ir: "backup" },
   { c: "conta", q: "Como falo com a equipe do Sallos?", p: ["Toque na engrenagem e, no fim da lista, em Falar com a gente.", "Abre um e-mail já com a versão do app e o tipo de aparelho. Conte o que aconteceu ou a sua ideia.", "Logo abaixo aparece a versão do app que está no seu aparelho."], ir: "backup" },
   { c: "conta", q: "Como escondo os valores da tela?", p: ["Toque no olho, ao lado do nome da tela (no computador, na barra de cima).", "Os valores viram pontinhos em todas as telas.", "Toque de novo para mostrar."] },
-  { c: "conta", q: "Como coloco senha para abrir o app?", p: ["Toque na engrenagem e abra Privacidade e trava.", "Digite um código de 4 números, repita e toque em Ativar trava.", "O app pede o código ao abrir e depois de mais de 1 minuto fora dele. Se o aparelho permitir, toque em Usar digital ou rosto para abrir com a digital.", "Na primeira semana, a Hoje também mostra o convite Abrir com a digital: Ligar leva direto para essa tela.", "Vale só neste aparelho. Esqueceu? Na tela do código, toque em Esqueci o código: a trava sai e os dados continuam."], ir: "backup" },
+  { c: "conta", q: "Como coloco senha para abrir o app?", p: ["Toque na engrenagem e abra Privacidade e trava.", "Digite um código de 4 números, repita e toque em Ativar trava.", "O app pede o código ao abrir e depois de mais de 1 minuto fora dele. Se o aparelho permitir, toque em Usar digital ou rosto para abrir com a digital.", "Na primeira semana, a Hoje também mostra o convite Abrir com a digital: Ligar leva direto para essa tela.", "Vale só neste aparelho. Esqueceu? Na tela do código, toque em Esqueci o código e confirme com a senha da sua conta ou com a digital. Depois de 5 códigos errados, o app pede para esperar."], ir: "backup" },
   { c: "conta", q: "Como mudo para o tema escuro? Como desligo a vibração?", p: ["Toque na engrenagem e abra Aparência.", "Escolha Claro, Escuro ou Igual ao celular.", "Ali também dá para desligar Vibrar ao tocar e ao arrastar nos gráficos (só aparece no celular que vibra)."], ir: "backup" },
   { c: "conta", q: "Meus dados estão seguros?", p: ["Os dados ficam no seu aparelho. Se você criar conta, uma cópia vai para a nuvem do Sallos, por conexão protegida.", "Uma conta não lê os dados de outra. As poucas pessoas que administram o sistema conseguem acessar, e só fazem isso para atender um pedido seu, corrigir um problema, manter a segurança ou cumprir a lei.", "O Sallos não pede senha de banco e não movimenta dinheiro.", "Para proteger mais: ligue a trava (engrenagem › Privacidade e trava, onde também está a Política de privacidade) e baixe um backup (engrenagem › Seus dados)."] },
   { c: "conta", q: "O que o Sallos conta sobre o meu uso? Como desligo?", p: ["O app conta quais telas são abertas, o modo (Simples ou Completo) e se os primeiros passos foram feitos, ligado a um código sorteado no aparelho.", "Não vai nenhum valor, nome ou e-mail.", "Para desligar: engrenagem › Privacidade e trava › Parar de enviar. Para ligar de novo, Voltar a ajudar."], ir: "backup" },
@@ -2501,7 +2501,6 @@ function CobrancaCard({ vinculos = [], onSalvar, onContato }) {
   return (
     <div className="card cob-cfg" id="cfg-cobranca">
       <div className="card-head"><h3 className="card-title">Contato de cobrança</h3></div>
-      <p className="line-sub" style={{ marginTop: 0 }}>Quando um pagamento atrasa, o botão Cobrar abre o WhatsApp ou o e-mail com a mensagem pronta.</p>
       {ativos.map((v) => { const via = viaCobranca(v), mail = via === "email"; return (
         <div key={v.id} className="field cob-cfg-l" data-cob-hosp={v.nome}>
           <label htmlFor={(mail ? "cobe-" : "cobw-") + v.id}><span className="legend-dot" style={{ background: v.cor }} />{v.nome}</label>
@@ -3268,7 +3267,7 @@ const AUTH_CSS = `
 `;
 
 // versão dos Termos e da Política que a pessoa aceitou ao criar a conta (fica em mediplan-aceite, com a data)
-const TERMOS_VERSAO = "2026-12-20";
+const TERMOS_VERSAO = "2026-12-22";
 // especialidades da tela "Criar conta" (ficam no cadastro, user_metadata.especialidade)
 const ESPECIALIDADES = ["Alergia e imunologia", "Anestesiologia", "Cardiologia", "Cirurgião", "Clínica médica", "Dermatologia", "Endocrinologia e metabologia", "Endoscopia", "Gastroenterologia", "Genética médica", "Geriatria", "Ginecologia e obstetrícia", "Hematologia e hemoterapia", "Homeopatia", "Infectologia", "Medicina de emergência", "Medicina de família e comunidade", "Medicina intensiva", "Medicina legal e perícia médica", "Nefrologia", "Neurocirurgia", "Neurologia", "Nutrologia", "Oftalmologia", "Oncologia clínica", "Ortopedia e traumatologia", "Otorrinolaringologia", "Patologia clínica / medicina laboratorial", "Pediatria", "Pneumologia", "Psiquiatria", "Radiologia e diagnóstico por imagem", "Radioterapia", "Reumatologia"];
 const ESPEC_OUTRAS = ["Residente", "Estudante de medicina", "Outra especialidade"];
@@ -4014,7 +4013,8 @@ function App() {
   // notas fiscais guardadas, papéis e dividendos, a conta do "menos plantões" e a lista de lembretes do celular
   const limparAparelho = () => {
     [STORAGE_KEY, OWNER_KEY, SYNCED_KEY, CURSOR_KEY, ESTRAGADO_KEY, "mediplan-prov", "mediplan-anl-prov", "mediplan-intradia", "mediplan-menos-plantoes", "mediplan-resumo-visto", "mediplan-retro-visto",
-      "mediplan-lembrete-carteira", "mediplan-avisos-fora", "mediplan-dicas-fora", "mediplan-rf-volta", "mediplan-push-em", "mediplan-inv-ordem", "mediplan-org-previstos"].forEach((k) => lsSet(k, null));
+      "mediplan-lembrete-carteira", "mediplan-avisos-fora", "mediplan-dicas-fora", "mediplan-rf-volta", "mediplan-push-em", "mediplan-inv-ordem", "mediplan-org-previstos",
+      "mediplan-semana-ia", "mediplan-grafico-linhas", "mediplan-rf-indices", "mediplan-aceite", "mediplan-google-aceite", "mediplan-perfil-ok", "mediplan-perfil-depois", "mediplan-instalar-conta", TRAVA_ERROS].forEach((k) => lsSet(k, null));
     // esvazia a gaveta das notas antes de apagar o banco: com o banco ainda aberto nesta página, o apagar fica esperando
     try { idbOp("readwrite", (st) => st.clear()).catch(() => {}).then(() => { try { indexedDB.deleteDatabase("mediplan-anexos"); } catch (e) {} }); } catch (e) {}
     try { if (window.caches) window.caches.delete("mediplan-lembretes").catch(() => {}); } catch (e) {}
@@ -4035,6 +4035,7 @@ function App() {
       settersRef.current.settings({});
       limparAparelho();
       setSession(null); setAuthNeeded(true);
+      return true;
     },
     // apaga a conta e tudo dela: na nuvem (dados, notas fiscais, login) e neste aparelho
     excluirConta: async () => {
@@ -6158,7 +6159,10 @@ function App() {
     setInstalar((p) => ({ ...p, ab: true }));
   };
   if (pinHash && locked) {
-    return <PinGate hash={pinHash} bioId={bioId} onOk={() => setLocked(false)} onForget={() => { if (!window.confirm("Remover a trava deste aparelho? Seus dados continuam aqui.")) return; setPinHash(""); }} />;
+    return <PinGate hash={pinHash} bioId={bioId} onOk={() => setLocked(false)} conta={session && session.user ? { email: session.user.email || "", google: pelaGoogle(session.user) } : lsGet(OWNER_KEY) ? { espera: true } : null}
+      onSenha={async (senha) => { try { const sb = await getSupabase(cloudCfg); const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password: senha }); if (error) return false; setPinHash(""); return true; } catch (e) { return null; } }}
+      onSair={async () => { if (await cloudActions.logout()) setPinHash(""); }}
+      onForget={() => setPinHash("")} />;
   }
 
   if (cloudCfg && !cloudSkip && authNeeded && (!session || recovery)) {
@@ -9872,7 +9876,7 @@ button.hj-lin{cursor:pointer}
 :root .app.app .hj-ola~*{position:relative;z-index:1}
 }
 @media print{:root .app.app .hj-ola::before{display:none}:root .app.app .hj-ola h2{color:#000}}
-.pl-cob{font:inherit;font-size:13px;font-weight:600;color:#B45309;background:#FEF3C7;border:1px solid #FCD34D;border-radius:999px;padding:5px 12px;min-height:34px;cursor:pointer;white-space:nowrap}
+.pl-cob{font:inherit;font-size:13px;font-weight:600;color:#92400E;background:#FFFBEB;border:1px solid #FCD34D;border-radius:999px;padding:5px 12px;min-height:34px;cursor:pointer;white-space:nowrap}
 :root[data-theme="dark"] .pl-cob{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#FBBF24}
 .card-head.pl-cab{align-items:center;gap:12px}
 .card-head.pl-cab>div{min-width:0}
@@ -10069,6 +10073,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .bg-pe{flex:none;display:flex;gap:18px;padding:9px 16px;border-top:1px solid var(--hair,var(--border));font:400 12px Inter,sans-serif;color:var(--text-dim)}
 .bg-pe span{display:inline-flex;align-items:center;gap:5px}
 :root[data-theme="dark"] .app.app .topwrap{background:rgba(10,17,15,.86)}
+@media (max-width:1099px){:root[data-theme="dark"] .app.app .topwrap{background:#0C1613}}
 :root[data-theme="dark"] .bg-ic{color:#4ADE80}
 @media (prefers-reduced-motion:reduce){.bg-fundo,.bg{animation:none}}
 @media print{.tb-busca,.bg-fundo{display:none!important}}
@@ -10281,7 +10286,8 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .qdt-det{padding:0 18px 14px 18px}
 .qdt-it{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;align-items:center;padding:9px 0;border-top:1px dashed var(--border)}
 .qdt-it span b{display:block;font-size:14px;font-weight:600}.qdt-it span small{display:block;font-size:12px;color:var(--text-dim)}.qdt-it>b{font:600 14px Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.app .qdt-it .pl-rb{min-height:34px;padding:4px 12px}
+.app .qdt-it .pl-rb{min-height:40px;padding:4px 14px}
+.qdt-it>span{display:contents}.qdt-it>span b{grid-column:1;grid-row:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.qdt-it>span small{grid-column:1 / -1;grid-row:2}.qdt-it>b{grid-row:1}.qdt-it>.pl-rb{grid-row:1}
 .app .qdt-det .qdt-cobrar{margin-top:10px;background:#FFFBEB;border-color:#FCD34D;color:#92400E;min-height:40px;padding:6px 18px;font-size:14px}
 .qdt-vazio{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding:34px 20px;color:var(--text-dim);font-size:15px}.qdt-vazio b{color:var(--text);font:600 17px Manrope,system-ui,sans-serif}
 :root[data-theme="dark"] .qdt-topo .qdt-sub b,:root[data-theme="dark"] .qdt-a1{color:#FBBF24}:root[data-theme="dark"] .qdt-topo .qdt-sub.ok b{color:var(--verde-t)}:root[data-theme="dark"] .qdt-a2{color:#FB923C}:root[data-theme="dark"] .qdt-a3{color:#F87171}
@@ -10410,6 +10416,16 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .sem-tx small{font-size:13px;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app .sem-card>svg{flex:none;color:var(--text-dim)}
 .app .cob-tom{margin:4px 0 10px;gap:6px}
+/* 22/12/2026 (revisão): alvos de toque de 40 px no celular e textos da Hoje em duas linhas no celular estreito */
+@media (max-width:1099px){
+:root .app .pl-it .pl-rb,:root .app .pl-it .pl-ok,:root .app .pl-it .pl-cob{min-height:40px}
+:root .app .cob-tom .chip{min-height:40px;padding:8px 16px;font-size:14px}
+:root .app .aviso .aviso-fechar{width:40px;height:40px}
+:root .app .inst-depois,:root .app #inst-depois{min-height:40px}
+}
+@media (max-width:380px){
+:root .app .hj-lin-t b,:root .app .hj-lin-t small,:root .app #hoje-novo .cv-linha .cv-lt b,:root .app #hoje-novo .cv-linha .cv-lt small{white-space:normal;overflow:visible;text-overflow:clip}
+}
 .app .hj-conta.simples{display:flex;flex-direction:column;gap:0}
 .app .hj-conta.simples .hj-cl,.app .hj-conta.simples .hj-ctot{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border:0;margin:0}
 .app .hj-conta.simples .hj-cr{display:flex;flex-direction:row;align-items:baseline;min-width:0}.app .hj-conta.simples .hj-cr>i{flex:none;width:18px;font-style:normal;color:#94A3B8}
@@ -11785,29 +11801,83 @@ async function hashPin(p) {
   } catch (e) { return "p:" + p; }
 }
 
-function PinGate({ hash, bioId, onOk, onForget }) {
+// 22/12/2026: a trava só sai com prova de quem é a pessoa (senha da conta ou digital); 5 códigos errados fazem esperar
+const TRAVA_ERROS = "mediplan-trava-erros";
+function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair }) {
   const [pin, setPin] = useState("");
   const [erro, setErro] = useState("");
-  const usarDigital = async () => { if (await bioConfirmar(bioId)) onOk(); else setErro("Não reconheci a digital. Use o código."); };
+  const [esq, setEsq] = useState(false);
+  const [senha, setSenha] = useState("");
+  const [busy, setBusy] = useState(false);
+  const lerErros = () => { try { return JSON.parse(lsGet(TRAVA_ERROS) || "null") || { n: 0, ate: 0 }; } catch (e) { return { n: 0, ate: 0 }; } };
+  const [espera, setEspera] = useState(() => Math.max(0, Math.ceil((lerErros().ate - Date.now()) / 1000)));
+  useEffect(() => { if (espera <= 0) return; const t = setTimeout(() => setEspera(Math.max(0, Math.ceil((lerErros().ate - Date.now()) / 1000))), 1000); return () => clearTimeout(t); }, [espera]);
+  const errou = () => {
+    const e = lerErros(), n = e.n + 1, seg = n >= 5 ? Math.min(900, 30 * Math.pow(2, n - 5)) : 0;
+    lsSet(TRAVA_ERROS, JSON.stringify({ n, ate: seg ? Date.now() + seg * 1000 : 0 }));
+    if (seg) setEspera(seg);
+  };
+  const certo = () => { lsSet(TRAVA_ERROS, null); };
+  const usarDigital = async () => { if (await bioConfirmar(bioId)) { certo(); onOk(); } else setErro("Não reconheci a digital. Use o código."); };
   useEffect(() => { if (bioId) usarDigital(); }, []);
   const tentar = async () => {
-    if ((await hashPin(pin)) === hash) onOk();
-    else { setErro("Código errado."); setPin(""); }
+    if (espera > 0) return;
+    if ((await hashPin(pin)) === hash) { certo(); onOk(); }
+    else { errou(); setErro("Código errado."); setPin(""); }
   };
+  const tirarComSenha = async () => {
+    if (espera > 0 || !senha) return;
+    setBusy(true); setErro("");
+    const r = await onSenha(senha);
+    setBusy(false);
+    if (r === true) { certo(); return; }
+    if (r === false) { errou(); setSenha(""); setErro("Senha errada."); } else setErro("Sem internet agora. Tente de novo.");
+  };
+  const tirarComDigital = async () => { if (await bioConfirmar(bioId)) { certo(); onForget(); } else setErro("Não reconheci a digital."); };
+  const esperaTxt = espera > 0 ? `Muitas tentativas. Espere ${espera >= 60 ? Math.ceil(espera / 60) + " min" : espera + " s"}.` : "";
+  const comSenha = conta && !conta.espera && !conta.google && conta.email;
   return (
     <div style={{ position: "fixed", inset: 0, background: "var(--bg, #f5f5f5)", display: "grid", placeItems: "center", padding: 16, zIndex: 1000 }}>
-      <div style={{ width: "100%", maxWidth: 320, textAlign: "center" }}>
+      {!esq ? (
+      <div style={{ width: "100%", maxWidth: 320, textAlign: "center" }} id="trava">
         <h2 style={{ margin: "0 0 6px" }}>Sallos bloqueado</h2>
         <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Digite seu código de 4 números.</p>
-        <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} aria-label="Código" value={pin} autoFocus
+        <input type="password" inputMode="numeric" autoComplete="off" maxLength={4} aria-label="Código" value={pin} autoFocus disabled={espera > 0}
           onChange={(e) => { setPin(e.target.value.replace(/\D/g, "").slice(0, 4)); setErro(""); }}
           onKeyDown={(e) => { if (e.key === "Enter" && pin.length === 4) tentar(); }}
           style={{ fontSize: 24, textAlign: "center", letterSpacing: 8, width: "100%", padding: 10 }} />
-        {erro && <div className="note-bad" style={{ marginTop: 10 }}>{erro}</div>}
-        <button className="btn btn-primary" style={{ marginTop: 14, width: "100%" }} disabled={pin.length !== 4} onClick={tentar}>Entrar</button>
+        {(esperaTxt || erro) && <div className="note-bad" id="trava-erro" style={{ marginTop: 10 }}>{esperaTxt || erro}</div>}
+        <button className="btn btn-primary" style={{ marginTop: 14, width: "100%" }} disabled={pin.length !== 4 || espera > 0} onClick={tentar}>Entrar</button>
         {bioId && <button className="btn btn-ghost" style={{ marginTop: 10, width: "100%" }} onClick={usarDigital}>Usar digital ou rosto</button>}
-        <div style={{ marginTop: 14 }}><button className="link-btn" onClick={onForget}>Esqueci o código</button></div>
+        <div style={{ marginTop: 14 }}><button className="link-btn" id="trava-esqueci" style={{ minHeight: 40 }} onClick={() => { setErro(""); setEsq(true); }}>Esqueci o código</button></div>
       </div>
+      ) : (
+      <div style={{ width: "100%", maxWidth: 320, textAlign: "center" }} id="trava-tirar">
+        <h2 style={{ margin: "0 0 6px" }}>Tirar a trava</h2>
+        {comSenha ? (<>
+          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Digite a senha da sua conta.</p>
+          <input type="password" id="trava-senha" autoComplete="current-password" aria-label="Senha da conta" value={senha} autoFocus disabled={espera > 0}
+            onChange={(e) => { setSenha(e.target.value); setErro(""); }} onKeyDown={(e) => { if (e.key === "Enter") tirarComSenha(); }}
+            style={{ fontSize: 16, width: "100%", padding: 12 }} />
+          {(esperaTxt || erro) && <div className="note-bad" id="trava-erro" style={{ marginTop: 10 }}>{esperaTxt || erro}</div>}
+          <button className="btn btn-primary" id="trava-senha-ok" style={{ marginTop: 14, width: "100%" }} disabled={!senha || busy || espera > 0} onClick={tirarComSenha}>{busy ? "Aguarde" : "Tirar a trava"}</button>
+        </>) : bioId ? (<>
+          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Confirme com a digital ou o rosto.</p>
+          {erro && <div className="note-bad" id="trava-erro" style={{ marginBottom: 10 }}>{erro}</div>}
+          <button className="btn btn-primary" id="trava-bio-ok" style={{ width: "100%" }} onClick={tirarComDigital}>Usar digital ou rosto</button>
+        </>) : conta && conta.espera ? (<>
+          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }} id="trava-espera">Abrindo sua conta. Espere um instante.</p>
+        </>) : conta ? (<>
+          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Saia da conta e entre de novo. Seus dados continuam na nuvem.</p>
+          <button className="btn btn-primary" id="trava-sair" style={{ width: "100%" }} onClick={onSair}>Sair da conta</button>
+        </>) : (<>
+          <p style={{ margin: "0 0 16px", color: "var(--text-dim)" }}>Seus dados continuam neste aparelho.</p>
+          <button className="btn btn-primary" id="trava-tirar-ok" style={{ width: "100%" }} onClick={() => { certo(); onForget(); }}>Tirar a trava</button>
+        </>)}
+        {comSenha && bioId && <button className="btn btn-ghost" style={{ marginTop: 10, width: "100%" }} onClick={tirarComDigital}>Usar digital ou rosto</button>}
+        <div style={{ marginTop: 14 }}><button className="link-btn" id="trava-voltar" style={{ minHeight: 40 }} onClick={() => { setErro(""); setEsq(false); }}>Voltar</button></div>
+      </div>
+      )}
     </div>
   );
 }
@@ -12344,7 +12414,11 @@ function proLaboreParaFatorR(p) {
 const fmtHoras = (h) => (Math.round((Number(h) || 0) * 10) / 10).toLocaleString("pt-BR") + "h";
 // despesa dedutível: marcada à mão ou, sem marcação, saúde e educação
 const IR_AUTO = ["saude", "educacao"];
-const ehDedutivel = (e) => (e.dedutivel !== undefined && e.dedutivel !== null ? !!e.dedutivel : IR_AUTO.includes(e.category));
+// 22/12/2026: nem todo gasto de saúde e educação desconta (Lei 9.250, art. 8º): remédio, óculos, nutricionista, academia,
+// curso livre, idioma, livro, material e congresso ficam de fora; a pessoa ainda pode marcar à mão
+const IR_FORA = /farmac|drogar|drogas|droga |droga$|\braia\b|pacheco|pague menos|panvel|ultrafarma|extrafarma|venancio|nissei|remedio|medicament|\botica|oculos|lente|nutri|academia|smart ?fit|suplement|vitamina|pilates|massag|estetic|vacina|curso|cursinho|udemy|coursera|alura|hotmart|eduzz|kiwify|medcurso|medgrupo|estrategia|sanar|medway|medcel|aristo|whitebook|uptodate|up to date|idioma|ingles|wizard|fisk|ccaa|duolingo|livr|papelaria|kalunga|material|uniforme|congresso|simposio|jornada|prova|inscricao/;
+const irAuto = (cat, nome) => IR_AUTO.includes(cat) && !IR_FORA.test(tirarAcento(String(nome || "")).toLowerCase());
+const ehDedutivel = (e) => (e.dedutivel !== undefined && e.dedutivel !== null ? !!e.dedutivel : irAuto(e.category, e.description));
 // Nova despesa (19/12/2026): só as categorias principais à vista, as que a pessoa mais usa primeiro; o resto fica em "Mais"
 const CATS_BASE = ["moradia", "mercado", "saude", "transporte", "cartao", "educacao", "lazer", "energia", "internet", "telefone"];
 function catsPrincipais(uso, atual, n = 7) {
@@ -12369,7 +12443,7 @@ function IrSheet({ on, cat, simples, onTrocar, onFechar }) {
         <div className="sheet-title"><span className="ir-chip fixo" aria-hidden="true">IR</span>{on ? "Conta no imposto de renda" : "Não conta no imposto de renda"}</div>
         <p className="ir-txt" id="ir-txt">{on
           ? (auto ? `Gasto com ${cat === "saude" ? "saúde" : "educação"} pode diminuir o seu imposto de renda. O Sallos marca sozinho e vai somando para a declaração.` : "Você marcou este gasto para o imposto de renda. Ele entra na soma para a declaração.")
-          : "Saúde e educação entram sozinhos. Se este gasto também vale para o imposto de renda, marque aqui."}</p>
+          : "Plano de saúde, consulta, exame, escola e faculdade entram sozinhos. Remédio, óculos, curso e congresso não descontam. Se este gasto vale, marque aqui."}</p>
         {on && !simples && <p className="ir-onde">Onde ver a soma: Impostos › IR do ano.</p>}
         <div className={`apg-inv-bts ${onTrocar ? "" : "um"}`}>
           {onTrocar && <button type="button" className="btn btn-ghost" id="ir-trocar" onClick={onTrocar}>{on ? "Não contar este" : "Contar no IR"}</button>}
@@ -13501,14 +13575,15 @@ function ExpenseEditForm({ item, onSubmit, onCancel, onDelete }) {
   const [dedutivel, setDedutivel] = useState(ehDedutivel(item));
   const [dedMexeu, setDedMexeu] = useState(false);
   const [irAb, setIrAb] = useState(false);
+  const dedFixo = dedMexeu || (item.dedutivel !== undefined && item.dedutivel !== null);
+  const dedVale = dedFixo ? dedutivel : irAuto(category, description);
   const [anexos, setAnexos] = useState(item.anexos || []);
   const [erro, setErro] = useState("");
   const submit = () => {
     if (!description.trim()) { setErro("Dê um nome para a conta."); return; }
     if (!(Number(amount) > 0)) { setErro("Informe o valor."); return; }
     // o IR segue a categoria sozinho; só fica gravado quando a pessoa mexeu (ou já estava gravado)
-    const dedGrava = dedMexeu || (item.dedutivel !== undefined && item.dedutivel !== null) || dedutivel !== IR_AUTO.includes(category);
-    onSubmit({ description: description.trim(), amount: Number(amount), dueDate, diaVencimento: Number(dia) || 5, category, ...(dedGrava ? { dedutivel } : {}), anexos }, modo);
+    onSubmit({ description: description.trim(), amount: Number(amount), dueDate, diaVencimento: Number(dia) || 5, category, ...(dedFixo ? { dedutivel } : {}), anexos }, modo);
   };
   return (
     <div className="mini-form">
@@ -13518,9 +13593,9 @@ function ExpenseEditForm({ item, onSubmit, onCancel, onDelete }) {
         {rec
           ? <div className="field"><label>Vence todo dia</label><input type="number" inputMode="numeric" min="1" max="31" value={dia} onChange={(e) => setDia(e.target.value)} /></div>
           : <div className="field"><label>Vencimento</label><input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></div>}
-        <div className="field" style={{ gridColumn: "1 / -1" }}><div className="cat-cab"><label>Categoria</label><IrChip on={dedutivel} onClick={() => setIrAb(true)} /></div>
-          <select value={category} onChange={(e) => { const c = e.target.value; if (!dedMexeu) setDedutivel(IR_AUTO.includes(c) || (dedutivel && !IR_AUTO.includes(category))); setCategory(c); }}>{EXP_CATS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
-          {irAb && <IrSheet on={dedutivel} cat={category} onFechar={() => setIrAb(false)} onTrocar={() => { setDedutivel(!dedutivel); setDedMexeu(true); setIrAb(false); }} />}
+        <div className="field" style={{ gridColumn: "1 / -1" }}><div className="cat-cab"><label>Categoria</label><IrChip on={dedVale} onClick={() => setIrAb(true)} /></div>
+          <select value={category} onChange={(e) => { const c = e.target.value; setCategory(c); }}>{EXP_CATS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select>
+          {irAb && <IrSheet on={dedVale} cat={category} onFechar={() => setIrAb(false)} onTrocar={() => { setDedutivel(!dedVale); setDedMexeu(true); setIrAb(false); }} />}
         </div>
         <div className="field" style={{ gridColumn: "1 / -1" }}><label>Nota fiscal ou recibo{rec ? " deste mês" : ""}</label><AnexosField value={anexos} onChange={setAnexos} /></div>
         {rec && (
@@ -14118,7 +14193,7 @@ function ExpensesTab({ onFalar, catsUso = {}, onFatura, marcarIR, catAprendida =
   useEffect(() => { setDueDate(vencPadrao()); }, [viewYear, viewMonth, showForm]);
   const onDesc = (v) => { setDescription(v); if (!catTouched) setCat(guessExpCat(v)); };
 
-  const dedFinal = dedut === null ? IR_AUTO.includes(cat) : dedut;
+  const dedFinal = dedut === null ? irAuto(cat, description) : dedut;
   const catsVista = catsPrincipais(catsUso, cat);
   const catsLista = catMais ? [...catsVista, ...EXP_CATS.map((c) => c.id).filter((c) => !catsVista.includes(c))] : catsVista;
   const submit = () => {

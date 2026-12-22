@@ -3,7 +3,7 @@ B = sys.argv[1]
 LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#34D399"/><g transform="translate(50 50) scale(.86) translate(-50 -46)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#0B3D2E"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#0B3D2E"/><circle cx="61.5" cy="17" r="7" fill="#FFFFFF"/></g></svg>'
 CONTATO = os.environ.get("CONTATO") or 'sallossuporte@gmail.com'
 RESP = os.environ.get("RESP") or 'a equipe do Sallos'
-DATA = "20 de dezembro de 2026"
+DATA = "22 de dezembro de 2026"
 
 CSS = """
   :root { --deep: #0B3D2E; --deep-2: #0E5640; --mint: #6EE7B7; --ink: #0F1A16; --dim: #5E6F69; --paper: #F3F5F4; --card: #FFFFFF; --line: rgba(15,26,22,0.09); --link: #0E6B4D; }
@@ -85,7 +85,8 @@ priv = f"""
 
     <h2>Quais dados o app usa</h2>
     <div class="tabela">
-      <div><b>O que você lança</b><span>Plantões, hospitais e cargos, valores recebidos, contas, impostos, notas fiscais que você anexar, investimentos, metas, férias, eventos do calendário e o WhatsApp ou o e-mail do financeiro dos hospitais, se você salvar.</span></div>
+      <div><b>O que você lança</b><span>Plantões, hospitais e cargos, valores recebidos, contas, impostos, notas fiscais que você anexar, investimentos, metas, férias, eventos do calendário e o WhatsApp ou o e-mail do financeiro dos hospitais, se você salvar. Esse contato é de outra pessoa: salve só o contato de trabalho do financeiro.</span></div>
+      <div><b>O que você fala ou escreve no Fale ou escreva</b><span>As últimas 30 frases ficam no histórico Feito por voz, junto com os seus dados (no aparelho e, com conta, na nuvem e no backup). Se você citar o nome de um colega, numa troca de plantão, esse nome fica guardado ali. Não cite pacientes.</span></div>
       <div><b>Sua conta</b><span>Se você criar conta: nome completo, e-mail, data de nascimento, especialidade e senha. A senha é guardada embaralhada pelo serviço de login; ninguém do Sallos consegue vê-la. Guardamos também a data em que você aceitou os Termos e esta Política, e a versão aceita. Se você entrar com o Google, não há senha no Sallos: o Google nos informa seu nome, seu e-mail e a foto do perfil, e nada mais da sua conta do Google.</span></div>
       <div><b>Seus papéis, para as cotações</b><span>Com conta, o servidor guarda a lista dos códigos dos seus investimentos (por exemplo, PETR4), ligada à sua conta, para buscar os preços. Não vai quantidade nem valor.</span></div>
       <div><b>Avisos no celular</b><span>Se você ligar os lembretes, o navegador cria um endereço de aviso para o seu aparelho. No iPhone, esse endereço fica guardado no servidor do Sallos para o aviso da manhã chegar; ele não fica ligado à sua conta e não leva nenhum valor. O texto do aviso é montado no próprio aparelho.</span></div>
@@ -120,13 +121,13 @@ priv = f"""
       <div><b>Google (entrar com o Google)</b><span>Só se você escolher Continuar com o Google: o Google confirma quem é você e fica sabendo que você entrou no Sallos. Não recebe nada do que você lança no app.</span></div>
       <div><b>GitHub Pages</b><span>Entrega as páginas do app e do site.</span></div>
       <div><b>Apple, Google, Mozilla ou Microsoft</b><span>Entregam os avisos no celular, se você ligar. Recebem só o toque do aviso, sem valores.</span></div>
-      <div><b>brapi, AwesomeAPI e CoinGecko</b><span>Cotações de ações, fundos, dólar e criptomoedas. Recebem só o código dos ativos (como PETR4 ou BTC), sem nada que identifique você.</span></div>
-      <div><b>B3, CVM, Tesouro Direto e Banco Central</b><span>Preços, proventos, notícias dos papéis, CDI e IPCA. Quem busca esses dados é o servidor do Sallos, e não o seu aparelho; eles não recebem nada sobre você.</span></div>
-      <div><b>Anthropic (inteligência artificial)</b><span>Só no Fale ou escreva, com a sua conta aberta: recebe cada frase que você fala ou escreve ali, os nomes dos seus hospitais e cargos e os dias dos plantões próximos, e devolve o que entendeu. Em Sua semana, recebe só números, sem nomes: os da semana (plantões, horas, eventos marcados, quanto entrou, saiu e ficou atrasado) e os do caixa até o fim do mês e nos próximos 30 dias (saldo que você informou, contas a pagar, valores a receber, dias de férias e a média dos seus gastos, em totais; nada dos seus investimentos). Fora isso, não recebe seus saldos, suas contas nem seu nome.</span></div>
+      <div><b>brapi, AwesomeAPI e CoinGecko</b><span>Cotações de ações, fundos, dólar e criptomoedas. Recebem o código dos ativos (como PETR4 ou BTC) e, na busca de papéis, o que você digitou. Não vai seu nome, seu e-mail nem seus valores. Como em qualquer site, eles veem o endereço de internet (IP) do aparelho.</span></div>
+      <div><b>B3, CVM, Tesouro Direto e Banco Central</b><span>Preços, proventos, notícias dos papéis, CDI e IPCA. Quem busca esses dados é o servidor do Sallos, e não o seu aparelho; eles não recebem nada sobre você. A exceção é o dólar do dia das compras no exterior: o seu aparelho consulta direto o Banco Central, que vê só o endereço de internet (IP).</span></div>
+      <div><b>Anthropic (inteligência artificial)</b><span>Só no Fale ou escreva, com a sua conta aberta: recebe cada frase que você fala ou escreve ali, os nomes dos seus hospitais e cargos e os dias dos plantões próximos, e devolve o que entendeu. Em Sua semana, recebe só números, sem nomes: os da semana (plantões, horas, eventos marcados, quanto entrou, saiu e ficou atrasado) e os do caixa até o fim do mês e nos próximos 30 dias (saldo em caixa, contas a pagar, valores a receber, dias de férias e a média dos seus gastos, em totais, e o nome da categoria em que você mais gastou; nada dos seus investimentos). Fora isso, não recebe suas contas uma a uma, seus investimentos nem seu nome. O servidor do Sallos conta quantas frases cada conta mandou no mês, para limitar o uso.</span></div>
       <div><b>Microfone do celular</b><span>Quando você fala em vez de escrever, quem transforma a voz em texto é o teclado ou o navegador do seu aparelho (Apple ou Google). O Sallos recebe só o texto. No iPhone, com o app aberto pelo ícone e a sua conta aberta, o botão do microfone grava a sua fala e manda o áudio, com os nomes dos seus hospitais, para um serviço de transcrição (OpenAI), que devolve o texto. O áudio não fica guardado no Sallos.</span></div>
       <div><b>WhatsApp e e-mail</b><span>Só quando você toca em Cobrar: o app abre o WhatsApp ou o seu app de e-mail com a mensagem pronta, e quem envia é você.</span></div>
     </div>
-    <p><b>Dados fora do Brasil.</b> Supabase, GitHub, Apple, Google e outros desses serviços são empresas de fora do Brasil e podem guardar ou tratar dados em outros países. Quando isso acontece, seguimos as regras da LGPD para transferência internacional (arts. 33 a 36), usando os contratos de proteção de dados desses fornecedores.</p>
+    <p><b>Dados fora do Brasil.</b> Supabase, GitHub, Apple, Google, Anthropic, OpenAI e outros desses serviços são empresas de fora do Brasil e podem guardar ou tratar dados em outros países. Quando isso acontece, seguimos as regras da LGPD para transferência internacional (arts. 33 a 36), usando os contratos de proteção de dados desses fornecedores.</p>
     <p>Também podemos ter que entregar dados se uma lei ou ordem judicial exigir. Se o Sallos for vendido ou passar para outra empresa, avisaremos antes, e seus dados continuarão protegidos por esta Política.</p>
 
     <h2>Por quanto tempo</h2>
@@ -134,6 +135,7 @@ priv = f"""
       <li><b>Enquanto sua conta existir.</b> Você apaga quando quiser.</li>
       <li><b>Ao excluir a conta:</b> seus lançamentos, suas notas e seu login saem do banco do Sallos em seguida, junto com as versões anteriores guardadas. Cópias de segurança automáticas do provedor podem levar até 30 dias para sumir.</li>
       <li><b>Versões anteriores:</b> o que você muda ou apaga no dia a dia fica guardado por 60 dias como proteção e depois é apagado sozinho.</li>
+      <li><b>Prazos menores:</b> o endereço de aviso do iPhone e a lista de papéis para as cotações saem do servidor depois de 60 dias sem uso.</li>
       <li><b>O que a lei manda guardar:</b> registros de acesso (6 meses, pelo Marco Civil da Internet) não podem ser apagados antes do prazo.</li>
       <li><b>No aparelho:</b> os dados somem quando você exclui a conta, apaga os dados em Configurações ou limpa os dados do navegador.</li>
     </ul>
@@ -142,7 +144,7 @@ priv = f"""
     <p>Pela LGPD (art. 18), você pode a qualquer momento:</p>
     <ul>
       <li>saber se tratamos dados seus e quais são, e ver tudo direto no app;</li>
-      <li>corrigir o que estiver errado, direto no app;</li>
+      <li>corrigir o que estiver errado, direto no app (nome, data de nascimento e especialidade, pelo contato acima);</li>
       <li>baixar uma cópia dos seus lançamentos, em Configurações, Seus dados. Os arquivos das notas fiscais não vão nessa cópia: peça pelo contato e enviamos em até 15 dias;</li>
       <li>excluir sua conta e seus dados, em Configurações, Nuvem e conta, Excluir minha conta e meus dados;</li>
       <li>desligar os avisos e a contagem de uso (retirar o consentimento ou se opor), em Configurações;</li>
