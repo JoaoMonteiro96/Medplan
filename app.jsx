@@ -10073,7 +10073,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .bg-pe{flex:none;display:flex;gap:18px;padding:9px 16px;border-top:1px solid var(--hair,var(--border));font:400 12px Inter,sans-serif;color:var(--text-dim)}
 .bg-pe span{display:inline-flex;align-items:center;gap:5px}
 :root[data-theme="dark"] .app.app .topwrap{background:rgba(10,17,15,.86)}
-@media (max-width:1099px){:root[data-theme="dark"] .app.app .topwrap{background:#0C1613}}
+@media (max-width:1099px){:root[data-theme="dark"] .app.app .topwrap{background:#0C1613}:root[data-theme="dark"] .app.app .topwrap.rolou{background:#14211C;box-shadow:0 8px 18px rgba(0,0,0,.45)}}
 :root[data-theme="dark"] .bg-ic{color:#4ADE80}
 @media (prefers-reduced-motion:reduce){.bg-fundo,.bg{animation:none}}
 @media print{.tb-busca,.bg-fundo{display:none!important}}
