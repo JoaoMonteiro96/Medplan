@@ -209,6 +209,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   };
   const irBody = (
     <div className="ct-ir">
+      {viewYear > ANO_TABELAS && <span className="ct-hero-ano" id="ct-ano-tabela">Conta feita com as tabelas de {ANO_TABELAS}. As de {viewYear} ainda não entraram no app.</span>}
       <div className="form-grid">
         <label className="vib-op ir-auto" htmlFor="ir-auto" style={{ gridColumn: "1 / -1", marginTop: 0 }}>
           <span>Preencher com os dados do app</span>
@@ -297,10 +298,9 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const nPagas = guias.filter((x) => pagos[x.id]).length;
   const heroCt = (
     <div className="ct-hero" id="ct-resumo">
-      {viewYear > ANO_TABELAS && <span className="ct-hero-ano" id="ct-ano-tabela">Conta feita com as tabelas de {ANO_TABELAS}. As de {viewYear} ainda não entraram no app.</span>}
       <div className={`ct-hero-2 ${alvo > 0.004 ? "dois" : ""}`}>
         <div><span className="ct-hero-l">Guias para pagar</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(totGuias))}</b></div>
-        {alvo > 0.004 && <div id="ct-separar"><span className="ct-hero-l">Separar do que recebeu</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(Math.max(0, alvo - guardado)))}</b></div>}
+        {alvo > 0.004 && <div id="ct-separar"><span className="ct-hero-l">Separe do que recebeu</span><b className="mono ct-hero-v">{comCentavos(fmtBRL(Math.max(0, alvo - guardado)))}</b></div>}
       </div>
       {(() => { const t = (() => { if (guias.length === 0) return "nada a pagar neste mês"; if (nPagas === guias.length) return "tudo pago"; const venc = guias.filter((x) => !pagos[x.id] && x.data < hoje).length; if (venc) return ""; return `${guias.length - nPagas} ${guias.length - nPagas === 1 ? "guia a pagar" : "guias a pagar"} · próxima vence ${fmtDatePt(proxGuia.data).slice(0, 5)}`; })(); return t ? <span className="ct-hero-s">{t}</span> : null; })()}
       {alvo > 0.004 && (

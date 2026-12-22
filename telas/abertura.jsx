@@ -151,7 +151,7 @@ const BV_PASSOS = [
   ["saldo", "Hoje", "Quanto sobra, ", "sem planilha", "", "O que caiu menos o que saiu, num número só. Todo dia."],
   ["voz", "Sallos Voice", "Saiu do plantão? É ", "só falar", "", "Segure o + e conte o que aconteceu. Você confere antes de salvar."],
   ["imposto", "Impostos", "Imposto separado ", "antes do susto", "", "Quanto guardar de cada recebimento e o lembrete no dia de pagar.", true],
-  ["invest", "Investimentos", "Sua carteira de ", "5 em 5 minutos", "", "Quanto cada papel subiu ou caiu hoje, a rentabilidade e os dividendos.", true],
+  ["invest", "Investimentos", "Sua carteira ", "num lugar só", "", "Quanto cada papel subiu ou caiu hoje, a rentabilidade e os dividendos.", true],
 ];
 
 function Titulo({ antes, palavra, depois }) {

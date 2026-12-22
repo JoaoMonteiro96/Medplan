@@ -53,8 +53,11 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
     ok((await cats(p)).length === 8, `${tag}: Menos não fechou`);
 
     // 4) saúde marca o IR sozinho; o selo explica
-    await escrever(p, 'Farmácia', '8990');
-    ok(!!(await p.$('#desp-ir')), `${tag}: Farmácia devia mostrar o selo IR`);
+    // 22/12/2026: remédio é saúde mas não desconta no IR; dentista desconta
+    await escrever(p, 'Farmácia');
+    ok(!(await p.$('#desp-ir')), `${tag}: Farmácia não devia mostrar o selo IR (remédio não desconta)`);
+    await escrever(p, 'Dentista', '8990');
+    ok(!!(await p.$('#desp-ir')), `${tag}: Dentista devia mostrar o selo IR`);
     await foto(p, `${tag}-3-ir`);
     await p.click('#desp-ir'); await p.waitForTimeout(450);
     const txt = await p.evaluate(() => { const e = document.querySelector('#ir-sheet'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
@@ -65,23 +68,23 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
     ok(!(await p.$('#ir-sheet')), `${tag}: Entendi não fechou`);
     await salvar(p);
     let d = await dados(p);
-    const far = d.recurringExpenses.find((r) => r.description === 'Farmácia');
-    ok(far && far.category === 'saude' && far.dedutivel === undefined, `${tag}: Farmácia devia ficar sem marca gravada (IR automático): ${JSON.stringify(far)}`);
+    const far = d.recurringExpenses.find((r) => r.description === 'Dentista');
+    ok(far && far.category === 'saude' && far.dedutivel === undefined, `${tag}: Dentista devia ficar sem marca gravada (IR automático): ${JSON.stringify(far)}`);
     if (largura < 1100) await p.evaluate(() => { const g = document.querySelector('#exp-list'); if (g) g.scrollIntoView({ block: 'start' }); });
-    ok(await chipLinha(p, 'Farmácia'), `${tag}: Farmácia sem o selo IR na lista`);
+    ok(await chipLinha(p, 'Dentista'), `${tag}: Dentista sem o selo IR na lista`);
     ok(!(await chipLinha(p, 'Internet')), `${tag}: Internet com selo IR`);
     await p.waitForTimeout(300); await foto(p, `${tag}-5-lista`);
 
     // 5) selo da lista: explica e tira, com Desfazer
     if (falhas.length) { console.log('FALHAS (parou):\n- ' + falhas.join('\n- ')); console.log(await p.evaluate(() => [...document.querySelectorAll('.xl-row')].map((r) => r.dataset.exp + ':' + !!r.querySelector('.ir-chip')))); process.exit(1); }
-    await p.evaluate(() => document.querySelector('#exp-list .xl-row[data-exp="Farmácia"] .ir-chip').click()); await p.waitForTimeout(450);
+    await p.evaluate(() => document.querySelector('#exp-list .xl-row[data-exp="Dentista"] .ir-chip').click()); await p.waitForTimeout(450);
     ok(!!(await p.$('#ir-sheet')) && !(await p.$('.xl-edit')), `${tag}: tocar no selo devia abrir só a explicação`);
     await p.click('#ir-trocar'); await p.waitForTimeout(500);
-    ok(!(await chipLinha(p, 'Farmácia')), `${tag}: "Não contar este" não tirou o selo`);
+    ok(!(await chipLinha(p, 'Dentista')), `${tag}: "Não contar este" não tirou o selo`);
     const av = await p.evaluate(() => { const a = document.querySelector('.aviso'); return a ? a.innerText.replace(/\s+/g, ' ') : ''; });
-    ok(/Farmácia não conta mais no IR/.test(av) && /Desfazer/.test(av), `${tag}: aviso: ${av}`);
+    ok(/Dentista não conta mais no IR/.test(av) && /Desfazer/.test(av), `${tag}: aviso: ${av}`);
     await p.evaluate(() => { const b = [...document.querySelectorAll('.aviso button')].find((x) => /Desfazer/.test(x.innerText)); if (b) b.click(); }); await p.waitForTimeout(500);
-    ok(await chipLinha(p, 'Farmácia'), `${tag}: Desfazer não devolveu o selo`);
+    ok(await chipLinha(p, 'Dentista'), `${tag}: Desfazer não devolveu o selo`);
 
     // 6) na edição: IR cinza em gasto comum, tocar marca
     await p.evaluate(() => document.querySelector('#exp-list .xl-row[data-exp="Internet"] .xl-title').click()); await p.waitForTimeout(500);

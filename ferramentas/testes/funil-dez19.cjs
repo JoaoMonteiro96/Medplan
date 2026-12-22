@@ -55,8 +55,9 @@ const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const ou
     if (!(await p.$('#auth-nome'))) falhas.push(nome + ': sem os campos de criar conta');
     const temInst = !!(await p.$('#auth-inst'));
     if (nome === 'iphone' && !temInst) falhas.push('iphone: sem a dica de instalar antes');
-    if (nome === 'android' && temInst) falhas.push('android: dica de iPhone aparecendo');
-    if (temInst) { await p.click('#auth-inst .auth-inst-t'); await p.waitForTimeout(300); }
+    // 20/12/2026: a dica de instalar aparece nos dois, já aberta na primeira vez, com os passos do aparelho
+    if (!temInst) falhas.push(nome + ': sem a dica de instalar no início');
+    else { const t = await p.innerText('#auth-inst'); if ((await p.$$('#auth-inst li')).length < 3) falhas.push(nome + ': a dica devia abrir sozinha na primeira vez'); if (nome === 'iphone' ? !/Tela de Início/.test(t) : !/três pontinhos|Instalar/.test(t)) falhas.push(nome + ': passos do aparelho errado'); }
     const larg = await p.evaluate(() => document.documentElement.scrollWidth); if (larg > 391) falhas.push(nome + ': convite sai da tela');
     if (FOTOS) await p.screenshot({ path: `${out}/convite-${nome}.jpg`, quality: 85 });
     await ctx.close();

@@ -1,5 +1,12 @@
 # Roteiro para conferir no iPhone (atualizado em 17/12/2026)
 
+## Novo (20 e 21/12): instalar, Google e Cobrar
+1. No Safari, tela de entrar: a caixa "No iPhone, instale o app antes" abre sozinha na primeira vez, com Compartilhar › Adicionar à Tela de Início. Sem zoom ao tocar nos campos.
+2. Criar conta e entrar: abre "Conta criada. Agora instale o Sallos"? Fecha com "Agora não"?
+3. "Continuar com o Google": ao voltar, abre dentro do ícone ou fora dele? Anote.
+4. Pinça e toque duplo não dão zoom.
+5. Cobrar › E-mail: abre o app Mail com a mensagem; escolher Celular abre o WhatsApp.
+
 ## Novo (17/12): dia fixo de pagamento e Impostos (Safari e ícone)
 1. Toque no + › Plantão, escolha um hospital novo e, em "Quando esse hospital costuma pagar?", toque em "Dia fixo do mês".
 2. Toque em "O hospital conta o mês". A tela não pode dar zoom e a lista deve abrir inteira. Escolha "de 16 a 15".

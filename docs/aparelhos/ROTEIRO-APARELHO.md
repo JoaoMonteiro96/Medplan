@@ -27,4 +27,10 @@ Serve para qualquer celular. Quem testar diz o modelo e responde sim ou não em 
 1. Samsung: abra sallos.com.br no "Samsung Internet". Está igual ao Chrome?
 2. Abra o link do Sallos por dentro do WhatsApp ou Instagram. Está igual?
 
+## 6. Novo de 20 e 21/12
+1. Tela de entrar (celular, ainda pelo navegador): a caixa "Instale o Sallos no celular" aparece aberta na primeira vez, com os passos do seu aparelho? Nada cortado?
+2. "Continuar com o Google": abre e volta ao Sallos? (No Instagram/Facebook o botão não aparece.)
+3. Configurações › Hospitais › Contato de cobrança: escolha Celular ou E-mail num hospital. Na janela Cobrar, "E-mail" abre o app de e-mail com a mensagem pronta?
+4. Quem me deve (Mais): hospital aberto, textos inteiros com a letra grande.
+
 Mande print do que estiver diferente (cubra os valores se forem reais).
