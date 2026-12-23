@@ -2771,17 +2771,16 @@ const navDentroDeApp = () => { try { return /Instagram|FBAN|FBAV|FB_IAB|Line\/|L
 // o Compartilhar fica atrás dos três pontinhos (iOS 26) ou dos três risquinhos (iOS 27).
 // No iPhone os dois instalam (o Chrome, do iOS 16.4 em diante); no Android, o Chrome.
 const navInstalar = () => { const ua = navigator.userAgent; return ehIphone() && !/CriOS/.test(ua) ? "safari" : "google"; };
+// Quase sem texto (pedido do João: "bem rapidinho, senão a pessoa ignora"): três quadrinhos com desenho e poucas palavras.
 function passosInstalar(nav, criar = false) {
   const ua = navigator.userAgent, ios = ehIphone() || nav === "safari", dentro = navDentroDeApp();
   const aqui = !dentro && (nav === "safari" ? ehIphone() && !/CriOS|FxiOS|EdgiOS/.test(ua) : ehIphone() ? /CriOS/.test(ua) : /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR\/|Firefox/.test(ua));
-  const abrir = aqui ? [] : [[nav, <>Abra <b>sallos.com.br</b> no <b>{nav === "safari" ? "Safari" : "Google Chrome"}</b>.</>]];
-  const fim = ["app", criar ? <>Abra o Sallos pelo ícone novo e toque em <b>Criar conta</b>.</> : <>Abra o Sallos pelo ícone novo, como qualquer aplicativo.</>];
-  if (ios) return [...abrir,
-    ["compart", nav === "safari" ? <>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima). Não achou? Está nos <b>três pontinhos</b> ou nos <b>três risquinhos</b>.</> : <>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima), ao lado do endereço.</>],
-    ["mais", <>Role a lista (ou toque em <b>Ver Mais</b>) e toque em <b>Adicionar à Tela de Início</b>. Depois, em <b>Adicionar</b>.</>], fim];
-  return [...abrir,
-    ["pontos", <>Toque nos <b>três pontinhos</b>, no canto de cima.</>],
-    ["mais", <>Desça o menu, toque em <b>Instalar e criar atalho</b> (antes, <b>Adicionar à tela inicial</b>) e confirme.</>], fim];
+  const fim = ["app", criar ? "Abra e crie a conta" : "Abra pelo ícone"];
+  return {
+    antes: aqui ? null : <>Abra <b>sallos.com.br</b> no <b>{nav === "safari" ? "Safari" : "Google Chrome"}</b></>,
+    passos: ios ? [["compart", "Compartilhar"], ["mais", "Adicionar à Tela de Início"], fim] : [["pontos", "Três pontinhos"], ["mais", "Instalar e criar atalho"], fim],
+    dica: !ios ? null : nav === "safari" ? <>Não achou? Está em <b>⋯</b> ou <b>≡</b></> : null,
+  };
 }
 const INST_NAV_CSS = `.inst-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .inst-nav button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:6px 8px;border-radius:14px;border:1px solid var(--border,#D5DCE3);background:var(--surface,#fff);color:var(--text,#0F172A);font:inherit;text-align:left;cursor:pointer}
@@ -2789,9 +2788,22 @@ const INST_NAV_CSS = `.inst-nav{display:grid;grid-template-columns:1fr 1fr;gap:8
 .inst-nav button b{display:block;font-size:15px;font-weight:600;line-height:1.2;color:inherit}
 .inst-nav button small{display:block;font-size:12px;line-height:1.3;color:var(--text-dim,#64748B)}
 .inst-nav button.on{border-color:#15803D;box-shadow:inset 0 0 0 1px #15803D}
-.inst-nav button.on svg{color:var(--verde-t,#15803D)}`;
-function InstalarNav({ nav, setNav }) {
-  return (
+.inst-nav button.on svg{color:var(--verde-t,#15803D)}
+.inst-antes,.inst-dica{margin:12px 0 0;font-size:14px;line-height:1.4;text-align:center;color:var(--text-dim,#475569)}
+.inst-antes b,.inst-dica b{font-weight:600;color:var(--text,#0F172A)}
+ol.inst-3{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ol.inst-3 li{margin:0;padding:12px 6px;border-radius:14px;background:var(--surface-2,#F4F7F5);display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;color:var(--text,#0F172A)}
+ol.inst-3 small{font-size:12px;font-weight:600;color:var(--text-dim,#64748B);line-height:1}
+ol.inst-3 i{height:34px;display:grid;place-items:center;font-style:normal}
+ol.inst-3 img{border-radius:9px;display:block}
+ol.inst-3 span{font-size:14px;font-weight:600;line-height:1.25;text-wrap:balance}
+.auth-inst ol.inst-3{grid-template-columns:1fr;gap:6px}
+.auth-inst ol.inst-3 li{flex-direction:row;gap:12px;padding:7px 14px;text-align:left}
+.auth-inst ol.inst-3 i{width:34px;flex:none}
+.auth-inst ol.inst-3 small{width:9px;flex:none}`;
+function InstalarNav({ nav, setNav, criar }) {
+  const { antes, passos, dica } = passosInstalar(nav, criar);
+  return (<>
     <div className="inst-nav" role="group" aria-label="Por onde você vai instalar">
       <style>{INST_NAV_CSS}</style>
       {[["safari", "Safari", "no iPhone"], ["google", "Google", ehIphone() ? "no iPhone" : "no Android"]].map(([k, n, s]) => (
@@ -2801,30 +2813,32 @@ function InstalarNav({ nav, setNav }) {
         </button>
       ))}
     </div>
-  );
+    {antes && <p className="inst-antes">{antes}</p>}
+    <ol className="inst-3">
+      {passos.map(([ic, tx], i) => (
+        <li key={i}><small>{i + 1}</small>
+          <i aria-hidden="true">{ic === "app" ? <img src="./sallos-192.png" alt="" width="34" height="34" /> : <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{INST_IC[ic]}</svg>}</i>
+          <span>{tx}</span></li>
+      ))}
+    </ol>
+    {dica && <p className="inst-dica">{dica}</p>}
+  </>);
 }
 function InstalarSheet({ avisoConta = false, aposConta = false, onFeito, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const [nav, setNav] = useState(navInstalar);
-  const ios = ehIphone(), passos = passosInstalar(nav);
+  const ios = ehIphone();
   const [podeInstalar, setPodeInstalar] = useState(!!instalarEv);
   const instalarJa = async () => { const ev = instalarEv; if (!ev) return; instalarEv = null; setPodeInstalar(false); try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); } } catch (e) {} };
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet inst" role="dialog" aria-modal="true" aria-label="Sallos na tela do celular" id="instalar-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
-        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>{aposConta ? "Conta criada. Agora instale o Sallos" : "Instale o Sallos no celular"}</div>
-        <p className="inst-por">{aposConta ? "Fica com ícone na tela e abre como qualquer aplicativo." : "Fica com ícone na tela e abre em tela cheia, como qualquer aplicativo."}</p>
+        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>{aposConta ? "Conta criada. Agora instale o Sallos" : "Instale o Sallos em 3 toques"}</div>
         {podeInstalar && <button type="button" className="btn btn-primary" id="inst-ja" style={{ width: "100%", marginTop: 6, justifyContent: "center" }} onClick={instalarJa}>Instalar agora</button>}
-        {podeInstalar && <div className="inst-ou">ou, pelo navegador:</div>}
-        <div style={{ marginTop: podeInstalar ? 14 : 6 }}><InstalarNav nav={nav} setNav={setNav} /></div>
-        <ol className="inst-l">
-          {passos.map(([ic, t], i) => (
-            <li key={i}><span className="inst-n">{i + 1}</span><span className="inst-t">{t}</span>
-              <i className={"inst-ic" + (ic === "app" ? " inst-logo" : "")} aria-hidden="true">{ic === "app" ? <img src="./sallos-192.png" alt="" width="30" height="30" /> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{INST_IC[ic]}</svg>}</i></li>
-          ))}
-        </ol>
+        {podeInstalar && <div className="inst-ou">ou em 3 toques:</div>}
+        <div style={{ marginTop: podeInstalar ? 14 : 8, marginBottom: 16 }}><InstalarNav nav={nav} setNav={setNav} /></div>
         {ios && avisoConta && <div className="note-warn" id="inst-conta" style={{ marginBottom: 12 }}>No iPhone, o que você já lançou aqui só aparece no ícone se você tiver conta. Crie a conta antes, em Configurações.</div>}
         <button type="button" className={"btn " + (podeInstalar ? "btn-ghost" : "btn-primary")} id="inst-feito" style={{ width: "100%", justifyContent: "center" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
         {aposConta && <button type="button" className="link-btn" id="inst-depois" style={{ display: "block", margin: "12px auto 0" }} onClick={onClose}>Agora não</button>}
@@ -3267,8 +3281,6 @@ const AUTH_CSS = `
   .auth-inst { border: 1px solid #D5DCE3; border-radius: 14px; margin: -8px 0 18px; overflow: hidden; }
   .auth-inst-t { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: none; background: #F4F7F5; min-height: 48px; padding: 0 14px; font: inherit; font-size: 14px; color: #0F172A; cursor: pointer; text-align: left; }
   .auth-inst-t b { color: #15803D; font-weight: 600; white-space: nowrap; }
-  .auth-inst ol { margin: 0; padding: 12px 14px 12px 34px; font-size: 14px; line-height: 1.5; color: #334155; }
-  .auth-inst li + li { margin-top: 8px; }
   .auth-mail { overflow-wrap: anywhere; }
   .auth-passos { margin: 0; padding: 14px 14px 14px 34px; border-radius: 14px; background: #F4F7F5; font-size: 14px; line-height: 1.5; color: #334155; } .auth-passos li + li { margin-top: 8px; }
   .auth-card .auth-reenviar { margin-top: 10px; } .auth-card .auth-reenviar:disabled { opacity: 1; color: #64748B; background: #F4F7F5; }
@@ -3436,9 +3448,8 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
           : mode === "confirme" ? <p className="auth-sub" id="auth-confirme"><b>Falta confirmar seu e-mail</b><br />Enviamos um link para<br /><b className="auth-mail">{email}</b></p>
           : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>}
         {instDica && (mode === "criar" || mode === "entrar") && <div className="auth-inst" id="auth-inst">
-          <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>{ehIphone() ? "No iPhone, instale o app antes" : "Instale o Sallos no celular"}</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
-          {instAb && <div style={{ padding: "12px 14px 0" }}><InstalarNav nav={instNav} setNav={setInstNav} /></div>}
-          {instAb && <ol>{passosInstalar(instNav, mode === "criar").map(([, t], i) => <li key={i}>{t}</li>)}</ol>}
+          <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>Instale em 3 toques</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
+          {instAb && <div style={{ padding: "12px 12px 14px" }}><InstalarNav nav={instNav} setNav={setInstNav} criar={mode === "criar"} /></div>}
           {instAb && podeInst && <button type="button" className="auth-btn" id="auth-inst-ja" style={{ margin: "0 14px 14px", width: "calc(100% - 28px)" }} onClick={instJa}>Instalar agora</button>}
         </div>}
         {(mode === "entrar" || mode === "criar") && (
@@ -10319,15 +10330,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* 13/12/2026: letra cinza clara e verde de ganho mais legíveis (contraste mínimo de 4,5 no tema claro) */
 :root:not([data-theme="dark"]) .app.app .dsb .dsb-lb,:root:not([data-theme="dark"]) .app .card-note,:root:not([data-theme="dark"]) .app .kpi-sub,:root:not([data-theme="dark"]) .app .tx-group,:root:not([data-theme="dark"]) .app .sb-group{color:#64748B}
 /* 13/12/2026: "Sallos na tela do celular" */
-.inst-l{list-style:none;margin:10px 0 16px;padding:0;display:flex;flex-direction:column}
-.inst-por{margin:2px 0 8px;color:var(--text-dim);font-size:14px;line-height:1.45}
 .inst-ou{margin:14px 0 -4px;color:var(--text-dim);font-size:13px;text-align:center}
-.inst-l li{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:12px 0}
-.inst-l li+li{border-top:1px solid var(--hair,var(--border))}
-.inst-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface-3);color:var(--text-dim)}
-.inst-t{font-size:15px;line-height:1.35;color:var(--text)}.inst-t b{font-weight:600}
-.inst-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--hair,var(--border));color:var(--text)}
-.inst-ic.inst-logo{background:none;border:0}.inst-ic.inst-logo img{border-radius:8px;display:block}
 /* Sallos Voice (13/12/2026) */
 .desp-bts{display:flex;gap:8px}.app .fala-ct{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .cal-bts{display:flex;gap:8px;flex-shrink:0}
