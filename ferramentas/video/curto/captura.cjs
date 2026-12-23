@@ -49,15 +49,17 @@ const CSS = '#splash{display:none!important} .aviso{display:none!important} *{sc
   // Agenda: tocar num dia, lançar plantão com um toque
   await m.click('.dock .dk-btn[data-tab="calendario"]'); await m.waitForTimeout(900); await topo(m); await shot(m, 'm-cal');
   T['m-dock-cal'] = await caixa(m, '.dock .dk-btn[data-tab="calendario"]');
-  // um dia livre daqui a pelo menos 2 dias (sem etiqueta de plantão), para a cena de lançar
-  const livre = await m.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell.fut')].filter((x) => !x.querySelector('.cal-tag')); const n = c.map((x) => Number((x.querySelector('.cal-day-num') || {}).textContent)); return n[1] || n[0] || 28; });
-  console.log('dia livre', livre);
-  const dia = m.locator('.cal-cell.fut', { has: m.locator('.cal-day-num', { hasText: new RegExp('^' + livre + '$') }) }).last();
-  T['m-cal-dia'] = await dia.evaluate((el) => { const b = el.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }).catch(() => null); await dia.click(); await m.waitForTimeout(700); if (await m.$('#dia-lancar-mais')) { await m.click('#dia-lancar-mais'); await m.waitForTimeout(500); } await shot(m, 'm-cal-sheet');
-  T['m-rapido'] = await caixa(m, '.dia-rap-b[data-rapido="Hospital Central"]');
-  await m.locator('.dia-rap-b[data-rapido="Hospital Central"]').first().click().catch(() => console.log('sem rapido')); await m.waitForTimeout(600);
+  // 23/12/2026: lançar pelo botão + (telas/lancar.jsx): menu, hospital e turno já prontos, dois dias livres e Lançar
+  const livres = await m.evaluate(() => [...document.querySelectorAll('.cal-cell.fut')].filter((x) => !x.querySelector('.cal-tag')).map((x) => Number((x.querySelector('.cal-day-num') || {}).textContent)).filter(Boolean));
+  const [d1, d2] = livres.length > 1 ? [livres[0], livres[1]] : [28, 29]; console.log('dias livres', d1, d2);
+  await m.click('.dk-novo'); await m.waitForTimeout(600); await shot(m, 'm-add'); T['m-add-plantao'] = await caixa(m, '[data-add="plantao"]');
+  await m.click('[data-add="plantao"]'); await m.waitForSelector('#lancar-sheet'); await shot(m, 'm-lz-0');
+  const diaLz = (n) => `.lz-dias [data-dia$="-${String(n).padStart(2, '0')}"]`;
+  T['m-lz-d1'] = await caixa(m, diaLz(d1)); await m.click(diaLz(d1)); await shot(m, 'm-lz-1');
+  T['m-lz-d2'] = await caixa(m, diaLz(d2)); await m.click(diaLz(d2)); await shot(m, 'm-lz-2');
+  T['m-lz-ir'] = await caixa(m, '#lz-ir'); await m.click('#lz-ir'); await m.waitForTimeout(700); await topo(m);
   await m.addStyleTag({ content: '.aviso{display:flex!important}' }); await shot(m, 'm-cal-lancado'); await m.addStyleTag({ content: '.aviso{display:none!important}' });
-  await fechar(m); await topo(m);
+  await topo(m);
   // Sallos Voice (15/12/2026): a escala numa frase, lida pelas regras do aparelho (sem IA)
   await m.waitForFunction(() => window.__voz, null, { timeout: 15000 }).catch(() => {});
   await m.locator('button[aria-label="Novo lançamento"]:visible').first().click(); await m.waitForTimeout(500);

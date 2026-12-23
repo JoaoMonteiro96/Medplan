@@ -32,7 +32,7 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   // partes, cor, imagem, recado
   await bt(p, 'partes'); await p.locator('#ed [aria-label^="Subir: Quanto tempo"]').click(); await p.locator('#ed li', { hasText: 'Seus dados são seus' }).getByText('Esconder').click();
   const ordem = () => p.$$eval('main > section', (l) => l.filter((s) => s.offsetHeight).map((s) => s.querySelector('h2').textContent.slice(0, 12)));
-  const o1 = await ordem(); ok(o1[2].startsWith('Quanto tempo') && !o1.some((x) => x.startsWith('Seus dados')), 'ordem e parte escondida: ' + o1);
+  const o1 = await ordem(); ok(o1.findIndex((x) => x.startsWith('Quanto tempo')) < o1.findIndex((x) => x.startsWith('Lance um pla')) && !o1.some((x) => x.startsWith('Seus dados')), 'ordem e parte escondida: ' + o1);
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-partes.png') });
   await bt(p, 'cores'); await p.locator('#ed #cor-verde').fill('#77cc88'); ok(await p.locator('#ed .av').isVisible(), 'avisa letra difícil de ler');
   await p.locator('#ed #cor-verde').fill('#0b5c8a'); ok(!(await p.locator('#ed .av').isVisible()), 'cor boa sem aviso');

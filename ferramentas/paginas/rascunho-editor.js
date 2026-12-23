@@ -3,7 +3,7 @@
    Salvar baixa este mesmo arquivo com o #estado preenchido; ler a volta: python3 -I ferramentas/paginas/rascunho.py ler arquivo.html */
 (() => {
 const D = document, IMG = JSON.parse(D.getElementById('imagens').textContent), CORES = JSON.parse(D.getElementById('cores').textContent);
-const FORA = 'script,style,svg,output,#tot,#np,#rs,.v,.dep i,#ed';
+const FORA = 'script,style,svg,output,.tg-t,#gsb,#tot,#np,#rs,.v,.dep i,#ed';
 const vazio = () => ({ t: {}, c: {}, o: null, h: [], g: {}, r: '' });
 const BASE = D.documentElement.cloneNode(true);
 
@@ -71,7 +71,7 @@ function muda(fn, junto) { if (!junto || junto !== ultimo) volta.push(JSON.strin
 /* ---- seleção na página ---- */
 function caixas(x) { const r = D.createRange(); r.selectNodeContents(x.n); return [...r.getClientRects()]; }
 function achar(ev) {
-  if (ev.target.closest && ev.target.closest('input[type=range],.tl button')) return null;
+  if (ev.target.closest && ev.target.closest('input[type=range],.tl button,.tg-t')) return null;
   const im = ev.target.closest && ev.target.closest('img[data-f]'); if (im) return { g: im.dataset.f, no: im };
   const { clientX: X, clientY: Y } = ev; let melhor = null, d0 = 14;
   VIVA.t.forEach((x, i) => { if (!x.p.offsetParent && x.p !== D.body) return; if (!ev.target.contains(x.n)) return;

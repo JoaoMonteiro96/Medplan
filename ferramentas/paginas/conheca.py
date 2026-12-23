@@ -2,7 +2,7 @@
 # Uso, na raiz: python3 ferramentas/paginas/conheca.py ferramentas/paginas/conheca-molde.html conheca/index.html
 # Os textos das seções ficam no molde; aqui ficam as abas das telas, a história em três pontos, as falas dos sócios e as perguntas.
 # As fotos das telas (conheca/img/t-*.webp) saem de: node ferramentas/paginas/capturar-conheca.cjs
-import html, sys
+import html, json, sys
 e = lambda x: html.escape(x, quote=False)
 
 # O botão leva para criar a conta.
@@ -28,6 +28,18 @@ DONOS = [
  ('A gente recebe em dias diferentes, e os boletos vêm em dias fixos. Com o Sallos, entendi como ganho, como gasto e passei a programar as contas e os investimentos.', 'Fernando Sampaio', 'Médico, sócio do Sallos', 'FS'),
 ]
 
+# Toque guiado (23/12/2026): lançar um plantão em 7 toques. ([x, y, largura, altura] do toque em 390 x 844, título, frase).
+# Telas conheca/img/l-0..7.webp e os pontos: node ferramentas/paginas/capturar-lancar.cjs
+PASSOS = [
+ ([169, 771, 52, 52], 'Toque no botão verde', 'É por ele que tudo começa.'),
+ ([15, 491, 360, 64], 'Escolha Plantão', 'Cargo fixo fica logo abaixo.'),
+ ([282, 206, 102, 84], 'Onde é o plantão?', 'Toque em UPA Norte.'),
+ ([109, 341, 83, 66], 'Qual turno?', 'Toque em SN, o plantão da noite.'),
+ ([31, 659, 42, 42], 'Que dia?', 'Toque no 27.'),
+ ([126, 659, 42, 42], 'Tem mais? Marque junto', 'Toque também no 29.'),
+ ([236, 778, 136, 52], 'Agora é só lançar', 'Toque em Lançar 2.'),
+]
+
 FAQ = [
  ('É pago?', 'Agora não. O Sallos está em fase de testes e é gratuito. Se um dia houver cobrança, você é avisado 30 dias antes.'),
  ('Meus dados ficam seguros?', 'Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. A conexão é protegida. Você baixa uma cópia ou apaga tudo quando quiser.'),
@@ -50,7 +62,8 @@ donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i ar
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)
 
 tpl = open(sys.argv[1], encoding="utf-8").read()
-for k, v in {"<!--ABAS-->": abas, "<!--ABAS-TELAS-->": telas, "<!--ABAS-TEXTO-->": textos, "<!--ABAS-ITENS-->": itens, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
+telas_l = "".join(f'<img {"src" if i == 0 else "data-src"}="img/l-{i}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt=""{" class=on" if i == 0 else ""}>' for i in range(len(PASSOS) + 1))
+for k, v in {"<!--LANCAR-TELAS-->": telas_l, "/*PASSOS*/": json.dumps(PASSOS, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--ABAS-TELAS-->": telas, "<!--ABAS-TEXTO-->": textos, "<!--ABAS-ITENS-->": itens, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 open(sys.argv[2], "w", encoding="utf-8").write(tpl)

@@ -26,7 +26,9 @@ const PlantoesResumoPc = telaDepois(() => import("./telas/computador.jsx").then(
 const VozSheet = telaDepois(() => import("./telas/voz.jsx"));
 // 23/12/2026: lançar plantão ou cargo fixo numa tela só (botão +)
 const LancarSheet = telaDepois(() => import("./telas/lancar.jsx"));
-const TELAS_DEPOIS = [LancarSheet, VozSheet, ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
+// 23/12/2026: treino "Toque guiado" (lançar um plantão em 7 toques)
+const Treino = telaDepois(() => import("./telas/treino.jsx"));
+const TELAS_DEPOIS = [LancarSheet, Treino, VozSheet, ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
 
 const STORAGE_KEY = "mediplan-data-v2";
 const ESTRAGADO_KEY = "mediplan-data-estragado"; // cópia do texto que não abriu (12/12/2026)
@@ -2185,7 +2187,7 @@ const AJUDA = [
   { c: "comecar", q: "Como procuro uma tela, um hospital ou uma conta?", pc: true, p: ["No computador, clique em Buscar, no topo, ou aperte Ctrl + K (no Mac, ⌘ + K) ou a tecla /.", "Digite o que procura: o nome de uma tela, de um hospital, de uma conta, o código de um papel ou um mês (ex.: março).", "Use as setas para escolher e Enter para abrir."] },
   { c: "comecar", q: "Como baixo uma planilha (Excel)?", pc: true, p: ["No computador, as tabelas têm o botão Baixar planilha: Visão do ano, Recebimentos, Plantões por hospital, Contas, Rentabilidade mês a mês e Dividendos por papel.", "O arquivo abre no Excel, no Google Planilhas e no Numbers.", "Abriu tudo numa coluna só? No Excel, use Dados › De Texto/CSV e escolha ponto e vírgula como separador.", "Com os valores ocultos (olho), a planilha não baixa: mostre os valores antes."] },
   { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", p: ["No celular: no modo Simples, toque em Me devem, na barra de baixo; no Completo, em Mais e depois em Quem me deve. No computador: Quem me deve, na barra do lado.", "No topo aparece quanto falta receber e quanto já passou do dia de cair. A barra separa o que está no prazo do que atrasou há até 30 dias, de 31 a 60 e há mais de 60.", "Toque num hospital para ver cada plantão que falta cair. Toque em Recebi quando o dinheiro entrar.", "Cobrar abre a mensagem pronta para o financeiro do hospital, no WhatsApp ou no e-mail."], ir: "deve" },
-  { c: "plantoes", q: "Como lanço um plantão?", p: ["Toque no botão verde + (no computador, Novo lançamento) › Plantão.", "Toque no hospital, no turno (SD de dia, SN à noite, 24h ou Outro) e em todos os dias que você vai trabalhar. O valor já vem igual ao do último plantão; para mudar, toque em Mudar.", "Plantão que se repete: em Repete, escolha Semanal, Quinzenal ou 4 semanas.", "Hospital novo: toque em Novo hospital, escreva o nome, marque os dias e diga quanto e quando ele paga.", "Toque em Lançar. Dá para desfazer logo depois.", "Um dia só: em Plantões (no celular, aba Agenda), toque no dia e no hospital. Se o dia já tem plantão, toque antes em Lançar mais neste dia."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um plantão?", p: ["Toque no botão verde + (no computador, Novo lançamento) › Plantão.", "Toque no hospital, no turno (SD de dia, SN à noite, 24h ou Outro) e em todos os dias que você vai trabalhar. O valor já vem igual ao do último plantão; para mudar, toque em Mudar.", "Plantão que se repete: em Repete, escolha Semanal, Quinzenal ou 4 semanas.", "Hospital novo: toque em Novo hospital, escreva o nome, marque os dias e diga quanto e quando ele paga.", "Toque em Lançar. Dá para desfazer logo depois.", "Um dia só: em Plantões (no celular, aba Agenda), toque no dia e no hospital. Se o dia já tem plantão, toque antes em Lançar mais neste dia."], treino: true, ir: "calendario" },
   { c: "plantoes", q: "Mudei o valor de um plantão. Dá para mudar os outros do mesmo hospital?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Mude o valor, o turno ou as horas. Já fica salvo.", "Em Valer para quais plantões?, toque em Daqui em diante: os próximos plantões do hospital ainda não recebidos mudam juntos.", "Os anteriores não mudam. Errou? Toque em Desfazer."], ir: "calendario" },
   { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo › Novo cargo (no primeiro, o campo do nome já aparece).", "Escreva o nome, escolha o turno e toque nos dias. Em Repete, escolha Semanal para os mesmos dias toda semana.", "Toque em Continuar e diga o salário, como o dinheiro chega até você e o dia em que cai.", "O salário entra sozinho todo mês em Recebimentos, e os dias aparecem no calendário.", "Para mudar o salário, o imposto ou a escala: + › Cargo fixo, toque no cargo e em Salário, escala e imposto."], ir: "calendario" },
   { c: "plantoes", q: "Não trabalhei num dia do cargo fixo. Como tiro?", p: ["Toque no + e escolha Cargo fixo. Os dias do cargo já vêm marcados.", "Toque no dia para tirar. Trocou de dia? Toque também no dia novo.", "Toque em Salvar. O salário não muda e dá para desfazer.", "Também dá pelo calendário: toque no dia, no nome do cargo e em Não trabalhei neste dia."], ir: "calendario" },
@@ -2297,7 +2299,7 @@ function baixarAgenda(shifts, vinculoMap) {
   try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([l.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" })); a.download = "plantoes-sallos.ics"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); } catch (e) {}
   return lista.length;
 }
-function AjudaSheet({ onClose, onIr, onTour, simples, noPc, ocultas = [], pergunta = "" }) {
+function AjudaSheet({ onClose, onIr, onTour, onTreino, simples, noPc, ocultas = [], pergunta = "" }) {
   useVoltar(true, onClose);
   useEffect(() => { registrarUso("ajuda"); const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const ini = pergunta ? AJUDA.find((x) => x.q === pergunta) : null; // pergunta escolhida na busca geral do computador: já abre nela
@@ -2331,15 +2333,21 @@ function AjudaSheet({ onClose, onIr, onTour, simples, noPc, ocultas = [], pergun
                   {x.m === "completo" && simples && <span className="aj-tag">Só no modo Completo</span>}
                   {x.pc && !noPc && <span className="aj-tag">No computador: sallos.com.br</span>}
                   <ol>{x.p.map((t, i) => <li key={i}><i>{i + 1}</i><span>{t}</span></li>)}</ol>
+                  {x.treino && <button type="button" className="aj-ir" onClick={onTreino}>Treinar na tela<IconChevronRight size={15} /></button>}
                   {x.ir && !oculta && <button type="button" className="aj-ir" onClick={() => onIr(x.ir)}>Abrir {(TITULO_CURTO[x.ir] || "")}<IconChevronRight size={15} /></button>}
                 </div>
               )}
             </div>
           ); })}
         </div>
+        <button type="button" className="aj-tour" id="aj-treino" onClick={onTreino}>
+          <span className="aj-tour-ic" aria-hidden="true"><IconCalendar size={20} /></span>
+          <span><b>Treinar: lançar um plantão</b><small>Em 7 toques, com um exemplo</small></span>
+          <IconChevronRight size={17} />
+        </button>
         <button type="button" className="aj-tour" onClick={onTour}>
           <span className="aj-tour-ic" aria-hidden="true"><IconLogo size={22} /></span>
-          <span><b>Rever o tour de abertura</b><small>As telas de boas-vindas com todas as funções</small></span>
+          <span><b>Rever o tour de abertura</b><small>As telas de boas-vindas</small></span>
           <IconChevronRight size={17} />
         </button>
       </div>
@@ -3608,6 +3616,9 @@ function App() {
   }, [activeTab]);
   const [chartMonths, setChartMonths] = useState(12);
   const [quickOpen, setQuickOpen] = useState(false);
+  // treino de lançar plantão: { dias: [dois dias do mês], datas: null | os dias lançados }. Só na tela: nada disso entra nos dados
+  const [treino, setTreino] = useState(null), treinoRef = useRef(null);
+  const mudaTreino = (t) => { treinoRef.current = t; setTreino(t); };
   const [valeAberto, setValeAberto] = useState(false);
   const [vozAberta, setVozAberta] = useState(false);
   const [cobrarId, setCobrarId] = useState(null);
@@ -4445,6 +4456,16 @@ function App() {
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [desk]);
   useEffect(() => { if (!desk && activeTab === "ano") setActiveTab("inicio"); }, [desk, activeTab]);
+  const abrirTreino = () => {
+    const h = new Date(), y = h.getFullYear(), m = h.getMonth(), hj = h.getDate(), nd = new Date(y, m + 1, 0).getDate();
+    const todos = Array.from({ length: nd }, (_, k) => k + 1), livre = (d) => !shifts.some((s) => s.date === dateStr(y, m, d));
+    const ordem = [...todos.filter((d) => d > hj && livre(d)), ...todos.filter((d) => d > hj && !livre(d)), ...todos.filter((d) => d <= hj).reverse()];
+    setQuickOpen(false); setSelectedDay(null); setViewYear(y); setViewMonth(m); goTab("calendario"); registrarUso("_guia:treino");
+    setTimeout(() => mudaTreino({ dias: ordem.slice(0, 2).sort((a, b) => a - b).map((d) => dateStr(y, m, d)), datas: null }), 250);
+  };
+  const fimTreino = (o) => { setQuickOpen(false); mudaTreino(null); if (o === "lancar") setTimeout(() => setQuickOpen("plantao"), 350); };
+  const treinoUpa = vinculos.find((v) => v.nome === TREINO_VINC[1].nome) || TREINO_VINC[1]; // quem já trabalha na UPA Norte não vê dois nomes iguais
+  const treinoDias = treino && treino.datas && treino.datas[0].slice(0, 7) === monthKey ? treino.datas.reduce((o, d) => { const k = Number(d.slice(8)); return { ...o, [k]: [{ id: "tr-" + d, vinculoId: treinoUpa.id, date: d, hours: 12, gross: 1200, periodo: "SN", _kind: "plantao" }, ...(entriesByDay[k] || [])] }; }, { ...entriesByDay }) : null;
   const quickGo = (kind) => {
     setQuickOpen(false);
     if (kind === "cargo") { setQuickOpen("cargo"); return; }
@@ -8458,6 +8479,8 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .gb-comecar { height: 52px; border-radius: 14px; padding: 0 22px 0 26px; font-size: 16px; justify-content: center; gap: 6px; flex: 0 1 220px; }
         .gb.ult .gb-nav { gap: 10px; }
         .gb-depois { flex: 0 0 auto; align-self: center; border: none; background: none; color: var(--gb-v); font: inherit; font-size: 15px; font-weight: 600; height: 44px; margin-top: 6px; padding: 0 12px; cursor: pointer; }
+        .gb-links { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 8px; }
+        .gb-links .gb-depois { padding: 0 2px; white-space: nowrap; }
         .gb-depois:focus-visible { outline: 2px solid var(--gb-v); outline-offset: 2px; border-radius: 8px; }
         .gb.ult .gb-comecar { flex-basis: 250px; }
         .gb-modo { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 20px; }
@@ -10678,11 +10701,11 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
         )}
         {activeTab === "calendario" && (
           <CalendarTab onFalar={() => setVozAberta(true)} onLancarDia={(iso) => setQuickOpen({ k: "plantao", dia: iso })}
-            cells={cells} entriesByDay={entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
-            viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
-            addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
+            cells={cells} entriesByDay={treinoDias || entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
+            viewYear={viewYear} viewMonth={viewMonth} vinculos={treinoDias && treinoUpa === TREINO_VINC[1] ? [...vinculos, treinoUpa] : vinculos}
+            aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} updateVinculo={updateVinculo} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
-            vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
+            vinculoMap={treinoDias ? { ...vinculoMap, [treinoUpa.id]: treinoUpa } : vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
             eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId} onRestaurarPlantao={(x) => setShifts((p) => (p.some((y) => y.id === x.id) ? p : [...p, x]))} semanaSeg={semanaSeg} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
           />
@@ -10765,16 +10788,17 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
-        <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
-          vinculos={vinculos} shifts={shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
-          lancarOps={lancarOps} presencas={presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
+        <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
+          vinculos={treino ? TREINO_VINC : vinculos} shifts={treino ? TREINO_SHIFTS : shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
+          lancarOps={treino ? { plantao: (d) => mudaTreino({ ...treinoRef.current, datas: d.datas }), cargoNovo() {}, cargoDias() {}, cargoEditar() {} } : lancarOps} presencas={treino ? [] : presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
 
       <Aviso />
       <div id="saidas" aria-hidden="true" />
-      {bvAberto && <BoasVindas onFim={(m, o) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); registrarUso(o && o.plantao ? "_guia:plantao" : "_guia:ver"); if (o && o.plantao) setTimeout(() => setQuickOpen("plantao"), 250); }} />}
+      {bvAberto && <BoasVindas onFim={(m, o) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); registrarUso(o && o.plantao ? "_guia:plantao" : "_guia:ver"); if (o && o.treino) setTimeout(abrirTreino, 250); if (o && o.plantao) setTimeout(() => setQuickOpen("plantao"), 250); }} />}
+      {treino && <Treino dias={treino.dias} lancou={!!treino.datas} onFim={fimTreino} />}
       {tourRever && <BoasVindas rever onFim={() => setTourRever(false)} />}
-      {ajudaAberta && <AjudaSheet simples={simples} noPc={desk} ocultas={desk ? ocultasNav : [...ocultasNav, "ano"]} pergunta={ajudaPergunta} onClose={() => { setAjudaAberta(false); setAjudaPergunta(""); }} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} />}
+      {ajudaAberta && <AjudaSheet simples={simples} noPc={desk} ocultas={desk ? ocultasNav : [...ocultasNav, "ano"]} pergunta={ajudaPergunta} onClose={() => { setAjudaAberta(false); setAjudaPergunta(""); }} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} onTreino={() => { setAjudaAberta(false); setTimeout(abrirTreino, 200); }} />}
       <input ref={reanexarRef} type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={(e) => reanexar(e.target.files && e.target.files[0])} />
       <button className="fab2" aria-label="Novo lançamento" onClick={() => setQuickOpen(true)}><IconPlus size={26} color="#fff" /></button>
 
@@ -10859,6 +10883,9 @@ function useVoltar(aberto, fechar) {
     };
   }, [aberto]);
 }
+// hospitais de exemplo do treino (nunca entram nos dados da pessoa)
+const TREINO_VINC = [["tr-hc", "Hospital Central", "#F59E0B"], ["tr-upa", "UPA Norte", "#0EA5E9"]].map(([id, nome, cor]) => ({ id, nome, cor, tipo: "plantao", forma: "pj", taxOverride: 15, prazoPadrao: 30 }));
+const TREINO_SHIFTS = [["2026-01-05", 0, 1500], ["2026-01-07", 0, 1500], ["2026-01-06", 1, 1200]].map(([date, k, gross]) => ({ id: "tr" + date, date, vinculoId: TREINO_VINC[k].id, gross, hours: 12, periodo: "SD", recebido: true, prazoDias: 30 }));
 function AddSheet({ dia = "", inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
