@@ -1,46 +1,58 @@
 # Gera conheca/index.html a partir de ferramentas/paginas/conheca-molde.html e das listas abaixo.
 # Uso, na raiz: python3 ferramentas/paginas/conheca.py ferramentas/paginas/conheca-molde.html conheca/index.html
-# As fotos das telas (img/n-*.jpg e img/pc-inicio.jpg) saem de: node ferramentas/paginas/capturar-telas.cjs
-# Os textos das seções ficam no molde; aqui ficam só a lista "O que tem" e as perguntas.
+# Os textos das seções ficam no molde; aqui ficam as abas das telas, a história, as falas dos sócios e as perguntas.
+# As fotos das telas (conheca/img/t-*.webp) saem de: node ferramentas/paginas/capturar-conheca.cjs
 import html, sys
-e = html.escape
+e = lambda x: html.escape(x, quote=False)
 
 # O botão leva para criar a conta.
 LINK_COMECAR = "/"
 
-INCLUI = [
- "Plantões e cargo fixo no calendário",
- "Quem me deve e cobrança no WhatsApp",
- "Quanto cada hospital costuma atrasar",
- "Contas, fatura do cartão e metas",
- "Impostos, notas do mês e IR do ano",
- "Investimentos e dividendos",
- "Lançar e perguntar falando",
- "Resumo da manhã no celular",
- "Férias: quanto deixa de receber",
- "Vale a pena esse plantão?",
- "Funciona sem internet",
- "Cópia na nuvem, se você quiser",
+# (foto, aba, título, frase, três itens)
+ABAS = [
+ ('hoje', 'Hoje', 'O seu mês numa tela', 'Quanto tem em caixa, o que entrou e o que já pagou.', ['Próximo plantão', '“Caiu na conta?” com um toque', 'Resumo da sua semana']),
+ ('contas', 'Contas', 'O que vence esta semana', 'Dia por dia, com o botão Paguei.', ['Conta fixa entra sozinha', 'Fatura do cartão por categoria', 'Mostra o que falta pagar']),
+ ('impostos', 'Impostos', 'Quanto separar, em reais', 'Uma estimativa do que você já recebeu.', ['Lembrete do vencimento', 'Porcentagem de cada hospital', 'Boleto do contador junto']),
+ ('invest', 'Investimentos', 'Sua carteira num lugar só', 'Ações, FIIs, ETFs, renda fixa e exterior.', ['Preço do pregão', 'Dividendos por mês', 'Importa a nota da corretora']),
+ ('voz', 'Voice', 'Fale e está na agenda', 'Uma frase, 15 plantões. Você confere e confirma.', ['Lança plantão e gasto', 'Responde quem te deve', 'Funciona escrevendo também']),
+]
+
+HISTORIA = [
+ ('Começou com uma dor nossa', 'Cada hospital pagava num dia, e os boletos tinham dia certo. Nada juntava tudo.'),
+ ('Mostramos aos amigos', 'Eles começaram a usar e a gostar.'),
+ ('Virou o Sallos', 'O que era só para nós podia ajudar outros médicos.'),
+]
+
+# (fala, nome, quem é, iniciais). Fala de pessoa real: só mudar com o ok dela.
+DONOS = [
+ ('Eu queria resolver uma dor minha num lugar só. Foi uma virada de chave: hoje acompanho e ajusto meus gastos e investimentos num único aplicativo.', 'João Vitor Monteiro', 'Médico, criador do Sallos', 'JM'),
+ ('A gente recebe em dias diferentes, e os boletos vêm em dias fixos. Com o Sallos, entendi como ganho, como gasto e passei a programar as contas e os investimentos.', 'Fernando Sampaio', 'Médico, sócio do Sallos', 'FS'),
 ]
 
 FAQ = [
- ("É pago?", "Agora não. O Sallos está em fase de testes e é gratuito. Se um dia houver cobrança, você é avisado 30 dias antes."),
- ("Posso sair quando quiser?", "Pode. Seus dados continuam seus: dá para baixar uma cópia ou excluir tudo, em Configurações."),
- ("Substitui o meu contador?", "Não. O Sallos organiza seus números e estima os impostos para você ter uma ideia do que separar. Confirme com seu contador. Ele também gera um relatório para mandar ao contador."),
- ("Preciso entender de contabilidade?", "Não. Você lança o que recebe e o que paga, e o app mostra uma estimativa de quanto separar para o imposto, em reais."),
- ("Preciso baixar na loja de aplicativos?", "Não. Abra sallos.com.br no celular e siga os 3 passos de instalar, logo acima. Ele abre como um aplicativo, inclusive sem internet."),
- ("Só quero a agenda e saber quem me deve. Dá?", "Dá. No modo Simples o app mostra só plantões, recebimentos, contas e quem te deve. Impostos e investimentos ficam guardados para quando você quiser."),
- ("Meus dados ficam seguros?", "A conexão é protegida e cada conta só enxerga os próprios dados. Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. Dá para exportar ou excluir tudo quando quiser."),
- ("O Sallos usa inteligência artificial?", "Só quando você usa o Sallos Voice ou abre Sua semana. No Voice vão a frase que você disse e os nomes dos seus hospitais; em Sua semana, só números, sem nomes. Nada entra no app sem você confirmar."),
- ("O Sallos indica investimentos?", "Não. Ele organiza o que você já tem e mostra os números. As decisões são suas."),
+ ('É pago?', 'Agora não. O Sallos está em fase de testes e é gratuito. Se um dia houver cobrança, você é avisado 30 dias antes.'),
+ ('Meus dados ficam seguros?', 'Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. A conexão é protegida. Você baixa uma cópia ou apaga tudo quando quiser.'),
+ ('Precisa ligar no meu banco?', 'Não. O Sallos não pede senha de banco. Você lança falando, digitando ou importando a fatura e a nota da corretora.'),
+ ('Substitui o meu contador?', 'Não. Ele estima quanto separar e lembra do vencimento. O valor final é com o seu contador.'),
+ ('Preciso baixar na loja?', 'Não. Abra sallos.com.br no celular e toque em Adicionar à Tela de Início (iPhone) ou Instalar app (Android).'),
+ ('Só quero a agenda e saber quem me deve. Dá?', 'Dá. No modo Simples aparecem só plantões, recebimentos, contas e quem te deve.'),
+ ('Funciona sem internet?', 'Funciona. Você lança no subsolo do hospital e, quando a internet volta, tudo se atualiza.'),
+ ('O Sallos usa inteligência artificial?', 'Só quando você usa o Sallos Voice ou abre Sua semana. No Voice vão a frase que você disse e os nomes dos seus hospitais; em Sua semana, só números, sem nomes. Nada entra no app sem você confirmar.'),
+ ('O Sallos indica investimentos?', 'Não. Ele mostra os números do que você já tem. As decisões são suas.'),
 ]
 
-inclui = "\n".join(f'            <li>{e(i)}</li>' for i in INCLUI)
-faq = "\n".join(f'        <details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for (q, r) in FAQ)
+h = lambda i: "" if i == 0 else " hidden"
+abas = "".join(f'<button type="button" role="tab" id="t{i}" aria-controls="tela" aria-selected="{"true" if i == 0 else "false"}">{e(a[1])}</button>' for i, a in enumerate(ABAS))
+telas = "".join(f'<img {"src" if i == 0 else "data-src"}="img/t-{a[0]}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt="Tela {e(a[1])} (dados de exemplo)"{h(i)}>' for i, a in enumerate(ABAS))
+textos = "".join(f'<div data-l{h(i)}><h3>{e(a[2])}</h3><p>{e(a[3])}</p></div>' for i, a in enumerate(ABAS))
+itens = "".join(f'<ul data-k{h(i)}>' + "".join(f'<li>{e(x)}</li>' for x in a[4]) + '</ul>' for i, a in enumerate(ABAS))
+historia = "".join(f'<li><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in HISTORIA)
+donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i aria-hidden="true">{e(s)}</i><span><b>{e(n)}</b>{e(q)}</span></figcaption></figure>' for f, n, q, s in DONOS)
+faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)
 
 tpl = open(sys.argv[1], encoding="utf-8").read()
-for k, v in {"<!--INCLUI-->": inclui, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
+for k, v in {"<!--ABAS-->": abas, "<!--ABAS-TELAS-->": telas, "<!--ABAS-TEXTO-->": textos, "<!--ABAS-ITENS-->": itens, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 open(sys.argv[2], "w", encoding="utf-8").write(tpl)
-print(len(INCLUI), 'itens,', len(FAQ), 'perguntas')
+print(len(ABAS), "telas,", len(FAQ), "perguntas")
