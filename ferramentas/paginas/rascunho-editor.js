@@ -71,7 +71,7 @@ function muda(fn, junto) { if (!junto || junto !== ultimo) volta.push(JSON.strin
 /* ---- seleção na página ---- */
 function caixas(x) { const r = D.createRange(); r.selectNodeContents(x.n); return [...r.getClientRects()]; }
 function achar(ev) {
-  if (ev.target.closest && ev.target.closest('input[type=range],.tl button,.tg-t')) return null;
+  if (ev.target.closest && ev.target.closest('input[type=range],.tg-t')) return null;
   const im = ev.target.closest && ev.target.closest('img[data-f]'); if (im) return { g: im.dataset.f, no: im };
   const { clientX: X, clientY: Y } = ev; let melhor = null, d0 = 14;
   VIVA.t.forEach((x, i) => { if (!x.p.offsetParent && x.p !== D.body) return; if (!ev.target.contains(x.n)) return;

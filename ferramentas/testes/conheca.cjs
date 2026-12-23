@@ -17,15 +17,15 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     const alt = await p.evaluate(() => document.body.scrollHeight);
     for (let y = 0; y < alt; y += 700) { await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(60); }
     await p.waitForTimeout(700);
-    const r = await p.evaluate(() => ({ vaza: document.documentElement.scrollWidth - innerWidth, fora: [...document.querySelectorAll("body *")].filter((e) => { const q = e.getBoundingClientRect(); return q.width && !e.closest(".p3,.tabs") && (q.right > innerWidth + 1 || q.left < -1); }).length, img: [...document.images].filter((i) => !i.hidden && !i.naturalWidth).map((i) => i.src) }));
+    const r = await p.evaluate(() => ({ vaza: document.documentElement.scrollWidth - innerWidth, fora: [...document.querySelectorAll("body *")].filter((e) => { const q = e.getBoundingClientRect(); return q.width && !e.closest(".tabs") && (q.right > innerWidth + 1 || q.left < -1); }).length, img: [...document.images].filter((i) => !i.hidden && !i.naturalWidth).map((i) => i.src) }));
     ok(r.vaza <= 0 && !r.fora && !r.img.length, w + " " + JSON.stringify(r));
     await p.evaluate(() => { for (const [i, v] of [["pl", 14], ["va", 1600], ["pr", 60]]) { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event("input")); } });
     ok(/44\.800/.test(await p.textContent("#fim")) && (await p.textContent("#np")) === "28 plantões", w + " conta");
-    for (let i = 0; i < 5; i++) { await p.click("#t" + i); await p.waitForFunction((i) => document.querySelectorAll("#tela .cel img")[i].naturalWidth > 0, i, { timeout: 6000 }).catch(() => ok(0, w + " aba " + i)); }
+    for (let i = 0; i < 6; i++) { await p.click("#t" + i); await p.waitForFunction((i) => document.querySelectorAll("#tela .cel img")[i].naturalWidth > 0, i, { timeout: 6000 }).catch(() => ok(0, w + " aba " + i)); }
     ok((await p.$$('#historia .hist li')).length === 3 && (await p.$$('.bag .zap')).length === 2, w + ' história e conversas');
     // a moldura preta dos celulares é igual em todos (em % ela engrossava na abertura)
     const bordas = await p.$$eval('.cel', (l) => l.filter((c) => c.offsetWidth).map((c) => Math.round([...c.querySelectorAll('img')].find((i) => i.offsetWidth).getBoundingClientRect().left - c.getBoundingClientRect().left)));
-    ok(bordas.length > 3 && bordas.every((x) => x === 7), w + ' moldura igual em todos: ' + bordas.join(','));
+    ok(bordas.length === 3 && bordas.every((x) => x === 7), w + ' moldura igual em todos: ' + bordas.join(','));
     // toque guiado: tocar fora não anda; 7 toques lançam; "Fazer de novo" volta ao começo
     await p.evaluate(() => document.getElementById("gt").scrollIntoView({ block: "center" })); await p.waitForFunction(() => [...document.querySelectorAll("#gt img")].every((i) => i.naturalWidth > 0), null, { timeout: 8000 }).catch(() => ok(0, w + " telas do toque guiado"));
     const gx = await (await p.$("#gt")).boundingBox(); await p.mouse.click(gx.x + 12, gx.y + 12); ok(/1 de 7/.test(await p.textContent("#gb")), w + " toque fora");
@@ -46,12 +46,13 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     // relógio do tempo perdido: roda sozinho até o fim, e os botões refazem a conta
     await p.evaluate(() => document.getElementById("rel").scrollIntoView({ block: "center" }));
     ok(await p.waitForFunction(() => document.getElementById("hrs").textContent === "60h", null, { timeout: 12000 }).then(() => 1, () => 0), w + " relógio");
-    await p.click("#tl li:nth-child(1) button:last-of-type"); await p.click("#tl li:nth-child(1) button:last-of-type"); await p.waitForTimeout(900);
-    ok((await p.textContent("#hrs")) === "69h" && /^Mais de 5 plantões/.test(await p.textContent("#rs")) && (await p.$$("#vol i")).length === 6, w + " relógio ajustado");
-    for (let i = 0; i < 24; i++) await p.evaluate(() => document.querySelectorAll("#tl li button:first-of-type").forEach((b) => b.click()));
-    ok((await p.textContent("#hrs")) === "0h" && /Nenhuma/.test(await p.textContent("#rs")), w + " relógio zerado");
-    await p.evaluate(() => { for (let i = 0; i < 24; i++) document.querySelectorAll("#tl li button:last-of-type").forEach((b) => b.click()); }); await p.waitForTimeout(900);
-    ok((await p.textContent("#hrs")) === "416h" && (await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), w + " relógio no máximo");
+    for (const [m, h, f, r] of [["100", "86h", /^Mais de 7 plantões/, "1h40"], ["0", "0h", /^Nenhuma/, "0 min"], ["10", "8h", /^Quase um/, "10 min"], ["480", "416h", /^Mais de 34/, "8h"]]) {
+      await p.fill("#mi", m); await p.waitForTimeout(700); const t = await p.evaluate(() => ["hrs", "rs", "omi"].map((i) => document.getElementById(i).textContent));
+      ok(t[0] === h && f.test(t[1]) && t[2] === r && (await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)), w + " relógio " + m + ": " + t);
+    }
+    // computador: uma imagem por vez, mês ou ano
+    await p.click("#pcb button:last-child"); ok(await p.waitForFunction(() => { const [a, b] = document.querySelectorAll("#pci img"); return a.hidden && !b.hidden && b.naturalWidth > 0; }, null, { timeout: 6000 }).then(() => 1, () => 0), w + " ano no computador");
+    await p.click("#pcb button:first-child"); ok(await p.evaluate(() => { const [a, b] = document.querySelectorAll("#pci img"); return !a.hidden && b.hidden; }), w + " mês no computador");
     await p.click("summary"); ok(await p.$eval("details", (d) => d.open), w + " pergunta");
     const lk = await p.$$eval("a[href]", (a) => [...new Set(a.map((x) => x.getAttribute("href")))]); ok(lk.every((x) => ["/", "#topo", "/privacidade/", "/termos/", "mailto:sallossuporte@gmail.com"].includes(x)), "links " + lk);
     ok(!er.length, w + " erros " + er.join(" | "));
