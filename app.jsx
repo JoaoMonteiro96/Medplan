@@ -2248,7 +2248,7 @@ const AJUDA = [
   { c: "impostos", q: "A tela Impostos sumiu. O que é o Imposto padrão?", p: ["A tela Impostos só aparece no modo Completo. Para trocar, toque na engrenagem, em Modo do app.", "Imposto padrão (engrenagem › Hospitais, em Hospital novo começa com) é a porcentagem com que um hospital novo começa. Dá para mudar a de cada hospital depois."], ir: "backup" },
   { c: "avisos", q: "Tem atalho para lançar plantão direto do ícone?", p: ["No Android, com o Sallos instalado na tela inicial, segure o dedo no ícone.", "Escolha Lançar plantão (abre o cadastro) ou Pagar conta (abre Contas).", "No iPhone o sistema ainda não mostra esses atalhos."] },
   { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Para criar a conta: nome, e-mail, data de nascimento, especialidade, senha de 8 ou mais caracteres e o link de confirmação que chega no e-mail. Se aparecer o botão Continuar com o Google, dá para criar e entrar por ele, sem senha.", "No outro aparelho, abra sallos.com.br e entre do mesmo jeito (mesmo e-mail e senha, ou a mesma conta do Google). Os dados aparecem lá.", "Sem conta, os dados ficam só neste aparelho."], ir: "backup" },
-  { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha nome completo, e-mail, data de nascimento e especialidade. Escolha uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Se aparecer o botão Continuar com o Google, toque nele e escolha a sua conta do Google: não precisa de senha nem de link. O app pede depois a data de nascimento e a especialidade.", "Abra o link que chega no e-mail e depois entre. Não chegou? Veja a caixa de spam e se o e-mail foi digitado certo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
+  { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha nome completo, e-mail, data de nascimento e especialidade. Escolha uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Se aparecer o botão Continuar com o Google, toque nele e escolha a sua conta do Google: não precisa de senha nem de link. O app pede depois a data de nascimento e a especialidade.", "Abra o link que chega no e-mail, volte ao Sallos e toque em Já confirmei, entrar. Não chegou? Veja a caixa de spam e toque em Reenviar o link. Vale só o link mais novo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
   { c: "conta", q: "Abri o app e está vazio. O que faço?", p: ["Não apague nada. Primeiro confira o mês, no topo da tela.", "Tinha conta? Toque na engrenagem, em Nuvem e conta e em Entrar ou criar conta, com o mesmo e-mail. Os dados voltam da nuvem.", "Tem um arquivo de backup? Engrenagem › Seus dados › Importar backup.", "Sem conta e sem backup, os dados estavam só no aparelho ou no navegador antigo. Não há como trazer de volta."], ir: "backup" },
   { c: "conta", q: "Apareceu \"Os dados deste aparelho não abriram\" ou \"Sem espaço no aparelho\". E agora?", p: ["Os dados deste aparelho não abriram: toque em Baixar cópia e guarde o arquivo.", "Tem conta? Entre nela: o que estava na nuvem volta. Sem conta, use Importar backup (engrenagem › Seus dados), se tiver um.", "Sem espaço no aparelho: as últimas mudanças não foram salvas. Libere espaço no celular e toque em Tentar de novo."], ir: "backup" },
   { c: "conta", q: "Como convido um colega para usar o Sallos?", p: ["Toque na engrenagem e em Convidar um colega (o convite também aparece na Hoje, depois do primeiro plantão).", "Escolha por onde mandar (WhatsApp, por exemplo). A mensagem já vai pronta, com o link.", "O colega abre o link e cai direto em Criar conta.", "No iPhone, o melhor é ele instalar o Sallos na Tela de Início antes de criar a conta."], ir: "backup" },
@@ -3212,6 +3212,7 @@ const authMsg = (e) => {
   const m = String((e && e.message) || e || "");
   if (/invalid login/i.test(m)) return "E-mail ou senha incorretos.";
   if (/not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
+  const esp = /only request this after (\d+) second/i.exec(m); if (esp) return `Espere ${esp[1]} segundos e tente de novo.`;
   if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem conta. Use “Entrar”.";
   if (/password should be|at least/i.test(m)) return "A senha precisa ter pelo menos 8 caracteres.";
   if (/rate limit|too many/i.test(m)) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
@@ -3233,6 +3234,9 @@ const AUTH_CSS = `
   .auth-inst-t b { color: #15803D; font-weight: 600; white-space: nowrap; }
   .auth-inst ol { margin: 0; padding: 12px 14px 12px 34px; font-size: 14px; line-height: 1.5; color: #334155; }
   .auth-inst li + li { margin-top: 8px; }
+  .auth-mail { overflow-wrap: anywhere; }
+  .auth-passos { margin: 0; padding: 14px 14px 14px 34px; border-radius: 14px; background: #F4F7F5; font-size: 14px; line-height: 1.5; color: #334155; } .auth-passos li + li { margin-top: 8px; }
+  .auth-card .auth-reenviar { margin-top: 10px; } .auth-card .auth-reenviar:disabled { opacity: 1; color: #64748B; background: #F4F7F5; }
   .auth-tabs { display: flex; background: #F1F5F9; border-radius: 14px; padding: 4px; margin-bottom: 18px; }
   .auth-tabs button { flex: 1; border: none; background: none; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: 14px; color: #475569; cursor: pointer; font-family: inherit; }
   .auth-tabs button.on { background: #fff; color: #0F172A; box-shadow: 0 1px 2px rgba(15,30,24,.1); }
@@ -3292,7 +3296,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       if (/(^|&)error(_code|_description)?=/.test(t)) {
         const venceu = /otp_expired|expired/.test(t);
         history.replaceState(history.state, "", location.pathname);
-        return { err: true, text: venceu ? "Esse link já venceu. Peça outro e abra logo que chegar." : "Não deu para entrar. Tente de novo ou use e-mail e senha." };
+        return { err: true, text: venceu ? "Esse link já venceu ou já foi usado. Tente entrar com seu e-mail e senha." : "Não deu para entrar. Tente de novo ou use e-mail e senha." };
       }
     } catch (e) {}
     return null;
@@ -3311,6 +3315,37 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z" /><circle cx="12" cy="12" r="3" />{verSenha && <line x1="3" y1="3" x2="21" y2="21" />}</svg>
     </button>
   );
+  // conta criada e e-mail ainda sem confirmar (22/12/2026): tela própria com "Já confirmei, entrar" e "Reenviar o link".
+  // Antes o formulário continuava aberto, a pessoa tocava em Criar conta de novo e via um aviso em inglês.
+  const [espera, setEspera] = useState(0); // segundos até poder reenviar (a nuvem aceita um pedido por minuto)
+  useEffect(() => { if (espera <= 0) return; const t = setTimeout(() => setEspera((n) => n - 1), 1000); return () => clearTimeout(t); }, [espera]);
+  const irConfirmar = (seg, m) => { setMode("confirme"); setVerSenha(false); setEspera(seg); setMsg(m || null); try { window.scrollTo(0, 0); } catch (e) {} };
+  const tentarEntrar = async (sb) => {
+    const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (!error) return true;
+    if (/not confirmed/i.test(error.message || "")) return false;
+    throw error;
+  };
+  const jaConfirmei = () => run(async (sb) => {
+    try { if (!(await tentarEntrar(sb))) setMsg({ err: true, text: "O e-mail ainda não foi confirmado. Abra o link mais novo que chegou." }); }
+    catch (e) {
+      if (!/invalid login/i.test((e && e.message) || "")) throw e;
+      // criou a conta mais de uma vez com senhas diferentes: vale a primeira
+      trocarModo("entrar"); setMsg({ err: true, text: "A senha não é a do primeiro cadastro. Tente a outra ou toque em Esqueci minha senha." });
+    }
+  });
+  const reenviar = () => run(async (sb) => {
+    const { error } = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: back } });
+    if (error) { const q = /after (\d+) second/i.exec(error.message || ""); if (q) setEspera(Number(q[1])); throw error; }
+    setEspera(60); setMsg({ text: "Link reenviado. Vale só o mais novo." });
+  });
+  // voltou do e-mail para o app: tenta entrar sozinho (em silêncio se ainda não confirmou)
+  useEffect(() => {
+    if (mode !== "confirme" || !pw) return;
+    let ult = 0;
+    const volta = async () => { if (document.visibilityState !== "visible" || Date.now() - ult < 5000) return; ult = Date.now(); try { await tentarEntrar(await getSupabase(cfg)); } catch (e) {} };
+    document.addEventListener("visibilitychange", volta); return () => document.removeEventListener("visibilitychange", volta);
+  }, [mode, email, pw]);
   const run = async (fn) => { setBusy(true); setMsg(null); try { await fn(await getSupabase(cfg)); } catch (e) { setMsg({ err: true, text: authMsg(e) }); } finally { setBusy(false); } };
   const back = window.location.origin + window.location.pathname;
   // "Continuar com o Google" (20/12/2026, pedido do João): entra ou cria a conta com o Gmail. O botão só aparece quando o Google está
@@ -3345,11 +3380,16 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       try { localStorage.setItem("mediplan-aceite", JSON.stringify({ em: new Date().toISOString(), versao: TERMOS_VERSAO })); } catch (e) {}
       const perfil = { nome: nome.trim().replace(/\s+/g, " "), nascimento: nasc, especialidade: espec === "Outra especialidade" ? especOutra.trim().replace(/\s+/g, " ") : espec, especialidade_outra: espec === "Outra especialidade", aceite_em: new Date().toISOString(), aceite_versao: TERMOS_VERSAO };
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: back, data: perfil } });
+      // pediu de novo em menos de 1 minuto: a conta já existe e só falta confirmar
+      const jaPediu = error && /only request this after (\d+) second/i.exec(error.message || "");
+      if (jaPediu) return irConfirmar(Number(jaPediu[1]));
       if (error) throw error;
+      // a nuvem não diz que o e-mail já tem conta confirmada: devolve a pessoa sem nenhuma identidade e não manda link
+      if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { trocarModo("entrar"); setMsg({ err: true, text: "Este e-mail já tem conta. Entre com a sua senha ou toque em Esqueci minha senha." }); return; }
       lsSet("mediplan-instalar-conta", "1"); // conta nova: ao entrar, mostra como pôr o Sallos na tela do celular
-      if (!data.session) setMsg({ text: "Conta criada. Enviamos um link de confirmação para o seu e-mail. Depois de confirmar, volte aqui e entre." });
+      if (!data.session) irConfirmar(60);
     });
-    return run(async (sb) => { const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error; });
+    return run(async (sb) => { if (!(await tentarEntrar(sb))) irConfirmar(0); });
   };
   return (
     <div className="auth-wrap">
@@ -3357,6 +3397,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       <div className="auth-card">
         <div className="auth-logo"><span><IconLogo size={30} /></span><span className="brand-nm">Sa<span>ll</span>os</span></div>
         {convite && mode === "criar" ? <p className="auth-sub" id="auth-convite"><b>Você recebeu um convite para testar o Sallos.</b><br />Crie sua conta para começar.</p>
+          : mode === "confirme" ? <p className="auth-sub" id="auth-confirme"><b>Falta confirmar seu e-mail</b><br />Enviamos um link para<br /><b className="auth-mail">{email}</b></p>
           : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>}
         {instDica && (mode === "criar" || mode === "entrar") && <div className="auth-inst" id="auth-inst">
           <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>{ehIphone() ? "No iPhone, instale o app antes" : "Instale o Sallos no celular"}</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
@@ -3378,6 +3419,14 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
           <div className="auth-ou" aria-hidden="true"><span>ou</span></div>
         </>)}
         {mode === "criar" && (<><label htmlFor="auth-nome">Nome completo</label><input id="auth-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Como no seu CRM" /></>)}
+        {mode === "confirme" && (<>
+          <ol className="auth-passos"><li>Abra o e-mail do Sallos. Não achou? Olhe o spam.</li><li>Toque no link do e-mail mais novo.</li><li>Volte aqui e toque em <b>Já confirmei</b>.</li></ol>
+          <button type="button" className="auth-btn" id="auth-ja" disabled={busy} onClick={jaConfirmei}>{busy ? <span className="com-giro"><i className="giro claro" aria-hidden="true" />Aguarde</span> : "Já confirmei, entrar"}</button>
+          <button type="button" className="auth-google auth-reenviar" id="auth-reenviar" disabled={busy || espera > 0} onClick={reenviar}>{espera > 0 ? `Reenviar o link em ${espera} s` : "Reenviar o link"}</button>
+          {msg && <div className={`auth-msg ${msg.err ? "err" : ""}`} role="status">{msg.text}</div>}
+          <button type="button" className="auth-link" id="auth-outro-email" onClick={() => trocarModo("criar")}>O e-mail está errado? Corrigir</button>
+        </>)}
+        {mode !== "confirme" && (<>
         {mode !== "nova" && (<><label htmlFor="auth-email">E-mail</label><input id="auth-email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
         {mode === "criar" && (<>
           <div><label htmlFor="auth-nasc">Data de nascimento</label><input id="auth-nasc" type="date" required autoComplete="bday" min="1920-01-01" max={nascMax} value={nasc} onChange={(e) => setNasc(e.target.value)} /></div>
@@ -3390,8 +3439,9 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         <button className="auth-btn" disabled={busy} onClick={submit}>{busy ? <span className="com-giro"><i className="giro claro" aria-hidden="true" />Aguarde</span> : mode === "entrar" ? "Entrar" : mode === "criar" ? "Criar conta" : mode === "esqueci" ? "Enviar link" : "Salvar nova senha"}</button>
         {mode === "entrar" && <button className="auth-link" onClick={() => trocarModo("esqueci")}>Esqueci minha senha</button>}
         {mode === "esqueci" && <button className="auth-link" onClick={() => trocarModo("entrar")}>Voltar para entrar</button>}
-        {msg && <div className={`auth-msg ${msg.err ? "err" : ""}`}>{msg.text}</div>}
-        {mode !== "nova" && <div className="auth-foot">Prefere não usar conta agora? <button className="auth-link" onClick={onSkip}>Usar só neste aparelho</button></div>}
+        {msg && <div className={`auth-msg ${msg.err ? "err" : ""}`} role="status">{msg.text}</div>}
+        </>)}
+        {mode !== "nova" && mode !== "confirme" && <div className="auth-foot">Prefere não usar conta agora? <button className="auth-link" onClick={onSkip}>Usar só neste aparelho</button></div>}
         {mode === "entrar" && <div className="auth-legal"><a href="/privacidade/" target="_blank" rel="noopener">Privacidade</a> <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a></div>}
       </div>
     </div>

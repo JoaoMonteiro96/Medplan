@@ -75,7 +75,7 @@ const MOCK = `(() => {
     ok(ch.length === 1 && ch[0][0] === 'criar' && ch[0][2] === 'segredo123', 'senhas iguais deviam criar a conta' + L + ': ' + JSON.stringify(ch));
     const d = (ch[0] || [])[3] || {};
     ok(d.nome === 'Ana Souza' && d.nascimento === '1990-05-20' && d.especialidade === 'Pediatria' && d.aceite_versao, 'o cadastro devia levar nome, nascimento e especialidade' + L + ': ' + JSON.stringify(d));
-    ok(/Conta criada/.test(await p.innerText('.auth-card')), 'sem o aviso de conta criada' + L);
+    ok(await p.$("#auth-confirme"), "sem a tela de confirmar o e-mail" + L); await p.click("#auth-outro-email"); await p.waitForTimeout(150);
     // voltar para Entrar limpa o repetir
     await p.evaluate(() => [...document.querySelectorAll('.auth-tabs button')].find((b) => /^Entrar$/.test(b.innerText.trim())).click()); await p.waitForTimeout(200);
     ok(!(await p.$('#auth-senha2')) && (await p.getAttribute('#auth-senha', 'type')) === 'password', 'voltar para Entrar devia esconder a senha e tirar o repetir' + L);
