@@ -23,16 +23,16 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-texto.png') });
   await p.locator('.h .s b').click(); await p.locator('#ed #texto').fill('Cada hospital, uma data <teste>');
   ok((await p.locator('.h .s').innerText()).includes('O Sallos mostra o que cai'), 'o resto da frase ficou');
-  await p.locator('[role=tab]').nth(1).click(); ok(await p.locator('.pal h3', { hasText: 'Cobre com' }).isVisible(), 'aba troca no modo de edição');
+  await p.locator('[role=tab]').nth(1).click(); ok(await p.locator('.pal h3', { hasText: 'Estima o imposto' }).isVisible(), 'aba troca no modo de edição');
   await p.locator('.faq summary').first().click(); await p.locator('#ed #texto').fill('Quanto custa?');
   ok(await p.locator('.faq details').first().evaluate((d) => d.open), 'respostas abertas para editar');
   // o final não é sobrescrito pela conta enquanto edita
   await p.locator('#fim').click(); await p.locator('#ed #texto').fill('Veja quem te deve.'); await p.keyboard.press('Escape');
   await p.locator('#pl').fill('20'); ok((await p.locator('#fim').innerText()) === 'Veja quem te deve.', 'convite final mantido');
   // partes, cor, imagem, recado
-  await bt(p, 'partes'); await p.locator('#ed [aria-label^="Subir: Quanto tempo"]').click(); await p.locator('#ed [aria-label^="Subir: Quanto tempo"]').click(); await p.locator('#ed li', { hasText: 'No computador' }).getByText('Esconder').click();
+  await bt(p, 'partes'); await p.locator('#ed [aria-label^="Subir: E ele ainda"]').click(); await p.locator('#ed [aria-label^="Subir: E ele ainda"]').click(); await p.locator('#ed li', { hasText: 'A gente criou' }).getByText('Esconder').click();
   const ordem = () => p.$$eval('main > section', (l) => l.filter((s) => s.offsetHeight).map((s) => s.querySelector('h2').textContent.slice(0, 12)));
-  const o1 = await ordem(); ok(o1.findIndex((x) => x.startsWith('Quanto tempo')) < o1.findIndex((x) => x.startsWith('Use o app ag')) && !o1.some((x) => x.startsWith('No computado')), 'ordem e parte escondida: ' + o1);
+  const o1 = await ordem(); ok(o1.findIndex((x) => x.startsWith('E ele ainda ')) < o1.findIndex((x) => x.startsWith('Quanto isso ')) && !o1.some((x) => x.startsWith('A gente crio')), 'ordem e parte escondida: ' + o1);
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-partes.png') });
   await bt(p, 'cores'); await p.locator('#ed #cor-verde').fill('#77cc88'); ok(await p.locator('#ed .av').isVisible(), 'avisa letra difícil de ler');
   await p.locator('#ed #cor-verde').fill('#0b5c8a'); ok(!(await p.locator('#ed .av').isVisible()), 'cor boa sem aviso');

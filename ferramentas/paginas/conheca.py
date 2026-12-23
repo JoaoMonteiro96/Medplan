@@ -8,19 +8,17 @@ e = lambda x: html.escape(x, quote=False)
 # O botão leva para criar a conta.
 LINK_COMECAR = "/"
 
-# (foto, aba, título, frase)
+# "E ele ainda faz isso por você": só o que a simulação não mostra. (foto, aba, título, frase); a última é a do computador.
 ABAS = [
- ('hoje', 'Hoje', 'O seu mês numa tela', 'Quanto tem, o que entrou e o que já pagou.'),
- ('cobrar', 'Cobrar', 'Cobre com um toque', 'WhatsApp ou e-mail, já escrito.'),
- ('contas', 'Contas', 'O que vence esta semana', 'Dia por dia, com o botão Paguei.'),
- ('impostos', 'Impostos', 'Quanto separar, em reais', 'Uma estimativa do que você já recebeu.'),
- ('invest', 'Investimentos', 'Sua carteira num lugar só', 'Ações, FIIs, ETFs, renda fixa e exterior.'),
- ('voz', 'Voice', 'Fale e está na agenda', 'Uma frase, 15 plantões. Você confere e confirma.'),
+ ('cobrar', 'Cobrar', 'Escreve a cobrança', 'WhatsApp ou e-mail. Você só envia.'),
+ ('impostos', 'Impostos', 'Estima o imposto', 'Quanto separar do que já caiu, em reais.'),
+ ('voz', 'Falar', 'Anota o que você fala', 'Uma frase, 15 plantões. Você confere e confirma.'),
+ ('ano', 'Computador', 'Mostra o ano inteiro', 'Mês a mês, com calma, na tela grande.'),
 ]
 
 # A história em três pontos curtos e as falas dos dois. O João recusou textos grandes, a trilha comprida e os três quadros com desenhos.
 HISTORIA = [
- ('Começou com uma dor nossa', 'Cada hospital pagava num dia, e os boletos tinham dia certo. Nada juntava tudo.'),
+ ('Começou com uma dor nossa', 'A gente usava vários aplicativos, e nenhum juntava tudo.'),
  ('Mostramos aos amigos', 'Eles começaram a usar e a gostar.'),
  ('Virou o Sallos', 'O que nos ajudou agora pode ajudar você.'),
 ]
@@ -31,9 +29,9 @@ DONOS = [
 
 # "Use o app agora" (23/12/2026): quatro etapas, uma história só (lançar, receber, pagar, investir), em telas do app de verdade.
 # Telas conheca/img/g-NN.webp e ferramentas/paginas/guia.json (onde tocar e o número do caixa): capturar-guia.cjs e guia-webp.py.
-# (etapa, frases de cada toque, fim: título, explicação e o botão que leva à próxima)
+# (etapa, por que usar, frases de cada toque, fim: título, explicação e o botão que leva à próxima)
 ETAPAS = [
- ('Lançar', [
+ ('Lançar', 'Saiba quanto vai ganhar', [
   ('Toque no botão verde', 'É por ele que tudo começa.'),
   ('Escolha Plantão', 'Cargo fixo fica logo abaixo.'),
   ('Onde é o plantão?', 'Toque em UPA Norte.'),
@@ -42,16 +40,16 @@ ETAPAS = [
   ('Tem mais? Marque junto', 'Toque também no 27.'),
   ('Agora é só lançar', 'Toque em Lançar 2.'),
  ], ('Pronto, está na agenda', 'Dias 26 e 27. O Sallos já sabe quanto e quando vai cair.', 'Agora, receba')),
- ('Receber', [
+ ('Receber', 'Saiba o que já caiu', [
   ('O Hospital Central pagou?', 'Toque em Sim.'),
   ('A UPA Norte também?', 'Toque em Sim de novo.'),
  ], ('O caixa subiu R$ 5.440', 'Só conta o que já caiu.', 'Agora, pague uma conta')),
- ('Pagar', [
+ ('Pagar', 'Nenhum boleto esquecido', [
   ('Hora dos boletos', 'Abra Contas.'),
   ('As contas da semana', 'Na Escola, toque em Paguei.'),
   ('A conta saiu da lista', 'Volte para Hoje e veja o caixa.'),
  ], ('O caixa baixou R$ 2.900', 'Tocou em Paguei, saiu do caixa.', 'Agora, um investimento')),
- ('Investir', [
+ ('Investir', 'Veja para onde foi a sobra', [
   ('Investiu este mês?', 'Toque em Mais.'),
   ('Investimentos', 'Toque para abrir.'),
   ('Sua carteira', 'Toque em Novo investimento.'),
@@ -72,7 +70,8 @@ FAQ = [
 
 h = lambda i: "" if i == 0 else " hidden"
 abas = "".join(f'<button type="button" role="tab" id="t{i}" aria-controls="tela" aria-selected="{"true" if i == 0 else "false"}">{e(a[1])}</button>' for i, a in enumerate(ABAS))
-telas = "".join(f'<img {"src" if i == 0 else "data-src"}="img/t-{a[0]}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt="Tela {e(a[1])} (dados de exemplo)"{h(i)}>' for i, a in enumerate(ABAS))
+telas = "".join(f'<img {"src" if i == 0 else "data-src"}="img/t-{a[0]}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt="Tela {e(a[1])} (dados de exemplo)"{h(i)}>' for i, a in enumerate(ABAS[:-1]))
+aba_pc = f'<img class="pcv" data-src="img/t-{ABAS[-1][0]}.webp" width="2160" height="1350" alt="A Visão do ano no computador (dados de exemplo)" hidden>'
 textos = "".join(f'<div data-l{h(i)}><h3>{e(a[2])}</h3><p>{e(a[3])}</p></div>' for i, a in enumerate(ABAS))
 historia = "".join(f'<li><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in HISTORIA)
 donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i aria-hidden="true">{e(s)}</i><span><b>{e(n)}</b>{e(q)}</span></figcaption></figure>' for f, n, q, s in DONOS)
@@ -80,11 +79,11 @@ faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for
 
 tpl = open(sys.argv[1], encoding="utf-8").read()
 guia = json.load(open(__file__.replace("conheca.py", "guia.json"), encoding="utf-8")); assert len(guia["etapas"]) == len(ETAPAS)
-for g, (n, ps, f) in zip(guia["etapas"], ETAPAS): assert len(g["pts"]) == len(ps) == len(g["telas"]) - 1, n
-passos = {"t": guia["telas"], "e": [{"n": n, "i": g["telas"], "p": [[r, a, b] for r, (a, b) in zip(g["pts"], ps)], "f": f} for g, (n, ps, f) in zip(guia["etapas"], ETAPAS)]}
+for g, (n, q, ps, f) in zip(guia["etapas"], ETAPAS): assert len(g["pts"]) == len(ps) == len(g["telas"]) - 1, n
+passos = {"t": guia["telas"], "e": [{"n": n, "q": q, "i": g["telas"], "p": [[r, a, b] for r, (a, b) in zip(g["pts"], ps)], "f": f} for g, (n, q, ps, f) in zip(guia["etapas"], ETAPAS)]}
 telas_l = "".join(f'<img {"src" if i == 0 else "data-src"}="img/g-{i:02d}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt=""{" class=on" if i == 0 else ""}>' for i in range(len(guia["telas"])))
-etapas = "".join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}"><i>{i + 1}</i>{e(x[0])}</button>' for i, x in enumerate(ETAPAS))
-for k, v in {"<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--ABAS-TELAS-->": telas, "<!--ABAS-TEXTO-->": textos, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
+etapas = "".join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}"><i>{i + 1}</i><span>{e(x[0])}<small>{e(x[1])}</small></span></button>' for i, x in enumerate(ETAPAS))
+for k, v in {"<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--ABAS-TELAS-->": telas, "<!--ABA-PC-->": aba_pc, "<!--ABAS-TEXTO-->": textos, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 open(sys.argv[2], "w", encoding="utf-8").write(tpl)
