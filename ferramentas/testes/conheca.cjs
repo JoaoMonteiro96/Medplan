@@ -33,7 +33,8 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     for (const [k, [nome, qt, fim]] of etapas.entries()) {
       ok((await p.textContent('#ge [aria-pressed="true"]')).includes(nome), w + " etapa " + nome);
       for (let i = 1; i <= qt; i++) {
-        await p.waitForTimeout(330); const m = await p.evaluate(() => { const q = (i) => document.getElementById(i).getBoundingClientRect(), a = q("ga"), g = q("gb"), t = q("gt"); return { n: document.getElementById("gb").textContent, sai: g.left < t.left || g.right > t.right + 1 || g.top < t.top || g.bottom > t.bottom || a.left < t.left - 1 || a.right > t.right + 1, cobre: !(g.bottom <= a.top || g.top >= a.bottom), img: document.querySelectorAll("#gt img.on").length }; });
+        await p.evaluate(() => Promise.all(["ga", "gb"].flatMap((i) => document.getElementById(i).getAnimations()).map((x) => x.finished.catch(() => 0)))); // o destaque parou de deslizar
+        const m = await p.evaluate(() => { const q = (i) => document.getElementById(i).getBoundingClientRect(), a = q("ga"), g = q("gb"), t = q("gt"); return { n: document.getElementById("gb").textContent, sai: g.left < t.left || g.right > t.right + 1 || g.top < t.top || g.bottom > t.bottom || a.left < t.left - 1 || a.right > t.right + 1, cobre: !(g.bottom <= a.top || g.top >= a.bottom), img: document.querySelectorAll("#gt img.on").length }; });
         ok(m.n.includes(i + " de " + qt) && !m.sai && !m.cobre && m.img === 1, w + " " + nome + " toque " + i + " " + JSON.stringify(m));
         if (fotos && [390, 1440].includes(w)) { await p.waitForTimeout(1500); await p.screenshot({ path: path.join(saida, `guia-${w}-${k + 1}-${i}.png`) }); }
         await p.click("#ga");
