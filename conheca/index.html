@@ -8,17 +8,16 @@
 <meta property="og:title" content="Sallos · O dinheiro dos seus plantões, sem planilha" />
 <meta property="og:description" content="Quanto cada hospital ainda te deve, quanto separar para o imposto e o que sobrou no mês." />
 <meta property="og:image" content="https://sallos.com.br/conheca/img/pc-inicio.jpg" />
-<meta name="theme-color" content="#15803D" />
+<meta name="theme-color" content="#FFFFFF" />
 <meta name="color-scheme" content="only light" />
 <link rel="icon" type="image/png" sizes="32x32" href="../sallos-32.png" />
 <link rel="apple-touch-icon" href="../sallos-180.png" />
 <link rel="preload" href="../fontes/figtree-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin />
 <script>document.documentElement.className = 'js';</script>
 <style>
-  /* Página de apresentação, versão de 23/12/2026 (pedido do João: identidade no estilo da belvo.com).
-     Título pesado em maiúsculas (Figtree 900), uma cor forte só (o verde do app), botões de canto 8 com seta,
-     mosaico no topo, blocos alternados, faixa escura com cartões brancos, frase grande no bege
-     e cartão verde por cima do rodapé. As telas são reais (dados de exemplo). */
+  /* Página de apresentação (23/12/2026). Identidade inspirada na belvo.com, no verde do Sallos: título pesado (Figtree 900),
+     uma cor forte só, botões de canto 8 com seta, bege no apoio. Uma estrutura só na página inteira: texto de um lado,
+     tela INTEIRA do outro. Nada de tela cortada, cartão por cima da tela, faixa escura ou frase em maiúsculas (recusados pelo João). */
   @font-face{font-family:Figtree;font-weight:900;font-display:swap;src:url(../fontes/figtree-latin-900-normal.woff2) format("woff2")}
   @font-face{font-family:Inter;font-weight:400;font-display:swap;src:url(../fontes/inter-latin-400-normal.woff2) format("woff2")}
   @font-face{font-family:Inter;font-weight:500;font-display:swap;src:url(../fontes/inter-latin-500-normal.woff2) format("woff2")}
@@ -31,12 +30,11 @@
   a { color: inherit; }
   p, h1, h2, h3, figure, ul, ol { margin: 0; }
   ul, ol { padding: 0; list-style: none; }
-  h1, h2, h3 { font-family: Figtree, Inter, sans-serif; font-weight: 900; text-transform: uppercase; letter-spacing: -0.012em; line-height: 1; text-wrap: balance; }
-  h1 { font-size: clamp(33px, 4.1vw, 56px); }
-  h2 { font-size: clamp(27px, 3vw, 42px); }
+  h1, h2, h3 { font-family: Figtree, Inter, sans-serif; font-weight: 900; letter-spacing: -0.028em; line-height: 1.05; text-wrap: balance; }
+  h1 { font-size: clamp(36px, 4.4vw, 60px); }
+  h2 { font-size: clamp(28px, 3.1vw, 42px); }
   p { text-wrap: pretty; }
   .wrap { width: 100%; max-width: 1184px; margin: 0 auto; padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
-  .estreito { max-width: 820px; }
   :focus-visible { outline: 3px solid var(--verde); outline-offset: 3px; border-radius: 8px; }
   section { padding: 60px 0; }
   .lead { margin-top: 18px; max-width: 30em; }
@@ -51,11 +49,7 @@
   .js .rv { opacity: 0; transform: translateY(14px); transition: opacity .7s var(--ease), transform .7s var(--ease); }
   .js .rv.on { opacity: 1; transform: none; }
 
-  /* faixa e topo */
-  .aviso { display: block; background: var(--verde); color: #fff; font-size: 15px; text-decoration: none; }
-  .aviso .wrap { display: flex; align-items: center; gap: 10px; min-height: 40px; }
-  .aviso b { font-weight: 600; }
-  .aviso svg { width: 17px; height: 17px; flex-shrink: 0; }
+  /* topo */
   .topo { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid transparent; transition: border-color .2s; }
   .topo.fixo { border-bottom-color: var(--line); }
   .topo .wrap { display: flex; align-items: center; gap: 10px; height: 72px; }
@@ -66,143 +60,46 @@
   .menu a:hover { color: var(--verde); }
   .topo .btn { min-height: 42px; padding: 0 15px; font-size: 15px; }
   @media (max-width: 960px) { .menu { display: none; } }
-  @media (max-width: 380px) { .aviso { font-size: 13.5px; } .aviso .wrap { gap: 7px; } }
   @media (max-width: 480px) { .topo .wrap { height: 64px; gap: 8px; } .topo .btn { min-height: 40px; padding: 0 12px; gap: 9px; font-size: 14.5px; } .marca { font-size: 20px; } }
 
-  /* abertura: texto e mosaico */
-  .abre .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 510px); gap: 56px; align-items: center; }
-  .abre .acoes { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
-  .mosaico { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; overflow: hidden; }
-  .mosaico > div { display: grid; gap: 11px; align-content: start; }
-  .mosaico > div:nth-child(1) { margin-top: -96px; }
-  .mosaico > div:nth-child(2) { margin-top: -12px; }
-  .mosaico > div:nth-child(3) { margin-top: -96px; }
-  .tl { position: relative; aspect-ratio: 163 / 216; border-radius: 12px; overflow: hidden; background: #F2F4F3; }
-  .tl:has(> img)::after { content: ""; position: absolute; inset: 0; border: 1px solid #D9DFDB; border-radius: inherit; }
-  .tl > img { position: absolute; left: 0; top: 0; max-width: none; width: calc(100% / var(--l)); transform: translate(calc(var(--x) * -100%), calc(var(--y) * -100%)); }
-  .tl.v { background: var(--verde); color: #fff; } .tl.t { background: var(--tinta); color: #fff; } .tl.b { background: var(--bege); }
-  .tl .in { position: absolute; inset: 0; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; font-size: 13px; line-height: 1.3; }
-  .tl .in > svg { width: 30px; height: 30px; }
-  .tl .in b { display: block; font-weight: 600; font-size: 22px; letter-spacing: -0.03em; line-height: 1.15; }
-  .selo { position: absolute; z-index: 1; right: 9px; bottom: 9px; width: 44px; height: 44px; border-radius: 9px; background: #fff; color: var(--verde); display: grid; place-items: center; box-shadow: 0 6px 16px -8px rgba(12,23,18,.4); }
-  .selo svg { width: 24px; height: 24px; }
-  .selo.v { background: var(--verde); color: #fff; } .selo.t { background: var(--tinta); color: #fff; }
-  .barras { display: flex; align-items: flex-end; gap: 7%; height: 84px; }
-  .barras i { flex: 1; border-radius: 3px 3px 0 0; background: rgba(12,23,18,.16); } .barras i:last-child { background: var(--verde); }
-  .onda { display: flex; align-items: center; gap: 4px; height: 44px; }
-  .onda i { width: 4px; border-radius: 2px; background: #4ADE80; }
-  .tl .sg { display: grid; gap: 6px; } .tl .sg span { border-radius: 6px; padding: 7px 9px; font-weight: 600; font-size: 13px; display: flex; justify-content: space-between; }
-  @media (max-width: 960px) {
-    .abre { padding-top: 0; }
-    .abre .wrap { display: flex; flex-direction: column; align-items: stretch; gap: 32px; padding-top: 32px; }
-    .abre .acoes .btn { flex: 1 1 200px; }
-    .abre .lead { max-width: 34em; }
-    .mosaico { gap: 8px; max-width: 620px; width: 100%; margin: 0 auto; } .mosaico > div { gap: 8px; }
-    .mosaico > div:nth-child(1), .mosaico > div:nth-child(3) { margin-top: -46%; } .mosaico > div:nth-child(2) { margin-top: -10%; }
+  /* uma estrutura só: texto de um lado, tela inteira do outro */
+  .dupla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 72px; align-items: center; }
+  .txt { max-width: 460px; }
+  .quadro { border-radius: 22px; background: var(--bege); display: flex; justify-content: center; align-items: center; gap: 24px; padding: 40px 24px; }
+  .quadro.v { background: var(--verde); }
+  .cel { width: 248px; flex: 0 1 auto; min-width: 0; border: 6px solid #0A120E; border-radius: 34px; background: #0A120E; }
+  .cel img { width: 100%; border-radius: 28px; }
+  .duas .cel { width: 224px; }
+  /* quatro telas alinhadas numa fileira; no celular, passa de lado */
+  .telas { margin-top: 36px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+  .telas figure { min-width: 0; }
+  .telas .quadro { padding: 24px 18px; }
+  .telas .cel { width: 100%; border-width: 5px; border-radius: 28px; } .telas .cel img { border-radius: 23px; }
+  .telas h3 { margin-top: 20px; font-size: 20px; line-height: 1.15; letter-spacing: -0.02em; }
+  .telas p { margin-top: 7px; color: var(--dim); font-size: 15.5px; line-height: 1.45; }
+  @media (max-width: 860px) {
+    .telas { margin: 24px -24px 0; padding: 0 24px; display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 24px; scrollbar-width: none; }
+    .telas::-webkit-scrollbar { display: none; }
+    .telas figure { flex: 0 0 min(78%, 300px); scroll-snap-align: start; }
   }
-  @media (max-width: 480px) {
-    .tl .in { padding: 9px; font-size: 11px; } .tl .in b { font-size: 15.5px; } .tl .in > svg { width: 22px; height: 22px; } .barras { height: 56px; }
-    .selo { width: 34px; height: 34px; right: 6px; bottom: 6px; border-radius: 8px; } .selo svg { width: 18px; height: 18px; } .tl .sg span { font-size: 11px; padding: 5px 7px; }
-    .onda { height: 30px; gap: 3px; } .onda i { width: 3px; }
+  .abre { padding: 48px 0 60px; }
+  .acoes { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+  .frases { margin-top: 26px; border-top: 1px solid var(--line); }
+  .frases li { padding: 15px 0; border-bottom: 1px solid var(--line); font-weight: 500; line-height: 1.4; }
+  .pc { margin-top: 36px; border-radius: 22px; background: var(--bege); padding: 40px; }
+  .pc img { width: 100%; border-radius: 12px; }
+  .lado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 40px 72px; align-items: start; }
+  .lista { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; border-top: 1px solid var(--line); }
+  .lista li { padding: 16px 0; border-bottom: 1px solid var(--line); font-weight: 500; line-height: 1.4; }
+  @media (max-width: 860px) {
+    section, .abre { padding: 36px 0; }
+    .dupla, .lado { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+    .txt { max-width: 560px; }
+    .quadro { padding: 28px 18px; gap: 14px; border-radius: 18px; } .cel { width: 230px; } .duas .cel { width: 210px; border-width: 5px; border-radius: 26px; } .duas .cel img { border-radius: 21px; }
+    .pc { margin: 26px 0 0; padding: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+    .pc img { border-radius: 0; }
   }
-
-  /* num app só */
-  .cinco { text-align: center; padding: 72px 0 76px; }
-  .cinco h2 { font-size: 17px; letter-spacing: 0; }
-  .cinco ul { margin-top: 26px; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px 34px; }
-  .cinco li { display: flex; align-items: center; gap: 10px; font-weight: 500; font-size: 17px; letter-spacing: -0.015em; }
-  .cinco svg { width: 26px; height: 26px; color: var(--verde); }
-  @media (max-width: 640px) { .cinco { padding: 44px 0 40px; } .cinco ul { display: grid; grid-template-columns: 1fr; gap: 14px; justify-content: start; width: max-content; max-width: 100%; margin-left: auto; margin-right: auto; } .cinco li { font-size: 17px; } }
-
-  /* blocos alternados */
-  .bloco { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 553px); gap: 72px; align-items: center; }
-  .bloco.inv { grid-template-columns: minmax(0, 553px) minmax(0, 1fr); }
-  .bloco.inv .quadro { order: -1; }
-  .itens { margin-top: 26px; display: grid; gap: 20px; }
-  .itens b { display: block; font-weight: 500; font-size: 20px; letter-spacing: -0.02em; line-height: 1.3; }
-  .itens span { display: block; margin-top: 2px; color: var(--dim); font-size: 15px; }
-  .quadro { position: relative; aspect-ratio: 553 / 476; border-radius: 22px; overflow: hidden; background: var(--bege); }
-  .quadro.v { background: var(--verde); } .quadro.t { background: var(--tinta); }
-  .tela { position: absolute; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 24px 50px -26px rgba(12,23,18,.55); }
-  .tela img { width: 100%; }
-  .cel { border: 7px solid #0A120E; border-radius: 36px; background: #0A120E; box-shadow: 0 0 0 1px #36423C, 0 30px 60px -30px rgba(0,0,0,.6); }
-  .cel img { border-radius: 29px; }
-  .flut { position: absolute; background: #fff; border-radius: 12px; padding: 15px 17px; font-size: 15px; line-height: 1.35; box-shadow: 0 18px 40px -20px rgba(12,23,18,.5); }
-  .flut svg { display: block; width: 26px; height: 26px; color: var(--verde); margin-bottom: 9px; }
-  .flut b { display: block; font-weight: 600; font-size: 17px; letter-spacing: -0.02em; }
-  .flut.lado { display: flex; align-items: center; gap: 16px; }
-  .flut .cobrar { font-weight: 600; font-size: 14px; background: var(--verde); color: #fff; border-radius: 8px; padding: 9px 13px; }
-  .pilha { position: absolute; border-radius: 12px; overflow: hidden; width: 78px; box-shadow: 0 18px 40px -20px rgba(12,23,18,.5); }
-  .pilha i { display: grid; place-items: center; height: 78px; background: #fff; color: var(--verde); } .pilha i + i { background: var(--tinta); color: #fff; } .pilha svg { width: 36px; height: 36px; }
-  @media (max-width: 960px) {
-    section { padding: 38px 0; }
-    .bloco, .bloco.inv { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-    .bloco .quadro { order: -1; width: 100%; max-width: 620px; margin: 0 auto; }
-  }
-  @media (max-width: 480px) {
-    .quadro { aspect-ratio: 342 / 320; border-radius: 18px; }
-    .flut { padding: 11px 13px; font-size: 13px; } .flut b { font-size: 15px; } .flut svg { width: 22px; height: 22px; margin-bottom: 6px; } .flut .cobrar { font-size: 13px; padding: 8px 11px; }
-    .pilha { width: 56px; } .pilha i { height: 56px; } .pilha svg { width: 26px; height: 26px; }
-    .cel { border-width: 5px; border-radius: 28px; } .cel img { border-radius: 23px; }
-  }
-
-  /* faixa escura */
-  .escuro { background: var(--tinta); color: #fff; padding: 96px 0; margin-top: 60px; }
-  .escuro .centro { text-align: center; max-width: 17em; margin: 0 auto; }
-  .cartoes { margin-top: 52px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
-  .cartoes figure { background: #fff; color: var(--tinta); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-  .cartoes .foto { aspect-ratio: 1 / 1.22; overflow: hidden; background: #F2F4F3; }
-  .cartoes .foto img { width: 100%; }
-  .cartoes figcaption { padding: 20px 18px 22px; border-top: 1px solid var(--line); flex: 1; }
-  .cartoes b { display: block; font-family: Figtree, Inter, sans-serif; font-weight: 900; text-transform: uppercase; font-size: 19px; line-height: 1.04; letter-spacing: -0.01em; text-wrap: balance; }
-  .cartoes figcaption span { display: block; margin-top: 10px; color: var(--dim); font-size: 15px; line-height: 1.4; }
-  .numeros { margin-top: 104px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 553px); gap: 72px; align-items: start; }
-  .numeros .lead { color: #C9D3CE; }
-  .numeros .btn { margin-top: 28px; }
-  .numeros li { padding: 0 0 20px; margin-bottom: 22px; border-bottom: 1px solid #56625C; }
-  .numeros li:last-child { border: 0; margin: 0; padding: 0; }
-  .numeros li b { display: block; font-weight: 400; font-size: clamp(36px, 3.6vw, 48px); line-height: 1.1; letter-spacing: -0.04em; }
-  .numeros li span { display: block; margin-top: 8px; font-size: 16px; color: #E4EAE7; }
-  @media (max-width: 960px) {
-    .escuro { padding: 64px 0; margin-top: 38px; }
-    .cartoes { margin: 34px -24px 0; padding: 0 24px; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 24px; gap: 14px; scrollbar-width: none; }
-    .cartoes::-webkit-scrollbar { display: none; }
-    .cartoes figure { flex: 0 0 min(76%, 290px); scroll-snap-align: start; }
-    .numeros { margin-top: 68px; grid-template-columns: minmax(0, 1fr); gap: 44px; }
-  }
-
-  /* frases do Voice, no bege */
-  .bege { background: var(--bege); padding: 0; overflow: hidden; }
-  .bege .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: 64px; align-items: center; min-height: 640px; }
-  .bege h2 { font-size: 17px; letter-spacing: 0; }
-  .frases { margin-top: 26px; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .frases::-webkit-scrollbar { display: none; }
-  .frases li { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; justify-content: space-between; gap: 30px; padding-right: 12px; }
-  .frases q { display: block; quotes: "“" "”"; font-size: clamp(29px, 3.5vw, 48px); line-height: 1.2; letter-spacing: -0.04em; text-wrap: balance; }
-  .frases p { display: inline-flex; align-self: flex-start; align-items: center; gap: 12px; border: 1px solid var(--tinta); border-radius: 12px; padding: 14px 17px; font-weight: 500; font-size: 16px; line-height: 1.35; }
-  .frases p svg { width: 23px; height: 23px; flex-shrink: 0; color: var(--verde); }
-  .setas { display: flex; gap: 10px; margin-top: 30px; }
-  .setas button { width: 48px; height: 48px; border-radius: 8px; border: 1px solid var(--tinta); background: none; color: inherit; display: grid; place-items: center; cursor: pointer; transition: opacity .2s, background .2s; }
-  .setas button:hover:not(:disabled) { background: #fff; }
-  .setas button:disabled { opacity: .3; cursor: default; }
-  .setas svg { width: 21px; height: 21px; }
-  .duo { position: relative; align-self: stretch; min-height: 560px; }
-  .duo .cel { position: absolute; width: 246px; }
-  .duo .cel:nth-child(1) { right: 0; top: 150px; } .duo .cel:nth-child(2) { left: 0; top: 64px; }
-  @media (max-width: 960px) { .bege .wrap { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 64px; min-height: 0; } .duo { min-height: 370px; width: 100%; max-width: 420px; margin: 0 auto; } .duo .cel { width: 58%; } .duo .cel:nth-child(1) { top: 70px; } .duo .cel:nth-child(2) { top: 0; } }
-
-  /* o app e o site */
-  .largo { position: relative; margin-top: 40px; border-radius: 22px; background: var(--verde); overflow: hidden; aspect-ratio: 1136 / 560; }
-  .largo .tela { left: 25%; top: 13%; width: 82%; }
-  .largo .cel { position: absolute; left: 5.5%; top: 13%; width: 22.5%; }
-  .linhas { margin-top: 44px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; }
-  .linhas > * { border-top: 1px solid var(--line); padding: 17px 0; font-weight: 500; font-size: 18px; letter-spacing: -0.015em; }
-  .linhas b { font-weight: 500; } .linhas span { display: none; }
-  .linhas.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 36px; }
-  @media (max-width: 700px) {
-    .largo { aspect-ratio: 342 / 380; border-radius: 18px; } .largo .tela { left: 7%; top: 7%; width: 190%; } .largo .cel { left: auto; right: 7%; top: 34%; width: 46%; }
-    .linhas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; margin-top: 30px; } .linhas > * { font-size: 16px; line-height: 1.35; padding: 14px 0; } .linhas.duas { grid-template-columns: minmax(0, 1fr); }
-  }
+  @media (max-width: 560px) { .acoes .btn { flex: 1 1 100%; } .lista { grid-template-columns: minmax(0, 1fr); } }
 
   /* instalar */
   .inst-abas { display: none; margin-top: 28px; border: 1px solid var(--tinta); border-radius: 8px; padding: 3px; }
@@ -231,7 +128,7 @@
   .video video { width: 100%; display: block; aspect-ratio: 16 / 9; background: #000; }
   @media (max-width: 700px) { .video { border-radius: 14px; margin-top: 26px; } }
 
-  .faq { margin-top: 32px; border-top: 1px solid var(--tinta); }
+  .faq { border-top: 1px solid var(--line); }
   details { border-bottom: 1px solid var(--line); }
   summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 20px 0; font-weight: 500; font-size: 19px; letter-spacing: -0.015em; line-height: 1.35; }
   summary::-webkit-details-marker { display: none; }
@@ -239,23 +136,15 @@
   details[open] summary::after { transform: rotate(45deg); }
   details p { padding: 0 34px 22px 0; color: var(--dim); max-width: 42em; }
 
-  /* cartão verde por cima do rodapé */
-  .fim { margin-top: 60px; background: linear-gradient(var(--bege) 50%, var(--tinta) 50%); padding: 96px 0 0; }
-  .fim .cartao { position: relative; overflow: hidden; border-radius: 22px; background: var(--verde); color: #fff; text-align: center; padding: 84px 24px 80px; }
-  .fim .cartao > svg { position: absolute; right: -40px; bottom: -130px; width: 430px; height: 430px; color: #fff; opacity: .09; }
-  .fim h2 { position: relative; font-size: clamp(31px, 4.1vw, 56px); max-width: 13em; margin: 0 auto; }
-  .fim .btn { position: relative; margin-top: 30px; border-color: #fff; color: #fff; }
+  /* fim e rodapé */
+  .fim .cartao { border-radius: 22px; background: var(--verde); color: #fff; text-align: center; padding: 76px 24px; }
+  .fim .btn { margin-top: 28px; border-color: #fff; color: #fff; }
   .fim .btn:hover { background: #fff; color: var(--verde-esc); }
-  footer { background: var(--tinta); color: #fff; padding: 76px 0 44px; font-size: 15px; }
-  footer .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr)); gap: 40px; }
-  footer .marca { margin: 0; align-self: start; } footer .marca i { background: var(--verde); }
-  footer h3 { font-size: 15px; letter-spacing: .01em; }
-  footer li { margin-top: 12px; } footer li a { color: #C2CCC7; text-decoration: none; overflow-wrap: anywhere; } footer li a:hover { color: #fff; }
-  footer .pe { margin-top: 56px; padding-top: 24px; border-top: 1px solid #34403A; color: #A3AFA9; font-size: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 28px; }
-  @media (max-width: 700px) {
-    .fim { margin-top: 38px; padding-top: 56px; } .fim .cartao { padding: 60px 20px 56px; border-radius: 18px; } .fim .cartao > svg { width: 300px; height: 300px; bottom: -90px; }
-    footer { padding-top: 56px; } footer .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 20px; } footer .marca { grid-column: 1 / -1; }
-  }
+  footer { padding: 24px 0 48px; font-size: 15px; color: var(--dim); }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 40px; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 8px 26px; color: var(--tinta); font-weight: 500; } footer nav a { text-decoration: none; padding: 4px 0; } footer nav a:hover { color: var(--verde); }
+  footer p { font-size: 14px; }
+  @media (max-width: 860px) { .fim .cartao { padding: 52px 20px; border-radius: 18px; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .js .rv { opacity: 1; transform: none; transition: none; } }
 </style>
 </head>
@@ -263,25 +152,14 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="seta" viewBox="0 0 24 24"><path d="M3 12h18M14.5 5.5L21 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="ok" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.3l2.8 2.7 5.2-5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="cai" viewBox="0 0 24 24"><path d="M12 4v12M6.5 10.8L12 16.3l5.5-5.5M4 20.5h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="rel" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5V12l3.2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="mic" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5.5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="car" viewBox="0 0 24 24"><path d="M5 5.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM3 10h18M6.5 14.8h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="sobe" viewBox="0 0 24 24"><path d="M3.5 17l5.5-5.5 4 3.5L20.5 7M15 7h5.5v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="cal" viewBox="0 0 24 24"><path d="M5.5 5h13A2.5 2.5 0 0 1 21 7.500v11a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 18.500v-11A2.500 2.500 0 0 1 5.500 5zM3 10h18M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="logo" viewBox="0 0 100 100"><g transform="translate(0 4)" fill="currentColor"><rect x="32" y="44" width="13" height="34" rx="6.5"/><rect x="55" y="28" width="13" height="50" rx="6.500"/><circle cx="61.500" cy="17" r="7"/></g></symbol>
   </defs>
 </svg>
-<a class="aviso" href="#voz"><span class="wrap"><span><b>Sallos Voice</b>&nbsp; Saiu do plantão? É só falar.</span><svg aria-hidden="true"><use href="#seta"/></svg></span></a>
 <header class="topo" id="topo">
   <div class="wrap">
     <a class="marca" href="/conheca/" aria-label="Sallos, início da página"><i><svg width="21" height="21" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(0 4)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#fff"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#fff"/><circle cx="61.5" cy="17" r="7" fill="#6EE7B7"/></g></svg></i>Sallos</a>
     <nav class="menu" aria-label="Seções da página">
-      <a href="#dias">Recebimentos</a>
-      <a href="#gastos">Gastos</a>
-      <a href="#investimentos">Investimentos</a>
-      <a href="#voz">Voice</a>
+      <a href="#como">Como funciona</a>
+      <a href="#instalar">Instalar</a>
       <a href="#video">Vídeo</a>
       <a href="#perguntas">Perguntas</a>
     </nav>
@@ -292,157 +170,51 @@
 
 <main>
   <div class="abre">
-    <div class="wrap">
-      <div>
+    <div class="wrap dupla">
+      <div class="txt">
         <h1>O dinheiro dos seus plantões, organizado</h1>
-        <p class="lead">Quanto cada hospital te deve, quanto separar para o imposto e quanto sobrou no mês. Feito por médico, para plantão e cargo fixo.</p>
+        <p class="lead">Quem te deve, o que você gasta, o imposto e os investimentos. Feito por médico, para plantão e cargo fixo.</p>
         <div class="acoes">
           <a class="btn cheio" href="/">Começar agora <svg aria-hidden="true"><use href="#seta"/></svg></a>
           <a class="btn" href="#video">Ver o vídeo <svg aria-hidden="true"><use href="#seta"/></svg></a>
         </div>
       </div>
-      <div class="mosaico" role="img" aria-label="Partes das telas do Sallos: calendário de plantões, quem deve, contas, carteira e lançamento por voz (dados de exemplo)">
-        <div>
-          <div class="tl t"><div class="in"><svg><use href="#cal"/></svg><div class="sg"><span style="background:#F9DDB0;color:#7A4A05">HC <i style="font-style:normal">24</i></span><span style="background:#CDEBF9;color:#0B5A7D">UPA</span><span style="background:#E4DAFB;color:#5B2BB5">HSL</span></div></div></div>
-          <div class="tl"><img src="img/n-agenda.jpg" alt="" style="--l:.6;--x:.02;--y:.432" /><span class="selo"><svg><use href="#cal"/></svg></span></div>
-          <div class="tl v"><div class="in"><svg><use href="#cai"/></svg><div><b>+ R$ 1.360</b>Hospital Central, caiu hoje</div></div></div>
-        </div>
-        <div>
-          <div class="tl"><img src="img/n-hoje.jpg" alt="" style="--l:.3;--x:.058;--y:.288" /></div>
-          <div class="tl b"><div class="in"><div class="barras"><i style="height:52%"></i><i style="height:66%"></i><i style="height:48%"></i><i style="height:74%"></i><i style="height:100%"></i></div><div><b>228 horas</b>18 plantões em dezembro</div></div></div>
-          <div class="tl"><img src="img/n-dia.jpg" alt="" style="--l:.62;--x:.0;--y:.385" /><span class="selo v"><svg><use href="#sobe"/></svg></span></div>
-        </div>
-        <div>
-          <div class="tl b"><div class="in"><svg><use href="#car"/></svg><div><b>4 de 7</b>contas pagas</div></div></div>
-          <div class="tl"><img src="img/n-deve.jpg" alt="" style="--l:.56;--x:.03;--y:.155" /><span class="selo t"><svg><use href="#rel"/></svg></span></div>
-          <div class="tl t"><div class="in"><svg><use href="#mic"/></svg><div class="onda"><i style="height:30%"></i><i style="height:62%"></i><i style="height:100%"></i><i style="height:48%"></i><i style="height:80%"></i><i style="height:36%"></i><i style="height:66%"></i><i style="height:24%"></i></div><div>“Fiz um SN na UPA ontem”</div></div></div>
-        </div>
-      </div>
+      <div class="quadro v duas"><div class="cel"><img src="img/n-hoje.jpg" alt="Sallos no celular, tela Hoje (dados de exemplo)" fetchpriority="high" width="390" height="844" /></div><div class="cel"><img src="img/n-agenda.jpg" alt="Calendário de plantões, com a sigla de cada hospital (dados de exemplo)" width="390" height="844" /></div></div>
     </div>
   </div>
 
-  <div class="cinco"><div class="wrap">
-    <h2>Num app só</h2>
-    <ul>
-      <li><svg aria-hidden="true"><use href="#cai"/></svg>O que você ganha</li>
-      <li><svg aria-hidden="true"><use href="#rel"/></svg>Quem te deve</li>
-      <li><svg aria-hidden="true"><use href="#car"/></svg>O que você gasta</li>
-      <li><svg aria-hidden="true"><use href="#ok"/></svg>Quanto separar de imposto</li>
-      <li><svg aria-hidden="true"><use href="#sobe"/></svg>Seus investimentos</li>
-    </ul>
-  </div></div>
-
-  <section id="dias">
-    <div class="wrap bloco">
-      <div class="rv">
-        <h2>Cada hospital paga num dia. Cada conta vence em outro.</h2>
-        <p class="lead">O que entrou, o que saiu e o que vem nos próximos dias.</p>
-        <ul class="itens">
-          <li><b>O mês fecha?</b><span>Você sabe antes de a conta vencer</span></li>
-          <li><b>O hospital atrasou?</b><span>Um toque e a mensagem de cobrança está pronta no WhatsApp</span></li>
-        </ul>
-      </div>
-      <div class="quadro rv">
-        <div class="tela" style="left:7%;top:9%;width:110%"><img src="img/cel-entra-sai.jpg" alt="O dinheiro do mês semana a semana: o que entrou, o que saiu e a sobra (dados de exemplo)" loading="lazy" width="1185" height="948" /></div>
-        <div class="flut lado" style="right:5%;bottom:6%"><span><b>UPA Norte</b>atrasado há 4 dias</span><span class="cobrar">Cobrar</span></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="gastos">
-    <div class="wrap bloco inv">
-      <div class="rv">
-        <h2>Para onde vai o cartão de crédito</h2>
-        <p class="lead">Importe a fatura: cada compra vai para a sua categoria.</p>
-        <ul class="itens">
-          <li><b>Aprende com você</b><span>Mudou a categoria de uma loja? Ele lembra na próxima fatura</span></li>
-          <li><b>Imposto de renda</b><span>Saúde e escola já saem marcadas</span></li>
-        </ul>
-      </div>
-      <div class="quadro v rv">
-        <div class="tela" style="left:23%;top:9%;width:69%"><img src="img/cel-cartao.jpg" alt="Fatura do cartão aberta, com os gastos separados por categoria (dados de exemplo)" loading="lazy" width="836" height="1846" style="margin-top:-46%" /></div>
-        <div class="pilha" style="left:5%;top:7%"><i><svg><use href="#car"/></svg></i><i><svg><use href="#ok"/></svg></i></div>
-        <div class="flut" style="right:5%;bottom:6%"><b>Escola</b>já marcada para o IR</div>
-      </div>
-    </div>
-  </section>
-
-  <section id="investimentos">
-    <div class="wrap bloco">
-      <div class="rv">
-        <h2>Ganha, paga e investe. Tudo no mesmo app.</h2>
-        <p class="lead">Ações, FIIs, exterior, cripto e renda fixa, sem outro app para a carteira.</p>
-        <ul class="itens">
-          <li><b>Carteira no pregão</b><span>Cotação a cada 5 minutos, com o gráfico do dia</span></li>
-          <li><b>Dividendos entram sozinhos</b><span>E as notas de corretagem, você importa</span></li>
-        </ul>
-      </div>
-      <div class="quadro t rv">
-        <div class="cel" style="position:absolute;left:38%;top:9%;width:56%"><img src="img/n-dia.jpg" alt="Variação de hoje: quanto cada papel subiu ou caiu no dia (dados de exemplo)" loading="lazy" width="390" height="844" /></div>
-        <div class="flut" style="left:5%;bottom:6%"><svg><use href="#sobe"/></svg><b>+ R$ 185,00 hoje</b>5 subiram, 2 caíram</div>
-      </div>
-    </div>
-  </section>
-
-  <section id="como" class="escuro">
+  <section id="como">
     <div class="wrap">
-      <h2 class="centro rv">No celular, o dia a dia do plantonista</h2>
-      <div class="cartoes">
-        <figure class="rv"><div class="foto"><img src="img/n-deve.jpg" alt="Tela Quem me deve: o que falta receber e o atraso de cada hospital (dados de exemplo)" loading="lazy" width="390" height="844" /></div><figcaption><b>Quem te deve, e há quantos dias</b><span>Por hospital. Atrasou? Um toque em Cobrar.</span></figcaption></figure>
-        <figure class="rv"><div class="foto"><img src="img/n-contas.jpg" alt="Tela Contas com a semana e a lista de contas (dados de exemplo)" loading="lazy" width="390" height="844" /></div><figcaption><b>Quanto você tem e quanto vai pagar</b><span>As contas da semana, com Paguei em um toque.</span></figcaption></figure>
-        <figure class="rv"><div class="foto"><img src="img/n-impostos.jpg" alt="Tela de impostos com o valor estimado do mês e o lembrete da guia (dados de exemplo)" loading="lazy" width="390" height="844" /></div><figcaption><b>Quanto separar para o imposto</b><span>Em reais, com lembrete no dia de pagar.</span></figcaption></figure>
-        <figure class="rv"><div class="foto"><img src="img/n-menos.jpg" alt="Cartão Quando posso dar menos plantões (dados de exemplo)" loading="lazy" width="390" height="844" /></div><figcaption><b>Quando posso dar menos plantões?</b><span>Uma simulação: o rendimento estimado, contado em plantões.</span></figcaption></figure>
-      </div>
-      <div class="numeros">
-        <div class="rv">
-          <h2>Cabe no intervalo do plantão</h2>
-          <p class="lead">Seus dados ficam no seu aparelho e, se você quiser, numa nuvem só sua. Exporte ou apague quando quiser.</p>
-          <a class="btn cheio" href="/">Começar agora <svg aria-hidden="true"><use href="#seta"/></svg></a>
-        </div>
-        <ul>
-          <li class="rv"><b>2 toques</b><span>Para repetir um plantão no calendário</span></li>
-          <li class="rv"><b>1 frase</b><span>Para lançar a escala inteira por voz</span></li>
-          <li class="rv"><b>3 passos</b><span>Para instalar, sem loja de aplicativos</span></li>
-          <li class="rv"><b>Sem internet</b><span>Lance no subsolo do hospital, sincroniza depois</span></li>
-        </ul>
+      <h2 class="rv">Seu mês em quatro telas</h2>
+      <div class="telas">
+        <figure class="rv"><div class="quadro"><div class="cel"><img src="img/n-deve.jpg" alt="Tela Quem me deve: o que falta receber e o atraso de cada hospital (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div><figcaption><h3>Quem te deve</h3><p>Por hospital, com os dias de atraso. A cobrança sai pronta no WhatsApp.</p></figcaption></figure>
+        <figure class="rv"><div class="quadro"><div class="cel"><img src="img/n-contas.jpg" alt="Tela Contas com a semana e a lista de contas (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div><figcaption><h3>O que você gasta</h3><p>As contas da semana e a fatura do cartão separada por categoria.</p></figcaption></figure>
+        <figure class="rv"><div class="quadro"><div class="cel"><img src="img/n-impostos.jpg" alt="Tela Impostos com o valor estimado do mês e a guia para pagar (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div><figcaption><h3>Quanto separar de imposto</h3><p>Em reais, com lembrete no dia de pagar.</p></figcaption></figure>
+        <figure class="rv"><div class="quadro"><div class="cel"><img src="img/n-dia.jpg" alt="Variação de hoje: quanto cada papel subiu ou caiu no dia (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div><figcaption><h3>Seus investimentos</h3><p>Preço do pregão a cada 5 minutos. Os dividendos entram sozinhos.</p></figcaption></figure>
       </div>
     </div>
   </section>
 
-  <section id="voz" class="bege">
-    <div class="wrap">
-      <div>
-        <h2>É só falar com o Sallos</h2>
-        <ul class="frases" id="frases" tabindex="0" aria-label="Exemplos do que dá para falar">
-          <li><q>Faço SD quinzenal na UPA e SN toda sexta no Central</q><p><svg aria-hidden="true"><use href="#ok"/></svg>Duas escalas prontas para confirmar</p></li>
-          <li><q>Caiu o pagamento da UPA e gastei 80 no mercado</q><p><svg aria-hidden="true"><use href="#ok"/></svg>Duas coisas numa frase só</p></li>
-          <li><q>Quem me deve?</q><p><svg aria-hidden="true"><use href="#ok"/></svg>Ele responde com o valor de cada hospital</p></li>
+  <section id="voz">
+    <div class="wrap dupla">
+      <div class="txt rv">
+        <h2>Saiu do plantão? É só falar</h2>
+        <p class="lead">Nada entra no app sem você confirmar.</p>
+        <ul class="frases">
+          <li>“SD quinzenal na UPA e SN toda sexta no Central”</li>
+          <li>“Caiu o pagamento da UPA”</li>
+          <li>“Quem me deve?”</li>
         </ul>
-        <div class="setas"><button type="button" id="f-ant" aria-label="Frase anterior" disabled><svg style="transform:scaleX(-1)"><use href="#seta"/></svg></button><button type="button" id="f-prox" aria-label="Próxima frase"><svg><use href="#seta"/></svg></button></div>
       </div>
-      <div class="duo rv">
-        <div class="cel"><img src="img/n-semana.jpg" alt="Sua semana: um parágrafo sobre como fechar o mês e os números da semana (dados de exemplo)" loading="lazy" width="390" height="844" /></div>
-        <div class="cel"><img src="img/n-voz.jpg" alt="Sallos Voice: uma frase com duas escalas, pronta para confirmar (dados de exemplo)" loading="lazy" width="390" height="844" /></div>
-      </div>
+      <div class="quadro v rv"><div class="cel"><img src="img/n-voz.jpg" alt="Sallos Voice: uma frase com duas escalas, pronta para confirmar (dados de exemplo)" loading="lazy" width="390" height="844" /></div></div>
     </div>
   </section>
 
-  <section style="padding-top:104px">
+  <section id="computador">
     <div class="wrap">
-      <h2 class="rv">O app no bolso, o site com calma</h2>
-      <p class="lead rv">Os mesmos dados no celular e no computador.</p>
-      <div class="largo rv">
-        <div class="tela"><img src="img/pc-ano.jpg" alt="Visão do ano no computador: receita, despesas e sobra mês a mês (dados de exemplo)" width="1440" height="640" loading="lazy" /></div>
-        <div class="cel"><img src="img/n-agenda.jpg" alt="Calendário de plantões no app, com a sigla de cada hospital (dados de exemplo)" width="390" height="844" loading="lazy" /></div>
-      </div>
-      <div class="linhas">
-        <div class="rv"><b>Plantão e cargo fixo</b><span>No mesmo calendário, cada hospital com a sua sigla e a sua cor.</span></div>
-        <div class="rv"><b>Atraso dos hospitais</b><span>Quanto cada hospital costuma atrasar e quando o dinheiro deve cair de verdade.</span></div>
-        <div class="rv"><b>Resumo da manhã</b><span>Um aviso no celular com o plantão do dia e as contas que vencem.</span></div>
-        <div class="rv"><b>Férias sem susto</b><span>Veja quanto deixa de receber e se as contas continuam pagas.</span></div>
-        <div class="rv"><b>Vale a pena esse plantão?</b><span>Quanto entra de verdade, depois do imposto, e quanto dá por hora.</span></div>
-        <div class="rv"><b>Funciona sem internet</b><span>Lance no subsolo do hospital. Quando a internet voltar, tudo se sincroniza.</span></div>
-      </div>
+      <h2 class="rv">No computador, o ano inteiro</h2>
+      <p class="lead rv">Os mesmos dados do celular, em sallos.com.br.</p>
+      <div class="pc rv"><img src="img/pc-ano.jpg" alt="Visão do ano no computador: receita, despesas e sobra mês a mês (dados de exemplo)" width="1440" height="640" loading="lazy" /></div>
     </div>
   </section>
 
@@ -482,23 +254,27 @@
   </section>
 
   <section id="preco">
-    <div class="wrap">
+    <div class="wrap lado">
       <h2 class="rv">O que tem</h2>
-      <ul class="linhas duas">
-            <li>Plantões, cargo fixo e calendário</li>
-            <li>Quem me deve e cobrança pelo WhatsApp</li>
-            <li>Sallos Voice: lance e pergunte falando</li>
+      <ul class="lista">
+            <li>Plantões e cargo fixo no calendário</li>
+            <li>Quem me deve e cobrança no WhatsApp</li>
+            <li>Quanto cada hospital costuma atrasar</li>
             <li>Contas, fatura do cartão e metas</li>
-            <li>Impostos: guias, notas do mês e IR do ano</li>
-            <li>Investimentos com preço do pregão e dividendos</li>
-            <li>Importar nota da corretora</li>
-            <li>Celular e computador, com cópia na nuvem</li>
+            <li>Impostos, notas do mês e IR do ano</li>
+            <li>Investimentos e dividendos</li>
+            <li>Lançar e perguntar falando</li>
+            <li>Resumo da manhã no celular</li>
+            <li>Férias: quanto deixa de receber</li>
+            <li>Vale a pena esse plantão?</li>
+            <li>Funciona sem internet</li>
+            <li>Cópia na nuvem, se você quiser</li>
       </ul>
     </div>
   </section>
 
   <section id="perguntas">
-    <div class="wrap estreito">
+    <div class="wrap lado">
       <h2 class="rv">Perguntas</h2>
       <div class="faq">
         <details><summary>É pago?</summary><p>Agora não. O Sallos está em fase de testes e é gratuito. Se um dia houver cobrança, você é avisado 30 dias antes.</p></details>
@@ -514,33 +290,27 @@
     </div>
   </section>
 
-  <div class="fim">
+  <section class="fim">
     <div class="wrap">
       <div class="cartao">
-        <svg aria-hidden="true"><use href="#logo"/></svg>
         <h2>Comece pelo próximo plantão</h2>
         <a class="btn" href="/">Começar agora <svg aria-hidden="true"><use href="#seta"/></svg></a>
       </div>
     </div>
-  </div>
+  </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <div class="cols">
-      <a class="marca" href="/conheca/" aria-label="Sallos, início da página"><i><svg width="21" height="21" style="color:#fff" aria-hidden="true"><use href="#logo"/></svg></i>Sallos</a>
-      <div><h3>O app</h3><ul><li><a href="#dias">Recebimentos</a></li><li><a href="#gastos">Gastos</a></li><li><a href="#investimentos">Investimentos</a></li><li><a href="#voz">Sallos Voice</a></li></ul></div>
-      <div><h3>Começar</h3><ul><li><a href="/">Criar conta</a></li><li><a href="/">Entrar</a></li><li><a href="#instalar">Instalar no celular</a></li><li><a href="#perguntas">Perguntas</a></li></ul></div>
-      <div><h3>Sallos</h3><ul><li><a href="/privacidade/">Privacidade</a></li><li><a href="/termos/">Termos</a></li><li><a href="mailto:sallossuporte@gmail.com">Falar com a gente</a></li></ul></div>
-    </div>
-    <div class="pe"><span>sallos.com.br · telas com dados de exemplo</span><span>O Sallos organiza e informa; não faz recomendação de investimento.</span></div>
+    <nav aria-label="Rodapé"><a href="/">Entrar</a><a href="/privacidade/">Privacidade</a><a href="/termos/">Termos</a><a href="mailto:sallossuporte@gmail.com">Falar com a gente</a></nav>
+    <p>Telas com dados de exemplo. O Sallos organiza e informa; não faz recomendação de investimento.</p>
   </div>
 </footer>
 
 <script>
   (function () {
     var topo = document.getElementById('topo');
-    var marca = function () { topo.classList.toggle('fixo', scrollY > 44); };
+    var marca = function () { topo.classList.toggle('fixo', scrollY > 10); };
     addEventListener('scroll', marca, { passive: true }); marca();
     // como instalar: mostra o passo a passo do celular de quem está vendo (iPhone ou Android), com botões para trocar
     var inst = document.querySelector('.inst');
@@ -553,13 +323,7 @@
       inst.classList.add('js'); troca(so);
       inst.querySelectorAll('.inst-abas button').forEach(function (b) { b.addEventListener('click', function () { troca(b.getAttribute('data-so')); inst.querySelectorAll('.inst-so:not([hidden]) .rv').forEach(function (el) { el.classList.add('on'); }); }); });
     }
-    // frases do Voice: arrastar com o dedo ou usar as setas
-    var fr = document.getElementById('frases'), ant = document.getElementById('f-ant'), prox = document.getElementById('f-prox');
     var calmo = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var ir = function (n) { fr.scrollBy({ left: n * fr.clientWidth, behavior: calmo ? 'auto' : 'smooth' }); };
-    var pos = function () { ant.disabled = fr.scrollLeft < 8; prox.disabled = fr.scrollLeft > fr.scrollWidth - fr.clientWidth - 8; };
-    ant.addEventListener('click', function () { ir(-1); }); prox.addEventListener('click', function () { ir(1); });
-    fr.addEventListener('scroll', pos, { passive: true }); addEventListener('resize', pos); pos();
     var rv = document.querySelectorAll('.rv');
     if ('IntersectionObserver' in window && !calmo) {
       var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('on'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -6% 0px' });
