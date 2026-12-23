@@ -2198,7 +2198,7 @@ const AJUDA = [
   { c: "plantoes", q: "Como escolho o que aparece no calendário?", p: ["Toque na engrenagem e abra Calendário.", "Em O que aparece no calendário, escolha Plantões, pagamentos e contas ou Só os plantões.", "Ali também dá para a semana começar no domingo ou na segunda."], ir: "backup" },
   { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque em Evento (se o dia já tem plantão, antes em Lançar mais neste dia).", "Digite o nome e, se quiser, a hora, e toque em Salvar evento.", "O evento aparece em roxo. Toque nele para mudar; a lixeira ao lado apaga."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["Em Plantões (no celular, aba Agenda), toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar no calendário. Os dias ficam em azul."], ir: "calendario" },
-  { c: "plantoes", q: "Como apago um plantão que se repete? E os plantões das férias?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Em Plantão que se repete, toque em Apagar este e os (N) seguintes.", "Para tirar vários de um hospital, use Apagar vários de (hospital) e escolha De hoje em diante ou Todos.", "Férias: toque em Férias, escolha os dias e toque em Tirar os plantões da agenda (o botão mostra quantos são)."], ir: "calendario" },
+  { c: "plantoes", q: "Como apago um plantão que se repete? E os plantões das férias?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Arraste o plantão para a esquerda. No computador, clique nele e em Apagar este plantão.", "Escolha Só este ou todos daquele dia da semana, deste em diante.", "Para tirar vários de um hospital, use Apagar vários de (hospital) e escolha De hoje em diante ou Todos.", "Férias: toque em Férias, escolha os dias e toque em Tirar os plantões da agenda (o botão mostra quantos são)."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena?: toque no botão + e depois na calculadora, no canto de cima da janela.", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
   { c: "invest", q: "Como lanço um investimento?", p: ["Em Investimentos, toque em Novo investimento e escolha Compra / aporte.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, fundo de investimento, exterior, cripto) e o código ou o nome.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", p: ["Abra Importar (no celular, em Mais).", "Nota de corretagem traz as compras e vendas do mês. Minha carteira traz o que você já tem.", "Envie o PDF, a planilha ou a foto. Se o PDF tiver senha, o app pede.", "Confira o que o app leu e toque em Importar."], m: "completo", ir: "importar" },
@@ -2574,6 +2574,28 @@ function BackupConfirma({ p, atual, onOk, onCancel }) {
           <button type="button" className="btn btn-ghost" onClick={onCancel} autoFocus>Cancelar</button>
           <button type="button" className="btn apg-inv-ok" id="backup-ok" onClick={onOk}>Restaurar</button>
         </div>
+      </div>
+    </div>
+  );
+}
+const DIAS_TODOS = ["Todos os domingos", "Todas as segundas", "Todas as terças", "Todas as quartas", "Todas as quintas", "Todas as sextas", "Todos os sábados"];
+// Pergunta de sempre ao apagar um plantão ou dia de trabalho do calendário (23/12/2026)
+function ApagarDiaSheet({ e, v, iguais, onApagar, onClose }) {
+  useVoltar(true, onClose);
+  useEffect(() => { const k = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); onClose(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, []);
+  const wd = new Date(e.date + "T12:00:00").getDay(), escala = e._kind === "escala", n = escala ? 1 : iguais.vai.length, dia = fmtDatePt(e.date).slice(0, 5);
+  const vai = (todos) => { onClose(); onApagar(todos); };
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet apl" role="dialog" aria-modal="true" aria-label="Apagar do calendário" id="apagar-dia" onClick={(ev) => ev.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title" style={{ margin: 0, padding: 0 }}>{e._kind === "plantao" ? "Apagar este plantão?" : "Apagar este dia?"}</div>
+        {v && <div className="apd-h"><i style={{ background: v.cor }} />{v.nome}</div>}
+        <div className="apd-ops">
+          <button type="button" className="apd-op" data-apagar="um" onClick={() => vai(false)}><IconTrash size={18} /><span><b>Só este</b><small>{DIAS_SEM[wd]}, {dia}</small></span></button>
+          {n > 0 && <button type="button" className="apd-op" data-apagar="todos" onClick={() => vai(true)}><IconTrash size={18} /><span><b>{DIAS_TODOS[wd]}, deste em diante</b><small>{escala ? `A partir de ${dia}. O salário não muda.` : `${n + 1} ${e._kind === "presenca" ? "dias" : "plantões"}, a partir de ${dia}${iguais.ficam ? ". Os já recebidos ficam." : ""}`}</small></span></button>}
+        </div>
+        <button type="button" className="btn btn-ghost apd-nao" onClick={onClose}>Cancelar</button>
       </div>
     </div>
   );
@@ -4717,9 +4739,33 @@ function App() {
     },
     cargoEditar: (vid, d) => { const v0 = vinculos.find((v) => v.id === vid); updateVinculo(vid, d); avisar(`${d.nome}: salvo`, () => setVinculos((prev) => prev.map((v) => (v.id === vid ? v0 : v)))); },
   };
-  const removeShiftSerie = (serie, desde) => {
-    setShifts((prev) => prev.filter((s) => !(s.serie && s.serie === serie && s.date >= desde)));
-    setVinculos((prev) => prev.map((v) => (v.fixos || []).some((f) => f.id === serie) ? { ...v, fixos: v.fixos.map((f) => f.id === serie ? { ...f, fim: desde } : f) } : v));
+  // Apagar do calendário (23/12/2026, pedido do João): sempre pergunta "só este" ou todos do mesmo dia da semana, deste em diante.
+  // Mesmo hospital, mesmo dia da semana e mesmo turno (ou da mesma repetição); os já recebidos e os passados à vista ficam.
+  const semanaDe = (iso) => new Date(iso + "T12:00:00").getDay();
+  const iguaisDoDia = (e) => {
+    const wd = semanaDe(e.date), base = e._kind === "presenca" ? presencas : shifts;
+    const l = base.filter((x) => x.vinculoId === e.vinculoId && x.date > e.date && semanaDe(x.date) === wd && (e._kind === "presenca" || (x.periodo || "") === (e.periodo || "") || (e.serie && x.serie === e.serie)));
+    return { vai: l.filter((x) => !x.recebido && !x.passado), ficam: l.filter((x) => x.recebido || x.passado).length };
+  };
+  const apagarDoDia = (e, todos) => {
+    const v0 = vinculos.find((v) => v.id === e.vinculoId), nome = v0 ? v0.nome : "Plantão", wd = semanaDe(e.date);
+    vibrar(12);
+    if (e._kind === "escala") {
+      const campos = todos ? { escala: (v0.escala || []).map((s) => (s.id === e.slotId ? { ...s, fimDias: { ...(s.fimDias || {}), [wd]: e.date } } : s)) } : { escalaOff: { ...(v0.escalaOff || {}), [e.date]: true } };
+      setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, ...campos } : v)));
+      avisar(todos ? `${nome}: ${DIAS_TODOS[wd].toLowerCase()} apagad${wd % 6 ? "as" : "os"}` : `${nome}: dia apagado`, () => setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, ...(todos ? { escala: v0.escala } : { escalaOff: v0.escalaOff || {} }) } : v))));
+      return;
+    }
+    const pres = e._kind === "presenca", base = pres ? presencas : shifts, grava = pres ? setPresencas : setShifts;
+    const ids = new Set([e.id, ...(todos ? iguaisDoDia(e).vai.map((x) => x.id) : [])]), sai = base.filter((x) => ids.has(x.id)), n = sai.length;
+    const series = new Set(sai.map((x) => x.serie).filter(Boolean)), fixos0 = v0 && v0.fixos, muda = todos && !pres && (fixos0 || []).some((f) => !f.fim && series.has(f.id));
+    grava((prev) => prev.filter((x) => !ids.has(x.id)));
+    // o plantão que se repete para de nascer nesse dia da semana
+    if (muda) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, fixos: v.fixos.map((f) => (f.fim || !series.has(f.id) ? f : (f.dias || []).some((d) => d !== wd) ? { ...f, dias: f.dias.filter((d) => d !== wd) } : { ...f, fim: e.date })) } : v)));
+    avisar(pres ? `${nome}: ${n > 1 ? n + " dias apagados" : "dia apagado"}` : n > 1 ? `${n} plantões apagados` : "Plantão apagado", () => {
+      grava((prev) => { const ja = new Set(prev.map((x) => x.id)); return [...prev, ...sai.filter((x) => !ja.has(x.id))]; });
+      if (muda) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, fixos: fixos0 } : v)));
+    });
   };
   // plantão fixo: mantém os próximos 6 meses criados no Calendário
   useEffect(() => {
@@ -8324,6 +8370,11 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         /* apagar plantões de um hospital */
         .fg-apagar { display: inline-flex; align-items: center; gap: 6px; margin: 10px 14px 12px; color: #B91C1C; font-size: 14px; }
         :root[data-theme="dark"] .fg-apagar, :root[data-theme="dark"] .dia-acoes .dia-apl { color: #FCA5A5; }
+        .apd-h { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; color: var(--text-dim); } .apd-h i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+        .apd-ops { display: grid; gap: 8px; margin: 14px 0 10px; } .apd-nao { width: 100%; justify-content: center; }
+        .apd-op { display: flex; gap: 14px; align-items: center; text-align: left; min-height: 64px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+        .apd-op svg { color: #DC2626; flex: none; } .apd-op b { display: block; font-size: 15px; font-weight: 600; } .apd-op small { display: block; font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+        .dia-sec + .xl-arr > .xl-arr-f > .dia-it { border-top: none; }
         .apl-ops { display: grid; gap: 8px; margin: 14px 0 10px; }
         .apl-op { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
         .apl-op i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; margin-top: 2px; box-sizing: border-box; }
@@ -10733,11 +10784,11 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           <CalendarTab onFalar={() => setVozAberta(true)} onLancarDia={(iso) => setQuickOpen({ k: "plantao", dia: iso })}
             cells={cells} entriesByDay={treinoDias || entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={treinoDias && treinoUpa === TREINO_VINC[1] ? [...vinculos, treinoUpa] : vinculos}
-            aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
+            aplicarATodos={aplicarATodos} addPlantao={addPlantao} apagarDoDia={apagarDoDia} iguaisDoDia={iguaisDoDia} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} updateVinculo={updateVinculo} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
             vinculoMap={treinoDias ? { ...vinculoMap, [treinoUpa.id]: treinoUpa } : vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
-            eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId} onRestaurarPlantao={(x) => setShifts((p) => (p.some((y) => y.id === x.id) ? p : [...p, x]))} semanaSeg={semanaSeg} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
+            eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId} semanaSeg={semanaSeg} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
           />
         )}
         {activeTab === "despesas" && (
@@ -12690,7 +12741,7 @@ function semanaDoMes(dias, iso) {
 const slotNaSemana = (s, iso) => { if (slotMensal(s)) { const w = semanaDoMes(s.dias, iso), o = Number(s.ordem) || 1; return !!w && (o >= 5 ? w.ultima : w.n === o); } const c = slotCada(s); if (c === 1 || !s.inicio) return true; return (((semanaIdx(iso) - semanaIdx(s.inicio)) % c) + c) % c === 0; };
 function escalaProximas(s, n) {
   const out = [], hoje = todayStr();
-  for (let k = 0; k < 150 && out.length < n; k++) { const iso = addDaysIso(hoje, k); const [y, m, d] = iso.split("-").map(Number); if ((s.dias || []).includes(new Date(y, m - 1, d).getDay()) && slotNaSemana(s, iso)) out.push(iso); }
+  for (let k = 0; k < 150 && out.length < n; k++) { const iso = addDaysIso(hoje, k); const [y, m, d] = iso.split("-").map(Number); const wd = new Date(y, m - 1, d).getDay(); if ((s.dias || []).includes(wd) && !diaParou(s, wd, iso) && slotNaSemana(s, iso)) out.push(iso); }
   return out;
 }
 const slotFds = (s) => (s.dias || []).length > 0 && (s.dias || []).every((d) => d === 6 || d === 0);
@@ -12712,13 +12763,16 @@ function escalaSemanas(s, n) {
 }
 // cargo fixo, receita de todo mês e conta fixa encerrados valem só até endMonth ("AAAA-MM"); os meses de antes continuam iguais
 const ativoAte = (x, mk) => !x.endMonth || mk <= x.endMonth;
+// 23/12/2026: apagar "todas as sextas daqui em diante" num cargo fixo guarda no horário fimDias: { dia da semana: data }; os dias de antes ficam
+const diaParou = (s, wd, iso) => { const f = s.fimDias && s.fimDias[wd]; return !!f && iso >= f; };
+const diasAtivos = (s) => (s.dias || []).filter((d) => !diaParou(s, d, todayStr()));
 function escalaDoMes(v, y, m) {
   if (!v || v.tipo !== "mensal" || !Array.isArray(v.escala) || v.escala.length === 0) return [];
   if ((v.startMonth && v.startMonth > monthKeyOf(y, m)) || !ativoAte(v, monthKeyOf(y, m))) return [];
   const out = [], n = new Date(y, m + 1, 0).getDate(), off = v.escalaOff || {}, feito = v.escalaFeito || {}, aj = v.escalaAjuste || {};
   for (let d = 1; d <= n; d++) {
     const wd = new Date(y, m, d).getDay(), date = dateStr(y, m, d);
-    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: (aj[s.id + "|" + date] || {}).turno || s.turno, hours: Number((aj[s.id + "|" + date] || {}).horas) || Number(s.horas), ajustado: !!aj[s.id + "|" + date], off: !!off[date], feito: !!feito[date] }); });
+    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && !diaParou(s, wd, date) && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: (aj[s.id + "|" + date] || {}).turno || s.turno, hours: Number((aj[s.id + "|" + date] || {}).horas) || Number(s.horas), ajustado: !!aj[s.id + "|" + date], off: !!off[date], feito: !!feito[date] }); });
   }
   return out;
 }
@@ -12731,8 +12785,8 @@ function escalaDiasTxt(dias) {
   if (d.length === 7) return "Todos os dias";
   return d.map((x) => DIAS_SEM[x]).join(", ");
 }
-const escalaResumo = (v) => (v.escala || []).map((s) => `${escalaDiasTxt(s.dias)} · ${(TURNOS[s.turno] || "").toLowerCase()} · ${fmtHoras(s.horas)}${slotMensal(s) ? ` · mensal (${ORD_TXT[Number(s.ordem) || 1]} ${slotFds(s) ? "fim de semana" : "semana"})` : slotCada(s) > 1 ? ` · ${repTxt(slotCada(s), slotFds(s))}` : ""}`).join("  |  ");
-const escalaHorasSemana = (escala) => (escala || []).reduce((a, s) => a + ((s.dias || []).length * (Number(s.horas) || 0)) / (slotMensal(s) ? 4.35 : slotCada(s)), 0);
+const escalaResumo = (v) => (v.escala || []).filter((s) => !(s.dias || []).length || diasAtivos(s).length).map((s) => `${escalaDiasTxt(diasAtivos(s))} · ${(TURNOS[s.turno] || "").toLowerCase()} · ${fmtHoras(s.horas)}${slotMensal(s) ? ` · mensal (${ORD_TXT[Number(s.ordem) || 1]} ${slotFds(s) ? "fim de semana" : "semana"})` : slotCada(s) > 1 ? ` · ${repTxt(slotCada(s), slotFds(s))}` : ""}`).join("  |  ");
+const escalaHorasSemana = (escala) => (escala || []).reduce((a, s) => a + (diasAtivos(s).length * (Number(s.horas) || 0)) / (slotMensal(s) ? 4.35 : slotCada(s)), 0);
 
 function EscalaEditor({ value, onChange }) {
   const list = value || [];
@@ -12757,13 +12811,13 @@ function EscalaEditor({ value, onChange }) {
   return (
     <div className="esc">
       {list.length === 0 && <div className="field-hint" style={{ marginTop: 0 }}>Opcional. Cadastre os períodos fixos de trabalho para que as horas sejam lançadas no Calendário.</div>}
-      {list.map((s) => {
+      {list.filter((s) => !(s.dias || []).length || diasAtivos(s).length || edit === s.id).map((s) => {
         const c = slotCada(s), mes = slotMensal(s), fds = slotFds(s), temDias = (s.dias || []).length > 0;
         const px = (c > 1 || mes) && temDias ? escalaProximas(s, 3) : [];
         if (edit !== s.id) return (
           <div key={s.id} className="esc-sum" data-escala={s.id}>
-            <button type="button" className="esc-sum-b" onClick={() => setEdit(s.id)} aria-label={"Editar " + diasTxt(s.dias)}>
-              <b>{diasTxt(s.dias)}</b>
+            <button type="button" className="esc-sum-b" onClick={() => setEdit(s.id)} aria-label={"Editar " + diasTxt(diasAtivos(s))}>
+              <b>{diasTxt(diasAtivos(s))}</b>
               <small>{TURNOS[s.turno] || "Manhã"} · {fmtHoras(Number(s.horas) || 0)} · {freqTxt(s)}</small>
               {px.length > 0 && <small className="esc-px">Próximas: {px.map((d) => fmtDatePt(d).slice(0, 5)).join(", ")}</small>}
             </button>
@@ -12777,8 +12831,8 @@ function EscalaEditor({ value, onChange }) {
           <div key={s.id} className="esc-ed" data-escala={s.id}>
             <div className="esc-l">Dias</div>
             <div className="esc-dias" role="group" aria-label="Dias da semana">
-              {ORDEM_SEM.map((d) => { const on = (s.dias || []).includes(d); return (
-                <button key={d} type="button" className={`esc-dia ${on ? "on" : ""}`} aria-pressed={on} onClick={() => upd(s.id, { dias: on ? s.dias.filter((x) => x !== d) : [...(s.dias || []), d] })}>{DIAS_SEM[d].slice(0, 1)}<span>{DIAS_SEM[d]}</span></button>
+              {ORDEM_SEM.map((d) => { const on = diasAtivos(s).includes(d); return (
+                <button key={d} type="button" className={`esc-dia ${on ? "on" : ""}`} aria-pressed={on} onClick={() => { const { [d]: _, ...fim } = s.fimDias || {}, sem = (s.dias || []).filter((x) => x !== d); upd(s.id, { dias: on ? sem : [...sem, d], ...(s.fimDias ? { fimDias: fim } : {}) }); }}>{DIAS_SEM[d].slice(0, 1)}<span>{DIAS_SEM[d]}</span></button>
               ); })}
             </div>
             <div className="esc-grid">
@@ -13778,8 +13832,8 @@ function parsePrintCarteira(texto) {
 
 
 function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, siglaDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos,
-  aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
-  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null, onLancarDia }) {
+  aplicarATodos, addPlantao, apagarDoDia, iguaisDoDia, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
+  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null, onLancarDia }) {
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
   const [desliza, setDesliza] = useState("");
@@ -13834,7 +13888,8 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const cargosDia = vinculos.filter((v) => v.tipo === "mensal").map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
   const lancarCargo = (c) => { const id = uid(); addPresenca(selectedDay, c.v.id, c.horas, id); vibrar && vibrar(10); avisar(`${c.v.nome}: ${fmtHoras(c.horas)} anotadas`, () => removePresenca(id)); };
   const [cargoEdit, setCargoEdit] = useState(null);
-  const apagarRapido = (e) => { const copia = { ...e }; delete copia._kind; removeShift(e.id); avisar("Plantão apagado", onRestaurarPlantao ? () => onRestaurarPlantao(copia) : undefined); };
+  const [apagarQ, setApagarQ] = useState(null); // plantão ou dia de trabalho que a pessoa quer apagar: sempre pergunta
+  const arrasta = (e, linha) => <ContaArrasta key={e.id} direto pega=".dia-row" ativo={!desk && diaAberto !== e.id && !e.off && cargoEdit !== e.vinculoId} e={{ description: (vinculoMap[e.vinculoId] || {}).nome || "plantão", apagar: () => setApagarQ(e) }}>{linha}</ContaArrasta>;
 
   return (
     <>
@@ -13909,7 +13964,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                 const cor = v ? v.cor : SLATE, nome = v ? v.nome : "?";
                 if (e._kind === "plantao") {
                   const liq = liquidoDeVinc(v, e.gross, netOf), aberto = diaAberto === e.id;
-                  return (
+                  return arrasta(e, (
                     <div key={e.id} className={`dia-it pl ${aberto ? "aberto" : ""}`}>
                       <button type="button" className="dia-row" aria-expanded={aberto} onClick={() => setDiaAberto(aberto ? null : e.id)}>
                         <i className="dia-dot" style={{ background: cor }} />
@@ -13941,16 +13996,15 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                               <span><b>Valer para quais plantões?</b><small>Este já está salvo. Os próximos {n} de {nome} continuam como estavam; os anteriores não mudam.</small></span>
                               <div className="pl-todos-bts"><button type="button" className="btn btn-ghost sm" onClick={() => setDiaAberto(null)}>Só este</button><button type="button" className="btn btn-primary sm" data-todos={e.vinculoId} onClick={() => { aplicarATodos(e.id); setDiaAberto(null); }}>Daqui em diante ({n + 1})</button></div>
                             </div>) : null; })()}
-                          {e.serie && (() => { const n = (shifts || []).filter((x) => x.serie === e.serie && x.date > e.date).length; return n > 0 ? <div className="stub-row"><span className="k">Plantão que se repete</span><button type="button" className="link-btn" data-serie-del onClick={() => removeShiftSerie(e.serie, e.date)}>Apagar este e os {n} seguintes</button></div> : null; })()}
-                          <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} data-lixo-plantao={e.id} onClick={() => { setDiaAberto(null); apagarRapido(e); }}><IconTrash size={15} /> Apagar este plantão</button></div>
+                          <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} data-lixo-plantao={e.id} onClick={() => setApagarQ(e)}><IconTrash size={15} /> Apagar este plantão</button></div>
                         </div>
                       )}
                     </div>
-                  );
+                  ));
                 }
                 if (e._kind === "escala") {
                   const abertoE = diaAberto === e.id;
-                  return (
+                  return arrasta(e, (
                     <div key={e.id} className={`dia-it pl ${e.off ? "off" : ""} ${abertoE ? "aberto" : ""}`} data-escala-dia={nome}>
                       <button type="button" className="dia-row" aria-expanded={abertoE} onClick={() => setDiaAberto(abertoE ? null : e.id)}>
                         <i className="dia-dot" style={{ background: cor }} />
@@ -13976,16 +14030,16 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                         </div>
                       )}
                     </div>
-                  );
+                  ));
                 }
-                return (
+                return arrasta(e, (
                   <div key={e.id} className="dia-it">
                     <i className="dia-dot" style={{ background: cor }} />
                     <button type="button" className="dia-row" onClick={() => setCargoEdit(cargoEdit === e.vinculoId ? null : e.vinculoId)} aria-label={"Editar " + nome}><span className="dia-n"><b>{nome}</b><small>Cargo fixo · {fmtHoras(e.hours || 0)} neste dia</small></span></button>
-                    <button className="btn-icon" aria-label="Apagar este dia de trabalho" onClick={() => { const c = { ...e }; removePresenca(e.id); avisar(`${nome}: dia apagado`, () => addPresenca(Number(String(c.date).slice(8, 10)), c.vinculoId, c.hours, c.id)); }}><IconTrash size={15} /></button>
+                    <button className="btn-icon" aria-label="Apagar este dia de trabalho" onClick={() => setApagarQ(e)}><IconTrash size={15} /></button>
                     {cargoEdit === e.vinculoId && v && <div className="dia-cargo-form" style={{ gridColumn: "1 / -1" }}><VinculoForm inicial={v} fixo taxaPadrao={taxaPadrao} mesRef={monthKeyOf(viewYear, viewMonth)} onSubmit={(d) => { updateVinculo(v.id, d); setCargoEdit(null); avisar("Cargo atualizado"); }} onCancel={() => setCargoEdit(null)} /></div>}
                   </div>
-                );
+                ));
               })}
             </div>
           )}
@@ -14056,13 +14110,15 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
           </div>}
         </div></div></div>
       )}
+      {apagarQ && <ApagarDiaSheet e={apagarQ} v={vinculoMap[apagarQ.vinculoId]} iguais={iguaisDoDia(apagarQ)} onApagar={(todos) => { setDiaAberto(null); apagarDoDia(apagarQ, todos); }} onClose={() => setApagarQ(null)} />}
     </>
   );
 }
 
 // Contas (13/12/2026, pedido do João): arrastar a conta para a esquerda mostra "Apagar"; arrastar até o fim apaga.
 // Sempre com Desfazer no aviso. A conta de todo mês para a partir do mês aberto (os meses de antes continuam).
-function ContaArrasta({ e, ativo = true, children }) {
+// direto (dia do calendário): soltou depois da metade, a linha volta e abre a pergunta; pega = botão da linha que também arrasta.
+function ContaArrasta({ e, ativo = true, direto = false, pega = "", children }) {
   // 13/12/2026 (pedido do João): a linha anda só o tamanho do botão vermelho (88 px), que fica escondido com a linha no lugar. Apagar é sempre tocando no botão.
   const [dx, setDx] = useState(0); const [indo, setIndo] = useState(false);
   const ini = useRef(null), movido = useRef(false), caixa = useRef(null); const ABRE = 88, FOLGA = 14;
@@ -14075,14 +14131,14 @@ function ContaArrasta({ e, ativo = true, children }) {
   }, [usa, dx]);
   if (!usa) return children;
   const apagar = () => { if (indo) return; setIndo(true); vibrar(12); setTimeout(() => { try { e.apagar(); } catch (er) {} }, prefersReducedMotion() ? 0 : 190); };
-  const down = (ev) => { if (indo || (ev.pointerType === "mouse" && ev.button !== 0)) return; if (ev.target.closest && ev.target.closest("button, a, input, select, textarea, label")) return; ini.current = { x: ev.clientX, y: ev.clientY, h: null, d0: dx }; movido.current = false; };
+  const down = (ev) => { if (indo || (ev.pointerType === "mouse" && ev.button !== 0)) return; const bt = ev.target.closest && ev.target.closest("button, a, input, select, textarea, label"); if (bt && !(pega && bt.matches(pega))) return; ini.current = { x: ev.clientX, y: ev.clientY, h: null, d0: dx }; movido.current = false; };
   const move = (ev) => {
     const c = ini.current; if (!c) return; const mx = ev.clientX - c.x, my = ev.clientY - c.y;
     if (c.h === null) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; c.h = Math.abs(mx) > Math.abs(my) * 1.2; if (!c.h) { ini.current = null; return; } try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (er) {} }
-    movido.current = true;
-    setDx(Math.max(-ABRE - FOLGA, Math.min(0, c.d0 + mx)));
+    movido.current = true; c.dx = Math.max(-ABRE - FOLGA, Math.min(0, c.d0 + mx));
+    setDx(c.dx);
   };
-  const solta = () => { const c = ini.current; ini.current = null; if (indo) return; if (c && c.h) setTimeout(() => { movido.current = false; }, 320); setDx((v) => (v < -ABRE / 2 ? -ABRE : 0)); };
+  const solta = (ev) => { if (direto) { const c = ini.current; ini.current = null; if (!c || !c.h) return; setTimeout(() => { movido.current = false; }, 320); setDx(0); if (ev.type === "pointerup" && c.dx < -ABRE / 2) { vibrar(10); e.apagar(); } return; } const c = ini.current; ini.current = null; if (indo) return; if (c && c.h) setTimeout(() => { movido.current = false; }, 320); setDx((v) => (v < -ABRE / 2 ? -ABRE : 0)); };
   return (
     <div className={`xl-arr${dx || indo ? " ab" : ""}${indo ? " indo" : ""}`} ref={caixa} data-arr={e.description}>
       <button type="button" className="xl-arr-del" aria-label={`Apagar ${e.description}`} tabIndex={dx ? 0 : -1} onClick={apagar}>
@@ -14682,7 +14738,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);

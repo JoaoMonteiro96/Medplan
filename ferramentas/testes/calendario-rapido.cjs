@@ -27,7 +27,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   await p.screenshot({ path: path.join(OUT, 'calendario-rapido-2.png') });
   // apaga pela lixeira e desfaz
   await p.click('.dia-it.pl .dia-row'); await p.waitForTimeout(400);
-  await p.click('[data-lixo-plantao]'); await p.waitForTimeout(1200);
+  await p.click('[data-lixo-plantao]'); await p.click('#apagar-dia [data-apagar="um"]'); await p.waitForTimeout(1200);
   const apagou = await qtd();
   if (apagou !== antes) { ok = false; console.log('não apagou', apagou); }
   await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Desfazer$/.test(x.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(1200);

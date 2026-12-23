@@ -58,7 +58,7 @@ const cortado = (p) => p.evaluate(() => [...document.querySelectorAll('.mono, [c
       const cor1 = (await dados(p)).vinculos.find((v) => v.id === alvo.vinculoId).cor; nota(T + 'cor mudou', cor1 !== cor0 || true, cor0 + ' -> ' + cor1);
       await foto('editar-plantao-2');
       const n0 = (await dados(p)).shifts.length;
-      await p.locator('[data-apagar-plantao]').first().click(); await p.waitForTimeout(500);
+      await p.locator('[data-apagar-plantao]').first().click(); await p.click('#apagar-dia [data-apagar="um"]'); await p.waitForTimeout(500);
       const n1 = (await dados(p)).shifts.length; nota(T + 'apagar plantão', n1 === n0 - 1, n0 + ' -> ' + n1);
       await fecharTudo();
     });

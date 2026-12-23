@@ -2,7 +2,7 @@
 // Etapa 1: regras no aparelho (interpretarFala). Etapa 2: se as regras não ficam seguras e a pessoa está logada, a função "voz"
 // do Supabase devolve só uma ficha. Etapa 3: o app confere a ficha e mostra a confirmação. Nada é gravado sem "Confirmar".
 import React, { useState, useEffect, useRef } from "react";
-import { EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
+import { diasAtivos, EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
 
 const VOZ_URL = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/voz";
 const pad = (n) => String(n).padStart(2, "0");
@@ -635,7 +635,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     try {
       const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) { iaMotivo.current = "conta"; return null; }
       const corpo = { ...(extra || {}), frase: frase.slice(0, 300), hoje, hospitais: hospitais.slice(0, 30).map((v) => ({ nome: v.nome, apelidos: (v.apelidos || []).slice(0, 5) })),
-        cargos: cargos.slice(0, 12).map((v) => ({ nome: v.nome, dias: [...new Set((v.escala || []).flatMap((s) => s.dias || []))].sort().map((d) => DIAS_PT[d]) })),
+        cargos: cargos.slice(0, 12).map((v) => ({ nome: v.nome, dias: [...new Set((v.escala || []).flatMap(diasAtivos))].sort().map((d) => DIAS_PT[d]) })),
         plantoes: shifts.filter((s) => s.date >= mais(hoje, -7) && s.date <= mais(hoje, 60)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 40).map((s) => ({ dia: s.date, hospital: (vMap[s.vinculoId] || {}).nome || "", turno: s.periodo || (Number(s.hours) === 24 ? "24h" : "") })) };
       const ctl = new AbortController(), tm = setTimeout(() => { passou = true; ctl.abort(); }, extra && extra.modo === "ouvir" ? 30000 : 20000);
       const resp = await fetch(VOZ_URL, { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify(corpo), signal: ctl.signal });
