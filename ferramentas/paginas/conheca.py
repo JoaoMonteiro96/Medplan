@@ -44,7 +44,7 @@ PASSOS = [
 FAQ = [
  ('É pago?', 'Agora não. O Sallos está em fase de testes e é gratuito. Se um dia houver cobrança, você é avisado 30 dias antes.'),
  ('Meus dados ficam seguros?', 'Eles ficam no seu aparelho e, se você quiser, numa conta só sua na nuvem. A conexão é protegida. Você baixa uma cópia ou apaga tudo quando quiser.'),
- ('Preciso baixar na loja?', 'Não. Abra sallos.com.br no celular e toque em Adicionar à Tela de Início (iPhone) ou Instalar app (Android). Depois funciona até sem internet.'),
+ ('Preciso baixar na loja?', 'Não. No iPhone, abra sallos.com.br no Safari ou no Google Chrome, toque em Compartilhar e em Adicionar à Tela de Início. No Android, abra no Google Chrome, toque nos três pontinhos e em Instalar e criar atalho. Depois funciona até sem internet.'),
  ('Só quero a agenda e saber quem me deve. Dá?', 'Dá. No modo Simples aparecem só plantões, recebimentos, contas e quem te deve.'),
  ('Substitui o meu contador?', 'Não. Ele estima quanto separar e lembra do vencimento. O valor final é com o seu contador.'),
  ('O Sallos usa inteligência artificial?', 'Só no Sallos Voice e em Sua semana. No Voice vão a sua frase e os nomes dos seus hospitais; em Sua semana, só números. Nada entra no app sem você confirmar.'),

@@ -2167,8 +2167,8 @@ const AJUDA = [
   { c: "contas", q: "Como lançar um gasto falando?", p: ["Em Contas, toque em Falar (ou no botão verde + e no microfone, no canto de cima).", "Diga: Gastei 250 reais de gasolina hoje.", "Confira nome, valor, dia e categoria e toque em Confirmar. Se você trocar a categoria, o Sallos lembra dela na próxima vez.", "Ainda não pagou? Toque em Ainda vou pagar antes de confirmar.", "Dois gastos de uma vez: Gastei 50 no mercado e 30 na farmácia."] },
   { c: "conta", q: "O que eu falo vai para uma inteligência artificial?", p: ["Com a conta aberta e internet, sim: a frase vai para um serviço de inteligência artificial, que devolve uma ficha (ação, dia, hospital, valor) para você conferir.", "Junto vão só os nomes dos seus hospitais e cargos e os dias dos plantões próximos. Nenhum valor guardado no app vai.", "Sem conta ou sem internet, o próprio app entende as frases simples, no aparelho.", "A IA não mexe nos seus dados: quem grava é o app, depois do seu Confirmar."] },
   { c: "comecar", q: "O que o Sallos é e o que não é?", p: ["O Sallos organiza: plantões, recebimentos, contas, impostos e investimentos num lugar só.", "Não é contador: os impostos são estimativas. Confirme com seu contador antes de pagar ou declarar.", "Não é corretora nem consultoria: mostra números, não diz o que comprar ou vender.", "Simulações (metas, menos plantões, rendimento por ano) não são previsão: o passado não garante o futuro.", "Cotações e dividendos vêm da bolsa e de serviços de fora, e podem atrasar. Confira na sua corretora.", "O app não movimenta dinheiro nem entra na sua conta do banco."] },
-  { c: "comecar", q: "Como instalo o Sallos no iPhone?", p: ["Abra sallos.com.br no Safari.", "Toque em Compartilhar e em Adicionar à Tela de Início.", "Já lançou dados pelo Safari? Crie a conta antes (engrenagem › Nuvem e conta): sem conta, eles não vão junto para o ícone.", "Abra o Sallos pelo ícone que apareceu. Ele funciona como um aplicativo.", "Não tem na loja de aplicativos: a instalação é pelo site."] },
-  { c: "comecar", q: "Como instalo o Sallos no Android? Tem na loja de aplicativos?", p: ["Não tem na loja: o Sallos se instala pelo site.", "Abra sallos.com.br no Chrome.", "Toque nos três pontinhos, em cima, e em Instalar aplicativo (ou Adicionar à tela inicial).", "Abra pelo ícone. Segurando o dedo nele, aparecem os atalhos Lançar plantão e Pagar conta."] },
+  { c: "comecar", q: "Como instalo o Sallos no iPhone?", p: ["Abra sallos.com.br no Safari ou no Google Chrome.", "Toque em Compartilhar (o quadrado com a seta para cima) e em Adicionar à Tela de Início.", "Não achou o Compartilhar no Safari? Toque antes nos três pontinhos ou nos três risquinhos ao lado do endereço.", "No Chrome, precisa do iOS 16.4 ou mais novo. Se a opção não aparecer, use o Safari.", "Já lançou dados pelo navegador? Crie a conta antes (engrenagem › Nuvem e conta): sem conta, eles não vão junto para o ícone.", "Abra o Sallos pelo ícone que apareceu. Ele funciona como um aplicativo.", "Não tem na loja de aplicativos: a instalação é pelo site."] },
+  { c: "comecar", q: "Como instalo o Sallos no Android? Tem na loja de aplicativos?", p: ["Não tem na loja: o Sallos se instala pelo site.", "Abra sallos.com.br no Google Chrome.", "Toque nos três pontinhos, em cima, desça o menu e toque em Instalar e criar atalho. No Chrome mais antigo, o nome é Adicionar à tela inicial.", "Abra pelo ícone. Segurando o dedo nele, aparecem os atalhos Lançar plantão e Pagar conta."] },
   { c: "comecar", q: "O Sallos funciona sem internet?", p: ["Sim. Depois da primeira vez, o app abre e mostra os seus dados sem internet.", "Dá para lançar plantões e contas e marcar o que caiu e o que foi pago. Fica salvo no aparelho e vai para a nuvem quando a internet voltar.", "Precisam de internet: entrar na conta, a nuvem, cotações, dividendos e a busca e a análise de papéis."] },
   { c: "comecar", q: "Apareceu \"Não deu para abrir esta tela agora\" ou \"Nova versão do Sallos pronta\". O que faço?", p: ["Não deu para abrir esta tela agora: a tela não baixou. Confira a internet e toque em Atualizar.", "Nova versão do Sallos pronta: toque em Atualizar para usar a versão nova. Os seus dados continuam."] },
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, quem está te devendo e quanto separar para o imposto.", "O Completo mostra também investimentos, metas, impostos (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
@@ -2612,6 +2612,7 @@ if (typeof window !== "undefined") {
 const appInstalado = () => { try { return window.navigator.standalone === true || !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches); } catch (e) { return false; } };
 const ehIphone = () => { try { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); } catch (e) { return false; } };
 const INST_IC = {
+  google: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.6" /><path d="M12 8.4h8.2M8.9 13.8 4.8 6.7M15.1 13.8 11 20.9" /></>,
   compart: <><path d="M12 3v12M8 7l4-4 4 4" /><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" /></>,
   mais: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></>,
   pontos: <><circle cx="12" cy="5" r="1.4" fill="currentColor" /><circle cx="12" cy="12" r="1.4" fill="currentColor" /><circle cx="12" cy="19" r="1.4" fill="currentColor" /></>,
@@ -2765,25 +2766,48 @@ function CaixaSheet({ c, onClose }) {
 
 // navegador de dentro de outro app (Instagram, Facebook...): ali não dá para instalar
 const navDentroDeApp = () => { try { return /Instagram|FBAN|FBAV|FB_IAB|Line\/|LinkedInApp|GSA\//.test(navigator.userAgent); } catch (e) { return false; } };
-function passosInstalar(criar = false) {
-  const ios = ehIphone(), outro = ios && /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent), dentro = navDentroDeApp();
-  if (ios) return [
-    ...(outro || dentro ? [["safari", <>Abra <b>sallos.com.br</b> no <b>Safari</b>.</>]] : []),
-    ["compart", <>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima). Se não aparecer, toque antes nos <b>três pontinhos</b>.</>],
-    ["mais", <>Role a lista e toque em <b>Adicionar à Tela de Início</b>. Depois, em <b>Adicionar</b>.</>],
-    ["app", criar ? <>Abra o Sallos pelo ícone novo e toque em <b>Criar conta</b>.</> : <>Abra o Sallos pelo ícone novo e entre na sua conta.</>],
-  ];
-  return [
-    ...(dentro ? [["pontos", <>Toque nos <b>três pontinhos</b> e em <b>Abrir no Chrome</b>.</>]] : []),
-    ["pontos", <>No Chrome, toque nos <b>três pontinhos</b>, no canto de cima.</>],
-    ["mais", <>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>) e confirme.</>],
-    ["app", <>Abra o Sallos pelo ícone novo, como qualquer aplicativo.</>],
-  ];
+// 23/12/2026 (pedido do João): Safari e Google Chrome sempre à vista, para a pessoa escolher onde vai instalar.
+// Nomes conferidos em 23/12/2026: desde o Chrome 150 (jul/2026) a opção do Android é "Instalar e criar atalho", mais embaixo no menu; no Safari,
+// o Compartilhar fica atrás dos três pontinhos (iOS 26) ou dos três risquinhos (iOS 27).
+// No iPhone os dois instalam (o Chrome, do iOS 16.4 em diante); no Android, o Chrome.
+const navInstalar = () => { const ua = navigator.userAgent; return ehIphone() && !/CriOS/.test(ua) ? "safari" : "google"; };
+function passosInstalar(nav, criar = false) {
+  const ua = navigator.userAgent, ios = ehIphone() || nav === "safari", dentro = navDentroDeApp();
+  const aqui = !dentro && (nav === "safari" ? ehIphone() && !/CriOS|FxiOS|EdgiOS/.test(ua) : ehIphone() ? /CriOS/.test(ua) : /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR\/|Firefox/.test(ua));
+  const abrir = aqui ? [] : [[nav, <>Abra <b>sallos.com.br</b> no <b>{nav === "safari" ? "Safari" : "Google Chrome"}</b>.</>]];
+  const fim = ["app", criar ? <>Abra o Sallos pelo ícone novo e toque em <b>Criar conta</b>.</> : <>Abra o Sallos pelo ícone novo, como qualquer aplicativo.</>];
+  if (ios) return [...abrir,
+    ["compart", nav === "safari" ? <>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima). Não achou? Está nos <b>três pontinhos</b> ou nos <b>três risquinhos</b>.</> : <>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima), ao lado do endereço.</>],
+    ["mais", <>Role a lista (ou toque em <b>Ver Mais</b>) e toque em <b>Adicionar à Tela de Início</b>. Depois, em <b>Adicionar</b>.</>], fim];
+  return [...abrir,
+    ["pontos", <>Toque nos <b>três pontinhos</b>, no canto de cima.</>],
+    ["mais", <>Desça o menu, toque em <b>Instalar e criar atalho</b> (antes, <b>Adicionar à tela inicial</b>) e confirme.</>], fim];
+}
+const INST_NAV_CSS = `.inst-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inst-nav button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:6px 8px;border-radius:14px;border:1px solid var(--border,#D5DCE3);background:var(--surface,#fff);color:var(--text,#0F172A);font:inherit;text-align:left;cursor:pointer}
+.inst-nav button svg{flex:none;color:var(--text-dim,#64748B)}
+.inst-nav button b{display:block;font-size:15px;font-weight:600;line-height:1.2;color:inherit}
+.inst-nav button small{display:block;font-size:12px;line-height:1.3;color:var(--text-dim,#64748B)}
+.inst-nav button.on{border-color:#15803D;box-shadow:inset 0 0 0 1px #15803D}
+.inst-nav button.on svg{color:var(--verde-t,#15803D)}`;
+function InstalarNav({ nav, setNav }) {
+  return (
+    <div className="inst-nav" role="group" aria-label="Por onde você vai instalar">
+      <style>{INST_NAV_CSS}</style>
+      {[["safari", "Safari", "no iPhone"], ["google", "Google", ehIphone() ? "no iPhone" : "no Android"]].map(([k, n, s]) => (
+        <button type="button" key={k} data-inst-nav={k} className={nav === k ? "on" : ""} aria-pressed={nav === k} onClick={() => setNav(k)}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{INST_IC[k]}</svg>
+          <span><b>{n}</b><small>{s}</small></span>
+        </button>
+      ))}
+    </div>
+  );
 }
 function InstalarSheet({ avisoConta = false, aposConta = false, onFeito, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
-  const ios = ehIphone(), passos = passosInstalar();
+  const [nav, setNav] = useState(navInstalar);
+  const ios = ehIphone(), passos = passosInstalar(nav);
   const [podeInstalar, setPodeInstalar] = useState(!!instalarEv);
   const instalarJa = async () => { const ev = instalarEv; if (!ev) return; instalarEv = null; setPodeInstalar(false); try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); } } catch (e) {} };
   return (
@@ -2791,9 +2815,10 @@ function InstalarSheet({ avisoConta = false, aposConta = false, onFeito, onClose
       <div className="sheet inst" role="dialog" aria-modal="true" aria-label="Sallos na tela do celular" id="instalar-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sheet-title" style={{ padding: "4px 0 2px" }}>{aposConta ? "Conta criada. Agora instale o Sallos" : "Instale o Sallos no celular"}</div>
-        <p className="inst-por">{aposConta ? "São 3 passos. Fica com ícone na tela e abre como qualquer aplicativo." : "Fica com ícone na tela e abre em tela cheia, como qualquer aplicativo."}</p>
-        {podeInstalar && <button type="button" className="btn btn-primary" id="inst-ja" style={{ width: "100%", marginTop: 6 }} onClick={instalarJa}>Instalar agora</button>}
+        <p className="inst-por">{aposConta ? "Fica com ícone na tela e abre como qualquer aplicativo." : "Fica com ícone na tela e abre em tela cheia, como qualquer aplicativo."}</p>
+        {podeInstalar && <button type="button" className="btn btn-primary" id="inst-ja" style={{ width: "100%", marginTop: 6, justifyContent: "center" }} onClick={instalarJa}>Instalar agora</button>}
         {podeInstalar && <div className="inst-ou">ou, pelo navegador:</div>}
+        <div style={{ marginTop: podeInstalar ? 14 : 6 }}><InstalarNav nav={nav} setNav={setNav} /></div>
         <ol className="inst-l">
           {passos.map(([ic, t], i) => (
             <li key={i}><span className="inst-n">{i + 1}</span><span className="inst-t">{t}</span>
@@ -2801,7 +2826,7 @@ function InstalarSheet({ avisoConta = false, aposConta = false, onFeito, onClose
           ))}
         </ol>
         {ios && avisoConta && <div className="note-warn" id="inst-conta" style={{ marginBottom: 12 }}>No iPhone, o que você já lançou aqui só aparece no ícone se você tiver conta. Crie a conta antes, em Configurações.</div>}
-        <button type="button" className={"btn " + (podeInstalar ? "btn-ghost" : "btn-primary")} id="inst-feito" style={{ width: "100%" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
+        <button type="button" className={"btn " + (podeInstalar ? "btn-ghost" : "btn-primary")} id="inst-feito" style={{ width: "100%", justifyContent: "center" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
         {aposConta && <button type="button" className="link-btn" id="inst-depois" style={{ display: "block", margin: "12px auto 0" }} onClick={onClose}>Agora não</button>}
       </div>
     </div>
@@ -3290,6 +3315,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const [mode, setMode] = useState(recovery ? "nova" : convite ? "criar" : "entrar");
   // como instalar logo no início, antes de criar a conta (20/12/2026, pedido do João): aberto na primeira vez neste aparelho
   const [instAb, setInstAb] = useState(() => { try { if (appInstalado() || window.innerWidth >= 1100 || lsGet("mediplan-instalar-inicio") === "1") return false; lsSet("mediplan-instalar-inicio", "1"); return true; } catch (e) { return false; } });
+  const [instNav, setInstNav] = useState(navInstalar);
   const [podeInst, setPodeInst] = useState(!!instalarEv);
   useEffect(() => { const t = setInterval(() => setPodeInst(!!instalarEv), 800); return () => clearInterval(t); }, []);
   const instJa = async () => { const ev = instalarEv; if (!ev) return; instalarEv = null; setPodeInst(false); try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstAb(false); } } catch (e) {} };
@@ -3411,7 +3437,8 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
           : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>}
         {instDica && (mode === "criar" || mode === "entrar") && <div className="auth-inst" id="auth-inst">
           <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>{ehIphone() ? "No iPhone, instale o app antes" : "Instale o Sallos no celular"}</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
-          {instAb && <ol>{passosInstalar(mode === "criar").map(([, t], i) => <li key={i}>{t}</li>)}</ol>}
+          {instAb && <div style={{ padding: "12px 14px 0" }}><InstalarNav nav={instNav} setNav={setInstNav} /></div>}
+          {instAb && <ol>{passosInstalar(instNav, mode === "criar").map(([, t], i) => <li key={i}>{t}</li>)}</ol>}
           {instAb && podeInst && <button type="button" className="auth-btn" id="auth-inst-ja" style={{ margin: "0 14px 14px", width: "calc(100% - 28px)" }} onClick={instJa}>Instalar agora</button>}
         </div>}
         {(mode === "entrar" || mode === "criar") && (

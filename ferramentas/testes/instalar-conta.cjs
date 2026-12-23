@@ -33,6 +33,13 @@ const UA = { iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) App
       const g = await p.evaluate(() => { const e = document.querySelector('#instalar-sheet').getBoundingClientRect(); return { fora: e.left < -1 || e.right > innerWidth + 1 || e.bottom > innerHeight + 1 || e.top < -1, sobra: document.documentElement.scrollWidth - innerWidth }; });
       ok(!g.fora && g.sobra <= 0, nome + ': janela fora da tela ' + JSON.stringify(g));
       if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/conta-${nome}.png` });
+      // Safari e Google sempre à vista; tocar troca os passos
+      const nv = (k) => `#instalar-sheet [data-inst-nav="${k}"]`, on = nome === 'iphone' ? 'safari' : 'google', outro = on === 'safari' ? 'google' : 'safari';
+      ok((await p.isVisible(nv('safari'))) && (await p.isVisible(nv('google'))) && (await p.getAttribute(nv(on), 'aria-pressed')) === 'true', nome + ': as duas opções de navegador, com a do aparelho marcada');
+      await p.click(nv(outro)); await p.waitForTimeout(200); const t2 = await p.innerText('#instalar-sheet .inst-l');
+      ok(/Tela de Início/.test(t2) && (await p.$$('#instalar-sheet .inst-l li')).length === 4 && t2.includes(outro === 'google' ? 'no Google Chrome' : 'no Safari'), nome + ': passos do outro navegador: ' + t2.replace(/\n/g, ' | '));
+      ok(await p.evaluate(() => { const e = document.querySelector('#instalar-sheet').getBoundingClientRect(); return e.top >= -1 && e.bottom <= innerHeight + 1 && document.documentElement.scrollWidth <= innerWidth; }), nome + ': janela fora da tela no outro navegador');
+      if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/conta-${nome}-outro.png` });
       await p.click('#inst-depois'); await p.waitForTimeout(900);
       ok(!(await p.$('#instalar-sheet')) && (await p.evaluate(() => localStorage.getItem('mediplan-instalar-conta'))) === null, nome + ': "Agora não" devia fechar e não voltar');
       ok(await p.$('#boas-vindas'), nome + ': depois devia vir o guia de abertura');
