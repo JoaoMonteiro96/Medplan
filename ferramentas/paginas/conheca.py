@@ -17,16 +17,19 @@ ABAS = [
  ('voz', 'Voice', 'Fale e está na agenda', 'Uma frase, 15 plantões. Você confere e confirma.', ['Lança plantão e gasto', 'Responde quem te deve', 'Funciona escrevendo também']),
 ]
 
+# A dor de quem criou, contada em ordem (pedido do João em 23/12/2026). Só o que eles contaram: não inventar fatos.
 HISTORIA = [
- ('Começou com uma dor nossa', 'Cada hospital pagava num dia, e os boletos tinham dia certo. Nada juntava tudo.'),
- ('Mostramos aos amigos', 'Eles começaram a usar e a gostar.'),
- ('Virou o Sallos', 'O que era só para nós podia ajudar outros médicos.'),
+ 'Somos médicos. Cada hospital pagava num dia, e os boletos tinham dia certo.',
+ 'O dinheiro entrava, saía, e a gente não tinha o controle.',
+ 'Então fizemos um app para nós: plantões, contas e investimentos num lugar só.',
+ 'Mostramos aos amigos, e eles gostaram. A dor não era só nossa.',
+ 'O Sallos existe para nenhum colega passar pelo que a gente passou.',
 ]
 
 # (fala, nome, quem é, iniciais). Fala de pessoa real: só mudar com o ok dela.
 DONOS = [
- ('Eu queria resolver uma dor minha num lugar só. Foi uma virada de chave: hoje acompanho e ajusto meus gastos e investimentos num único aplicativo.', 'João Vitor Monteiro', 'Médico, criador do Sallos', 'JM'),
- ('A gente recebe em dias diferentes, e os boletos vêm em dias fixos. Com o Sallos, entendi como ganho, como gasto e passei a programar as contas e os investimentos.', 'Fernando Sampaio', 'Médico, sócio do Sallos', 'FS'),
+ ('Eu passei por isso e não quero que outro colega passe. Ter tudo num lugar só foi uma virada de chave para mim.', 'João Vitor Monteiro', 'Médico, criador do Sallos', 'JM'),
+ ('Eu recebia em dias diferentes, com boleto em dia fixo, e não tinha tanto controle. Hoje sei como ganho, como gasto e programo as contas.', 'Fernando Sampaio', 'Médico, sócio do Sallos', 'FS'),
 ]
 
 FAQ = [
@@ -46,7 +49,7 @@ abas = "".join(f'<button type="button" role="tab" id="t{i}" aria-controls="tela"
 telas = "".join(f'<img {"src" if i == 0 else "data-src"}="img/t-{a[0]}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt="Tela {e(a[1])} (dados de exemplo)"{h(i)}>' for i, a in enumerate(ABAS))
 textos = "".join(f'<div data-l{h(i)}><h3>{e(a[2])}</h3><p>{e(a[3])}</p></div>' for i, a in enumerate(ABAS))
 itens = "".join(f'<ul data-k{h(i)}>' + "".join(f'<li>{e(x)}</li>' for x in a[4]) + '</ul>' for i, a in enumerate(ABAS))
-historia = "".join(f'<li><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in HISTORIA)
+historia = "".join(f"<p>{e(x)}</p>" for x in HISTORIA)
 donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i aria-hidden="true">{e(s)}</i><span><b>{e(n)}</b>{e(q)}</span></figcaption></figure>' for f, n, q, s in DONOS)
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)
 

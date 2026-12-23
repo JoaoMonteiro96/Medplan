@@ -22,6 +22,7 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     await p.evaluate(() => { for (const [i, v] of [["pl", 14], ["va", 1600], ["pr", 60]]) { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event("input")); } });
     ok(/44\.800/.test(await p.textContent("#fim")) && (await p.textContent("#np")) === "28 plantões", w + " conta");
     for (let i = 0; i < 5; i++) { await p.click("#t" + i); await p.waitForFunction((i) => document.querySelectorAll("#tela .cel img")[i].naturalWidth > 0, i, { timeout: 6000 }).catch(() => ok(0, w + " aba " + i)); }
+    ok((await p.$$('#hist p')).length === 5 && (await p.$$('#hist p.on')).length === 5, w + ' história acesa depois de rolar');
     // relógio do tempo perdido: roda sozinho até o fim, e os botões refazem a conta
     await p.evaluate(() => document.getElementById("rel").scrollIntoView({ block: "center" }));
     ok(await p.waitForFunction(() => document.getElementById("hrs").textContent === "60h", null, { timeout: 12000 }).then(() => 1, () => 0), w + " relógio");
