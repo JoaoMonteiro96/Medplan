@@ -72,7 +72,7 @@ def seguro(t):  # escapa tudo, menos <b> e </b>
     return e(t).replace("&lt;b&gt;", "<b>").replace("&lt;/b&gt;", "</b>")
 
 mes = "\n".join(f'''        <div class="dia rv"><div class="n">dia<b>{d}</b></div><p class="vida">{e(v)}</p><p class="app">{seguro(a)}</p></div>''' for (d, v, a) in MES)
-blocos = "\n".join(f'''        <figure class="rv"><div class="foto-cel"><img src="{img}" alt="{e(alt)}" loading="lazy" width="390" height="844" /></div><figcaption><b>{e(t)}</b><span>{e(p)}</span></figcaption></figure>''' for (r, t, p, det, img, alt) in BLOCOS)
+blocos = "\n".join(f'''        <figure class="rv"><div class="foto"><img src="{img}" alt="{e(alt)}" loading="lazy" width="390" height="844" /></div><figcaption><b>{e(t)}</b><span>{e(p)}</span></figcaption></figure>''' for (r, t, p, det, img, alt) in BLOCOS)
 def lado(nome, v, cls, atraso=False):
     if not nome: return f'<div class="{cls}"></div>'
     tag = '<span class="fx-tag">Atrasou</span>' if atraso else ''
