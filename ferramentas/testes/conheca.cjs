@@ -17,12 +17,12 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     const alt = await p.evaluate(() => document.body.scrollHeight);
     for (let y = 0; y < alt; y += 700) { await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(60); }
     await p.waitForTimeout(700);
-    const r = await p.evaluate(() => ({ vaza: document.documentElement.scrollWidth - innerWidth, fora: [...document.querySelectorAll("body *")].filter((e) => { const q = e.getBoundingClientRect(); return q.width && !e.closest(".tabs") && (q.right > innerWidth + 1 || q.left < -1); }).length, img: [...document.images].filter((i) => !i.hidden && !i.naturalWidth).map((i) => i.src) }));
+    const r = await p.evaluate(() => ({ vaza: document.documentElement.scrollWidth - innerWidth, fora: [...document.querySelectorAll("body *")].filter((e) => { const q = e.getBoundingClientRect(); return q.width && !e.closest(".p3,.tabs") && (q.right > innerWidth + 1 || q.left < -1); }).length, img: [...document.images].filter((i) => !i.hidden && !i.naturalWidth).map((i) => i.src) }));
     ok(r.vaza <= 0 && !r.fora && !r.img.length, w + " " + JSON.stringify(r));
     await p.evaluate(() => { for (const [i, v] of [["pl", 14], ["va", 1600], ["pr", 60]]) { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event("input")); } });
     ok(/44\.800/.test(await p.textContent("#fim")) && (await p.textContent("#np")) === "28 plantões", w + " conta");
-    for (let i = 0; i < 3; i++) { await p.click("#t" + i); await p.waitForFunction((i) => document.querySelectorAll("#tela .cel img")[i].naturalWidth > 0, i, { timeout: 6000 }).catch(() => ok(0, w + " aba " + i)); }
-    ok((await p.$$('.pas')).length === 5 && !(await p.$$('.pas.fora')).length, w + ' trilha desenhada depois de rolar');
+    for (let i = 0; i < 5; i++) { await p.click("#t" + i); await p.waitForFunction((i) => document.querySelectorAll("#tela .cel img")[i].naturalWidth > 0, i, { timeout: 6000 }).catch(() => ok(0, w + " aba " + i)); }
+    ok((await p.$$('#ide figure')).length === 3 && !(await p.$('#ide.fora')), w + ' desenhos da ideia');
     // relógio do tempo perdido: roda sozinho até o fim, e os botões refazem a conta
     await p.evaluate(() => document.getElementById("rel").scrollIntoView({ block: "center" }));
     ok(await p.waitForFunction(() => document.getElementById("hrs").textContent === "60h", null, { timeout: 12000 }).then(() => 1, () => 0), w + " relógio");
