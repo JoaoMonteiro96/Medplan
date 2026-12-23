@@ -23,6 +23,9 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     ok(/44\.800/.test(await p.textContent("#fim")) && (await p.textContent("#np")) === "28 plantões", w + " conta");
     for (let i = 0; i < 5; i++) { await p.click("#t" + i); await p.waitForFunction((i) => document.querySelectorAll("#tela .cel img")[i].naturalWidth > 0, i, { timeout: 6000 }).catch(() => ok(0, w + " aba " + i)); }
     ok((await p.$$('#historia .hist li')).length === 3 && (await p.$$('.bag .zap')).length === 2, w + ' história e conversas');
+    // a moldura preta dos celulares é igual em todos (em % ela engrossava na abertura)
+    const bordas = await p.$$eval('.cel', (l) => l.filter((c) => c.offsetWidth).map((c) => Math.round([...c.querySelectorAll('img')].find((i) => i.offsetWidth).getBoundingClientRect().left - c.getBoundingClientRect().left)));
+    ok(bordas.length > 3 && bordas.every((x) => x === 7), w + ' moldura igual em todos: ' + bordas.join(','));
     // relógio do tempo perdido: roda sozinho até o fim, e os botões refazem a conta
     await p.evaluate(() => document.getElementById("rel").scrollIntoView({ block: "center" }));
     ok(await p.waitForFunction(() => document.getElementById("hrs").textContent === "60h", null, { timeout: 12000 }).then(() => 1, () => 0), w + " relógio");
