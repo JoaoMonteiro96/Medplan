@@ -78,19 +78,15 @@ const FOTOS = process.argv.includes('fotos');
     await clicarDia(22);
     await q.evaluate(() => { const m = document.querySelector('#dia-lancar-mais'); if (m) m.click(); }); await q.waitForTimeout(300);
     await q.evaluate(() => { const o = document.querySelector('#day-add-abrir'); o && o.click(); }); await q.waitForTimeout(500);
-    await q.evaluate(() => { const o = [...document.querySelectorAll('button')].find((x) => /^Plantão/.test(x.textContent.trim()) && x.offsetParent); o && o.click(); }); await q.waitForTimeout(500);
-    await q.evaluate(() => { const m = [...document.querySelectorAll('.plf-mais')].find((x) => x.offsetParent); m && m.click(); }); await q.waitForTimeout(400);
-    const reps = await q.evaluate(() => [...document.querySelectorAll('#pl-rep [data-rep]')].map((o) => o.getAttribute('data-rep')).join(','));
-    ok(reps === 'nao,1,2,3,4', `${larg}: repetição do plantão sem "todo mês" e com "a cada 4 semanas"`, reps);
-    await q.evaluate(() => document.querySelector('#pl-rep [data-rep="4"]').click()); await q.waitForTimeout(300);
-    const resumo = await q.evaluate(() => (document.querySelector('#pl-resumo') || {}).textContent || '');
-    const dts = (resumo.match(/\d\d\/\d\d/g) || []).slice(0, 3).map((x) => { const [d, m] = x.split('/').map(Number); return { d, m }; });
-    const hj = new Date(); const dt = (o, base) => { const y = base.getFullYear() + (o.m < base.getMonth() + 1 ? 1 : 0); return new Date(y, o.m - 1, o.d, 12); };
-    const d0 = dts[0] ? dt(dts[0], hj) : null, d1 = dts[1] && d0 ? dt(dts[1], d0) : null;
-    ok(d0 && d1 && Math.round((d1 - d0) / 864e5) === 28, `${larg}: "a cada 4 semanas" lança de 28 em 28 dias`, resumo);
+    ok(await q.evaluate(() => [...document.querySelectorAll('[data-grupo=rep] button')].map((o) => o.textContent).join(',')) === 'Não,Semanal,Quinzenal,4 semanas', `${larg}: repetição do plantão sem "todo mês" e com "4 semanas"`);
+    await q.click('[data-grupo=rep] [data-v="4"]'); await q.waitForTimeout(200); await q.click('.lz-mes button:last-child'); await q.waitForTimeout(300);
+    const base = new Date(); base.setHours(12, 0, 0, 0); base.setDate(22); base.setDate(base.getDate() + 28); // 28 dias depois do dia 22
+    const seg = await q.evaluate(() => [...document.querySelectorAll('.lz-dias .on')].map((x) => x.dataset.dia));
+    ok(seg.length === 1 && Number(seg[0].slice(8)) === base.getDate(), `${larg}: "4 semanas" lança de 28 em 28 dias`, JSON.stringify(seg));
+    await q.click('#lz-pag'); await q.waitForTimeout(400);
     ok(!(await apertado()).length, `${larg}: botões de prazo e repetição sem texto apertado`, JSON.stringify(await apertado()));
     ok(await q.evaluate(() => { const g = document.querySelector('.pz.dias'); if (!g) return false; const ws = [...g.children].map((c) => Math.round(c.getBoundingClientRect().width)); return ws.length === 6 && Math.max(...ws) - Math.min(...ws) <= 1; }), `${larg}: "Quando você recebe?" em 6 botões do mesmo tamanho`);
-    if (FOTOS) { await q.evaluate(() => document.querySelector('#pl-rep').scrollIntoView({ block: 'center' })); await q.waitForTimeout(200); await q.screenshot({ path: path.join(__dirname, `../saida/conserto-plantao-${larg}.png`) }); }
+    if (FOTOS) { await q.evaluate(() => document.querySelector('#lz-prazo').scrollIntoView({ block: 'center' })); await q.waitForTimeout(200); await q.screenshot({ path: path.join(__dirname, `../saida/conserto-plantao-${larg}.png`) }); }
     // cargo fixo pelo dia
     await q.goto(srv.url + 'manifest.json'); await q.goto(srv.url); await q.waitForTimeout(2600); await q.addStyleTag({ content: '#splash{display:none!important}' + semMov });
     await irPara(q, 'calendario'); await q.waitForTimeout(500); await clicarDia(14);

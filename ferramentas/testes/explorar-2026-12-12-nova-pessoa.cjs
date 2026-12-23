@@ -9,15 +9,14 @@ const { servidor, abrirApp, irPara } = require('../comum.cjs');
   for (let i = 0; i < 14 && (await p.$('.bv-seguir')); i++) { await p.click('.bv-seguir'); await p.waitForTimeout(200); }
   await p.waitForTimeout(600);
   // primeiro plantão
-  await p.click('text=Lançar plantão'); await p.waitForTimeout(600); await p.click('#day-add-abrir'); await p.waitForTimeout(500);
-  await p.fill('#pl-local', 'Hospital Teste'); await p.click('[data-periodo="SD"]'); await p.fill('#pl-valor', '150000');
-  await p.click('text=Nota da minha empresa'); await p.fill('#pl-taxa', '6');
+  await p.click('text=Lançar plantão'); await p.waitForSelector('#lancar-sheet'); await p.waitForTimeout(500);
+  await p.fill('#lz-nome', 'Hospital Teste'); await p.click('[data-turno="SD"]'); await p.click('.lz-dias .hj'); await p.click('#lz-ir'); await p.waitForTimeout(400); await p.fill('#lz-valor', '150000');
+  await p.click('text=Nota da minha empresa'); await p.fill('#lz-taxa', '6');
   // 13/12/2026: hospital novo não vem mais com "No dia" marcado: sem resposta, não salva
-  await p.click('#day-save'); await p.waitForTimeout(400);
-  if (await p.evaluate(() => (JSON.parse(localStorage.getItem('mediplan-data-v2') || '{}').shifts || []).length)) falhas.push('salvou sem dizer quando o hospital paga');
-  if (!(await p.evaluate(() => /quando esse hospital costuma pagar/i.test((document.querySelector('.note-bad') || {}).textContent || '')))) falhas.push('não pediu o prazo do hospital novo');
-  await p.evaluate(() => [...document.querySelectorAll('#pl-prazo-novo .pz-b')].find((x) => /^No dia/.test(x.textContent.trim())).click()); await p.waitForTimeout(200);
-  await p.click('#day-save'); await p.waitForTimeout(800);
+  if (!(await p.isDisabled('#lz-ir'))) falhas.push('salvou sem dizer quando o hospital paga');
+  if (!(await p.evaluate(() => /Escolha quando cai/.test((document.querySelector('.lz-pe') || {}).textContent || '')))) falhas.push('não pediu o prazo do hospital novo');
+  await p.evaluate(() => [...document.querySelectorAll('#lz-prazo .pz-b')].find((x) => /^No dia/.test(x.textContent.trim())).click()); await p.waitForTimeout(200);
+  await p.click('#lz-ir'); await p.waitForTimeout(800);
   if (!(await p.evaluate(() => /Plantão lançado · cai dia \d\d\/\d\d/.test(document.body.textContent)))) falhas.push('aviso sem o dia em que cai');
   const dados = () => p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2') || 'null'));
   await p.waitForTimeout(700);

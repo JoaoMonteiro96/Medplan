@@ -25,7 +25,7 @@ const FORMAS = [["pj", "Nota da minha empresa", "Você emite a nota e paga o imp
 const Seg = ({ ops, v, on, rot, ...r }) => <div className="lz-seg" role="group" aria-label={rot} style={{ "--n": ops.length }} {...r}>{ops.map(([k, t]) => <button key={k} type="button" className={v === k ? "on" : ""} aria-pressed={v === k} data-v={k} onClick={() => on(k)}>{t}</button>)}</div>;
 const Passo = ({ v, on, min = 1, max = 24 }) => <span className="lz-passo"><button type="button" aria-label="Menos uma hora" onClick={() => on(Math.max(min, v - 1))}>−</button><b>{fmtHoras(v)}</b><button type="button" aria-label="Mais uma hora" onClick={() => on(Math.min(max, v + 1))}>+</button></span>;
 
-function LancarSheet({ inicial = "plantao", vinculos = [], shifts = [], presencas = [], taxaPadrao, ano, mes, semanaSeg = false, ops, onVoltar, onClose }) {
+function LancarSheet({ inicial = "plantao", dia = "", vinculos = [], shifts = [], presencas = [], taxaPadrao, ano, mes, semanaSeg = false, ops, onVoltar, onClose }) {
   const siglas = useMemo(() => siglasDe(vinculos), [vinculos]);
   const [tipo, setTipo] = useState(inicial === "cargo" ? "cargo" : "plantao");
   const cg = tipo === "cargo";
@@ -38,8 +38,9 @@ function LancarSheet({ inicial = "plantao", vinculos = [], shifts = [], presenca
   const [vid, setVid] = useState(null); // null = lugar novo
   const v = vid ? vinculos.find((x) => x.id === vid) : null;
   const [nome, setNome] = useState("");
-  const [ym, setYm] = useState([ano, mes]);
-  const [dias, setDias] = useState([]), [rep, setRep] = useState(0);
+  const [ym, setYm] = useState(dia ? [Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1] : [ano, mes]);
+  const doDia = dia ? [dia] : []; // aberto pelo dia do calendário: o dia já vem marcado
+  const [dias, setDias] = useState(doDia), [rep, setRep] = useState(0);
   const [muda, setMuda] = useState({}); // cargo que já existe: { dia: ligado? }
   const [turno, setTurno] = useState("SD"), [horas, setHoras] = useState(12);
   const [valor, setValor] = useState(""), [forma, setForma] = useState("pj"), [taxa, setTaxa] = useState(""), [taxaS, setTaxaS] = useState(""), [clt13, setClt13] = useState(true);
@@ -53,15 +54,15 @@ function LancarSheet({ inicial = "plantao", vinculos = [], shifts = [], presenca
 
   const escolher = (x) => {
     setErro(""); setMuda({});
-    if (!x) { setVid(null); setValor(""); setForma("pj"); setTaxa(txPad); setTaxaS(""); setPrazo(null); setDiaCai(null); setPrazoMes(0); if (cg) { setTurno("manha"); setHoras(6); } return; }
+    if (!x) { setVid(null); setValor(""); setForma("pj"); setTaxa(txPad); setTaxaS(""); setPrazo(null); setDiaCai(null); setPrazoMes(0); if (cg) { setTurno("manha"); setHoras(6); if (!dias.length) setDias(doDia); } return; }
     setVid(x.id);
-    if (x.tipo === "mensal") { setDias([]); setRep(0); setHoras(Number(((x.escala || []).find((s) => Number(s.horas) > 0) || {}).horas) || 6); return; }
+    if (x.tipo === "mensal") { if (dia && !presencas.some((p) => p.vinculoId === x.id && p.date === dia) && !escalaDoMes(x, Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1).some((e) => e.date === dia && !e.off)) setMuda({ [dia]: true }); setDias([]); setRep(0); setHoras(Number(((x.escala || []).find((s) => Number(s.horas) > 0) || {}).horas) || 6); return; }
     const u = ultimo(x), h = u ? Number(u.hours) || 12 : 12;
     setValor(u ? Number(u.gross) : ""); setTurno(u && u.periodo ? u.periodo : h === 24 ? "24" : h === 12 ? "SD" : "outro"); setHoras(h);
     setForma(formaDe(x)); setTaxa(x.taxOverride !== null && x.taxOverride !== undefined && formaDe(x) === "pj" ? String(x.taxOverride).replace(".", ",") : txPad);
     setTaxaS(Number(x.taxSocio) > 0 ? String(x.taxSocio).replace(".", ",") : ""); setPrazo(Number(x.prazoPadrao) || 0);
   };
-  useEffect(() => { setDias([]); setRep(0); setNome(""); setPasso(1); escolher(lugares[0] || null); }, [tipo]);
+  useEffect(() => { setDias(doDia); setRep(0); setNome(""); setPasso(1); escolher(lugares[0] || null); }, [tipo]);
 
   const hoje = todayStr(), [y, m] = ym;
   const nMes = new Date(y, m + 1, 0).getDate(), ini = dateStr(y, m, 1), fim = dateStr(y, m, nMes);

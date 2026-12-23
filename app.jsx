@@ -2185,16 +2185,16 @@ const AJUDA = [
   { c: "comecar", q: "Como procuro uma tela, um hospital ou uma conta?", pc: true, p: ["No computador, clique em Buscar, no topo, ou aperte Ctrl + K (no Mac, ⌘ + K) ou a tecla /.", "Digite o que procura: o nome de uma tela, de um hospital, de uma conta, o código de um papel ou um mês (ex.: março).", "Use as setas para escolher e Enter para abrir."] },
   { c: "comecar", q: "Como baixo uma planilha (Excel)?", pc: true, p: ["No computador, as tabelas têm o botão Baixar planilha: Visão do ano, Recebimentos, Plantões por hospital, Contas, Rentabilidade mês a mês e Dividendos por papel.", "O arquivo abre no Excel, no Google Planilhas e no Numbers.", "Abriu tudo numa coluna só? No Excel, use Dados › De Texto/CSV e escolha ponto e vírgula como separador.", "Com os valores ocultos (olho), a planilha não baixa: mostre os valores antes."] },
   { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", p: ["No celular: no modo Simples, toque em Me devem, na barra de baixo; no Completo, em Mais e depois em Quem me deve. No computador: Quem me deve, na barra do lado.", "No topo aparece quanto falta receber e quanto já passou do dia de cair. A barra separa o que está no prazo do que atrasou há até 30 dias, de 31 a 60 e há mais de 60.", "Toque num hospital para ver cada plantão que falta cair. Toque em Recebi quando o dinheiro entrar.", "Cobrar abre a mensagem pronta para o financeiro do hospital, no WhatsApp ou no e-mail."], ir: "deve" },
-  { c: "plantoes", q: "Como lanço um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia. Em Lançar neste dia, toque no hospital: já entra com o valor e o turno do último. Se o dia já tem plantão, toque antes em Lançar mais neste dia.", "Para outro valor ou turno, toque em Outro (na primeira vez, Plantão, cargo ou evento): escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Plantão que se repete: em Mais opções, use Repete a cada (1, 2, 3 ou 4 semanas). Pelo +, escolha Fixo, se repete."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um plantão?", p: ["Toque no botão verde + (no computador, Novo lançamento) › Plantão.", "Toque no hospital, no turno (SD de dia, SN à noite, 24h ou Outro) e em todos os dias que você vai trabalhar. O valor já vem igual ao do último plantão; para mudar, toque em Mudar.", "Plantão que se repete: em Repete, escolha Semanal, Quinzenal ou 4 semanas.", "Hospital novo: toque em Novo hospital, escreva o nome, marque os dias e diga quanto e quando ele paga.", "Toque em Lançar. Dá para desfazer logo depois.", "Um dia só: em Plantões (no celular, aba Agenda), toque no dia e no hospital. Se o dia já tem plantão, toque antes em Lançar mais neste dia."], ir: "calendario" },
   { c: "plantoes", q: "Mudei o valor de um plantão. Dá para mudar os outros do mesmo hospital?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Mude o valor, o turno ou as horas. Já fica salvo.", "Em Valer para quais plantões?, toque em Daqui em diante: os próximos plantões do hospital ainda não recebidos mudam juntos.", "Os anteriores não mudam. Errou? Toque em Desfazer."], ir: "calendario" },
-  { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Em Plantões (no celular, aba Agenda): toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
-  { c: "plantoes", q: "Não trabalhei num dia do cargo fixo. Como tiro?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do cargo.", "Toque em Não trabalhei neste dia. O dia fica como não trabalhado.", "Mudou de ideia? Toque em Voltar a contar."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo › Novo cargo (no primeiro, o campo do nome já aparece).", "Escreva o nome, escolha o turno e toque nos dias. Em Repete, escolha Semanal para os mesmos dias toda semana.", "Toque em Continuar e diga o salário, como o dinheiro chega até você e o dia em que cai.", "O salário entra sozinho todo mês em Recebimentos, e os dias aparecem no calendário.", "Para mudar o salário, o imposto ou a escala: + › Cargo fixo, toque no cargo e em Salário, escala e imposto."], ir: "calendario" },
+  { c: "plantoes", q: "Não trabalhei num dia do cargo fixo. Como tiro?", p: ["Toque no + e escolha Cargo fixo. Os dias do cargo já vêm marcados.", "Toque no dia para tirar. Trocou de dia? Toque também no dia novo.", "Toque em Salvar. O salário não muda e dá para desfazer.", "Também dá pelo calendário: toque no dia, no nome do cargo e em Não trabalhei neste dia."], ir: "calendario" },
   { c: "comecar", q: "O que é o \"Seu ano no Sallos\"?", p: ["Em dezembro e janeiro aparece na Hoje a faixa Seu (ano) no Sallos.", "Toque nela: o app mostra o ano em telas (plantões, horas, quanto entrou, quem mais pagou, contas e investimentos).", "Na última tela, Compartilhar imagem gera uma imagem do seu ano. Os valores em reais só entram se você marcar Mostrar quanto ganhei.", "O X fecha a faixa até o ano seguinte."], ir: "inicio" },
   { c: "plantoes", q: "O que são as letras, a lua e o 24 nos dias do calendário?", p: ["No celular, cada plantão ou cargo do dia aparece com a sigla do hospital, na cor dele. Embaixo do calendário, a lista mostra a sigla ao lado do nome.", "Lua: plantão da noite. 24: plantão de 24 horas. Sem sinal: de dia.", "O de dia aparece primeiro e o da noite por último. Com mais de 3 no dia, aparece +1, +2: toque no dia para ver todos.", "Para trocar a sigla, toque no dia, no nome do hospital e escreva em Sigla no calendário (até 4 letras). Em branco, o Sallos escolhe pelo nome."], ir: "calendario" },
   { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque no nome do hospital para mudar o valor, o turno, as horas ou a cor.", "Para apagar, toque no nome do hospital e depois em Apagar este plantão.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de (hospital).", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
-  { c: "plantoes", q: "Como mudo o imposto, a forma de receber ou o prazo de um hospital? Como apago um hospital?", p: ["Imposto e forma de receber: toque no + › Plantão, escolha o hospital, abra Mais opções, mude e salve o plantão. Passa a valer para o hospital.", "Prazo: em Plantões (no celular, aba Agenda), abra um plantão do hospital, mude o Prazo de pagamento e toque em Daqui em diante.", "Ficha do hospital e Excluir: num mês sem lançamento dele, abra Plantões › Recebimentos › Outros hospitais e receitas e toque no lápis.", "Excluir apaga também os plantões do hospital, até os já recebidos. Tem Desfazer. Para apagar só plantões, abra um e use Apagar vários de (hospital)."], ir: "calendario" },
+  { c: "plantoes", q: "Como mudo o imposto, a forma de receber ou o prazo de um hospital? Como apago um hospital?", p: ["Imposto e forma de receber: toque no + › Plantão, escolha o hospital e toque em Mudar. Passa a valer para o hospital quando você lança o plantão.", "Prazo: em Plantões (no celular, aba Agenda), abra um plantão do hospital, mude o Prazo de pagamento e toque em Daqui em diante.", "Ficha do hospital e Excluir: num mês sem lançamento dele, abra Plantões › Recebimentos › Outros hospitais e receitas e toque no lápis.", "Excluir apaga também os plantões do hospital, até os já recebidos. Tem Desfazer. Para apagar só plantões, abra um e use Apagar vários de (hospital)."], ir: "calendario" },
   { c: "plantoes", q: "Como escolho o que aparece no calendário?", p: ["Toque na engrenagem e abra Calendário.", "Em O que aparece no calendário, escolha Plantões, pagamentos e contas ou Só os plantões.", "Ali também dá para a semana começar no domingo ou na segunda."], ir: "backup" },
-  { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque em Outro (na primeira vez, Plantão, cargo ou evento; se o dia já tem plantão, antes em Lançar mais neste dia) e escolha Evento.", "Digite o nome e, se quiser, a hora, e toque em Salvar evento.", "O evento aparece em roxo. Toque nele para mudar; a lixeira ao lado apaga."], ir: "calendario" },
+  { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque em Evento (se o dia já tem plantão, antes em Lançar mais neste dia).", "Digite o nome e, se quiser, a hora, e toque em Salvar evento.", "O evento aparece em roxo. Toque nele para mudar; a lixeira ao lado apaga."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["Em Plantões (no celular, aba Agenda), toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar no calendário. Os dias ficam em azul."], ir: "calendario" },
   { c: "plantoes", q: "Como apago um plantão que se repete? E os plantões das férias?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Em Plantão que se repete, toque em Apagar este e os (N) seguintes.", "Para tirar vários de um hospital, use Apagar vários de (hospital) e escolha De hoje em diante ou Todos.", "Férias: toque em Férias, escolha os dias e toque em Tirar os plantões da agenda (o botão mostra quantos são)."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena?: toque no botão + e depois na calculadora, no canto de cima da janela.", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
@@ -2231,7 +2231,7 @@ const AJUDA = [
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na Hoje, o app pergunta Caiu na conta?: toque em Sim.", "Ou em Plantões › Recebimentos, toque em Recebi na linha. Recebi todos marca tudo de uma vez.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Escolha por onde cobrar: Celular (WhatsApp) ou E-mail.", "Na primeira vez, digite o WhatsApp ou o e-mail do financeiro e toque em Salvar.", "Escolha o tom da mensagem: Cordial, Direto ou Firme. Dá para mudar o texto à mão.", "Toque em Enviar: o WhatsApp ou o seu app de e-mail abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o contato, toque em Editar ao lado dele (ali mesmo ou na engrenagem, em Hospitais)."], ir: "faturamento" },
   { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Plantões › Recebimentos, toque na linha do cargo. Receita que se repete: abra Recebimentos de todo mês, toque nela e no lápis.", "Digite o valor novo.", "Em Vale para quais meses?, escolha Só (o mês aberto), Daqui em diante ou Todos os meses, e toque em Salvar alterações.", "Com Só ou Daqui em diante, os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
-  { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital costuma pagar?, toque em Dia fixo do mês e, em Que dia o dinheiro cai?, toque no dia (5, 10, 15, 20, 25, 30 ou Outro).", "Hospital que já existe: ao lançar o plantão, abra Mais opções e, em Quando você recebe? (pelo botão +, Quando paga), toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Se o hospital não conta o mês de 1 a 31, escolha em Quais plantões entram em cada pagamento? (De 16 a 15, De 21 a 20 ou Outro). Embaixo aparece um exemplo de quando cada plantão cai.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
+  { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital paga?, toque em Dia fixo do mês e, em Que dia o dinheiro cai?, toque no dia (5, 10, 15, 20, 25, 30 ou Outro).", "Hospital que já existe: ao lançar o plantão, toque em Mudar e, em Quando esse hospital paga?, toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Se o hospital não conta o mês de 1 a 31, escolha em Quais plantões entram em cada pagamento? (De 16 a 15, De 21 a 20 ou Outro). Embaixo aparece um exemplo de quando cada plantão cai.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa? E um gasto de uma vez só?", p: ["Toque no + e escolha Despesa.", "Digite o nome e o valor e escolha a categoria (as que você mais usa aparecem primeiro; Mais mostra todas).", "Conta fixa: marque Todo mês e ponha o dia do vencimento. Ela volta sozinha nos próximos meses.", "Gasto de uma vez só: deixe Só este mês. O vencimento já vem no dia de hoje; mude se for vencer em outro dia."], ir: "despesas" },
   { c: "contas", q: "Como anexo a nota ou o recibo de uma despesa? O que é o selo \"IR\"?", p: ["Ao lançar a despesa (+ › Despesa), toque em Anexar recibo. Numa conta já lançada, abra a conta em Contas e toque em Anexar nota fiscal ou recibo.", "Vale PDF ou foto de até 10 MB. Fica guardado no aparelho e, com a conta ligada, na sua nuvem.", "O selo IR aparece ao lado do gasto que conta no imposto de renda. Plano de saúde, consulta, exame, escola e faculdade entram sozinhos; remédio, óculos, curso e congresso não. Toque no selo para ver o motivo ou tirar aquele gasto.", "Para marcar outro gasto, abra a conta em Contas e toque no IR cinza ao lado de Categoria.", "A soma aparece em Impostos › IR do ano e no relatório do contador (modo Completo)."], ir: "despesas" },
@@ -4450,7 +4450,7 @@ function App() {
     if (kind === "cargo") { setQuickOpen("cargo"); return; }
     if (kind === "vale") { setValeAberto(true); return; }
     if (kind === "plantao") {
-      const t = new Date(); setViewYear(t.getFullYear()); setViewMonth(t.getMonth()); setSelectedDay(t.getDate()); goTab("calendario");
+      goTab("calendario"); setTimeout(() => setQuickOpen("plantao"), 150);
     } else if (kind === "despesa") { setSignals((x) => ({ ...x, despesas: x.despesas + 1 })); goTab("despesas"); }
     else if (kind === "aporte") { setSignals((x) => ({ ...x, investimentos: x.investimentos + 1 })); goTab("investimentos"); }
     else if (kind === "importar") goTab("importar");
@@ -10677,7 +10677,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           />
         )}
         {activeTab === "calendario" && (
-          <CalendarTab onFalar={() => setVozAberta(true)}
+          <CalendarTab onFalar={() => setVozAberta(true)} onLancarDia={(iso) => setQuickOpen({ k: "plantao", dia: iso })}
             cells={cells} entriesByDay={entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
             addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
@@ -10765,7 +10765,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
-        <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
+        <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={vinculos} shifts={shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
           lancarOps={lancarOps} presencas={presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
@@ -10859,12 +10859,12 @@ function useVoltar(aberto, fechar) {
     };
   }, [aberto]);
 }
-function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
+function AddSheet({ dia = "", inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
   const titulo = kind ? (ADD_OPCOES.find((o) => o[0] === kind) || [])[1] : "O que você quer adicionar?";
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
-  if (kind === "plantao" || kind === "cargo") return <LancarSheet inicial={kind} vinculos={vinculos} shifts={shifts} presencas={presencas} taxaPadrao={taxaPadrao} ano={ano} mes={mes} semanaSeg={semanaSeg} ops={lancarOps} onVoltar={inicial ? null : () => setKind(null)} onClose={onClose} />;
+  if (kind === "plantao" || kind === "cargo") return <LancarSheet inicial={kind} dia={dia} vinculos={vinculos} shifts={shifts} presencas={presencas} taxaPadrao={taxaPadrao} ano={ano} mes={mes} semanaSeg={semanaSeg} ops={lancarOps} onVoltar={inicial ? null : () => setKind(null)} onClose={onClose} />;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet add-sheet" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
@@ -12617,30 +12617,6 @@ const turnoMarca = (e) => (e.periodo === "SN" || (!e.periodo && e.turno === "noi
 const ordemTurno = (e) => (e._kind && e._kind !== "plantao" ? -0.1 : 0) + (e.periodo === "SD" || e.turno === "manha" || e.turno === "dia" ? 1 : e.periodo === "SN" || e.turno === "noite" ? 5 : e.turno === "tarde" ? 3 : !e.periodo && Number(e.hours || e.previsto) >= 24 ? 4 : 2);
 const DIAS_SEM = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const ORDEM_SEM = [1, 2, 3, 4, 5, 6, 0];
-// Datas de um plantão que se repete: a cada N semanas ou uma vez por mês (o mesmo dia da semana, na mesma posição do mês)
-const DIA_SEM_NOME = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-function ordemNoMes(iso) { const [y, m, d] = iso.split("-").map(Number); return { wd: new Date(y, m - 1, d).getDay(), n: Math.ceil(d / 7) }; }
-const ordemTxt = (iso) => { const o = ordemNoMes(iso); return `${o.wd === 0 || o.wd === 6 ? "todo" : "toda"} ${o.n}${o.wd === 0 || o.wd === 6 ? "º" : "ª"} ${DIA_SEM_NOME[o.wd]} do mês`.replace("todo 5º", "todo último").replace("toda 5ª", "toda última"); };
-function plantaoDatas(inicio, rep, meses) {
-  if (!inicio || rep === "nao" || !rep) return inicio ? [inicio] : [];
-  const [y, m, d] = inicio.split("-").map(Number), nm = Math.max(1, Number(meses) || 1);
-  const fim = dateStr(y + Math.floor((m - 1 + nm) / 12), (m - 1 + nm) % 12, clampDay(y + Math.floor((m - 1 + nm) / 12), (m - 1 + nm) % 12, d));
-  const out = [];
-  if (rep === "mes") {
-    const o = ordemNoMes(inicio);
-    for (let k = 0; k <= nm; k++) {
-      const yy = y + Math.floor((m - 1 + k) / 12), mm = (m - 1 + k) % 12, ult = new Date(yy, mm + 1, 0).getDate();
-      let dia = 1 + ((o.wd - new Date(yy, mm, 1).getDay() + 7) % 7) + (o.n - 1) * 7;
-      while (dia > ult) dia -= 7;
-      const iso = dateStr(yy, mm, dia);
-      if (iso >= inicio && iso < fim) out.push(iso);
-    }
-    return out.length ? out : [inicio];
-  }
-  const passo = 7 * Math.max(1, Number(rep) || 1);
-  for (let iso = inicio; iso < fim && out.length < 320; iso = addDaysIso(iso, passo)) out.push(iso);
-  return out;
-}
 // Semanas contadas de segunda a domingo, para o sábado e o domingo do mesmo fim de semana ficarem juntos
 const semanaIdx = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return Math.floor((Date.UTC(y, m - 1, d) / 86400000 - 4) / 7); };
 const slotCada = (s) => { const c = Math.round(Number(s && s.cada) || 1); return c > 1 ? c : 1; };
@@ -13744,10 +13720,9 @@ function parsePrintCarteira(texto) {
 
 
 
-function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, siglaDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
-  addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
-  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null }) {
-  const [modo, setModo] = useState("plantao");
+function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, siglaDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos,
+  aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
+  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null, onLancarDia }) {
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
   const [desliza, setDesliza] = useState("");
@@ -13762,7 +13737,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const iniMes = dateStr(viewYear, viewMonth, 1), fimMes = dateStr(viewYear, viewMonth, new Date(viewYear, viewMonth + 1, 0).getDate());
   const feriasMes = ferias.filter((f) => f.fim >= iniMes && f.ini <= fimMes);
   const [diaAberto, setDiaAberto] = useState(null); // lançamento com detalhes abertos
-  const [addAberto, setAddAberto] = useState(false);
+  const [addAberto, setAddAberto] = useState(false); // cadastro de evento
   const [lancarAb, setLancarAb] = useState(false); // dia com trabalho: atalhos de lançar ficam atrás de um botão
   useVoltar(!!selectedDay, () => setSelectedDay(null));
   useVoltar(addAberto, () => setAddAberto(false));
@@ -13771,35 +13746,10 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const fxMax = Object.values(fluxoDia).reduce((a, f) => Math.max(a, Math.abs(f.entra - f.sai)), 0);
   const fxClasse = (day) => { const f = fluxoDia[day]; if (!f || !fxMax) return ""; const net = f.entra - f.sai; if (Math.abs(net) < 0.005) return ""; const r = Math.abs(net) / fxMax; return (net > 0 ? "fx-in" : "fx-out") + (r < 0.34 ? 1 : r < 0.67 ? 2 : 3); };
   const fxSel = selectedDay ? fluxoDia[selectedDay] : null;
-  const [local, setLocal] = useState("");
-  const [taxa, setTaxa] = useState("");
-  const [rep, setRep] = useState("nao");
-  const [repMeses, setRepMeses] = useState(60);
-  const [fixoId, setFixoId] = useState("");
-  const plLocais = vinculos.filter((v) => v.tipo === "plantao");
-  const [novoLocal, setNovoLocal] = useState(false), [turnoOutro, setTurnoOutro] = useState(false), [maisOp, setMaisOp] = useState(false), [formaN, setFormaN] = useState("pj");
-  const localNovo = !plLocais.some((v) => stripAcc(v.nome).trim() === stripAcc(local).trim());
-  // ao abrir o cadastro, já vem com o hospital mais usado escolhido
-  useEffect(() => { if (addAberto && modo === "plantao" && !local && !novoLocal && rapidos.length) escolherLocal(rapidos[0].v); }, [addAberto]);
-  // escolher o hospital já preenche o valor, o turno, o imposto e o prazo do último plantão dele
-  const escolherLocal = (v) => {
-    const ult = (shifts || []).filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-    setNovoLocal(false); setLocal(v.nome); setPrazoDias(Number(v.prazoPadrao) || 0); setErro("");
-    setTaxa(formaDe(v) === "socio" ? (Number(v.taxSocio) > 0 ? String(v.taxSocio) : "0") : v.taxOverride !== null && v.taxOverride !== undefined ? String(v.taxOverride) : "");
-    const h = ult ? Number(ult.hours) || 12 : 12; if (ult) setGross(Number(ult.gross)); setTurnoOutro(false); if (ult && ult.periodo) { setPeriodo(ult.periodo); setHours(12); } else if (h === 12) { setPeriodo("SD"); setHours(12); } else { setPeriodo(""); setHours(h); if (h !== 24) setTurnoOutro(true); }
-  };
-  const fixos = vinculos.filter((v) => v.tipo === "mensal");
-  const fixoSel = fixos.find((v) => v.id === fixoId) || fixos[0] || null;
   const diaIso = selectedDay ? dateStr(viewYear, viewMonth, selectedDay) : "";
-  const datas = plantaoDatas(diaIso, rep, repMeses);
-  const [gross, setGross] = useState("");
-  const [hours, setHours] = useState("");
-  const [periodo, setPeriodo] = useState("");
-  const [showNewVinculo, setShowNewVinculo] = useState(false);
-  const [prazoDias, setPrazoDias] = useState(plLocais.length ? 0 : null); // hospital novo: sem resposta pronta em "quando paga"
   const [erro, setErro] = useState("");
-  useEffect(() => { setErro(""); setShowNewVinculo(false); setRep("nao"); setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); if (modo === "evento") setModo("plantao"); }, [selectedDay]);
-  const abrirEvento = (ev) => { setEvId(ev ? ev.id : null); setEvTit(ev ? ev.titulo : ""); setEvHora(ev ? ev.hora || "" : ""); setEvNota(ev ? ev.nota || "" : ""); setModo("evento"); setAddAberto(true); setErro(""); };
+  useEffect(() => { setErro(""); setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); }, [selectedDay]);
+  const abrirEvento = (ev) => { setEvId(ev ? ev.id : null); setEvTit(ev ? ev.titulo : ""); setEvHora(ev ? ev.hora || "" : ""); setEvNota(ev ? ev.nota || "" : ""); setAddAberto(true); setErro(""); };
   const salvarEv = () => { if (!evTit.trim()) { setErro("Dê um nome ao evento."); return; } onSalvarEvento({ id: evId || uid(), data: diaIso, titulo: evTit.trim(), hora: evHora || "", nota: evNota.trim() }); setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); setAddAberto(false); setErro(""); };
   const today = todayStr();
   const dayEntries = selectedDay ? (entriesByDay[selectedDay] || []) : [];
@@ -13828,23 +13778,6 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const lancarCargo = (c) => { const id = uid(); addPresenca(selectedDay, c.v.id, c.horas, id); vibrar && vibrar(10); avisar(`${c.v.nome}: ${fmtHoras(c.horas)} anotadas`, () => removePresenca(id)); };
   const [cargoEdit, setCargoEdit] = useState(null);
   const apagarRapido = (e) => { const copia = { ...e }; delete copia._kind; removeShift(e.id); avisar("Plantão apagado", onRestaurarPlantao ? () => onRestaurarPlantao(copia) : undefined); };
-
-  const submitPlantao = () => {
-    if (!String(local).trim()) { setErro(plLocais.length ? "Escolha o hospital." : "Digite onde foi o plantão."); return; }
-    if (!(Number(gross) > 0)) { setErro("Informe o valor do plantão."); return; }
-    if (localNovo && prazoDias === null) { setErro("Diga quando esse hospital costuma pagar."); return; }
-    const txN = Number(String(taxa).replace(",", "."));
-    addPlantao({ local, gross, hours: hours || 12, prazoDias: prazoDias || 0, datas, taxa: String(taxa).trim() === "" ? (localNovo && formaN !== "pj" ? 0 : undefined) : txN, periodo, ...(localNovo ? { forma: formaN } : {}) });
-    setGross(""); setHours(""); setPeriodo(""); setErro(""); setRep("nao");
-    setAddAberto(false); setSelectedDay(null); // salvou: fecha o cadastro e volta ao calendário
-  };
-  const submitFixo = () => {
-    if (!fixoSel) return;
-    if (!(Number(hours) > 0)) { setErro("Informe quantas horas você trabalhou neste dia."); return; }
-    addPresenca(selectedDay, fixoSel.id, hours);
-    setHours(""); setErro("");
-    setAddAberto(false); setSelectedDay(null);
-  };
 
   return (
     <>
@@ -14041,18 +13974,13 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                 {rapidos.map((r) => <button key={r.v.id} type="button" className="dia-rap-b" data-rapido={r.v.nome} title={(r.periodo ? r.periodo + " · " : "") + fmtHoras(r.hours) + " · " + fmtBRL(r.gross)} onClick={() => lancarRapido(r, diaIso)}>
                   <IconPlus size={14} /><i style={{ background: r.v.cor }} /><b>{r.v.nome}</b>{r.periodo && <small>{r.periodo}</small>}
                 </button>)}
-                <button type="button" className="dia-rap-b outro" id="day-add-abrir" onClick={() => setAddAberto(true)}><IconPlus size={14} /><b>{rapidos.length || cargosDia.length ? "Outro" : "Plantão, cargo ou evento"}</b></button>
+                <button type="button" className="dia-rap-b outro" id="day-add-abrir" onClick={() => onLancarDia(diaIso)}><IconPlus size={14} /><b>{rapidos.length || cargosDia.length ? "Outro" : "Plantão ou cargo fixo"}</b></button>
+                {onSalvarEvento && <button type="button" className="dia-rap-b outro" id="day-evento" onClick={() => abrirEvento(null)}><IconPlus size={14} /><b>Evento</b></button>}
               </div>
             </div>
           )}
           {addAberto && <div className="add-box" id="day-add">
-            <div className="add-head"><b>Adicionar neste dia</b></div>
-            <div className="segmented" id="day-modo" role="tablist">
-              <button type="button" role="tab" aria-selected={modo === "plantao"} className={`seg-btn ${modo === "plantao" ? "active" : ""}`} data-modo="plantao" onClick={() => { setModo("plantao"); setErro(""); setShowNewVinculo(false); }}>Plantão</button>
-              <button type="button" role="tab" aria-selected={modo === "fixo"} className={`seg-btn ${modo === "fixo" ? "active" : ""}`} data-modo="fixo" onClick={() => { setModo("fixo"); setErro(""); }}>Cargo fixo</button>
-              {onSalvarEvento && <button type="button" role="tab" aria-selected={modo === "evento"} className={`seg-btn ${modo === "evento" ? "active" : ""}`} data-modo="evento" onClick={() => { setModo("evento"); setErro(""); }}>Evento</button>}
-            </div>
-            {modo === "evento" ? (
+            <div className="add-head"><b>{evId ? "Editar evento" : "Evento neste dia"}</b></div>
               <>
                 <div className="field" style={{ marginTop: 12 }}>
                   <label htmlFor="ev-tit">Nome do evento *</label>
@@ -14065,90 +13993,9 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                 {erro && <div className="note-bad" style={{ marginBottom: 10 }}>{erro}</div>}
                 <div className="ev-bts">
                   <button className="btn btn-primary" id="ev-salvar" onClick={salvarEv}>{evId ? "Salvar alterações" : <><IconPlus size={15} /> Salvar evento</>}</button>
-                  {evId && <button type="button" className="btn btn-ghost" onClick={() => { setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); setAddAberto(false); }}>Cancelar</button>}
+                  {<button type="button" className="btn btn-ghost" onClick={() => { setEvId(null); setErro(""); setEvTit(""); setEvHora(""); setEvNota(""); setAddAberto(false); }}>Cancelar</button>}
                 </div>
               </>
-            ) : modo === "plantao" ? (
-              <>
-                <div className="plf" id="pl-form">
-                  <div className="plf-sec">
-                    <div className="plf-l">Onde?</div>
-                    <div className="plf-hosp" role="group" aria-label="Hospital">
-                      {plLocais.map((v) => { const on = !novoLocal && stripAcc(local).trim() === stripAcc(v.nome).trim(); return <button key={v.id} type="button" data-local={v.nome} className={`plf-h ${on ? "on" : ""}`} aria-pressed={on} onClick={() => escolherLocal(v)}><i style={{ background: v.cor }} />{v.nome}</button>; })}
-                      <button type="button" className={`plf-h novo ${novoLocal || !plLocais.length ? "on" : ""}`} id="pl-novo-local" aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setTaxa(""); setGross(""); setPrazoDias(null); setErro(""); }}><IconPlus size={14} />Novo</button>
-                    </div>
-                    {(novoLocal || !plLocais.length) && <input id="pl-local" className="plf-in" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Nome do hospital ou da UPA" autoComplete="off" autoFocus={plLocais.length > 0} />}
-                  </div>
-                  <div className="plf-sec">
-                    <div className="plf-l">Turno</div>
-                    <div className="plf-turno" role="group" aria-label="Turno">
-                      {[["SD", "SD", "7h às 19h", 12], ["SN", "SN", "19h às 7h", 12], ["24", "24h", "dia inteiro", 24], ["outro", "Outro", "horas", 0]].map(([k, t, sub, h]) => { const on = k === "SD" || k === "SN" ? periodo === k : k === "24" ? !periodo && Number(hours) === 24 && !turnoOutro : turnoOutro; return (
-                        <button key={k} type="button" className={`plf-t ${on ? "on" : ""}`} data-periodo={k} aria-pressed={on} onClick={() => { if (k === "outro") { setTurnoOutro(true); setPeriodo(""); return; } setTurnoOutro(false); setHours(h); setPeriodo(k === "24" ? "" : k); }}><b>{t}</b><small>{sub}</small></button>); })}
-                    </div>
-                    {turnoOutro && <label className="plf-horas">Quantas horas?<input id="pl-horas" type="number" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="Ex.: 6" /></label>}
-                  </div>
-                  <div className="plf-sec plf-dois">
-                    <label className="plf-campo"><span className="plf-l">Valor</span><MoneyInput id="pl-valor" value={gross} onChange={(v) => { setGross(v); setErro(""); }} /></label>
-                  </div>
-                  {localNovo && <FormaPicker value={formaN} onChange={(f) => { setFormaN(f); setErro(""); }} />}
-                  {localNovo && formaN === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="Ex.: 15,5" /><small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small></label>}
-                  {localNovo && <div className="plf-sec" id="pl-prazo-novo"><div className="plf-l">Quando esse hospital costuma pagar?</div><PrazoPicker key={"pn:" + (prazoDias === null ? "sem" : prazoDias < 0 ? "fixo" : "ok")} unit="dias" value={prazoDias} onChange={(v) => { setPrazoDias(v); setErro(""); }} />
-                    {selectedDay && prazoDias !== null && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias))}</b></div>}</div>}
-                  <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} id="pl-mais" aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)}>
-                    <span><b>Mais opções</b><small>{localNovo ? "" : (prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe ${fixoTxt(prazoDias)}` : "recebe no dia") + " · "}{rep === "nao" ? "só este dia" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
-                  </button>
-                  {maisOp && (
-                    <div className="plf-op">
-                      {!localNovo && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="o de sempre" /></label>}
-                      {!localNovo && <div><div className="plf-l">Quando você recebe?</div><PrazoPicker key={"pl:" + prazoDias} unit="dias" value={prazoDias} onChange={setPrazoDias} />
-                        {selectedDay && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias || 0))}</b></div>}</div>}
-                      <div className="pl-rep" id="pl-rep">
-                        <div className="plf-l">Repete a cada</div>
-                        <div className="pz meses" role="group" aria-label="Repetição">
-                          {[["nao", "Não", "repete", "Só este dia"], ["1", "1", "semana", "Toda semana"], ["2", "2", "semanas", "A cada 2 semanas"], ["3", "3", "semanas", "A cada 3 semanas"], ["4", "4", "semanas", "A cada 4 semanas"]].map(([k, b, sm, l]) => <button key={k} type="button" data-rep={k} className={`plf-t pz-b ${rep === k ? "on" : ""}`} aria-pressed={rep === k} aria-label={l} onClick={() => setRep(k)}><b>{b}</b><small>{sm}</small></button>)}
-                        </div>
-                        {rep !== "nao" && <div className="escala-prox" id="pl-resumo">Serão lançados <b>{datas.length} plantões</b>{rep === "mes" ? ` (${ordemTxt(diaIso)})` : ""}: {datas.slice(0, 4).map((d) => fmtDatePt(d).slice(0, 5)).join(", ")}{datas.length > 4 ? ` … até ${fmtDatePt(datas[datas.length - 1])}` : ""}.</div>}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                {erro && <div className="note-bad" id="day-erro" style={{ marginBottom: 10 }}>{erro}</div>}
-                <button className="btn btn-primary plf-salvar" id="day-save" onClick={submitPlantao}>{datas.length > 1 ? `Salvar ${datas.length} plantões` : "Salvar plantão"}</button>
-              </>
-            ) : showNewVinculo ? (
-              <>
-                <div className="add-head" style={{ marginTop: 14 }}><b>Novo cargo fixo</b><button type="button" className="link-btn" id="day-novo-cancel" onClick={() => setShowNewVinculo(false)}>Cancelar</button></div>
-                <p className="add-sub">Para trabalho com salário mensal e dias fixos, como diarista ou meio turno. Você cadastra uma vez e o salário entra sozinho todo mês.</p>
-                <VinculoForm fixo onSubmit={(d) => { const id = addVinculo(d); setFixoId(id); setShowNewVinculo(false); }} defaultStartMonth={monthKeyOf(viewYear, viewMonth)} />
-              </>
-            ) : fixos.length === 0 ? (
-              <>
-                <p className="add-sub" style={{ marginTop: 12 }}>Cargo fixo é o trabalho com salário mensal e dias certos, como diarista ou meio turno. Ele fica separado dos plantões: o salário entra sozinho todo mês e a escala aparece no calendário.</p>
-                <button className="btn btn-primary" id="day-novo" onClick={() => setShowNewVinculo(true)}><IconPlus size={15} /> Cadastrar cargo fixo</button>
-              </>
-            ) : (
-              <>
-                <div className="field" style={{ marginTop: 12 }}>
-                  <label htmlFor="day-vinculo">Qual cargo fixo?</label>
-                  <select id="day-vinculo" value={fixoSel ? fixoSel.id : ""} onChange={(e) => { setFixoId(e.target.value); setErro(""); }}>
-                    {fixos.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
-                  </select>
-                </div>
-                <div className="add-tip" id="day-tip">O salário deste cargo já entra sozinho todo mês. Aqui você só anota as horas deste dia{fixoSel && (fixoSel.escala || []).length ? ", e elas substituem a escala fixa nesta data." : "."}</div>
-                <div className="field" style={{ marginTop: 10 }}>
-                  <label htmlFor="fx-horas">Horas trabalhadas neste dia</label>
-                  <input id="fx-horas" type="number" inputMode="decimal" value={hours} onChange={(e) => { setHours(e.target.value); setErro(""); }} placeholder="6" />
-                  <div className="preset-row">
-                    <button type="button" className="preset-btn" onClick={() => setHours(6)}>6h</button>
-                    <button type="button" className="preset-btn" onClick={() => setHours(12)}>12h</button>
-                    <button type="button" className="preset-btn" onClick={() => setHours(24)}>24h</button>
-                  </div>
-                </div>
-                {erro && <div className="note-bad" id="day-erro" style={{ marginBottom: 10 }}>{erro}</div>}
-                <button className="btn btn-primary" id="day-save" onClick={submitFixo}><IconPlus size={15} /> Salvar horas do dia</button>
-                <div style={{ marginTop: 8 }}><button type="button" className="subtle-link" id="day-novo" onClick={() => { setShowNewVinculo(true); setErro(""); }}><IconPlus size={13} /> Cadastrar outro cargo fixo</button></div>
-              </>
-            )}
           </div>}
         </div></div></div>
       )}
