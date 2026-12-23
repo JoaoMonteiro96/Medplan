@@ -17,7 +17,7 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     const alt = await p.evaluate(() => document.body.scrollHeight);
     for (let y = 0; y < alt; y += 700) { await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(60); }
     await p.waitForTimeout(700);
-    const r = await p.evaluate(() => ({ vaza: document.documentElement.scrollWidth - innerWidth, fora: [...document.querySelectorAll("body *")].filter((e) => { const q = e.getBoundingClientRect(); return q.width && !e.closest(".tabs") && (q.right > innerWidth + 1 || q.left < -1); }).length, img: [...document.images].filter((i) => !i.hidden && !i.naturalWidth).map((i) => i.src) }));
+    const r = await p.evaluate(() => ({ vaza: document.documentElement.scrollWidth - innerWidth, fora: [...document.querySelectorAll("body *")].filter((e) => { const q = e.getBoundingClientRect(); return q.width && !e.closest(".tabs") && (q.right > innerWidth + 1 || q.left < -1); }).length, img: [...document.images].filter((i) => !i.hidden && i.src && !i.naturalWidth).map((i) => i.src) }));
     ok(r.vaza <= 0 && !r.fora && !r.img.length, w + " " + JSON.stringify(r));
     await p.evaluate(() => { for (const [i, v] of [["pl", 14], ["va", 1600], ["pr", 60]]) { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event("input")); } });
     ok(/44\.800/.test(await p.textContent("#fim")) && (await p.textContent("#np")) === "28 plantões", w + " conta");
@@ -26,23 +26,36 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     // a moldura preta dos celulares é igual em todos (em % ela engrossava na abertura)
     const bordas = await p.$$eval('.cel', (l) => l.filter((c) => c.offsetWidth).map((c) => Math.round([...c.querySelectorAll('img')].find((i) => i.offsetWidth).getBoundingClientRect().left - c.getBoundingClientRect().left)));
     ok(bordas.length === 3 && bordas.every((x) => x === 7), w + ' moldura igual em todos: ' + bordas.join(','));
-    // toque guiado: tocar fora não anda; 7 toques lançam; "Fazer de novo" volta ao começo
-    await p.evaluate(() => document.getElementById("gt").scrollIntoView({ block: "center" })); await p.waitForFunction(() => [...document.querySelectorAll("#gt img")].every((i) => i.naturalWidth > 0), null, { timeout: 8000 }).catch(() => ok(0, w + " telas do toque guiado"));
+    // use o app agora: tocar fora não anda; lançar, receber, pagar e investir, com o caixa mudando de verdade
+    const etapas = [["Lançar", 7, null], ["Receber", 2, "+ R$ 2.040"], ["Pagar", 3, "− R$ 2.900"], ["Investir", 6, "− R$ 4.000"]];
+    await p.evaluate(() => document.getElementById("gt").scrollIntoView({ block: "center" })); await p.waitForFunction(() => [...document.querySelectorAll("#gt img")].slice(0, 8).every((i) => i.naturalWidth > 0), null, { timeout: 8000 }).catch(() => ok(0, w + " telas do toque guiado"));
     const gx = await (await p.$("#gt")).boundingBox(); await p.mouse.click(gx.x + 12, gx.y + 12); ok(/1 de 7/.test(await p.textContent("#gb")), w + " toque fora");
-    for (let i = 1; i <= 7; i++) {
-      await p.waitForTimeout(330); const m = await p.evaluate(() => { const q = (i) => document.getElementById(i).getBoundingClientRect(), a = q("ga"), g = q("gb"), t = q("gt"); return { n: document.getElementById("gb").textContent, sai: g.left < t.left || g.right > t.right + 1 || g.top < t.top || g.bottom > t.bottom || a.left < t.left - 1 || a.right > t.right + 1, cobre: !(g.bottom <= a.top || g.top >= a.bottom), img: [...document.querySelectorAll("#gt img")].findIndex((x) => x.classList.contains("on")) }; });
-      ok(m.n.includes(i + " de 7") && !m.sai && !m.cobre && m.img === i - 1, w + " toque " + i + " " + JSON.stringify(m));
-      if (fotos && [390, 1440].includes(w) && [1, 4, 6, 7].includes(i)) await p.screenshot({ path: path.join(saida, `guia-${w}-${i}.png`) });
-      await p.click("#ga");
+    for (const [k, [nome, qt, fim]] of etapas.entries()) {
+      ok((await p.textContent('#ge [aria-pressed="true"]')).includes(nome), w + " etapa " + nome);
+      for (let i = 1; i <= qt; i++) {
+        await p.waitForTimeout(330); const m = await p.evaluate(() => { const q = (i) => document.getElementById(i).getBoundingClientRect(), a = q("ga"), g = q("gb"), t = q("gt"); return { n: document.getElementById("gb").textContent, sai: g.left < t.left || g.right > t.right + 1 || g.top < t.top || g.bottom > t.bottom || a.left < t.left - 1 || a.right > t.right + 1, cobre: !(g.bottom <= a.top || g.top >= a.bottom), img: document.querySelectorAll("#gt img.on").length }; });
+        ok(m.n.includes(i + " de " + qt) && !m.sai && !m.cobre && m.img === 1, w + " " + nome + " toque " + i + " " + JSON.stringify(m));
+        if (fotos && [390, 1440].includes(w)) { await p.waitForTimeout(1500); await p.screenshot({ path: path.join(saida, `guia-${w}-${k + 1}-${i}.png`) }); }
+        await p.click("#ga");
+      }
+      if (fim) { // conta do valor antigo até o novo, sem sair do celular, e depois mostra a foto de verdade
+        await p.waitForTimeout(500); const c = await p.evaluate(() => { const v = document.getElementById("gv"), d = document.getElementById("gd"), r = d.getBoundingClientRect(), t = document.getElementById("gt").getBoundingClientRect(); return { v: getComputedStyle(v).visibility, d: d.textContent, dentro: r.right <= t.right && r.left > t.left, livre: v.getBoundingClientRect().right <= r.left + 1 }; });
+        ok(c.v === "visible" && c.d === fim && c.dentro && c.livre, w + " conta do caixa " + nome + " " + JSON.stringify(c)); if (fotos && [390, 1440].includes(w)) await p.screenshot({ path: path.join(saida, `guia-${w}-${k + 1}-conta.png`) });
+      }
+      await p.waitForTimeout(1500); const f = await p.evaluate(() => { const g = document.getElementById("gb"), a = g.getBoundingClientRect(), t = document.getElementById("gt").getBoundingClientRect(); return { cor: getComputedStyle(g).color, dentro: a.top >= t.top && a.bottom <= t.bottom, conta: getComputedStyle(document.getElementById("gv")).visibility, alvo: document.getElementById("ga").hidden, bt: !!g.querySelector("button") }; });
+      ok(f.cor === "rgb(15, 34, 25)" && f.dentro && f.conta === "hidden" && f.alvo && f.bt, w + " fim de " + nome + " " + JSON.stringify(f));
+      if (fotos && [390, 1440].includes(w)) await p.screenshot({ path: path.join(saida, `guia-${w}-${k + 1}-fim.png`) });
+      await p.click("#gb button");
     }
-    await p.waitForTimeout(400); ok(/está na agenda/.test(await p.textContent("#gb")) && !(await p.isVisible("#ga")) && (await p.isVisible("#gde")), w + " fim do toque guiado");
-    if (fotos && [390, 1440].includes(w)) await p.screenshot({ path: path.join(saida, `guia-${w}-8.png`) });
+    ok(/1 de 7/.test(await p.textContent("#gb")), w + " fazer de novo");
+    await p.click("#ge button:nth-child(3)"); ok(/1 de 3/.test(await p.textContent("#gb")), w + " pular para Pagar");
     if (w < 700) { // celular baixo: depois de cada toque, o próximo lugar fica à vista sem a pessoa rolar
-      await p.setViewportSize({ width: w, height: 600 }); await p.click("#gde"); await p.evaluate(() => document.getElementById("ga").scrollIntoView({ block: "center" })); await p.waitForTimeout(300);
-      for (let i = 1; i <= 7; i++) { const v = await p.evaluate(() => { const q = (i) => document.getElementById(i).getBoundingClientRect(), a = q("ga"), g = q("gb"); return Math.min(a.top, g.top) >= 0 && Math.max(a.bottom, g.bottom) <= innerHeight; }); ok(v, w + " baixo: toque " + i + " fora da vista"); await p.evaluate(() => document.getElementById("ga").click()); await p.waitForTimeout(900); }
+      await p.setViewportSize({ width: w, height: 600 });
+      for (const [k, [nome, qt]] of etapas.entries()) { await p.click(`#ge button:nth-child(${k + 1})`); await p.waitForTimeout(700);
+        for (let i = 1; i <= qt; i++) { const v = await p.evaluate(() => { const q = (i) => document.getElementById(i).getBoundingClientRect(), a = q("ga"), g = q("gb"); return Math.min(a.top, g.top) >= 0 && Math.max(a.bottom, g.bottom) <= innerHeight; }); ok(v, w + " baixo: " + nome + " toque " + i + " fora da vista"); await p.evaluate(() => document.getElementById("ga").click()); await p.waitForTimeout(700); }
+        ok(await p.evaluate(() => { const g = document.querySelector("#gb button").getBoundingClientRect(), v = document.getElementById("gd"), r = v.getBoundingClientRect(); return g.bottom <= innerHeight && (!v.classList.contains("vai") || r.top >= 0); }), w + " baixo: fim de " + nome + " à vista"); }
       await p.setViewportSize({ width: w, height: 800 });
     }
-    await p.click("#gde"); ok(/1 de 7/.test(await p.textContent("#gb")), w + " fazer de novo");
     // relógio do tempo perdido: roda sozinho até o fim, e os botões refazem a conta
     await p.evaluate(() => document.getElementById("rel").scrollIntoView({ block: "center" }));
     ok(await p.waitForFunction(() => document.getElementById("hrs").textContent === "60h", null, { timeout: 12000 }).then(() => 1, () => 0), w + " relógio");

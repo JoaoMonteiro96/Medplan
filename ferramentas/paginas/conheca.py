@@ -29,16 +29,36 @@ DONOS = [
  ('A gente recebe em dias diferentes, e os boletos vêm em dias fixos.', 'Fernando Sampaio', 'Médico, sócio do Sallos', 'FS'),
 ]
 
-# Toque guiado (23/12/2026): lançar um plantão em 7 toques. ([x, y, largura, altura] do toque em 390 x 844, título, frase).
-# Telas conheca/img/l-0..7.webp e os pontos: node ferramentas/paginas/capturar-lancar.cjs
-PASSOS = [
- ([169, 771, 52, 52], 'Toque no botão verde', 'É por ele que tudo começa.'),
- ([15, 491, 360, 64], 'Escolha Plantão', 'Cargo fixo fica logo abaixo.'),
- ([282, 206, 102, 84], 'Onde é o plantão?', 'Toque em UPA Norte.'),
- ([109, 341, 83, 66], 'Qual turno?', 'Toque em SN, o plantão da noite.'),
- ([31, 659, 42, 42], 'Que dia?', 'Toque no 27.'),
- ([126, 659, 42, 42], 'Tem mais? Marque junto', 'Toque também no 29.'),
- ([236, 778, 136, 52], 'Agora é só lançar', 'Toque em Lançar 2.'),
+# "Use o app agora" (23/12/2026): quatro etapas, uma história só (lançar, receber, pagar, investir), em telas do app de verdade.
+# Telas conheca/img/g-NN.webp e ferramentas/paginas/guia.json (onde tocar e o número do caixa): capturar-guia.cjs e guia-webp.py.
+# (etapa, frases de cada toque, fim: título, explicação e o botão que leva à próxima)
+ETAPAS = [
+ ('Lançar', [
+  ('Toque no botão verde', 'É por ele que tudo começa.'),
+  ('Escolha Plantão', 'Cargo fixo fica logo abaixo.'),
+  ('Onde é o plantão?', 'Toque em UPA Norte.'),
+  ('Qual turno?', 'Toque em SN, o plantão da noite.'),
+  ('Que dia?', 'Toque no 26.'),
+  ('Tem mais? Marque junto', 'Toque também no 27.'),
+  ('Agora é só lançar', 'Toque em Lançar 2.'),
+ ], ('Pronto, está na agenda', 'Dias 26 e 27. O Sallos já sabe quanto e quando vai cair.', 'Agora, receba')),
+ ('Receber', [
+  ('O Hospital Central pagou?', 'Toque em Sim.'),
+  ('A UPA Norte também?', 'Toque em Sim de novo.'),
+ ], ('O caixa subiu R$ 5.440', 'Só conta o que já caiu.', 'Agora, pague uma conta')),
+ ('Pagar', [
+  ('Hora dos boletos', 'Abra Contas.'),
+  ('As contas da semana', 'Na Escola, toque em Paguei.'),
+  ('A conta saiu da lista', 'Volte para Hoje e veja o caixa.'),
+ ], ('O caixa baixou R$ 2.900', 'Tocou em Paguei, saiu do caixa.', 'Agora, um investimento')),
+ ('Investir', [
+  ('Investiu este mês?', 'Toque em Mais.'),
+  ('Investimentos', 'Toque para abrir.'),
+  ('Sua carteira', 'Toque em Novo investimento.'),
+  ('Quanto foi?', 'Toque para colocar R$ 4.000.'),
+  ('Confira e salve', 'Toque em Salvar compra.'),
+  ('Entrou na carteira', 'Volte para Hoje e veja o caixa.'),
+ ], ('Do caixa para a carteira', 'Caiu, pagou, investiu: o Sallos faz a conta e você sabe quanto tem.', 'Fazer de novo')),
 ]
 
 FAQ = [
@@ -59,8 +79,12 @@ donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i ar
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)
 
 tpl = open(sys.argv[1], encoding="utf-8").read()
-telas_l = "".join(f'<img {"src" if i == 0 else "data-src"}="img/l-{i}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt=""{" class=on" if i == 0 else ""}>' for i in range(len(PASSOS) + 1))
-for k, v in {"<!--LANCAR-TELAS-->": telas_l, "/*PASSOS*/": json.dumps(PASSOS, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--ABAS-TELAS-->": telas, "<!--ABAS-TEXTO-->": textos, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
+guia = json.load(open(__file__.replace("conheca.py", "guia.json"), encoding="utf-8")); assert len(guia["etapas"]) == len(ETAPAS)
+for g, (n, ps, f) in zip(guia["etapas"], ETAPAS): assert len(g["pts"]) == len(ps) == len(g["telas"]) - 1, n
+passos = {"t": guia["telas"], "e": [{"n": n, "i": g["telas"], "p": [[r, a, b] for r, (a, b) in zip(g["pts"], ps)], "f": f} for g, (n, ps, f) in zip(guia["etapas"], ETAPAS)]}
+telas_l = "".join(f'<img {"src" if i == 0 else "data-src"}="img/g-{i:02d}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt=""{" class=on" if i == 0 else ""}>' for i in range(len(guia["telas"])))
+etapas = "".join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}"><i>{i + 1}</i>{e(x[0])}</button>' for i, x in enumerate(ETAPAS))
+for k, v in {"<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--ABAS-TELAS-->": telas, "<!--ABAS-TEXTO-->": textos, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 open(sys.argv[2], "w", encoding="utf-8").write(tpl)

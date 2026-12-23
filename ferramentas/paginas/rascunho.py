@@ -21,8 +21,9 @@ def fazer(saida):
     s = re.sub(r'<title>.*?</title>', '<title>Rascunho da página do Sallos</title>\n<meta name="robots" content="noindex" />', s, count=1)
     s = re.sub(r'<link rel="(?:canonical|preload|icon|apple-touch-icon)"[^>]*>\n?|<meta (?:property="og:|name="twitter:)[^>]*>\n?', '', s)
     # as letras vão no fim do arquivo, para o código da página continuar fácil de ler
-    s, n = re.subn(r'@font-face\{[^}]*\}\n?', '', s); assert n == 2
+    s, n = re.subn(r'@font-face\{[^}]*\}\n?', '', s); assert n == 4
     letras = "".join(f'@font-face{{font-family:{f};font-weight:300 900;src:url(data:font/woff2;base64,{b64("fontes/" + f.lower() + "-latin-wght-normal.woff2")}) format("woff2")}}' for f in ("Gabarito", "Figtree"))
+    letras += "".join(f'@font-face{{font-family:Manrope;font-weight:{w};src:url(data:font/woff2;base64,{b64(f"fontes/manrope-latin-{w}-normal.woff2")}) format("woff2")}}' for w in (600, 700))
     # cores com nome, para trocar num lugar só
     ini = s.index("<style>")
     cab, corpo = s[:ini], s[ini:]
@@ -35,7 +36,7 @@ def fazer(saida):
     def foto(m):
         imgs[m[1]] = "data:image/webp;base64," + b64(f"conheca/img/{m[1]}.webp")
         return f'data-f="{m[1]}"'
-    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 17, len(imgs)
+    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 29, len(imgs)
     s = re.sub(r'href="/', 'href="https://sallos.com.br/', s)
     s = troca(s, "if(e){$('fim')", "if(e&&!window.__editando){$('fim')", 1)
     fim = '<!-- Daqui para baixo: letras, imagens e o modo de edição. Não precisa mexer. -->\n'
