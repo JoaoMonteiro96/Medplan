@@ -11,6 +11,9 @@ LINK_COMECAR = "/"
 # "E ele ainda faz isso por você": só o que a simulação não mostra. (foto, aba, título, frase); a última é a do computador.
 ABAS = [
  ('cobrar', 'Cobrar', 'Escreve a cobrança', 'WhatsApp ou e-mail. Você só envia.'),
+ ('ferias', 'Férias', 'Planeja suas férias', 'Quantos plantões passar, quanto deixa de receber e se as contas continuam pagas.'),
+ # com duas telas: cada linha é (foto, título, frase) e troca a tela do celular
+ ('cotacoes', 'Investimentos', 'Acompanha sua carteira', [('cotacoes', 'Cotação a cada 5 minutos', 'Sozinha, durante o pregão'), ('dividendos', 'Dividendo na sua receita', 'Entra sozinho, junto com os plantões')]),
  ('impostos', 'Impostos', 'Estima o imposto', 'Quanto separar do que já caiu, em reais.'),
  ('voz', 'Falar', 'Anota o que você fala', 'Uma frase, 15 plantões. Você confere e confirma.'),
  ('ano', 'Computador', 'Mostra o ano inteiro', 'Mês a mês, com calma, na tela grande.'),
@@ -70,9 +73,11 @@ FAQ = [
 
 h = lambda i: "" if i == 0 else " hidden"
 abas = "".join(f'<button type="button" role="tab" id="t{i}" aria-controls="tela" aria-selected="{"true" if i == 0 else "false"}">{e(a[1])}</button>' for i, a in enumerate(ABAS))
-telas = "".join(f'<img {"src" if i == 0 else "data-src"}="img/t-{a[0]}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt="Tela {e(a[1])} (dados de exemplo)"{h(i)}>' for i, a in enumerate(ABAS[:-1]))
-aba_pc = f'<img class="pcv" data-src="img/t-{ABAS[-1][0]}.webp" width="2160" height="1350" alt="A Visão do ano no computador (dados de exemplo)" hidden>'
-textos = "".join(f'<div data-l{h(i)}><h3>{e(a[2])}</h3><p>{e(a[3])}</p></div>' for i, a in enumerate(ABAS))
+fotos = [(i, k, f, n) for i, a in enumerate(ABAS[:-1]) for k, (f, n) in enumerate([(x[0], x[1]) for x in a[3]] if isinstance(a[3], list) else [(a[0], a[1])])]
+telas = "".join(f'<img {"src" if i == 0 else "data-src"}="img/t-{f}.webp"{" loading=lazy" if i == 0 else ""} data-a="{i}" data-k="{k}" width="780" height="1688" alt="Tela {e(n)} (dados de exemplo)"{h(i)}>' for i, k, f, n in fotos)
+aba_pc = f'<img class="pcv" data-a="{len(ABAS) - 1}" data-k="0" data-src="img/t-{ABAS[-1][0]}.webp" width="2160" height="1350" alt="A Visão do ano no computador (dados de exemplo)" hidden>'
+duas = lambda l: '<div class="duo" role="group" aria-label="Trocar a tela">' + "".join(f'<button type="button" aria-pressed="{"true" if k == 0 else "false"}"><b>{e(x[1])}</b><small>{e(x[2])}</small></button>' for k, x in enumerate(l)) + '</div>'
+textos = "".join(f'<div data-l{h(i)}><h3>{e(a[2])}</h3>{duas(a[3]) if isinstance(a[3], list) else "<p>" + e(a[3]) + "</p>"}</div>' for i, a in enumerate(ABAS))
 historia = "".join(f'<li><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in HISTORIA)
 donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i aria-hidden="true">{e(s)}</i><span><b>{e(n)}</b>{e(q)}</span></figcaption></figure>' for f, n, q, s in DONOS)
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)

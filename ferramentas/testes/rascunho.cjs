@@ -23,7 +23,7 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-texto.png') });
   await p.locator('.h .s b').click(); await p.locator('#ed #texto').fill('Cada hospital, uma data <teste>');
   ok((await p.locator('.h .s').innerText()).includes('O Sallos mostra o que cai'), 'o resto da frase ficou');
-  await p.locator('[role=tab]').nth(1).click(); ok(await p.locator('.pal h3', { hasText: 'Estima o imposto' }).isVisible(), 'aba troca no modo de edição');
+  await p.locator('[role=tab]').nth(1).click(); ok(await p.locator('.pal h3', { hasText: 'Planeja suas férias' }).isVisible(), 'aba troca no modo de edição');
   await p.locator('.faq summary').first().click(); await p.locator('#ed #texto').fill('Quanto custa?');
   ok(await p.locator('.faq details').first().evaluate((d) => d.open), 'respostas abertas para editar');
   // o final não é sobrescrito pela conta enquanto edita
