@@ -30,7 +30,7 @@ const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const ou
     if (!vis) falhas.push(w + ': "Ver o app primeiro" fora da tela');
     if (FOTOS) await p.screenshot({ path: `${out}/guia-fim-${w}-${tema}.jpg`, quality: 85 });
     await p.click('#bv-plantao'); await p.waitForTimeout(1500);
-    const form = await p.evaluate(() => !!document.querySelector('#pa-salvar, #pl-local, .plf, [id^="pa-"]'));
+    const form = await p.evaluate(() => !!document.querySelector('#lancar-sheet #lz-nome'));
     if (!form) falhas.push(w + ': cadastro de plantão não abriu');
     if (FOTOS) await p.screenshot({ path: `${out}/guia-plantao-${w}-${tema}.jpg`, quality: 85 });
     const fila = JSON.parse(await p.evaluate(() => localStorage.getItem('mediplan-uso-fila') || '{}'));

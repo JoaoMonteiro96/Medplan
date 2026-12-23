@@ -24,7 +24,9 @@ const QuemDeveTela = telaDepois(() => import("./telas/computador.jsx").then((m) 
 const PlantoesResumoPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.PlantoesResumoPc })));
 // 13/12/2026: Sallos Voice (lançar por fala ou texto)
 const VozSheet = telaDepois(() => import("./telas/voz.jsx"));
-const TELAS_DEPOIS = [VozSheet, ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
+// 23/12/2026: lançar plantão ou cargo fixo numa tela só (botão +)
+const LancarSheet = telaDepois(() => import("./telas/lancar.jsx"));
+const TELAS_DEPOIS = [LancarSheet, VozSheet, ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
 
 const STORAGE_KEY = "mediplan-data-v2";
 const ESTRAGADO_KEY = "mediplan-data-estragado"; // cópia do texto que não abriu (12/12/2026)
@@ -4431,7 +4433,6 @@ function App() {
   }, [monthShifts, monthPresencas, vinculos, viewYear, viewMonth]);
 
   const goMonth = (y, m) => { setViewYear(y); setViewMonth(m); setSelectedDay(null); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} };
-  const [cargoOpen, setCargoOpen] = useState(false);
   const [importSrc, setImportSrc] = useState(null);
   const desk = useDesk();
   useEffect(() => {
@@ -4446,7 +4447,7 @@ function App() {
   useEffect(() => { if (!desk && activeTab === "ano") setActiveTab("inicio"); }, [desk, activeTab]);
   const quickGo = (kind) => {
     setQuickOpen(false);
-    if (kind === "cargo") { setCargoOpen(true); return; }
+    if (kind === "cargo") { setQuickOpen("cargo"); return; }
     if (kind === "vale") { setValeAberto(true); return; }
     if (kind === "plantao") {
       const t = new Date(); setViewYear(t.getFullYear()); setViewMonth(t.getMonth()); setSelectedDay(t.getDate()); goTab("calendario");
@@ -4608,7 +4609,7 @@ function App() {
   };
   const removeShift = (id) => setShifts((prev) => prev.filter((s) => s.id !== id));
   // Plantão lançado direto pelo nome do local: o local é criado na hora se ainda não existir. Várias datas = plantão que se repete (uma série)
-  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, periodo, base: baseDado, vidNovo }) => {
+  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, fixos, periodo, base: baseDado, vidNovo }) => {
     const tx = taxa === undefined || taxa === null || String(taxa).trim() === "" ? undefined : Number(taxa);
     const nome = String(local || "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (!nome || !datas || !datas.length) return null;
@@ -4616,19 +4617,46 @@ function App() {
     const ja = vinculos.find((v) => v.tipo === "plantao" && stripAcc(v.nome).replace(/\s+/g, " ").trim() === chave);
     const vid = ja ? ja.id : vidNovo || uid();
     const extra = { ...(forma ? { forma } : {}) };
+    const lf = fixos ? fixos.map((x) => x.f) : fixo ? [fixo] : [], lfIds = new Set(lf.map((f) => f.id)); // quinzena em semanas alternadas = dois fixos
     const socio = (forma || (ja && formaDe(ja))) === "socio";
     const txCampo = tx === undefined ? {} : socio ? { taxSocio: tx } : { taxOverride: taxaPropria(tx) };
-    if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(fixo ? { fixos: [...(v.fixos || []), fixo] } : {}) } : v)));
-    else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? taxaPropria(tx) : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
-    const serie = fixo ? fixo.id : datas.length > 1 ? uid() : null, base = baseDado || uid();
-    setShifts((prev) => [...prev, ...datas.map((date, n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
+    if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(lf.length ? { fixos: [...(v.fixos || []), ...lf] } : {}) } : v)));
+    else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? taxaPropria(tx) : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(lf.length ? { fixos: lf } : {}) }]);
+    const avulsa = datas.length > 1 && !lf.length ? uid() : null, base = baseDado || uid();
+    const itens = lf.length > 1 ? fixos.flatMap((x) => x.datas.map((date) => [date, x.f.id])) : datas.map((date) => [date, lf.length ? lf[0].id : avulsa]);
+    setShifts((prev) => [...prev, ...itens.map(([date, serie], n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
     // 13/12/2026: um plantão só: o aviso já diz o dia em que o dinheiro cai
     if (!baseDado) avisar(datas.length > 1 ? `${datas.length} plantões lançados · ${nome}` : `Plantão lançado · cai dia ${fmtDatePt(pagEm(datas[0], prazo)).slice(0, 5)}`, () => {
       setShifts((prev) => prev.filter((x) => !String(x.id).startsWith(base + "-")));
       if (!ja) setVinculos((prev) => prev.filter((v) => v.id !== vid));
-      else if (fixo) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, fixos: (v.fixos || []).filter((f) => f.id !== fixo.id) } : v)));
+      else if (lf.length) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, fixos: (v.fixos || []).filter((f) => !lfIds.has(f.id)) } : v)));
     });
     return vid;
+  };
+  // tela Lançar (23/12/2026): cargo fixo novo e os dias de um cargo que já existe, com um Desfazer só
+  // na Agenda, ela vai para o mês do que acabou de ser lançado
+  const irAoMes = (iso) => { if (!iso || activeTab !== "calendario") return; setViewYear(Number(iso.slice(0, 4))); setViewMonth(Number(iso.slice(5, 7)) - 1); setSelectedDay(null); };
+  const lancarOps = {
+    plantao: (d) => { addPlantao({ ...d, fixos: d.fixos.length ? d.fixos : undefined }); irAoMes(d.datas[0]); },
+    cargoNovo: ({ datas, horas, primeiro, ...d }) => {
+      const id = addVinculo({ ...d, cor: PALETTE[vinculos.length % PALETTE.length], tipo: "mensal" }), pres = datas.map((date) => ({ id: uid(), date, vinculoId: id, hours: Number(horas) || 0 }));
+      if (pres.length) setPresencas((prev) => [...prev, ...pres]);
+      // a escala vale do primeiro dia marcado em diante: os dias de antes, no mesmo mês, ficam de fora
+      if (d.escala.length && primeiro) { const off = {}; escalaDoMes({ id, tipo: "mensal", escala: d.escala }, Number(primeiro.slice(0, 4)), Number(primeiro.slice(5, 7)) - 1).forEach((e) => { if (e.date < primeiro) off[e.date] = true; }); if (Object.keys(off).length) setVinculos((prev) => prev.map((v) => (v.id === id ? { ...v, escalaOff: off } : v))); }
+      irAoMes(primeiro);
+      avisar(`Cargo fixo salvo · ${d.nome}`, () => { setVinculos((prev) => prev.filter((v) => v.id !== id)); setPresencas((prev) => prev.filter((p) => p.vinculoId !== id)); });
+    },
+    cargoDias: (vid, muda, horas) => {
+      const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
+      const off0 = v0.escalaOff || {}, off = { ...off0 }, tirar = new Set(), novas = [], naEscala = (d) => escalaDoMes(v0, Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1).some((e) => e.date === d);
+      Object.entries(muda).forEach(([d, liga]) => { if (liga) { if (naEscala(d)) delete off[d]; else novas.push({ id: uid(), date: d, vinculoId: vid, hours: Number(horas) || 0 }); } else { if (naEscala(d)) off[d] = true; tirar.add(d); } });
+      const sai = presencas.filter((p) => p.vinculoId === vid && tirar.has(p.date)), sId = new Set(sai.map((p) => p.id)), nId = new Set(novas.map((p) => p.id));
+      setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, escalaOff: off } : v)));
+      setPresencas((prev) => [...prev.filter((p) => !sId.has(p.id)), ...novas]);
+      const n = Object.keys(muda).length; irAoMes(Object.keys(muda).sort()[0]);
+      avisar(`${v0.nome}: ${n} ${n > 1 ? "dias mudados" : "dia mudado"}`, () => { setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, escalaOff: off0 } : v))); setPresencas((prev) => [...prev.filter((p) => !nId.has(p.id)), ...sai]); });
+    },
+    cargoEditar: (vid, d) => { const v0 = vinculos.find((v) => v.id === vid); updateVinculo(vid, d); avisar(`${d.nome}: salvo`, () => setVinculos((prev) => prev.map((v) => (v.id === vid ? v0 : v)))); },
   };
   const removeShiftSerie = (serie, desde) => {
     setShifts((prev) => prev.filter((s) => !(s.serie && s.serie === serie && s.date >= desde)));
@@ -10496,6 +10524,69 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .fala-serie b{font-size:14px;font-weight:700;color:var(--text)}.app .fala-serie small{font-size:12px;color:var(--text-dim)}
 .app .fala-serie span{display:flex;flex-wrap:wrap;gap:6px}.app .fala-serie i{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums;padding:4px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--hair);color:var(--text)}
 .app .fala-serie i.ja{color:var(--text-dim);text-decoration:line-through;background:none}
+/* ===== Lançar plantão ou cargo fixo (23/12/2026) ===== */
+.app .sheet.lz{display:flex;flex-direction:column;max-width:480px;max-height:96vh;max-height:96dvh;padding:8px 0 0;overflow:hidden;border-radius:26px 26px 0 0}
+.lz button{font:inherit;color:inherit;cursor:pointer}
+.lz .sheet-handle{margin:0 auto 2px;flex-shrink:0}
+.lz-topo{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 10px 4px;flex-shrink:0}
+.lz-topo h2{font:600 17px/1.2 Manrope,sans-serif;text-align:center;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lz-ib{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:50%;color:var(--text-dim)!important}
+.lz-corpo{overflow-y:auto;padding:4px 18px 18px;min-height:0;overscroll-behavior:contain}
+.lz-g{animation:lzEntra .26s cubic-bezier(.22,1,.36,1)}@keyframes lzEntra{from{opacity:0;transform:translateX(10px)}}
+.lz-seg,.lz-tipo{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));background:var(--surface-3);border-radius:14px;padding:3px}
+.lz-seg button,.lz-tipo button{border:0;background:none;border-radius:11px;min-height:38px;padding:4px 2px;font-size:13px;font-weight:600;color:var(--text-dim);transition:background .18s,color .18s;white-space:nowrap}
+.lz-tipo button{min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.lz-tipo b{font:600 15px/1.2 Manrope,sans-serif}.lz-tipo small{font-size:12px;font-weight:400}
+.lz-seg .on,.lz-tipo .on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(15,30,24,.1),0 3px 8px -4px rgba(15,30,24,.18)}
+.lz-tipo .on b{color:var(--verde-t)}
+.lz-t{display:flex;align-items:center;justify-content:space-between;min-height:24px;margin:16px 0 8px;font-size:14px;font-weight:600;color:var(--text)}
+.lz-t button{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:var(--verde-t)!important;font-size:14px;font-weight:600;padding:10px 0 10px 12px;margin:-10px 0}
+.lz-lug{display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:2px 18px 4px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:18px}.lz-lug::-webkit-scrollbar{display:none}
+.lz-lug button{position:relative;flex:0 0 122px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:10px 12px;min-height:82px;border:0;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);text-align:left;transition:box-shadow .18s,background .18s}
+.lz-lug i{font:700 12px/24px Manrope,sans-serif;padding:0 8px;border-radius:8px;background:color-mix(in srgb,var(--k) 15%,var(--surface));color:color-mix(in srgb,var(--k) 72%,var(--text));font-style:normal}
+.lz-lug b{font-size:13px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lz-lug em{position:absolute;top:11px;right:11px;width:20px;height:20px;border-radius:50%;background:#15803D;color:#fff;display:grid;place-items:center}
+.lz-lug .on{box-shadow:inset 0 0 0 2px #15803D;background:color-mix(in srgb,#15803D 5%,var(--surface))}
+.app .lz-in{width:100%;font-family:Inter,sans-serif;height:52px;border:0;box-shadow:inset 0 0 0 1px var(--border);border-radius:15px;padding:0 16px;font-size:16px;background:var(--surface);color:var(--text);margin-top:10px}.app .lz-in:focus{outline:0;box-shadow:inset 0 0 0 2px #15803D}
+.lz-t+.lz-in{margin-top:0}
+.lz-cal{margin-top:14px;padding:8px 10px 10px;border-radius:22px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair)}
+.lz-mes{display:flex;align-items:center;justify-content:space-between}.lz-mes b{font:600 15px Manrope,sans-serif}.lz-mes b span{color:var(--text-dim);font-weight:500}.lz-mes button{width:44px;height:40px;border:0;background:none;display:grid;place-items:center;color:var(--text-dim)}
+.lz-sem,.lz-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.lz-sem span{text-align:center;font-size:12px;color:var(--text-dim);line-height:22px}
+.lz-dias button{border:0;background:none;height:42px;position:relative;display:grid;place-items:center;padding:0}
+.lz-dias b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:500 15px Manrope,sans-serif;font-variant-numeric:tabular-nums;transition:background .16s,color .16s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.lz-dias .hj b{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#15803D 45%,transparent);font-weight:700}
+.lz-dias .on b{background:#15803D;color:#fff;font-weight:700}
+.lz-dias .rep b{background:color-mix(in srgb,#15803D 17%,var(--surface-2));color:var(--verde-t)}
+.lz-dias button:active b{transform:scale(.88)}
+.lz-dias u{position:absolute;bottom:1px;left:0;right:0;display:flex;justify-content:center;gap:3px;text-decoration:none}.lz-dias u i{width:5px;height:5px;border-radius:50%;box-shadow:0 0 0 1.5px var(--surface-2)}
+.lz-tur{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lz-tur button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:66px;border:0;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);padding:6px 2px;transition:box-shadow .18s,background .18s}
+.lz-tur svg{color:var(--text-dim)}.lz-tur b{font-size:14px;font-weight:600}.lz-tur small{font-size:11px;color:var(--text-dim);white-space:nowrap}
+.lz-tur .on{box-shadow:inset 0 0 0 2px #15803D;background:color-mix(in srgb,#15803D 5%,var(--surface))}.lz-tur .on svg,.lz-tur .on b{color:var(--verde-t)}
+.lz-lista{border-radius:18px;box-shadow:inset 0 0 0 1px var(--border);margin-top:14px}.lz-lista.um{margin-top:8px}
+.app .lz-li{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:6px 10px 6px 16px;border:0;background:none;font-size:14px;font-weight:500;text-align:left}.app .lz-li+.lz-li{border-top:1px solid var(--hair)}.lz-li>span:first-child{flex:1}.lz-li>b{font:600 15px/1.2 Manrope,sans-serif;text-align:right}.lz-li small{display:block;font:400 12px Inter,sans-serif;color:var(--text-dim)}.lz-li>svg{color:var(--text-dim)}
+.lz-passo{display:inline-flex;align-items:center;gap:2px}.lz-passo b{min-width:46px;text-align:center;font:600 15px Manrope,sans-serif}.lz-passo button{width:40px;height:40px;border:0;border-radius:50%;background:var(--surface-3);font-size:19px}
+.lz-pag{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:14px;border:0;border-radius:18px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair);padding:11px 16px;text-align:left}.lz-pag span{min-width:0}.lz-pag b{display:block;font:600 16px/1.3 Manrope,sans-serif}.lz-pag small{font:400 13px/1.35 Inter,sans-serif;color:var(--text-dim)}.lz-pag em{font-style:normal;font-size:14px;font-weight:600;color:var(--verde-t)}
+.lz-pe{display:flex;align-items:center;gap:14px;padding:12px 18px calc(14px + env(safe-area-inset-bottom) + var(--fundo-vv,0px));border-top:1px solid var(--hair);background:var(--surface);box-shadow:0 -10px 30px -22px rgba(15,30,24,.4);flex-shrink:0}
+.lz-pe>div{flex:1;min-width:0}.lz-pe b{display:block;font:700 19px/1.2 Manrope,sans-serif;letter-spacing:-.01em}.lz-pe small{display:block;font-size:13px;line-height:1.3;color:var(--text-dim);margin-top:2px}
+.app .lz-pe .btn{min-width:136px;min-height:52px;border-radius:17px;font-size:16px;font-weight:600;justify-content:center;flex-shrink:0}.app .lz-pe .btn[disabled]{background:var(--surface-3);color:var(--text-dim);opacity:1;border-color:transparent}
+.lz-valor{display:block;text-align:center;padding:10px 0 4px}.lz-valor>span{font-size:14px;color:var(--text-dim)}.lz-valor div{display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:2px}.lz-valor i{font:600 20px Manrope,sans-serif;color:var(--text-dim)}
+.app .lz-valor input{border:0;background:none;outline:0;box-shadow:none;padding:0;height:52px;width:auto;field-sizing:content;min-width:112px;max-width:250px;font:700 40px/1 Manrope,sans-serif;letter-spacing:-.02em;color:var(--text);caret-color:#15803D}
+.lz-formas{border-radius:20px;box-shadow:inset 0 0 0 1px var(--border);overflow:hidden}.lz-formas>div+div{border-top:1px solid var(--hair)}.lz-formas>.on{background:color-mix(in srgb,#15803D 5%,var(--surface))}
+.lz-formas>div>button:first-child{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 14px;border:0;background:none;text-align:left}
+.lz-formas button>i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--surface-3);color:var(--text-dim);flex-shrink:0}.lz-formas .on button>i{background:#15803D;color:#fff}
+.lz-formas button>span{flex:1;min-width:0}.lz-formas b{display:block;font-size:15px;font-weight:600}.lz-formas small{font-size:13px;color:var(--text-dim)}
+.lz-formas em{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--border);display:grid;place-items:center;color:#fff;flex-shrink:0}.lz-formas .on em{background:#15803D;box-shadow:none}
+.app .lz-sub{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 78px);margin-left:64px;min-height:50px;border:0;border-top:1px solid var(--hair);background:none;padding:4px 0;font-size:14px;text-align:left}.lz-sub b{display:flex;align-items:center;gap:4px;font:600 16px Manrope,sans-serif}
+.app .lz-sub input{width:66px;height:40px;border:0;box-shadow:inset 0 0 0 1px var(--border);border-radius:11px;text-align:center;font:600 16px Manrope,sans-serif;background:var(--surface);color:var(--text);padding:0 6px}
+.lz-sub s{width:46px;height:28px;border-radius:14px;background:var(--surface-3);position:relative;transition:background .2s}.lz-sub s::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}.lz-sub s.on{background:#15803D}.lz-sub s.on::after{transform:translateX(18px)}
+.lz-conta{margin:12px 0 0;padding:6px 16px;border-radius:18px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair)}.lz-conta div{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;color:var(--text-dim)}.lz-conta dd{margin:0;font:500 14px Manrope,sans-serif;font-variant-numeric:tabular-nums}.lz-conta .t{border-top:1px solid var(--hair);margin-top:2px;padding:9px 0;color:var(--text);font-weight:600}.lz-conta .t dd{font:700 16px Manrope,sans-serif;color:var(--verde-t)}
+.lz-dd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 1.35fr;gap:7px}.lz-dd button{height:46px;border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);font:600 15px Manrope,sans-serif;padding:0}.lz-dd .on{box-shadow:inset 0 0 0 2px #15803D;background:color-mix(in srgb,#15803D 5%,var(--surface));color:var(--verde-t)}
+.app .lz-sub input:focus{outline:0;box-shadow:inset 0 0 0 2px #15803D}.lz-cai{font-size:14px;color:var(--text-dim);margin-top:10px}.lz-cai b{color:var(--text);font-weight:600}
+.lz .pz .plf-t{border:0;box-shadow:inset 0 0 0 1px var(--border);border-radius:14px}.lz .pz .plf-t.on{box-shadow:inset 0 0 0 2px #15803D}
+.lz.ed .lz-corpo{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.lz.ed .mini-form{background:none;border:0;padding:0;margin:0}
+@media (max-width:374px){.lz-corpo{padding-inline:14px}.lz-lug{margin-inline:-14px;padding-inline:14px}.lz-seg button{font-size:12px}.lz-dias button{height:39px}.lz-dias b{width:34px;height:34px}.lz-tur{gap:6px}.lz-pe{padding-inline:14px;gap:10px}.app .lz-pe .btn{min-width:116px}.lz-sub{font-size:13px}}
+@media (min-width:721px){.app .sheet.lz{border-radius:24px;max-height:92vh}.lz .sheet-handle{display:none}.lz-topo{padding-top:4px}}
+@media (min-width:1000px){.app .sheet.lz:not(.ed){max-width:880px}.lz-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;align-items:start}.lz-corpo{padding:6px 28px 24px}.lz-lug{flex-wrap:wrap;margin:0;padding:2px 0;overflow:visible}.lz-lug button{flex:1 1 118px}.lz-g .lz-col:nth-child(2)>.lz-t:first-child{margin-top:4px}.lz-g.p1 .lz-cal{margin-top:0}.lz-pe{padding-inline:28px}.app .lz-pe .btn{min-width:190px}}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -10676,11 +10767,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {quickOpen && (
         <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={vinculos} shifts={shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
-          addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
-      )}
-
-      {cargoOpen && (
-        <QuickCargoFixo onClose={() => setCargoOpen(false)} monthKey={monthKey} onSave={(d) => addVinculo(d)} />
+          lancarOps={lancarOps} presencas={presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
 
       <Aviso />
@@ -10745,8 +10832,8 @@ const IconMic = ({ size = 18 }) => <svg width={size} height={size} viewBox="0 0 
 const IC_TOM = { "#FEF3C7": "#B45309", "#DBEAFE": "#1D4ED8", "#EDE9FE": "#6D28D9", "#DCFCE7": "#15803D", "#FEE2E2": "#B91C1C", "#FCE7F3": "#BE185D", "#F1F5F9": "#334155" };
 const ProIc = ({ n, size = 22, color = "currentColor", sw = 1.8 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}>{PRO_IC[n]}</svg>;
 const ADD_OPCOES = [
-  ["plantao", "Plantão", "12 ou 24 horas, avulso ou fixo", "plantao", "#FEF3C7"],
-  ["cargo", "Cargo fixo", "Recebe todo mês", "cargo", "#DBEAFE"],
+  ["plantao", "Plantão", "Recebe por plantão", "plantao", "#FEF3C7"],
+  ["cargo", "Cargo fixo", "Salário todo mês", "cargo", "#DBEAFE"],
   ["recorrente", "Receita que se repete", "Aluguel, pró-labore", "recorrente", "#EDE9FE"],
   ["unica", "Receita única", "13º, restituição, um Pix", "unica", "#DCFCE7"],
   ["despesa", "Despesa", "Conta fixa ou gasto do mês", "despesa", "#FEE2E2"],
@@ -10772,12 +10859,12 @@ function useVoltar(aberto, fechar) {
     };
   }, [aberto]);
 }
-function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, addPlantao, addVinculo, addExtra, addOneOff, simples = false }) {
+function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
-  const [funcao, setFuncao] = useState("Diarismo");
   const titulo = kind ? (ADD_OPCOES.find((o) => o[0] === kind) || [])[1] : "O que você quer adicionar?";
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  if (kind === "plantao" || kind === "cargo") return <LancarSheet inicial={kind} vinculos={vinculos} shifts={shifts} presencas={presencas} taxaPadrao={taxaPadrao} ano={ano} mes={mes} semanaSeg={semanaSeg} ops={lancarOps} onVoltar={inicial ? null : () => setKind(null)} onClose={onClose} />;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet add-sheet" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
@@ -10798,127 +10885,8 @@ function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, onVale, vincu
             </div>
           </>
         )}
-        {kind === "plantao" && <PlantaoAddForm vinculos={vinculos} shifts={shifts} taxaPadrao={taxaPadrao} onSave={(d) => { addPlantao(d); onClose(); }} />}
-        {kind === "cargo" && (
-          <>
-            <div className="plf-sec"><div className="plf-l">Função</div>
-              <div className="plf-hosp" role="group" aria-label="Função">{["Diarismo", "Coordenação", "Supervisão", "Preceptoria", "Outra"].map((p) => <button key={p} type="button" className={`plf-h ${funcao === p ? "on" : ""}`} aria-pressed={funcao === p} onClick={() => setFuncao(p)}>{p}</button>)}</div>
-            </div>
-            <VinculoForm key={funcao} fixo taxaPadrao={taxaPadrao} defaultNome={funcao === "Outra" ? "" : funcao} defaultStartMonth={monthKey} onSubmit={(d) => { addVinculo(d); onClose(); }} />
-          </>
-        )}
         {kind === "recorrente" && <ExtraIncomeForm onSubmit={(d) => { addExtra({ ...d, startMonth: monthKey }); onClose(); }} onCancel={onClose} />}
         {kind === "unica" && <OneOffEditForm novo defaultDate={todayStr()} onSubmit={(d) => { addOneOff(d); onClose(); }} onCancel={onClose} />}
-      </div>
-    </div>
-  );
-}
-function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
-  // hospitais em ordem de uso (o mais usado primeiro)
-  const locais = vinculos.filter((v) => v.tipo === "plantao").map((v) => ({ v, n: shifts.filter((x) => x.vinculoId === v.id).length })).sort((a, b) => b.n - a.n).map((x) => x.v);
-  const [novoLocal, setNovoLocal] = useState(false), [maisOp, setMaisOp] = useState(false);
-  const [local, setLocal] = useState("");
-  const [modo, setModo] = useState("um");
-  const [data, setData] = useState(todayStr());
-  const [dias, setDias] = useState([new Date().getDay()]);
-  const [cada, setCada] = useState("1");
-  const [ordem, setOrdem] = useState(1);
-  const [inicio, setInicio] = useState(todayStr());
-  const [dur, setDur] = useState("SD");
-  const [durOutra, setDurOutra] = useState("");
-  const [valor, setValor] = useState("");
-  const [forma, setForma] = useState("pj");
-  const [taxa, setTaxa] = useState(taxaPadrao ? String(taxaPadrao).replace(".", ",") : "");
-  const [taxaSocio, setTaxaSocio] = useState("");
-  const [prazo, setPrazo] = useState(null); // hospital novo começa sem resposta em "quando paga" (antes vinha "No dia" e o plantão aparecia atrasado no dia seguinte)
-  const [erro, setErro] = useState("");
-  const localExiste = locais.some((v) => v.nome === local);
-  useEffect(() => { if (locais.length && !local) escolherLocal(locais[0]); }, []);
-  const escolherLocal = (v) => { setNovoLocal(false); const ult = shifts.filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-    if (ult) { setValor(Number(ult.gross)); const h = Number(ult.hours) || 12; setDur(ult.periodo ? ult.periodo : h === 12 ? "SD" : h === 24 ? 24 : "outra"); if (!ult.periodo && h !== 12 && h !== 24) setDurOutra(String(h)); }
-    setLocal(v.nome); setForma(formaDe(v)); if (v.taxOverride !== null && v.taxOverride !== undefined && formaDe(v) === "pj") setTaxa(String(v.taxOverride).replace(".", ",")); setTaxaSocio(Number(v.taxSocio) > 0 ? String(v.taxSocio).replace(".", ",") : ""); setPrazo(Number(v.prazoPadrao) || 0); setErro(""); };
-  const horas = dur === "outra" ? Number(String(durOutra).replace(",", ".")) || 0 : dur === "SD" || dur === "SN" ? 12 : dur;
-  const periodo = dur === "SD" || dur === "SN" ? dur : "";
-  const tx = forma === "pj" ? Number(String(taxa).replace(",", ".")) || 0 : forma === "socio" ? Math.min(99, Math.max(0, Number(String(taxaSocio).replace(",", ".")) || 0)) : 0;
-  const liq = (Number(valor) || 0) * (1 - tx / 100);
-  const cfg = { dias, cada: cada === "mes" ? "mes" : Number(cada), ordem, inicio };
-  const datas = modo === "um" ? [data] : fixoDatas(cfg, inicio, isoDe(new Date(new Date(inicio + "T12:00:00").getTime() + 180 * 864e5)));
-  const porMes = modo === "fixo" ? (cada === "mes" ? 1 : (dias.length * 4.33) / (Number(cada) || 1)) : 0;
-  const prox = modo === "fixo" ? datas.slice(0, 3).map((d) => fmtDatePt(d).slice(0, 5)) : [];
-  const salvar = () => {
-    if (!local.trim()) { setErro("Diga onde é o plantão."); return; }
-    if (!(Number(valor) > 0)) { setErro("Informe o valor do plantão."); return; }
-    if (!(horas > 0)) { setErro("Informe a duração do plantão."); return; }
-    if (!datas.length) { setErro(modo === "um" ? "Escolha a data." : "Escolha os dias da semana."); return; }
-    if (prazo === null) { setErro("Diga quando esse hospital costuma pagar."); return; }
-    onSave({ local, gross: Number(valor), hours: horas, prazoDias: prazo, datas, taxa: tx, forma, periodo, fixo: modo === "fixo" ? { ...cfg, id: uid(), gross: Number(valor), hours: horas, prazo, ate: datas[datas.length - 1], ...(periodo ? { periodo } : {}) } : null });
-  };
-  return (
-    <div className="mini-form pl-add">
-      <div className="plf-sec"><div className="plf-l">Onde?</div>
-        <div className="plf-hosp" role="group" aria-label="Hospital">
-          {locais.slice(0, 6).map((v) => { const on = !novoLocal && local === v.nome; return <button key={v.id} type="button" data-local={v.nome} className={`plf-h ${on ? "on" : ""}`} aria-pressed={on} onClick={() => escolherLocal(v)}><i style={{ background: v.cor }} />{v.nome}</button>; })}
-          {locais.length > 0 && <button type="button" className={`plf-h novo ${novoLocal ? "on" : ""}`} aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setValor(""); setPrazo(null); setErro(""); }}><IconPlus size={14} />Novo</button>}
-        </div>
-        {(novoLocal || !locais.length) && <input id="pa-local" className="plf-in" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Nome do hospital ou da UPA" autoComplete="off" />}
-      </div>
-      <div className="field"><label>Esse plantão é</label>
-        <div className="seg2" role="group"><button type="button" className={modo === "um" ? "on" : ""} aria-pressed={modo === "um"} onClick={() => setModo("um")}>Só um dia</button><button type="button" className={modo === "fixo" ? "on" : ""} aria-pressed={modo === "fixo"} onClick={() => setModo("fixo")}>Fixo, se repete</button></div></div>
-      {modo === "um" ? (
-        <div className="field"><label htmlFor="pa-data">Data</label><input id="pa-data" type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
-      ) : (
-        <>
-          <div className="field"><label>Dias</label>
-            <div className="esc-dias" role="group" aria-label="Dias da semana">{ORDEM_SEM.map((d) => { const on = dias.includes(d); return <button key={d} type="button" className={`esc-dia ${on ? "on" : ""}`} aria-pressed={on} onClick={() => setDias(on ? dias.filter((x) => x !== d) : [...dias, d])}>{DIAS_SEM[d].slice(0, 1)}<span>{DIAS_SEM[d]}</span></button>; })}</div></div>
-          <div className="esc-grid">
-            <label><span className="esc-l">Frequência</span><select value={cada} onChange={(e) => setCada(e.target.value)}><option value="1">Semanal</option><option value="2">Quinzenal</option><option value="3">A cada 3 semanas</option><option value="4">A cada 4 semanas</option></select></label>
-            <label><span className="esc-l">A partir de</span><input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
-            {cada === "mes" && <label><span className="esc-l">Semana do mês</span><select value={ordem} onChange={(e) => setOrdem(Number(e.target.value))}>{[1, 2, 3, 4, 5].map((o) => <option key={o} value={o}>{o === 5 ? "Última" : o + "ª"} semana</option>)}</select></label>}
-          </div>
-        </>
-      )}
-      <div className="esc-grid" style={{ marginTop: 10 }}>
-        <div style={{ gridColumn: "1 / -1" }}><span className="plf-l">Turno</span>
-          <div className="plf-turno" role="group" aria-label="Turno">{[["SD", "SD", "7h às 19h"], ["SN", "SN", "19h às 7h"], [24, "24h", "dia inteiro"], ["outra", "Outro", "horas"]].map(([d, t, sub]) => <button key={d} type="button" className={`plf-t ${dur === d ? "on" : ""}`} aria-pressed={dur === d} onClick={() => setDur(d)}><b>{t}</b><small>{sub}</small></button>)}</div>
-          {dur === "outra" && <input className="plf-in" type="text" inputMode="decimal" placeholder="Horas, ex.: 6" value={durOutra} onChange={(e) => setDurOutra(e.target.value.replace(/[^0-9,.]/g, ""))} />}</div>
-        <label className="plf-campo" style={{ gridColumn: "1 / -1" }}><span className="plf-l">Valor</span><MoneyInput value={valor} onChange={(v) => { setValor(v); setErro(""); }} /></label>
-      </div>
-      {localExiste && <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)} style={{ marginTop: 14 }}>
-        <span><b>Mais opções</b><small>{FORMAS.find((f) => f[0] === forma)[1]}{forma === "pj" && taxa !== "" ? ` · imposto ${taxa}%` : ""} · {prazo > 0 ? `recebe em ${prazo} dias` : prazo < 0 ? `recebe ${fixoTxt(prazo)}` : "recebe no dia"}</small></span><IconChevronDown size={17} /></button>}
-      {(!localExiste || maisOp) && <>
-        <FormaPicker value={forma} onChange={setForma} />
-        {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : <small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small>}</label>}
-        {forma === "socio" && <SocioImposto value={taxaSocio} onChange={(v) => { setTaxaSocio(v); setErro(""); }} />}
-        <div className="field" id="pa-prazo"><label>{localExiste ? "Quando paga" : "Quando esse hospital costuma pagar?"}</label><PrazoPicker key={"pa:" + (prazo === null ? "sem" : "ok")} unit="dias" value={prazo} onChange={(v) => { setPrazo(v); setErro(""); }} /></div>
-      </>}
-      {Number(valor) > 0 && (
-        <div className="rc-info ok" data-resumo>
-          {modo === "um" ? <>Plantão {periodo ? periodo + " (" + fmtHoras(horas) + (periodo === "SD" ? " de dia)" : " à noite)") : "de " + fmtHoras(horas)} em {fmtDatePt(data)}: {fmtBRL(Number(valor))}{tx > 0 ? <>, {forma === "socio" ? "cai no seu Pix" : "fica com você"} {fmtBRL(liq)}</> : null}.</>
-            : <>{dias.length ? ORDEM_SEM.filter((d) => dias.includes(d)).map((d) => DIAS_SEM[d]).join(", ") : "Escolha os dias"} · {fmtHoras(horas)} · {fmtBRL(Number(valor))}. Cerca de <b>{fmtBRL(liq * porMes)}</b> por mês{tx > 0 ? ", já sem o imposto" : ""}. Próximos: {prox.join(", ")}. Os plantões entram no Calendário e dá para tirar um dia específico.</>}
-        </div>
-      )}
-      {erro && <div className="note-bad" style={{ marginTop: 8 }}>{erro}</div>}
-      <button type="button" className="btn btn-primary plf-salvar" style={{ width: "100%", marginTop: 12 }} onClick={salvar}>{modo === "fixo" ? "Salvar plantão fixo" : "Salvar plantão"}</button>
-    </div>
-  );
-}
-
-// atalho "Cargo fixo" do botão +: abre direto o cadastro de cargo fixo (diarismo, coordenação, preceptoria)
-function QuickCargoFixo({ onClose, onSave, monthKey }) {
-  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
-  const [escolhido, setEscolhido] = useState("");
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Cargo fixo" className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: "90dvh", overflowY: "auto" }}>
-        <div className="sheet-handle" />
-        <div className="sheet-title">Novo cargo fixo</div>
-        <p className="add-sub">Escolha o tipo ou digite um nome. O salário do mês entra sozinho e a escala aparece no calendário.</p>
-        <div className="chip-row" style={{ marginBottom: 10 }}>
-          {["Diarismo", "Coordenação", "Preceptoria", "Outro"].map((p) => <button key={p} type="button" className={`chip sm ${escolhido === p ? "active" : ""}`} onClick={() => setEscolhido(p === "Outro" ? "__" : p)}>{p}</button>)}
-        </div>
-        <VinculoForm key={escolhido} fixo defaultNome={escolhido === "__" ? "" : escolhido} defaultStartMonth={monthKey}
-          onSubmit={(d) => { onSave(d); onClose(); }} />
-        <div style={{ marginTop: 10, textAlign: "center" }}><button className="link-btn" onClick={onClose}>Cancelar</button></div>
       </div>
     </div>
   );
@@ -14810,7 +14778,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
