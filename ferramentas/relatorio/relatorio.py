@@ -30,7 +30,7 @@ TELAS = {
     "_m:recebi": "1º passo: marcou recebido", "_m:indicou": "Convidou um colega",
     "_m:convite": "Chegou por convite", "_guia:plantao": "Fim do guia: lançar 1º plantão", "_guia:ver": "Fim do guia: ver o app primeiro",
     "_a:instalar": "Abriu como instalar",
-    "deve": "Quem me deve", "ano": "Visão do ano (computador)", "_a:fatura": "Importar fatura (pelo cadastro de despesa)",
+    "deve": "Quem me deve", "ano": "Visão do ano (computador)", "voz": "Sallos Voice", "contato": "Falar com a gente", "agenda-ics": "Plantões para a agenda", "_a:fatura": "Importar fatura (pelo cadastro de despesa)",
 }
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 SEMANA = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
@@ -117,7 +117,7 @@ def variacao(agora, antes):
     return (f"{'+' if p > 0 else '−'}{abs(p)}% que o período anterior", SOBE if p > 0 else DESCE)
 
 
-def montar(r, saida):
+def montar(r, saida, extras=None):
     fontes()
     W, H = A4
     M = 40
@@ -242,6 +242,11 @@ def montar(r, saida):
         c.showPage()
         pagina_volta(c, r, W, H, M)
         rodape()
+    if extras:
+        c.showPage(); pagina_periodos(c, r, extras, W, H, M); rodape()
+        r30 = extras.get(30) or {}
+        if r30.get("por_tela"):
+            c.showPage(); pagina_telas(c, r30, W, H, M); rodape()
     c.showPage(); c.save()
 
 
@@ -316,6 +321,113 @@ def pagina_volta(c, r, W, H, M):
         c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, "Ainda sem dados do modo (começa a contar com a versão nova do app).")
 
 
+def media(a, b):
+    return f"{a / b:.1f}".replace(".", ",") if b else "—"
+
+
+def pagina_periodos(c, r, extras, W, H, M):
+    """3ª página: 3, 7 e 30 dias lado a lado, e o dia a dia das últimas 2 semanas."""
+    c.setFillColor(BRANCO); c.rect(0, 0, W, H, fill=1, stroke=0)
+    y = H - 56
+    c.setFillColor(TINTA); c.setFont("Titulo", 20); c.drawString(M, y, "Em 3, 7 e 30 dias")
+    y -= 18
+    c.setFillColor(CINZA); c.setFont("Texto", 10)
+    c.drawString(M, y, "Entre parênteses, o período de mesmo tamanho logo antes.")
+    y -= 34
+    cols = [(r["dias"], r)] + [(d, extras[d]) for d in (7, 30) if extras.get(d) and d != r["dias"]]
+    x0, cw = M + 190, (W - 2 * M - 190) / len(cols)
+    c.setFont("Forte", 8); c.setFillColor(CINZA)
+    for i, (d, _) in enumerate(cols):
+        c.drawRightString(x0 + (i + 1) * cw, y, f"{d} DIAS")
+    y -= 8
+
+    def antes(a, b):
+        return f"  ({num(b)})" if b is not None else ""
+    linhas = [
+        ("Pessoas que usaram", lambda x: (num(x["aparelhos"]), antes(0, x["aparelhos_antes"]))),
+        ("Pessoas novas", lambda x: (num(x["novos"]), "")),
+        ("Telas abertas", lambda x: (num(x["aberturas"]), antes(0, x["aberturas_antes"]))),
+        ("Telas por pessoa", lambda x: (media(x["aberturas"], x["aparelhos"]), f"  ({media(x['aberturas_antes'], x['aparelhos_antes'])})")),
+        ("Telas por pessoa, por dia", lambda x: (media(x["aberturas"], x["aparelhos"] * x["dias"]), "")),
+        ("No modo Simples", lambda x: (num((x.get("modos") or {}).get("simples", 0)), "")),
+        ("No modo Completo", lambda x: (num((x.get("modos") or {}).get("completo", 0)), "")),
+    ]
+    for nome, f in linhas:
+        c.setStrokeColor(LINHA); c.line(M, y, W - M, y)
+        y -= 17
+        c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, nome)
+        for i, (_, x) in enumerate(cols):
+            v, a = f(x)
+            wa = pdfmetrics.stringWidth(a, "Texto", 9)
+            c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(x0 + (i + 1) * cw, y, a)
+            c.setFillColor(TINTA); c.setFont("Numero", 10); c.drawRightString(x0 + (i + 1) * cw - wa, y, v)
+        y -= 8
+    y -= 34
+
+    # ---- dia a dia ----
+    c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "Dia a dia")
+    c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, "últimos 14 dias")
+    y -= 20
+    hoje = dt.date.fromisoformat(r["ate"])
+    mapa = {p["dia"]: p for p in r["por_dia"]}
+    dias14 = [hoje - dt.timedelta(days=i) for i in range(0, 14)]
+    mxv = max([int(mapa.get(d.isoformat(), {}).get("aberturas", 0)) for d in dias14] + [1])
+    cx = [M + 150, M + 250, W - M]
+    bar_x, bar_w = M + 270, W - M - 60 - (M + 270)
+    c.setFont("Forte", 8); c.setFillColor(CINZA)
+    c.drawString(M, y, "DIA"); c.drawRightString(cx[0], y, "PESSOAS"); c.drawRightString(cx[1], y, "TELAS ABERTAS"); c.drawRightString(cx[2], y, "POR PESSOA")
+    y -= 8
+    for d in dias14:
+        p_ = mapa.get(d.isoformat(), {}); a, v = int(p_.get("aparelhos", 0)), int(p_.get("aberturas", 0))
+        c.setStrokeColor(LINHA); c.line(M, y, W - M, y)
+        y -= 15
+        c.setFillColor(TINTA if a else CINZA); c.setFont("Forte", 10)
+        c.drawString(M, y, f"{SEMANA[d.weekday()]}, {d.day:02d}/{d.month:02d}" + ("  (hoje)" if d == hoje else ""))
+        c.setFont("Numero", 10); c.drawRightString(cx[0], y, num(a)); c.drawRightString(cx[1], y, num(v)); c.drawRightString(cx[2], y, media(v, a))
+        if v:
+            c.setFillColor(VERDE2 if d.weekday() < 5 else VERDE_CLARO); c.roundRect(bar_x, y - 1, max(4, bar_w * v / mxv), 8, 4, fill=1, stroke=0)
+        y -= 7
+    y -= 16
+    c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawString(M, y, "Barra clara: sábado e domingo.")
+
+
+def pagina_telas(c, r30, W, H, M):
+    """4ª página: todas as telas nos últimos 30 dias."""
+    c.setFillColor(BRANCO); c.rect(0, 0, W, H, fill=1, stroke=0)
+    y = H - 56
+    c.setFillColor(TINTA); c.setFont("Titulo", 20); c.drawString(M, y, "Todas as telas em 30 dias")
+    y -= 18
+    tot = r30["aparelhos"]
+    c.setFillColor(CINZA); c.setFont("Texto", 10)
+    c.drawString(M, y, f"De {num(tot)} pessoas que usaram o app no período.")
+    y -= 32
+    cx = [M + 320, M + 385, M + 450, W - M]
+    c.setFont("Forte", 8); c.setFillColor(CINZA)
+    c.drawString(M, y, "TELA"); c.drawRightString(cx[0], y, "PESSOAS"); c.drawRightString(cx[1], y, "% DELAS")
+    c.drawRightString(cx[2], y, "ABERTURAS"); c.drawRightString(cx[3], y, "POR PESSOA")
+    y -= 8
+    linhas = r30["por_tela"]
+    passo = max(15, min(24, (y - 110) / max(1, len(linhas))))
+    bar_x, bar_w = M + 180, 90
+    for l in linhas:
+        c.setStrokeColor(LINHA); c.line(M, y, W - M, y)
+        y -= passo - 7
+        c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, TELAS.get(l["tela"], l["tela"])[:28])
+        c.setFillColor(VERDE_FUNDO); c.roundRect(bar_x, y - 1, bar_w, 8, 4, fill=1, stroke=0)
+        c.setFillColor(VERDE2); c.roundRect(bar_x, y - 1, max(8, bar_w * min(1, l["aparelhos"] / max(1, tot))), 8, 4, fill=1, stroke=0)
+        c.setFillColor(TINTA); c.setFont("Numero", 10)
+        c.drawRightString(cx[0], y, num(l["aparelhos"])); c.drawRightString(cx[1], y, pct(l["aparelhos"], tot))
+        c.drawRightString(cx[2], y, num(l["aberturas"])); c.drawRightString(cx[3], y, media(l["aberturas"], l["aparelhos"]))
+        y -= 7
+    usadas = {l["tela"] for l in linhas}
+    paradas = [n for k, n in TELAS.items() if k not in usadas and "antiga" not in n and not k.startswith("_")]
+    if paradas and y > 70:
+        y -= 20
+        c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, "Ninguém abriu em 30 dias")
+        y -= 15
+        c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, ", ".join(paradas))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--exemplo", action="store_true")
@@ -326,7 +438,14 @@ def main():
     r = exemplo(a.dias) if a.exemplo else json.load(open(a.dados, encoding="utf-8")) if a.dados else buscar(a.dias)
     saida = a.saida or os.path.join(RAIZ, "ferramentas", "saida", f"relatorio-uso-{r['ate']}{'-exemplo' if a.exemplo else ''}.pdf")
     os.makedirs(os.path.dirname(os.path.abspath(saida)), exist_ok=True)
-    montar(r, saida)
+    extras = {}
+    if not a.dados:
+        for d in (7, 30):
+            try:
+                extras[d] = exemplo(d) if a.exemplo else buscar(d)
+            except Exception:
+                pass
+    montar(r, saida, extras)
     print(saida)
 
 
