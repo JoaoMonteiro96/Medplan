@@ -10,8 +10,9 @@ const LARGURAS = process.argv[2] ? process.argv[2].split(',').map(Number) : [344
     const { ctx, p, erros } = await abrirApp(nav, srv.url, { largura, altura: 900, tema, cenario, escala: 1 });
     const confere = async (onde) => { const s = await sobra(p); if (s > 0) problemas.push(`${largura}px ${cenario} ${tema} ${onde}: passa ${s}px da tela`); };
     if (cenario === 'novo') {
-      await confere('lançar o 1º plantão'); await p.click('#lancar-sheet [aria-label="Fechar"]'); await p.waitForTimeout(500); await confere('Hoje vazia');
-      await p.evaluate(() => [...document.querySelectorAll('[aria-label="Ajuda"], #dsb-ajuda')].find((x) => x.offsetParent).click()); await p.click('.aj-tour:not(#aj-treino)'); await p.waitForTimeout(500);
+      for (let i = 0; i < 12 && (await p.$('.bv-pular')); i++) { await confere('guia tela ' + (i + 1)); await p.click('.bv-seguir'); await p.waitForTimeout(250); }
+      await confere('escolha do modo'); await p.click('#bv-plantao'); await p.waitForSelector('#lancar-sheet'); await p.waitForTimeout(400); await confere('lançar o 1º plantão'); await p.click('#lancar-sheet [aria-label="Fechar"]'); await p.waitForTimeout(500); await confere('Hoje vazia');
+      await p.evaluate(() => [...document.querySelectorAll('[aria-label="Ajuda"], #dsb-ajuda')].find((x) => x.offsetParent).click()); await p.waitForSelector('#aj-mais'); await confere('Ajuda'); await p.click('#aj-mais'); for (const q of await p.$$('.aj-q')) await q.click(); await confere('Ajuda aberta'); await p.click('#aj-tour'); await p.waitForTimeout(500);
       for (let i = 0; i < 12 && (await p.$('.bv-seguir')); i++) { await confere('guia tela ' + (i + 1)); await p.click('.bv-seguir'); await p.waitForTimeout(250); }
     } else {
       await confere('Hoje');

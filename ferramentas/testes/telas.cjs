@@ -11,7 +11,9 @@ const SAIDA = path.join(__dirname, '..', 'saida'); fs.mkdirSync(SAIDA, { recursi
     const { ctx, p } = await abrirApp(nav, srv.url, { largura, altura, tema, cenario });
     const foto = async (nome) => { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SAIDA, `${cenario}-${nome}-${largura}-${tema}.png`) }); };
     if (cenario === 'novo') {
-      await foto('lancar'); await p.click('#lancar-sheet [aria-label="Fechar"]'); await foto('hoje');
+      for (let i = 1; i <= 12 && (await p.$('.bv-seguir')); i++) { await foto('guia' + i); if (!(await p.$('.bv-pular'))) break; await p.click('.bv-seguir'); }
+      await p.click('#bv-plantao'); await p.waitForSelector('#lancar-sheet'); await foto('lancar'); await p.click('#lancar-sheet [aria-label="Fechar"]'); await foto('hoje');
+      await p.evaluate(() => [...document.querySelectorAll('[aria-label="Ajuda"], #dsb-ajuda')].find((x) => x.offsetParent).click()); await p.waitForSelector('#ajuda'); await p.click('.aj-q >> nth=0'); await foto('ajuda'); await p.click('#aj-mais'); await foto('ajuda-mais');
     } else {
       await foto('hoje');
       for (const aba of ['calendario', 'faturamento', 'despesas']) { await irPara(p, aba); await p.evaluate(() => scrollTo(0, 0)); await foto(aba); }

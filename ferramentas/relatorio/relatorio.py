@@ -28,7 +28,7 @@ TELAS = {
     "_modo:simples": "Usou no modo Simples", "_modo:completo": "Usou no modo Completo",
     "_m:guia": "1º passo: viu o guia", "_m:plantao": "1º passo: lançou plantão", "_m:conta": "1º passo: lançou conta",
     "_m:recebi": "1º passo: marcou recebido", "_m:indicou": "Convidou um colega",
-    "_m:convite": "Chegou por convite", "_guia:direto": "Caiu direto em lançar o 1º plantão", "_guia:plantao": "Fim do guia: lançar 1º plantão", "_guia:ver": "Fim do guia: ver o app primeiro",
+    "_m:convite": "Chegou por convite", "_guia:plantao": "Fim do guia: lançar 1º plantão", "_guia:ver": "Fim do guia: ver o app primeiro",
     "_a:instalar": "Abriu como instalar",
     "voz": "Sallos Voice", "ano": "Visão do ano (computador)", "contato": "Falar com a gente", "agenda-ics": "Plantões na agenda do celular",
     "contabilidade": "Impostos",
@@ -292,7 +292,7 @@ def pagina_volta(c, r, W, H, M):
     c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "Primeiros passos")
     c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, "de quem começou nos últimos 30 dias")
     y -= 22
-    etapas = [("Começaram a usar", novos), # 25/12/2026: o guia de abertura não abre mais sozinho, então saiu da lista
+    etapas = [("Começaram a usar", novos), ("Terminaram o guia de abertura", p.get("guia", 0)),
               ("Lançaram o 1º plantão", p.get("plantao", 0)), ("Colocaram a 1ª conta", p.get("conta", 0)),
               ("Marcaram o 1º \"Caiu na conta\"", p.get("recebi", 0))]
     bar_x, bar_w = M + 190, W - 2 * M - 190 - 90

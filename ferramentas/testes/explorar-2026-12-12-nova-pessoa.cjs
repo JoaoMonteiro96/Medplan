@@ -5,9 +5,10 @@ const { servidor, abrirApp, irPara } = require('../comum.cjs');
   const s = await servidor(); const nav = await chromium.launch(); const falhas = [];
   const { ctx, p, erros } = await abrirApp(nav, s.url, { cenario: 'novo' });
   const cons = []; p.on('console', (m) => { if (m.type() === 'error') cons.push(m.text()); });
-  if (!(await p.$('#lancar-sheet'))) falhas.push('pessoa nova devia cair direto em lançar o 1º plantão');
-  if (await p.$('#boas-vindas')) falhas.push('o guia não devia abrir sozinho');
-  await p.click('#lancar-sheet [aria-label="Fechar"]');
+  let telas = 0; while (telas < 12 && (await p.$('.bv-pular'))) { await p.click('.bv-seguir'); await p.waitForTimeout(250); telas++; }
+  if (telas !== 3) falhas.push('o guia devia ter 3 telas antes da escolha do modo: ' + telas);
+  if (!(await p.$('.gb-modo [data-modo="completo"]'))) falhas.push('guia sem a escolha do modo');
+  await p.click('.bv-seguir.gb-depois');
   await p.waitForTimeout(600);
   // primeiro plantão
   await p.click('text=Lançar plantão'); await p.waitForSelector('#lancar-sheet'); await p.waitForTimeout(500);
@@ -29,7 +30,7 @@ const { servidor, abrirApp, irPara } = require('../comum.cjs');
   await irPara(p, 'inicio'); await p.waitForTimeout(600);
   if (!(await p.$('#guia-instalar'))) falhas.push('passo "Ponha o Sallos na tela do celular" não apareceu');
   else { await p.click('#guia-instalar'); await p.waitForTimeout(500); if (!(await p.$('#instalar-sheet'))) falhas.push('janela de instalar não abriu'); else { await p.click('#inst-feito'); await p.waitForTimeout(500); if ((await p.evaluate(() => localStorage.getItem('mediplan-instalado'))) !== '1') falhas.push('"Já coloquei" não gravou'); } }
-  if (!(await p.evaluate(() => /Plantão e contas do dia, de manhã/.test((document.querySelector('#convite-lembrete') || {}).textContent || '')))) falhas.push('convite "Avisar no celular" não apareceu depois do 1º plantão');
+  if (!(await p.evaluate(() => /Avisar quando .+ deve pagar|Plantão e contas do dia, de manhã/.test((document.querySelector('#convite-lembrete') || {}).textContent || '')))) falhas.push('convite "Avisar no celular" não apareceu depois do 1º plantão');
   if (await p.$('#convite-colega') && await p.$('#convite-lembrete')) falhas.push('dois convites ao mesmo tempo na Hoje');
   // primeira conta
   await irPara(p, 'despesas');

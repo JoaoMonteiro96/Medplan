@@ -141,17 +141,14 @@ function Desenho({ id }) {
   );
 }
 
+// 25/12/2026 (pedido do João): de 7 telas para 3, mais a escolha do modo. Vem logo depois da conta e termina no 1º plantão.
 // [id, onde fica no app, antes, destaque, depois, frase, só no Completo]
 // 15/12/2026 (2ª versão): o João achou a primeira "copiada" do app de exemplo. A cara agora é do Sallos:
 // "passagem de plantão" com a régua de 07h a 19h no topo, texto à esquerda, marca-texto verde e a voz de quem dá plantão.
 const BV_PASSOS = [
   ["cal", "Agenda", "Escala e dinheiro na ", "mesma folha", "", "Plantão, pagamento e conta, cada um no seu dia. Sem caderninho."],
   ["receber", "Recebimentos e Quem me deve", "Plantão feito é plantão ", "pago", "", "O Sallos sabe quando cada hospital deve pagar. Atrasou? A cobrança vai pronta, no WhatsApp ou no e-mail."],
-  ["contas", "Contas", "Nenhum boleto vence ", "escondido", "", "Cadastre uma vez. Às 7h o celular avisa o que vence no dia."],
   ["saldo", "Hoje", "Quanto sobra, ", "sem planilha", "", "O que caiu menos o que saiu, num número só. Todo dia."],
-  ["voz", "Sallos Voice", "Saiu do plantão? É ", "só falar", "", "Segure o + e conte o que aconteceu. Você confere antes de salvar."],
-  ["imposto", "Impostos", "Imposto separado ", "antes do susto", "", "Quanto guardar de cada recebimento e o lembrete no dia de pagar.", true],
-  ["invest", "Investimentos", "Sua carteira ", "num lugar só", "", "Quanto cada papel subiu ou caiu hoje, a rentabilidade e os dividendos.", true],
 ];
 
 function Titulo({ antes, palavra, depois }) {
@@ -195,7 +192,6 @@ function BoasVindas({ onFim, rever = false }) {
       {ult ? (
         <div key="ult" className="gb-corpo gb-modo">
           <Titulo antes="Como você quer " palavra="começar" depois="?" />
-          <p>Simples para plantões e contas. Completo se também investe ou cuida do imposto da sua empresa.</p>
           <ModoEscolha valor={modo} onEscolher={setModo} />
           <p className="gb-nota">Dá para trocar depois, na engrenagem. Nada se perde.</p>
         </div>
@@ -212,10 +208,10 @@ function BoasVindas({ onFim, rever = false }) {
       <div className="gb-nav">
         <button type="button" className="gb-voltar" onClick={() => ir(i - 1)} disabled={i === 0}><IconChevronLeft size={18} />Voltar</button>
         {ult
-          ? <button type="button" className="btn btn-primary gb-comecar" id="bv-treino" onClick={() => onFim(modo, { treino: true })}>Aprender a lançar</button>
+          ? <button type="button" className="btn btn-primary gb-comecar" id="bv-plantao" onClick={() => onFim(modo, { plantao: true })}>Lançar meu 1º plantão</button>
           : <button type="button" className="btn btn-primary bv-seguir gb-comecar" onClick={seguir}>{fimRever ? "Fechar" : "Continuar"}{!fimRever && <IconChevronRight size={18} />}</button>}
       </div>
-      {ult && <div className="gb-links"><button type="button" className="gb-depois" id="bv-plantao" onClick={() => onFim(modo, { plantao: true })}>Lançar meu 1º plantão</button><button type="button" className="bv-seguir gb-depois" onClick={seguir}>Ver o app</button></div>}
+      {ult && <button type="button" className="bv-seguir gb-depois" onClick={seguir}>Ver o app primeiro</button>}
     </div>
   );
 }
