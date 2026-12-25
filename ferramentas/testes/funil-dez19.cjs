@@ -30,7 +30,7 @@ const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const ou
     if (!vis) falhas.push(w + ': "Ver o app primeiro" fora da tela');
     if (FOTOS) await p.screenshot({ path: `${out}/guia-fim-${w}-${tema}.jpg`, quality: 85 });
     await p.click('#bv-plantao'); await p.waitForTimeout(1500);
-    const form = await p.evaluate(() => !!document.querySelector('#pa-salvar, #pl-local, .plf, [id^="pa-"]'));
+    const form = await p.evaluate(() => !!document.querySelector('#lancar-sheet #lz-nome'));
     if (!form) falhas.push(w + ': cadastro de plantão não abriu');
     if (FOTOS) await p.screenshot({ path: `${out}/guia-plantao-${w}-${tema}.jpg`, quality: 85 });
     const fila = JSON.parse(await p.evaluate(() => localStorage.getItem('mediplan-uso-fila') || '{}'));
@@ -57,7 +57,9 @@ const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const ou
     if (nome === 'iphone' && !temInst) falhas.push('iphone: sem a dica de instalar antes');
     // 20/12/2026: a dica de instalar aparece nos dois, já aberta na primeira vez, com os passos do aparelho
     if (!temInst) falhas.push(nome + ': sem a dica de instalar no início');
-    else { const t = await p.innerText('#auth-inst'); if ((await p.$$('#auth-inst li')).length < 3) falhas.push(nome + ': a dica devia abrir sozinha na primeira vez'); if (nome === 'iphone' ? !/Tela de Início/.test(t) : !/três pontinhos|Instalar/.test(t)) falhas.push(nome + ': passos do aparelho errado'); }
+    else { const t = await p.innerText('#auth-inst'); if ((await p.$$('#auth-inst li')).length < 3) falhas.push(nome + ': a dica devia abrir sozinha na primeira vez'); if (nome === 'iphone' ? !/Tela de Início/.test(t) : !/Instalar e criar atalho/.test(t)) falhas.push(nome + ': passos do aparelho errado');
+      if (!(await p.$$eval('#auth-inst .inst-3 span', (l) => l.every((e) => { const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = e.closest('li').getBoundingClientRect(); return a.left >= b.left + 2 && a.right <= b.right - 2; })))) falhas.push(nome + ': texto saindo do quadrinho');
+      for (const k of ['safari', 'google']) if (!(await p.isVisible(`#auth-inst [data-inst-nav="${k}"]`))) falhas.push(nome + ': sem a opção ' + k); }
     const larg = await p.evaluate(() => document.documentElement.scrollWidth); if (larg > 391) falhas.push(nome + ': convite sai da tela');
     if (FOTOS) await p.screenshot({ path: `${out}/convite-${nome}.jpg`, quality: 85 });
     await ctx.close();

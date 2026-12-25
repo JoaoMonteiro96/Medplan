@@ -102,13 +102,16 @@ const irPara = async (p, a) => {
     await ctx.close();
   };
   const lista = RAPIDO ? APARELHOS.filter((a, i) => [0, 2, 7, 8, 12, 15].includes(i)) : APARELHOS;
+  const fila = []; // quatro celulares por vez
+  const passo = (...x) => fila.push(x);
   for (const a of lista) {
-    await passar(a, a.w, a.h, 1, 'padrão', a.w >= 344);                     // como deve aparecer
+    passo(a, a.w, a.h, 1, 'padrão', a.w >= 344);                     // como deve aparecer
     if (a.w < 344) continue;
-    await passar(a, a.w, a.h, 1.15, 'letra 115%', true);                    // pior caso: a letra do aparelho escapou
-    await passar(a, a.w, a.h, 1.3, 'letra 130%', a.w >= 390);
-    for (const z of a.zoom) await passar(a, z, Math.round(a.h * z / a.w), 1, 'zoom de tela ' + z, z >= 344);
+    passo(a, a.w, a.h, 1.15, 'letra 115%', true);                    // pior caso: a letra do aparelho escapou
+    passo(a, a.w, a.h, 1.3, 'letra 130%', a.w >= 390);
+    for (const z of a.zoom) passo(a, z, Math.round(a.h * z / a.w), 1, 'zoom de tela ' + z, z >= 344);
   }
+  await Promise.all([0, 1, 2, 3].map(async () => { while (fila.length) await passar(...fila.shift()); }));
   // 3) padrão único: mesma letra em todos os celulares
   const nomes = Object.keys(tamanhos); const base = tamanhos[nomes.find((n) => /S20/.test(n)) || nomes[0]] || {};
   nomes.forEach((n) => Object.keys(base).forEach((k) => { if (tamanhos[n][k] !== undefined && Math.abs(tamanhos[n][k] - base[k]) > 0.6) falhas.push(`${n}: letra de "${k}" com ${tamanhos[n][k]} px (o padrão é ${base[k]} px)`); }));

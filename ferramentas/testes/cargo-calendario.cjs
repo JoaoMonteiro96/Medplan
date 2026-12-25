@@ -39,7 +39,7 @@ const OUT = path.join(__dirname, '..', 'saida');
     }
     // apagar o dia e desfazer
     const n1 = (await dados()).presencas.length;
-    await p.evaluate((n) => { const it = [...document.querySelectorAll('.dia-it')].find((x) => x.textContent.includes(n) && x.textContent.includes('Cargo fixo')); it.querySelector('.btn-icon').click(); }, cargo); await p.waitForTimeout(700);
+    await p.evaluate((n) => { const it = [...document.querySelectorAll('.dia-it')].find((x) => x.textContent.includes(n) && x.textContent.includes('Cargo fixo')); it.querySelector('.btn-icon').click(); }, cargo); await p.waitForTimeout(300); await p.click('#apagar-dia [data-apagar="um"]'); await p.waitForTimeout(700);
     if ((await dados()).presencas.length !== n1 - 1) falhas.push('não apagou o dia');
     await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Desfazer$/.test(x.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(700);
     if ((await dados()).presencas.length !== n1) falhas.push('Desfazer não devolveu o dia');

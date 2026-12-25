@@ -24,7 +24,11 @@ const QuemDeveTela = telaDepois(() => import("./telas/computador.jsx").then((m) 
 const PlantoesResumoPc = telaDepois(() => import("./telas/computador.jsx").then((m) => ({ default: m.PlantoesResumoPc })));
 // 13/12/2026: Sallos Voice (lançar por fala ou texto)
 const VozSheet = telaDepois(() => import("./telas/voz.jsx"));
-const TELAS_DEPOIS = [VozSheet, ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
+// 23/12/2026: lançar plantão ou cargo fixo numa tela só (botão +)
+const LancarSheet = telaDepois(() => import("./telas/lancar.jsx"));
+// 23/12/2026: treino "Toque guiado" (lançar um plantão em 7 toques)
+const Treino = telaDepois(() => import("./telas/treino.jsx"));
+const TELAS_DEPOIS = [LancarSheet, Treino, VozSheet, ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
 
 const STORAGE_KEY = "mediplan-data-v2";
 const ESTRAGADO_KEY = "mediplan-data-estragado"; // cópia do texto que não abriu (12/12/2026)
@@ -2163,8 +2167,8 @@ const AJUDA = [
   { c: "contas", q: "Como lançar um gasto falando?", p: ["Em Contas, toque em Falar (ou no botão verde + e no microfone, no canto de cima).", "Diga: Gastei 250 reais de gasolina hoje.", "Confira nome, valor, dia e categoria e toque em Confirmar. Se você trocar a categoria, o Sallos lembra dela na próxima vez.", "Ainda não pagou? Toque em Ainda vou pagar antes de confirmar.", "Dois gastos de uma vez: Gastei 50 no mercado e 30 na farmácia."] },
   { c: "conta", q: "O que eu falo vai para uma inteligência artificial?", p: ["Com a conta aberta e internet, sim: a frase vai para um serviço de inteligência artificial, que devolve uma ficha (ação, dia, hospital, valor) para você conferir.", "Junto vão só os nomes dos seus hospitais e cargos e os dias dos plantões próximos. Nenhum valor guardado no app vai.", "Sem conta ou sem internet, o próprio app entende as frases simples, no aparelho.", "A IA não mexe nos seus dados: quem grava é o app, depois do seu Confirmar."] },
   { c: "comecar", q: "O que o Sallos é e o que não é?", p: ["O Sallos organiza: plantões, recebimentos, contas, impostos e investimentos num lugar só.", "Não é contador: os impostos são estimativas. Confirme com seu contador antes de pagar ou declarar.", "Não é corretora nem consultoria: mostra números, não diz o que comprar ou vender.", "Simulações (metas, menos plantões, rendimento por ano) não são previsão: o passado não garante o futuro.", "Cotações e dividendos vêm da bolsa e de serviços de fora, e podem atrasar. Confira na sua corretora.", "O app não movimenta dinheiro nem entra na sua conta do banco."] },
-  { c: "comecar", q: "Como instalo o Sallos no iPhone?", p: ["Abra sallos.com.br no Safari.", "Toque em Compartilhar e em Adicionar à Tela de Início.", "Já lançou dados pelo Safari? Crie a conta antes (engrenagem › Nuvem e conta): sem conta, eles não vão junto para o ícone.", "Abra o Sallos pelo ícone que apareceu. Ele funciona como um aplicativo.", "Não tem na loja de aplicativos: a instalação é pelo site."] },
-  { c: "comecar", q: "Como instalo o Sallos no Android? Tem na loja de aplicativos?", p: ["Não tem na loja: o Sallos se instala pelo site.", "Abra sallos.com.br no Chrome.", "Toque nos três pontinhos, em cima, e em Instalar aplicativo (ou Adicionar à tela inicial).", "Abra pelo ícone. Segurando o dedo nele, aparecem os atalhos Lançar plantão e Pagar conta."] },
+  { c: "comecar", q: "Como instalo o Sallos no iPhone?", p: ["Abra sallos.com.br no Safari ou no Google Chrome.", "Toque em Compartilhar (o quadrado com a seta para cima) e em Adicionar à Tela de Início.", "Não achou o Compartilhar no Safari? Toque antes nos três pontinhos ou nos três risquinhos ao lado do endereço.", "No Chrome, precisa do iOS 16.4 ou mais novo. Se a opção não aparecer, use o Safari.", "Já lançou dados pelo navegador? Crie a conta antes (engrenagem › Nuvem e conta): sem conta, eles não vão junto para o ícone.", "Abra o Sallos pelo ícone que apareceu. Ele funciona como um aplicativo.", "Não tem na loja de aplicativos: a instalação é pelo site."] },
+  { c: "comecar", q: "Como instalo o Sallos no Android? Tem na loja de aplicativos?", p: ["Não tem na loja: o Sallos se instala pelo site.", "Abra sallos.com.br no Google Chrome.", "Toque nos três pontinhos, em cima, desça o menu e toque em Instalar e criar atalho. No Chrome mais antigo, o nome é Adicionar à tela inicial.", "Abra pelo ícone. Segurando o dedo nele, aparecem os atalhos Lançar plantão e Pagar conta."] },
   { c: "comecar", q: "O Sallos funciona sem internet?", p: ["Sim. Depois da primeira vez, o app abre e mostra os seus dados sem internet.", "Dá para lançar plantões e contas e marcar o que caiu e o que foi pago. Fica salvo no aparelho e vai para a nuvem quando a internet voltar.", "Precisam de internet: entrar na conta, a nuvem, cotações, dividendos e a busca e a análise de papéis."] },
   { c: "comecar", q: "Apareceu \"Não deu para abrir esta tela agora\" ou \"Nova versão do Sallos pronta\". O que faço?", p: ["Não deu para abrir esta tela agora: a tela não baixou. Confira a internet e toque em Atualizar.", "Nova versão do Sallos pronta: toque em Atualizar para usar a versão nova. Os seus dados continuam."] },
   { c: "comecar", q: "Qual a diferença entre o modo Simples e o Completo?", p: ["O Simples mostra plantões, recebimentos, contas, quem está te devendo e quanto separar para o imposto.", "O Completo mostra também investimentos, metas, impostos (guias, notas e IR) e Importar.", "Para trocar, toque na engrenagem, em Modo do app. Nenhum dado se perde."], ir: "backup" },
@@ -2183,23 +2187,23 @@ const AJUDA = [
   { c: "comecar", q: "Como procuro uma tela, um hospital ou uma conta?", pc: true, p: ["No computador, clique em Buscar, no topo, ou aperte Ctrl + K (no Mac, ⌘ + K) ou a tecla /.", "Digite o que procura: o nome de uma tela, de um hospital, de uma conta, o código de um papel ou um mês (ex.: março).", "Use as setas para escolher e Enter para abrir."] },
   { c: "comecar", q: "Como baixo uma planilha (Excel)?", pc: true, p: ["No computador, as tabelas têm o botão Baixar planilha: Visão do ano, Recebimentos, Plantões por hospital, Contas, Rentabilidade mês a mês e Dividendos por papel.", "O arquivo abre no Excel, no Google Planilhas e no Numbers.", "Abriu tudo numa coluna só? No Excel, use Dados › De Texto/CSV e escolha ponto e vírgula como separador.", "Com os valores ocultos (olho), a planilha não baixa: mostre os valores antes."] },
   { c: "receber", q: "Como vejo quem está me devendo e há quanto tempo?", p: ["No celular: no modo Simples, toque em Me devem, na barra de baixo; no Completo, em Mais e depois em Quem me deve. No computador: Quem me deve, na barra do lado.", "No topo aparece quanto falta receber e quanto já passou do dia de cair. A barra separa o que está no prazo do que atrasou há até 30 dias, de 31 a 60 e há mais de 60.", "Toque num hospital para ver cada plantão que falta cair. Toque em Recebi quando o dinheiro entrar.", "Cobrar abre a mensagem pronta para o financeiro do hospital, no WhatsApp ou no e-mail."], ir: "deve" },
-  { c: "plantoes", q: "Como lanço um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia. Em Lançar neste dia, toque no hospital: já entra com o valor e o turno do último. Se o dia já tem plantão, toque antes em Lançar mais neste dia.", "Para outro valor ou turno, toque em Outro (na primeira vez, Plantão, cargo ou evento): escolha o hospital, o turno (SD de dia, SN à noite) e confira o valor.", "Também dá pelo botão verde + (no computador, Novo lançamento) › Plantão.", "Plantão que se repete: em Mais opções, use Repete a cada (1, 2, 3 ou 4 semanas). Pelo +, escolha Fixo, se repete."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um plantão?", p: ["Toque no botão verde + (no computador, Novo lançamento) › Plantão.", "Toque no hospital, no turno (SD de dia, SN à noite, 24h ou Outro) e em todos os dias que você vai trabalhar. O valor já vem igual ao do último plantão; para mudar, toque em Mudar.", "Plantão que se repete: em Repete, escolha Semanal, Quinzenal ou 4 semanas.", "Hospital novo: toque em Novo hospital, escreva o nome, marque os dias e diga quanto e quando ele paga.", "Toque em Lançar. Dá para desfazer logo depois.", "Um dia só: em Plantões (no celular, aba Agenda), toque no dia e no hospital. Se o dia já tem plantão, toque antes em Lançar mais neste dia."], treino: true, ir: "calendario" },
   { c: "plantoes", q: "Mudei o valor de um plantão. Dá para mudar os outros do mesmo hospital?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Mude o valor, o turno ou as horas. Já fica salvo.", "Em Valer para quais plantões?, toque em Daqui em diante: os próximos plantões do hospital ainda não recebidos mudam juntos.", "Os anteriores não mudam. Errou? Toque em Desfazer."], ir: "calendario" },
-  { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo.", "Diga o nome, o salário do mês, o dia em que cai e os dias da escala.", "O salário entra sozinho todo mês em Recebimentos, e a escala aparece no calendário.", "Em Plantões (no celular, aba Agenda): toque no dia e, em Lançar neste dia, toque no cargo para anotar as horas. Para mudar o salário ou a escala, toque no nome do cargo no dia e em Editar cargo."], ir: "calendario" },
-  { c: "plantoes", q: "Não trabalhei num dia do cargo fixo. Como tiro?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do cargo.", "Toque em Não trabalhei neste dia. O dia fica como não trabalhado.", "Mudou de ideia? Toque em Voltar a contar."], ir: "calendario" },
+  { c: "plantoes", q: "Como lanço um cargo fixo com salário (diarismo, coordenação)?", p: ["Toque no + e escolha Cargo fixo › Novo cargo (no primeiro, o campo do nome já aparece).", "Escreva o nome, escolha o turno e toque nos dias. Em Repete, escolha Semanal para os mesmos dias toda semana.", "Toque em Continuar e diga o salário, como o dinheiro chega até você e o dia em que cai.", "O salário entra sozinho todo mês em Recebimentos, e os dias aparecem no calendário.", "Para mudar o salário, o imposto ou a escala: + › Cargo fixo, toque no cargo e em Salário, escala e imposto."], ir: "calendario" },
+  { c: "plantoes", q: "Não trabalhei num dia do cargo fixo. Como tiro?", p: ["Toque no + e escolha Cargo fixo. Os dias do cargo já vêm marcados.", "Toque no dia para tirar. Trocou de dia? Toque também no dia novo.", "Toque em Salvar. O salário não muda e dá para desfazer.", "Também dá pelo calendário: toque no dia, no nome do cargo e em Não trabalhei neste dia."], ir: "calendario" },
   { c: "comecar", q: "O que é o \"Seu ano no Sallos\"?", p: ["Em dezembro e janeiro aparece na Hoje a faixa Seu (ano) no Sallos.", "Toque nela: o app mostra o ano em telas (plantões, horas, quanto entrou, quem mais pagou, contas e investimentos).", "Na última tela, Compartilhar imagem gera uma imagem do seu ano. Os valores em reais só entram se você marcar Mostrar quanto ganhei.", "O X fecha a faixa até o ano seguinte."], ir: "inicio" },
   { c: "plantoes", q: "O que são as letras, a lua e o 24 nos dias do calendário?", p: ["No celular, cada plantão ou cargo do dia aparece com a sigla do hospital, na cor dele. Embaixo do calendário, a lista mostra a sigla ao lado do nome.", "Lua: plantão da noite. 24: plantão de 24 horas. Sem sinal: de dia.", "O de dia aparece primeiro e o da noite por último. Com mais de 3 no dia, aparece +1, +2: toque no dia para ver todos.", "Para trocar a sigla, toque no dia, no nome do hospital e escreva em Sigla no calendário (até 4 letras). Em branco, o Sallos escolhe pelo nome."], ir: "calendario" },
   { c: "plantoes", q: "Como mudo ou apago um plantão?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque no nome do hospital para mudar o valor, o turno, as horas ou a cor.", "Para apagar, toque no nome do hospital e depois em Apagar este plantão.", "Para tirar vários do mesmo hospital, abra o plantão e use Apagar vários de (hospital).", "Errou? Toque em Desfazer no aviso que aparece embaixo."], ir: "calendario" },
-  { c: "plantoes", q: "Como mudo o imposto, a forma de receber ou o prazo de um hospital? Como apago um hospital?", p: ["Imposto e forma de receber: toque no + › Plantão, escolha o hospital, abra Mais opções, mude e salve o plantão. Passa a valer para o hospital.", "Prazo: em Plantões (no celular, aba Agenda), abra um plantão do hospital, mude o Prazo de pagamento e toque em Daqui em diante.", "Ficha do hospital e Excluir: num mês sem lançamento dele, abra Plantões › Recebimentos › Outros hospitais e receitas e toque no lápis.", "Excluir apaga também os plantões do hospital, até os já recebidos. Tem Desfazer. Para apagar só plantões, abra um e use Apagar vários de (hospital)."], ir: "calendario" },
+  { c: "plantoes", q: "Como mudo o imposto, a forma de receber ou o prazo de um hospital? Como apago um hospital?", p: ["Imposto e forma de receber: toque no + › Plantão, escolha o hospital e toque em Mudar. Passa a valer para o hospital quando você lança o plantão.", "Prazo: em Plantões (no celular, aba Agenda), abra um plantão do hospital, mude o Prazo de pagamento e toque em Daqui em diante.", "Ficha do hospital e Excluir: num mês sem lançamento dele, abra Plantões › Recebimentos › Outros hospitais e receitas e toque no lápis.", "Excluir apaga também os plantões do hospital, até os já recebidos. Tem Desfazer. Para apagar só plantões, abra um e use Apagar vários de (hospital)."], ir: "calendario" },
   { c: "plantoes", q: "Como escolho o que aparece no calendário?", p: ["Toque na engrenagem e abra Calendário.", "Em O que aparece no calendário, escolha Plantões, pagamentos e contas ou Só os plantões.", "Ali também dá para a semana começar no domingo ou na segunda."], ir: "backup" },
-  { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque em Outro (na primeira vez, Plantão, cargo ou evento; se o dia já tem plantão, antes em Lançar mais neste dia) e escolha Evento.", "Digite o nome e, se quiser, a hora, e toque em Salvar evento.", "O evento aparece em roxo. Toque nele para mudar; a lixeira ao lado apaga."], ir: "calendario" },
+  { c: "plantoes", q: "Como coloco um compromisso no calendário (congresso, consulta)?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Toque em Evento (se o dia já tem plantão, antes em Lançar mais neste dia).", "Digite o nome e, se quiser, a hora, e toque em Salvar evento.", "O evento aparece em roxo. Toque nele para mudar; a lixeira ao lado apaga."], ir: "calendario" },
   { c: "plantoes", q: "Como planejo minhas férias?", p: ["Em Plantões (no celular, aba Agenda), toque em Férias.", "Escolha o primeiro e o último dia.", "O app mostra os plantões para passar, quanto você deixa de receber e se as contas continuam pagas.", "Toque em Salvar no calendário. Os dias ficam em azul."], ir: "calendario" },
-  { c: "plantoes", q: "Como apago um plantão que se repete? E os plantões das férias?", p: ["Em Plantões (no celular, aba Agenda), toque no dia e no nome do hospital.", "Em Plantão que se repete, toque em Apagar este e os (N) seguintes.", "Para tirar vários de um hospital, use Apagar vários de (hospital) e escolha De hoje em diante ou Todos.", "Férias: toque em Férias, escolha os dias e toque em Tirar os plantões da agenda (o botão mostra quantos são)."], ir: "calendario" },
+  { c: "plantoes", q: "Como apago um plantão que se repete? E os plantões das férias?", p: ["Em Plantões (no celular, aba Agenda), toque no dia.", "Arraste o plantão para a esquerda. No computador, clique nele e em Apagar este plantão.", "Escolha Só este ou todos daquele dia da semana, deste em diante.", "Para tirar vários de um hospital, use Apagar vários de (hospital) e escolha De hoje em diante ou Todos.", "Férias: toque em Férias, escolha os dias e toque em Tirar os plantões da agenda (o botão mostra quantos são)."], ir: "calendario" },
   { c: "plantoes", q: "Como sei se vale a pena aceitar um plantão?", p: ["Abra Vale a pena?: toque no botão + e depois na calculadora, no canto de cima da janela.", "Digite o valor oferecido e as horas.", "O app mostra quanto entra de verdade, quanto dá por hora e compara com a sua média."] },
-  { c: "invest", q: "Como lanço um investimento?", p: ["Em Investimentos, toque em Novo investimento e escolha Compra / aporte.", "Escolha a classe (ação, fundo imobiliário, ETF, renda fixa, fundo de investimento, exterior, cripto) e o código ou o nome.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "Como lanço um investimento?", p: ["Em Investimentos, toque em Novo investimento e deixe marcado Compra.", "Toque no tipo (começa em Ações) para escolher outro: fundo imobiliário, ETF, exterior, renda fixa, fundo de investimento, reserva, cripto. Depois digite o código ou o nome.", "Em ações, FIIs, ETFs e exterior, preencha a quantidade e o preço médio que você pagou. O app calcula o total.", "Se já tinha esse investimento antes de usar o app, marque Já tinha antes de usar o app. Ele não sai do caixa do mês."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como importo a nota da corretora?", p: ["Abra Importar (no celular, em Mais).", "Nota de corretagem traz as compras e vendas do mês. Minha carteira traz o que você já tem.", "Envie o PDF, a planilha ou a foto. Se o PDF tiver senha, o app pede.", "Confira o que o app leu e toque em Importar."], m: "completo", ir: "importar" },
   { c: "invest", q: "O app não leu minha nota ou minha fatura. O que faço?", p: ["Use o arquivo original da corretora ou do banco. Fatura: prefira CSV ou OFX; PDF escaneado o app não lê. Nota escaneada: envie como foto.", "Foto da nota: de frente, nítida, só a parte dos negócios. PDF com senha: o app pede (em geral, os primeiros dígitos do CPF).", "Apareceu A soma não bate com a nota? Compare as linhas com a nota. Na que estiver errada, escolha Ignorar e lance à mão em Investimentos.", "Importou errado? Em Importar, em Importações anteriores, toque em Desfazer."], m: "completo", ir: "importar" },
-  { c: "invest", q: "Como lanço cripto ou ações dos Estados Unidos?", p: ["Em Investimentos, toque em Novo investimento e escolha Compra / aporte.", "Cripto (Bitcoin ou Ethereum): digite a quantidade e quanto pagou em reais. A cotação atualiza sozinha.", "Exterior: digite a quantidade e o preço médio em dólar. O app guarda o dólar do dia de cada compra e mostra quanto o dólar fez você ganhar ou perder."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "Como lanço cripto ou ações dos Estados Unidos?", p: ["Em Investimentos, toque em Novo investimento, deixe Compra marcado e toque no tipo para escolher Cripto ou Exterior.", "Cripto (Bitcoin ou Ethereum): digite a quantidade e quanto pagou em reais. A cotação atualiza sozinha.", "Exterior: digite a quantidade e o preço médio em dólar. O app guarda o dólar do dia de cada compra e mostra quanto o dólar fez você ganhar ou perder."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como pesquiso uma ação ou FII que não tenho?", p: ["Em Investimentos, use a caixa Pesquisar ação, FII ou ETF, no topo.", "Digite o código ou o nome (ex.: PETR4, HGLG, Kinea).", "Toque no resultado para ver preço, faixa de 52 semanas, gráfico e proventos. Os indicadores (P/L, P/VP, rendimento) aparecem para quem entrou na conta.", "São só números para você avaliar: o Sallos não recomenda compra nem venda."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Como vejo o gráfico de velas e os suportes e resistências de um papel?", p: ["Abra o papel: em Investimentos › Ativos, toque nele e em Análise completa, ou pesquise o código no topo de Investimentos.", "No gráfico, escolha Linha ou Velas. Cada vela é um dia (em períodos longos, uma semana ou um mês): verde quando fechou acima da abertura, vermelha quando fechou abaixo. Com as velas, o volume aparece embaixo.", "Toque em Suporte e resistência para ligar as linhas: as laranja, acima do preço, são as resistências; as azuis, abaixo, são os suportes. São preços em que o papel parou outras vezes. Tocar de novo tira.", "Para aproximar ou afastar, abra ou feche dois dedos em cima do gráfico (no computador, Ctrl + rodinha). O período acompanha.", "Toque numa vela para ver abertura, máxima, mínima, fechamento e volume do dia. O botão do canto abre o gráfico em tela cheia.", "O gráfico é por dia (não é minuto a minuto). São só contas sobre o preço: o Sallos não diz quando comprar nem vender."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "O que mostra o gráfico do patrimônio?", m: "completo", p: ["Em Investimentos, o cartão do topo mostra uma barra por mês.", "A parte verde-escura é o que você aplicou. Em cima, verde-claro é o ganho e vermelho é a perda daquele mês.", "Os valores ficam ao lado. No computador, clique numa barra para ver o valor do mês.", "Use 1M, 6M, 1A e Tudo para mudar o período."], ir: "investimentos" },
@@ -2212,7 +2216,7 @@ const AJUDA = [
   { c: "invest", q: "Como mostro o rendimento da renda fixa e dos fundos de investimento?", m: "completo", p: ["Em Investimentos › Ativos, toque no título ou no fundo.", "Digite o Saldo hoje e o Rendimento que a corretora mostra e toque em Salvar. O valor investido fica igual ao da corretora.", "Ou mande o print da corretora em Importar › Minha carteira › Print do app. O app lê o nome, o saldo e o rendimento da lista de renda fixa, da lista de fundos de investimento ou da tela de um título só.", "Se o título ou o fundo já está no app, o print só corrige o valor, sem somar.", "Atualize uma vez por mês. No CDB e na renda fixa, o app também pode estimar sozinho: toque em Estimar o rendimento."], ir: "investimentos" },
   { c: "invest", q: "Como o Sallos estima o rendimento do CDB e da renda fixa?", m: "completo", p: ["Em Investimentos › Ativos, toque no título (CDB, LCI, LCA, Tesouro).", "Toque em Estimar o rendimento e escolha % do CDI, Prefixado ou IPCA +. Escreva o número (por exemplo, 110) e toque em Usar.", "O valor de hoje passa a crescer todo dia, com a marca estimado. A conta começa no dia do lançamento ou no último saldo que você informou.", "É uma estimativa, antes do imposto de renda: o saldo da corretora pode ser um pouco diferente. No Tesouro prefixado e IPCA+, o preço muda todo dia e a diferença pode ser maior.", "Quer acertar? Digite o Saldo hoje (ou mande o print da corretora): a estimativa continua a partir dele.", "Para parar, toque em Desligar. Fundos de investimento não têm estimativa."], ir: "investimentos" },
   { c: "invest", q: "Como corrijo o valor de uma renda fixa ou tiro um ativo?", p: ["Em Investimentos, aba Ativos, toque no ativo.", "Na renda fixa e nos fundos de investimento, mude o Valor investido e toque em Salvar valor.", "Para tirar um ativo que não foi vendido, toque em Remover e em Remover da carteira. Tem Desfazer."], m: "completo", ir: "investimentos" },
-  { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", p: ["Lance a venda em Investimentos › Novo investimento › Venda / resgate, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], m: "completo", ir: "investimentos" },
+  { c: "invest", q: "Como vejo o lucro ou prejuízo das minhas vendas (day trade e swing trade)?", p: ["Lance a venda em Investimentos › Novo investimento › Venda, com quantidade e preço de venda.", "Abra a aba Vendas: cada venda mostra o lucro ou prejuízo em R$ e em %, pelo preço médio.", "Venda no mesmo dia da compra do mesmo papel é day trade (usa o preço da compra do dia); as outras são swing trade.", "Em cima, o resultado do mês, do ano ou de tudo, separado em day trade e swing trade. Toque num deles para filtrar a lista."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Preciso pagar imposto sobre as vendas de ações?", p: ["Em Investimentos › Vendas, veja o quadro Imposto das vendas de (mês). Ele aparece no mês em que houve venda; exterior e cripto ficam de fora.", "Ações em swing trade: se as vendas de ações do mês somam até R$ 20 mil, o lucro é isento; passou, paga 15% do lucro.", "Day trade paga 20%; FII paga 20%; ETF paga 15%, sem isenção. Prejuízo de um mês abate o lucro dos meses seguintes.", "O app mostra o valor do DARF (código 6015) e a data limite: último dia útil do mês seguinte. Confira com seu contador."], m: "completo", ir: "investimentos" },
   { c: "invest", q: "Apaguei um lançamento sem querer. E agora?", m: "completo", p: ["Antes de apagar, o app pergunta se você tem certeza.", "Se apagou, toque em Desfazer no aviso que aparece embaixo da tela, logo em seguida."], ir: "investimentos" },
   { c: "invest", q: "Quando posso dar menos plantões?", p: ["Abra Metas (no celular, pelo Mais).", "O cartão Quando posso dar menos plantões? mostra quantos plantões por mês o rendimento dos seus investimentos já paga hoje.", "Embaixo, quantos plantões a menos você pode dar em 1, 3, 5 e 10 anos, se continuar investindo como nos últimos meses, e o ano em que o rendimento paga todas as suas contas.", "Toque em Ajustar a conta para mudar o patrimônio, quanto investe, o valor do plantão, os plantões por mês, o gasto e o rendimento por ano.", "É uma simulação com os seus números: não promete rendimento."], m: "completo", ir: "metas" },
@@ -2229,7 +2233,7 @@ const AJUDA = [
   { c: "receber", q: "Como marco que o dinheiro caiu?", p: ["Na Hoje, o app pergunta Caiu na conta?: toque em Sim.", "Ou em Plantões › Recebimentos, toque em Recebi na linha. Recebi todos marca tudo de uma vez.", "Marcou errado? Toque em Desfazer no aviso."], ir: "faturamento" },
   { c: "receber", q: "Como cobro um hospital que atrasou?", p: ["No recebimento atrasado, toque em Cobrar.", "Escolha por onde cobrar: Celular (WhatsApp) ou E-mail.", "Na primeira vez, digite o WhatsApp ou o e-mail do financeiro e toque em Salvar.", "Escolha o tom da mensagem: Cordial, Direto ou Firme. Dá para mudar o texto à mão.", "Toque em Enviar: o WhatsApp ou o seu app de e-mail abre com a mensagem pronta, listando o que está atrasado.", "Para mudar o contato, toque em Editar ao lado dele (ali mesmo ou na engrenagem, em Hospitais)."], ir: "faturamento" },
   { c: "receber", q: "Meu salário mudou. Como atualizo sem mudar os meses passados?", p: ["Em Plantões › Recebimentos, toque na linha do cargo. Receita que se repete: abra Recebimentos de todo mês, toque nela e no lápis.", "Digite o valor novo.", "Em Vale para quais meses?, escolha Só (o mês aberto), Daqui em diante ou Todos os meses, e toque em Salvar alterações.", "Com Só ou Daqui em diante, os meses anteriores continuam com o valor antigo."], ir: "faturamento" },
-  { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital costuma pagar?, toque em Dia fixo do mês e, em Que dia o dinheiro cai?, toque no dia (5, 10, 15, 20, 25, 30 ou Outro).", "Hospital que já existe: ao lançar o plantão, abra Mais opções e, em Quando você recebe? (pelo botão +, Quando paga), toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Se o hospital não conta o mês de 1 a 31, escolha em Quais plantões entram em cada pagamento? (De 16 a 15, De 21 a 20 ou Outro). Embaixo aparece um exemplo de quando cada plantão cai.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
+  { c: "receber", q: "O hospital paga num dia fixo do mês. Como coloco?", p: ["Hospital novo: ao lançar o primeiro plantão, em Quando esse hospital paga?, toque em Dia fixo do mês e, em Que dia o dinheiro cai?, toque no dia (5, 10, 15, 20, 25, 30 ou Outro).", "Hospital que já existe: ao lançar o plantão, toque em Mudar e, em Quando esse hospital paga?, toque em Dia fixo do mês.", "Os plantões do mês caem juntos nesse dia do mês seguinte.", "Se o hospital não conta o mês de 1 a 31, escolha em Quais plantões entram em cada pagamento? (De 16 a 15, De 21 a 20 ou Outro). Embaixo aparece um exemplo de quando cada plantão cai.", "Para os já lançados: em Plantões (no celular, aba Agenda), abra um plantão, mude o Prazo de pagamento (ex.: Todo dia 15) e toque em Daqui em diante."], ir: "calendario" },
   { c: "receber", q: "Como lanço uma receita que não é plantão?", p: ["Toque no + .", "Receita que se repete: aluguel, pró-labore, dividendos fixos. Entra todo mês.", "Receita única: 13º, restituição, um Pix que te deviam."] },
   { c: "contas", q: "Como cadastro uma conta fixa? E um gasto de uma vez só?", p: ["Toque no + e escolha Despesa.", "Digite o nome e o valor e escolha a categoria (as que você mais usa aparecem primeiro; Mais mostra todas).", "Conta fixa: marque Todo mês e ponha o dia do vencimento. Ela volta sozinha nos próximos meses.", "Gasto de uma vez só: deixe Só este mês. O vencimento já vem no dia de hoje; mude se for vencer em outro dia."], ir: "despesas" },
   { c: "contas", q: "Como anexo a nota ou o recibo de uma despesa? O que é o selo \"IR\"?", p: ["Ao lançar a despesa (+ › Despesa), toque em Anexar recibo. Numa conta já lançada, abra a conta em Contas e toque em Anexar nota fiscal ou recibo.", "Vale PDF ou foto de até 10 MB. Fica guardado no aparelho e, com a conta ligada, na sua nuvem.", "O selo IR aparece ao lado do gasto que conta no imposto de renda. Plano de saúde, consulta, exame, escola e faculdade entram sozinhos; remédio, óculos, curso e congresso não. Toque no selo para ver o motivo ou tirar aquele gasto.", "Para marcar outro gasto, abra a conta em Contas e toque no IR cinza ao lado de Categoria.", "A soma aparece em Impostos › IR do ano e no relatório do contador (modo Completo)."], ir: "despesas" },
@@ -2248,7 +2252,7 @@ const AJUDA = [
   { c: "impostos", q: "A tela Impostos sumiu. O que é o Imposto padrão?", p: ["A tela Impostos só aparece no modo Completo. Para trocar, toque na engrenagem, em Modo do app.", "Imposto padrão (engrenagem › Hospitais, em Hospital novo começa com) é a porcentagem com que um hospital novo começa. Dá para mudar a de cada hospital depois."], ir: "backup" },
   { c: "avisos", q: "Tem atalho para lançar plantão direto do ícone?", p: ["No Android, com o Sallos instalado na tela inicial, segure o dedo no ícone.", "Escolha Lançar plantão (abre o cadastro) ou Pagar conta (abre Contas).", "No iPhone o sistema ainda não mostra esses atalhos."] },
   { c: "conta", q: "Como uso o Sallos em outro celular ou no computador?", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Para criar a conta: nome, e-mail, data de nascimento, especialidade, senha de 8 ou mais caracteres e o link de confirmação que chega no e-mail. Se aparecer o botão Continuar com o Google, dá para criar e entrar por ele, sem senha.", "No outro aparelho, abra sallos.com.br e entre do mesmo jeito (mesmo e-mail e senha, ou a mesma conta do Google). Os dados aparecem lá.", "Sem conta, os dados ficam só neste aparelho."], ir: "backup" },
-  { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha nome completo, e-mail, data de nascimento e especialidade. Escolha uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Se aparecer o botão Continuar com o Google, toque nele e escolha a sua conta do Google: não precisa de senha nem de link. O app pede depois a data de nascimento e a especialidade.", "Abra o link que chega no e-mail e depois entre. Não chegou? Veja a caixa de spam e se o e-mail foi digitado certo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
+  { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha nome completo, e-mail, data de nascimento e especialidade. Escolha uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Se aparecer o botão Continuar com o Google, toque nele e escolha a sua conta do Google: não precisa de senha nem de link. O app pede depois a data de nascimento e a especialidade.", "Abra o link que chega no e-mail, volte ao Sallos e toque em Já confirmei, entrar. Não chegou? Veja a caixa de spam e toque em Reenviar o link. Vale só o link mais novo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
   { c: "conta", q: "Abri o app e está vazio. O que faço?", p: ["Não apague nada. Primeiro confira o mês, no topo da tela.", "Tinha conta? Toque na engrenagem, em Nuvem e conta e em Entrar ou criar conta, com o mesmo e-mail. Os dados voltam da nuvem.", "Tem um arquivo de backup? Engrenagem › Seus dados › Importar backup.", "Sem conta e sem backup, os dados estavam só no aparelho ou no navegador antigo. Não há como trazer de volta."], ir: "backup" },
   { c: "conta", q: "Apareceu \"Os dados deste aparelho não abriram\" ou \"Sem espaço no aparelho\". E agora?", p: ["Os dados deste aparelho não abriram: toque em Baixar cópia e guarde o arquivo.", "Tem conta? Entre nela: o que estava na nuvem volta. Sem conta, use Importar backup (engrenagem › Seus dados), se tiver um.", "Sem espaço no aparelho: as últimas mudanças não foram salvas. Libere espaço no celular e toque em Tentar de novo."], ir: "backup" },
   { c: "conta", q: "Como convido um colega para usar o Sallos?", p: ["Toque na engrenagem e em Convidar um colega (o convite também aparece na Hoje, depois do primeiro plantão).", "Escolha por onde mandar (WhatsApp, por exemplo). A mensagem já vai pronta, com o link.", "O colega abre o link e cai direto em Criar conta.", "No iPhone, o melhor é ele instalar o Sallos na Tela de Início antes de criar a conta."], ir: "backup" },
@@ -2295,7 +2299,7 @@ function baixarAgenda(shifts, vinculoMap) {
   try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([l.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" })); a.download = "plantoes-sallos.ics"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); } catch (e) {}
   return lista.length;
 }
-function AjudaSheet({ onClose, onIr, onTour, simples, noPc, ocultas = [], pergunta = "" }) {
+function AjudaSheet({ onClose, onIr, onTour, onTreino, simples, noPc, ocultas = [], pergunta = "" }) {
   useVoltar(true, onClose);
   useEffect(() => { registrarUso("ajuda"); const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const ini = pergunta ? AJUDA.find((x) => x.q === pergunta) : null; // pergunta escolhida na busca geral do computador: já abre nela
@@ -2329,15 +2333,21 @@ function AjudaSheet({ onClose, onIr, onTour, simples, noPc, ocultas = [], pergun
                   {x.m === "completo" && simples && <span className="aj-tag">Só no modo Completo</span>}
                   {x.pc && !noPc && <span className="aj-tag">No computador: sallos.com.br</span>}
                   <ol>{x.p.map((t, i) => <li key={i}><i>{i + 1}</i><span>{t}</span></li>)}</ol>
+                  {x.treino && <button type="button" className="aj-ir" onClick={onTreino}>Treinar na tela<IconChevronRight size={15} /></button>}
                   {x.ir && !oculta && <button type="button" className="aj-ir" onClick={() => onIr(x.ir)}>Abrir {(TITULO_CURTO[x.ir] || "")}<IconChevronRight size={15} /></button>}
                 </div>
               )}
             </div>
           ); })}
         </div>
+        <button type="button" className="aj-tour" id="aj-treino" onClick={onTreino}>
+          <span className="aj-tour-ic" aria-hidden="true"><IconCalendar size={20} /></span>
+          <span><b>Treinar: lançar um plantão</b><small>Em 7 toques, com um exemplo</small></span>
+          <IconChevronRight size={17} />
+        </button>
         <button type="button" className="aj-tour" onClick={onTour}>
           <span className="aj-tour-ic" aria-hidden="true"><IconLogo size={22} /></span>
-          <span><b>Rever o tour de abertura</b><small>As telas de boas-vindas com todas as funções</small></span>
+          <span><b>Rever o tour de abertura</b><small>As telas de boas-vindas</small></span>
           <IconChevronRight size={17} />
         </button>
       </div>
@@ -2568,6 +2578,28 @@ function BackupConfirma({ p, atual, onOk, onCancel }) {
     </div>
   );
 }
+const DIAS_TODOS = ["Todos os domingos", "Todas as segundas", "Todas as terças", "Todas as quartas", "Todas as quintas", "Todas as sextas", "Todos os sábados"];
+// Pergunta de sempre ao apagar um plantão ou dia de trabalho do calendário (23/12/2026)
+function ApagarDiaSheet({ e, v, iguais, onApagar, onClose }) {
+  useVoltar(true, onClose);
+  useEffect(() => { const k = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); onClose(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, []);
+  const wd = new Date(e.date + "T12:00:00").getDay(), escala = e._kind === "escala", n = escala ? 1 : iguais.vai.length, dia = fmtDatePt(e.date).slice(0, 5);
+  const vai = (todos) => { onClose(); onApagar(todos); };
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet apl" role="dialog" aria-modal="true" aria-label="Apagar do calendário" id="apagar-dia" onClick={(ev) => ev.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title" style={{ margin: 0, padding: 0 }}>{e._kind === "plantao" ? "Apagar este plantão?" : "Apagar este dia?"}</div>
+        {v && <div className="apd-h"><i style={{ background: v.cor }} />{v.nome}</div>}
+        <div className="apd-ops">
+          <button type="button" className="apd-op" data-apagar="um" onClick={() => vai(false)}><IconTrash size={18} /><span><b>Só este</b><small>{DIAS_SEM[wd]}, {dia}</small></span></button>
+          {n > 0 && <button type="button" className="apd-op" data-apagar="todos" onClick={() => vai(true)}><IconTrash size={18} /><span><b>{DIAS_TODOS[wd]}, deste em diante</b><small>{escala ? `A partir de ${dia}. O salário não muda.` : `${n + 1} ${e._kind === "presenca" ? "dias" : "plantões"}, a partir de ${dia}${iguais.ficam ? ". Os já recebidos ficam." : ""}`}</small></span></button>}
+        </div>
+        <button type="button" className="btn btn-ghost apd-nao" onClick={onClose}>Cancelar</button>
+      </div>
+    </div>
+  );
+}
 function ApagarPlantoesSheet({ vinculo, shifts = [], onApagar, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   const hoje = todayStr();
@@ -2602,6 +2634,7 @@ if (typeof window !== "undefined") {
 const appInstalado = () => { try { return window.navigator.standalone === true || !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches); } catch (e) { return false; } };
 const ehIphone = () => { try { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); } catch (e) { return false; } };
 const INST_IC = {
+  google: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="3.6" /><path d="M12 8.4h8.2M8.9 13.8 4.8 6.7M15.1 13.8 11 20.9" /></>,
   compart: <><path d="M12 3v12M8 7l4-4 4 4" /><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" /></>,
   mais: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M12 8.5v7M8.5 12h7" /></>,
   pontos: <><circle cx="12" cy="5" r="1.4" fill="currentColor" /><circle cx="12" cy="12" r="1.4" fill="currentColor" /><circle cx="12" cy="19" r="1.4" fill="currentColor" /></>,
@@ -2755,43 +2788,81 @@ function CaixaSheet({ c, onClose }) {
 
 // navegador de dentro de outro app (Instagram, Facebook...): ali não dá para instalar
 const navDentroDeApp = () => { try { return /Instagram|FBAN|FBAV|FB_IAB|Line\/|LinkedInApp|GSA\//.test(navigator.userAgent); } catch (e) { return false; } };
-function passosInstalar(criar = false) {
-  const ios = ehIphone(), outro = ios && /CriOS|FxiOS|EdgiOS/.test(navigator.userAgent), dentro = navDentroDeApp();
-  if (ios) return [
-    ...(outro || dentro ? [["safari", <>Abra <b>sallos.com.br</b> no <b>Safari</b>.</>]] : []),
-    ["compart", <>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima). Se não aparecer, toque antes nos <b>três pontinhos</b>.</>],
-    ["mais", <>Role a lista e toque em <b>Adicionar à Tela de Início</b>. Depois, em <b>Adicionar</b>.</>],
-    ["app", criar ? <>Abra o Sallos pelo ícone novo e toque em <b>Criar conta</b>.</> : <>Abra o Sallos pelo ícone novo e entre na sua conta.</>],
-  ];
-  return [
-    ...(dentro ? [["pontos", <>Toque nos <b>três pontinhos</b> e em <b>Abrir no Chrome</b>.</>]] : []),
-    ["pontos", <>No Chrome, toque nos <b>três pontinhos</b>, no canto de cima.</>],
-    ["mais", <>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>) e confirme.</>],
-    ["app", <>Abra o Sallos pelo ícone novo, como qualquer aplicativo.</>],
-  ];
+// 23/12/2026 (pedido do João): Safari e Google Chrome sempre à vista, para a pessoa escolher onde vai instalar.
+// Nomes conferidos em 23/12/2026: desde o Chrome 150 (jul/2026) a opção do Android é "Instalar e criar atalho", mais embaixo no menu; no Safari,
+// o Compartilhar fica atrás dos três pontinhos (iOS 26) ou dos três risquinhos (iOS 27).
+// No iPhone os dois instalam (o Chrome, do iOS 16.4 em diante); no Android, o Chrome.
+const navInstalar = () => { const ua = navigator.userAgent; return ehIphone() && !/CriOS/.test(ua) ? "safari" : "google"; };
+// Quase sem texto (pedido do João: "bem rapidinho, senão a pessoa ignora"): três quadrinhos com desenho e poucas palavras.
+function passosInstalar(nav, criar = false) {
+  const ua = navigator.userAgent, ios = ehIphone() || nav === "safari", dentro = navDentroDeApp();
+  const aqui = !dentro && (nav === "safari" ? ehIphone() && !/CriOS|FxiOS|EdgiOS/.test(ua) : ehIphone() ? /CriOS/.test(ua) : /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR\/|Firefox/.test(ua));
+  const fim = ["app", criar ? "Abra e crie a conta" : "Abra pelo ícone"];
+  return {
+    antes: aqui ? null : <>Abra <b>sallos.com.br</b> no <b>{nav === "safari" ? "Safari" : "Google Chrome"}</b></>,
+    passos: ios ? [["compart", "Compartilhar"], ["mais", "Adicionar à Tela de Início"], fim] : [["pontos", "Três pontinhos"], ["mais", "Instalar e criar atalho"], fim],
+    dica: !ios ? null : nav === "safari" ? <>Não achou? Está em <b>⋯</b> ou <b>≡</b></> : null,
+  };
+}
+const INST_NAV_CSS = `.inst-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.inst-nav button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:6px 8px;border-radius:14px;border:1px solid var(--border,#D5DCE3);background:var(--surface,#fff);color:var(--text,#0F172A);font:inherit;text-align:left;cursor:pointer}
+.inst-nav button svg{flex:none;color:var(--text-dim,#64748B)}
+.inst-nav button b{display:block;font-size:15px;font-weight:600;line-height:1.2;color:inherit}
+.inst-nav button small{display:block;font-size:12px;line-height:1.3;color:var(--text-dim,#64748B)}
+.inst-nav button.on{border-color:#15803D;box-shadow:inset 0 0 0 1px #15803D}
+.inst-nav button.on svg{color:var(--verde-t,#15803D)}
+.inst-antes,.inst-dica{margin:12px 0 0;font-size:14px;line-height:1.4;text-align:center;color:var(--text-dim,#475569)}
+.inst-antes b,.inst-dica b{font-weight:600;color:var(--text,#0F172A)}
+ol.inst-3{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ol.inst-3 li{margin:0;padding:12px 6px;border-radius:14px;background:var(--surface-2,#F4F7F5);display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;color:var(--text,#0F172A)}
+ol.inst-3 small{font-size:12px;font-weight:600;color:var(--text-dim,#64748B);line-height:1}
+ol.inst-3 i{height:34px;display:grid;place-items:center;font-style:normal}
+ol.inst-3 img{border-radius:9px;display:block}
+ol.inst-3 span{font-size:14px;font-weight:600;line-height:1.25;text-wrap:balance}
+.auth-inst ol.inst-3{grid-template-columns:1fr;gap:6px}
+.auth-inst ol.inst-3 li{flex-direction:row;gap:12px;padding:7px 14px;text-align:left}
+.auth-inst ol.inst-3 i{width:34px;flex:none}
+.auth-inst ol.inst-3 small{width:9px;flex:none}`;
+function InstalarNav({ nav, setNav, criar }) {
+  const { antes, passos, dica } = passosInstalar(nav, criar);
+  return (<>
+    <div className="inst-nav" role="group" aria-label="Por onde você vai instalar">
+      <style>{INST_NAV_CSS}</style>
+      {[["safari", "Safari", "no iPhone"], ["google", "Google", ehIphone() ? "no iPhone" : "no Android"]].map(([k, n, s]) => (
+        <button type="button" key={k} data-inst-nav={k} className={nav === k ? "on" : ""} aria-pressed={nav === k} onClick={() => setNav(k)}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{INST_IC[k]}</svg>
+          <span><b>{n}</b><small>{s}</small></span>
+        </button>
+      ))}
+    </div>
+    {antes && <p className="inst-antes">{antes}</p>}
+    <ol className="inst-3">
+      {passos.map(([ic, tx], i) => (
+        <li key={i}><small>{i + 1}</small>
+          <i aria-hidden="true">{ic === "app" ? <img src="./sallos-192.png" alt="" width="34" height="34" /> : <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{INST_IC[ic]}</svg>}</i>
+          <span>{tx}</span></li>
+      ))}
+    </ol>
+    {dica && <p className="inst-dica">{dica}</p>}
+  </>);
 }
 function InstalarSheet({ avisoConta = false, aposConta = false, onFeito, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
-  const ios = ehIphone(), passos = passosInstalar();
+  const [nav, setNav] = useState(navInstalar);
+  const ios = ehIphone();
   const [podeInstalar, setPodeInstalar] = useState(!!instalarEv);
   const instalarJa = async () => { const ev = instalarEv; if (!ev) return; instalarEv = null; setPodeInstalar(false); try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); } } catch (e) {} };
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet inst" role="dialog" aria-modal="true" aria-label="Sallos na tela do celular" id="instalar-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
-        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>{aposConta ? "Conta criada. Agora instale o Sallos" : "Instale o Sallos no celular"}</div>
-        <p className="inst-por">{aposConta ? "São 3 passos. Fica com ícone na tela e abre como qualquer aplicativo." : "Fica com ícone na tela e abre em tela cheia, como qualquer aplicativo."}</p>
-        {podeInstalar && <button type="button" className="btn btn-primary" id="inst-ja" style={{ width: "100%", marginTop: 6 }} onClick={instalarJa}>Instalar agora</button>}
-        {podeInstalar && <div className="inst-ou">ou, pelo navegador:</div>}
-        <ol className="inst-l">
-          {passos.map(([ic, t], i) => (
-            <li key={i}><span className="inst-n">{i + 1}</span><span className="inst-t">{t}</span>
-              <i className={"inst-ic" + (ic === "app" ? " inst-logo" : "")} aria-hidden="true">{ic === "app" ? <img src="./sallos-192.png" alt="" width="30" height="30" /> : <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">{INST_IC[ic]}</svg>}</i></li>
-          ))}
-        </ol>
+        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>{aposConta ? "Conta criada. Agora instale o Sallos" : "Instale o Sallos em 3 toques"}</div>
+        {podeInstalar && <button type="button" className="btn btn-primary" id="inst-ja" style={{ width: "100%", marginTop: 6, justifyContent: "center" }} onClick={instalarJa}>Instalar agora</button>}
+        {podeInstalar && <div className="inst-ou">ou em 3 toques:</div>}
+        <div style={{ marginTop: podeInstalar ? 14 : 8, marginBottom: 16 }}><InstalarNav nav={nav} setNav={setNav} /></div>
         {ios && avisoConta && <div className="note-warn" id="inst-conta" style={{ marginBottom: 12 }}>No iPhone, o que você já lançou aqui só aparece no ícone se você tiver conta. Crie a conta antes, em Configurações.</div>}
-        <button type="button" className={"btn " + (podeInstalar ? "btn-ghost" : "btn-primary")} id="inst-feito" style={{ width: "100%" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
+        <button type="button" className={"btn " + (podeInstalar ? "btn-ghost" : "btn-primary")} id="inst-feito" style={{ width: "100%", justifyContent: "center" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
         {aposConta && <button type="button" className="link-btn" id="inst-depois" style={{ display: "block", margin: "12px auto 0" }} onClick={onClose}>Agora não</button>}
       </div>
     </div>
@@ -3212,6 +3283,7 @@ const authMsg = (e) => {
   const m = String((e && e.message) || e || "");
   if (/invalid login/i.test(m)) return "E-mail ou senha incorretos.";
   if (/not confirmed/i.test(m)) return "Confirme seu e-mail pelo link que enviamos antes de entrar.";
+  const esp = /only request this after (\d+) second/i.exec(m); if (esp) return `Espere ${esp[1]} segundos e tente de novo.`;
   if (/already registered|already been registered/i.test(m)) return "Este e-mail já tem conta. Use “Entrar”.";
   if (/password should be|at least/i.test(m)) return "A senha precisa ter pelo menos 8 caracteres.";
   if (/rate limit|too many/i.test(m)) return "Muitas tentativas. Espere alguns minutos e tente de novo.";
@@ -3231,8 +3303,9 @@ const AUTH_CSS = `
   .auth-inst { border: 1px solid #D5DCE3; border-radius: 14px; margin: -8px 0 18px; overflow: hidden; }
   .auth-inst-t { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: none; background: #F4F7F5; min-height: 48px; padding: 0 14px; font: inherit; font-size: 14px; color: #0F172A; cursor: pointer; text-align: left; }
   .auth-inst-t b { color: #15803D; font-weight: 600; white-space: nowrap; }
-  .auth-inst ol { margin: 0; padding: 12px 14px 12px 34px; font-size: 14px; line-height: 1.5; color: #334155; }
-  .auth-inst li + li { margin-top: 8px; }
+  .auth-mail { overflow-wrap: anywhere; }
+  .auth-passos { margin: 0; padding: 14px 14px 14px 34px; border-radius: 14px; background: #F4F7F5; font-size: 14px; line-height: 1.5; color: #334155; } .auth-passos li + li { margin-top: 8px; }
+  .auth-card .auth-reenviar { margin-top: 10px; } .auth-card .auth-reenviar:disabled { opacity: 1; color: #64748B; background: #F4F7F5; }
   .auth-tabs { display: flex; background: #F1F5F9; border-radius: 14px; padding: 4px; margin-bottom: 18px; }
   .auth-tabs button { flex: 1; border: none; background: none; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: 14px; color: #475569; cursor: pointer; font-family: inherit; }
   .auth-tabs button.on { background: #fff; color: #0F172A; box-shadow: 0 1px 2px rgba(15,30,24,.1); }
@@ -3276,6 +3349,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const [mode, setMode] = useState(recovery ? "nova" : convite ? "criar" : "entrar");
   // como instalar logo no início, antes de criar a conta (20/12/2026, pedido do João): aberto na primeira vez neste aparelho
   const [instAb, setInstAb] = useState(() => { try { if (appInstalado() || window.innerWidth >= 1100 || lsGet("mediplan-instalar-inicio") === "1") return false; lsSet("mediplan-instalar-inicio", "1"); return true; } catch (e) { return false; } });
+  const [instNav, setInstNav] = useState(navInstalar);
   const [podeInst, setPodeInst] = useState(!!instalarEv);
   useEffect(() => { const t = setInterval(() => setPodeInst(!!instalarEv), 800); return () => clearInterval(t); }, []);
   const instJa = async () => { const ev = instalarEv; if (!ev) return; instalarEv = null; setPodeInst(false); try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstAb(false); } } catch (e) {} };
@@ -3292,7 +3366,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       if (/(^|&)error(_code|_description)?=/.test(t)) {
         const venceu = /otp_expired|expired/.test(t);
         history.replaceState(history.state, "", location.pathname);
-        return { err: true, text: venceu ? "Esse link já venceu. Peça outro e abra logo que chegar." : "Não deu para entrar. Tente de novo ou use e-mail e senha." };
+        return { err: true, text: venceu ? "Esse link já venceu ou já foi usado. Tente entrar com seu e-mail e senha." : "Não deu para entrar. Tente de novo ou use e-mail e senha." };
       }
     } catch (e) {}
     return null;
@@ -3311,6 +3385,37 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z" /><circle cx="12" cy="12" r="3" />{verSenha && <line x1="3" y1="3" x2="21" y2="21" />}</svg>
     </button>
   );
+  // conta criada e e-mail ainda sem confirmar (22/12/2026): tela própria com "Já confirmei, entrar" e "Reenviar o link".
+  // Antes o formulário continuava aberto, a pessoa tocava em Criar conta de novo e via um aviso em inglês.
+  const [espera, setEspera] = useState(0); // segundos até poder reenviar (a nuvem aceita um pedido por minuto)
+  useEffect(() => { if (espera <= 0) return; const t = setTimeout(() => setEspera((n) => n - 1), 1000); return () => clearTimeout(t); }, [espera]);
+  const irConfirmar = (seg, m) => { setMode("confirme"); setVerSenha(false); setEspera(seg); setMsg(m || null); try { window.scrollTo(0, 0); } catch (e) {} };
+  const tentarEntrar = async (sb) => {
+    const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (!error) return true;
+    if (/not confirmed/i.test(error.message || "")) return false;
+    throw error;
+  };
+  const jaConfirmei = () => run(async (sb) => {
+    try { if (!(await tentarEntrar(sb))) setMsg({ err: true, text: "O e-mail ainda não foi confirmado. Abra o link mais novo que chegou." }); }
+    catch (e) {
+      if (!/invalid login/i.test((e && e.message) || "")) throw e;
+      // criou a conta mais de uma vez com senhas diferentes: vale a primeira
+      trocarModo("entrar"); setMsg({ err: true, text: "A senha não é a do primeiro cadastro. Tente a outra ou toque em Esqueci minha senha." });
+    }
+  });
+  const reenviar = () => run(async (sb) => {
+    const { error } = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: back } });
+    if (error) { const q = /after (\d+) second/i.exec(error.message || ""); if (q) setEspera(Number(q[1])); throw error; }
+    setEspera(60); setMsg({ text: "Link reenviado. Vale só o mais novo." });
+  });
+  // voltou do e-mail para o app: tenta entrar sozinho (em silêncio se ainda não confirmou)
+  useEffect(() => {
+    if (mode !== "confirme" || !pw) return;
+    let ult = 0;
+    const volta = async () => { if (document.visibilityState !== "visible" || Date.now() - ult < 5000) return; ult = Date.now(); try { await tentarEntrar(await getSupabase(cfg)); } catch (e) {} };
+    document.addEventListener("visibilitychange", volta); return () => document.removeEventListener("visibilitychange", volta);
+  }, [mode, email, pw]);
   const run = async (fn) => { setBusy(true); setMsg(null); try { await fn(await getSupabase(cfg)); } catch (e) { setMsg({ err: true, text: authMsg(e) }); } finally { setBusy(false); } };
   const back = window.location.origin + window.location.pathname;
   // "Continuar com o Google" (20/12/2026, pedido do João): entra ou cria a conta com o Gmail. O botão só aparece quando o Google está
@@ -3345,11 +3450,16 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       try { localStorage.setItem("mediplan-aceite", JSON.stringify({ em: new Date().toISOString(), versao: TERMOS_VERSAO })); } catch (e) {}
       const perfil = { nome: nome.trim().replace(/\s+/g, " "), nascimento: nasc, especialidade: espec === "Outra especialidade" ? especOutra.trim().replace(/\s+/g, " ") : espec, especialidade_outra: espec === "Outra especialidade", aceite_em: new Date().toISOString(), aceite_versao: TERMOS_VERSAO };
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: back, data: perfil } });
+      // pediu de novo em menos de 1 minuto: a conta já existe e só falta confirmar
+      const jaPediu = error && /only request this after (\d+) second/i.exec(error.message || "");
+      if (jaPediu) return irConfirmar(Number(jaPediu[1]));
       if (error) throw error;
+      // a nuvem não diz que o e-mail já tem conta confirmada: devolve a pessoa sem nenhuma identidade e não manda link
+      if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { trocarModo("entrar"); setMsg({ err: true, text: "Este e-mail já tem conta. Entre com a sua senha ou toque em Esqueci minha senha." }); return; }
       lsSet("mediplan-instalar-conta", "1"); // conta nova: ao entrar, mostra como pôr o Sallos na tela do celular
-      if (!data.session) setMsg({ text: "Conta criada. Enviamos um link de confirmação para o seu e-mail. Depois de confirmar, volte aqui e entre." });
+      if (!data.session) irConfirmar(60);
     });
-    return run(async (sb) => { const { error } = await sb.auth.signInWithPassword({ email, password: pw }); if (error) throw error; });
+    return run(async (sb) => { if (!(await tentarEntrar(sb))) irConfirmar(0); });
   };
   return (
     <div className="auth-wrap">
@@ -3357,10 +3467,11 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       <div className="auth-card">
         <div className="auth-logo"><span><IconLogo size={30} /></span><span className="brand-nm">Sa<span>ll</span>os</span></div>
         {convite && mode === "criar" ? <p className="auth-sub" id="auth-convite"><b>Você recebeu um convite para testar o Sallos.</b><br />Crie sua conta para começar.</p>
+          : mode === "confirme" ? <p className="auth-sub" id="auth-confirme"><b>Falta confirmar seu e-mail</b><br />Enviamos um link para<br /><b className="auth-mail">{email}</b></p>
           : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>}
         {instDica && (mode === "criar" || mode === "entrar") && <div className="auth-inst" id="auth-inst">
-          <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>{ehIphone() ? "No iPhone, instale o app antes" : "Instale o Sallos no celular"}</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
-          {instAb && <ol>{passosInstalar(mode === "criar").map(([, t], i) => <li key={i}>{t}</li>)}</ol>}
+          <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>Instale em 3 toques</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
+          {instAb && <div style={{ padding: "12px 12px 14px" }}><InstalarNav nav={instNav} setNav={setInstNav} criar={mode === "criar"} /></div>}
           {instAb && podeInst && <button type="button" className="auth-btn" id="auth-inst-ja" style={{ margin: "0 14px 14px", width: "calc(100% - 28px)" }} onClick={instJa}>Instalar agora</button>}
         </div>}
         {(mode === "entrar" || mode === "criar") && (
@@ -3378,6 +3489,14 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
           <div className="auth-ou" aria-hidden="true"><span>ou</span></div>
         </>)}
         {mode === "criar" && (<><label htmlFor="auth-nome">Nome completo</label><input id="auth-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Como no seu CRM" /></>)}
+        {mode === "confirme" && (<>
+          <ol className="auth-passos"><li>Abra o e-mail do Sallos. Não achou? Olhe o spam.</li><li>Toque no link do e-mail mais novo.</li><li>Volte aqui e toque em <b>Já confirmei</b>.</li></ol>
+          <button type="button" className="auth-btn" id="auth-ja" disabled={busy} onClick={jaConfirmei}>{busy ? <span className="com-giro"><i className="giro claro" aria-hidden="true" />Aguarde</span> : "Já confirmei, entrar"}</button>
+          <button type="button" className="auth-google auth-reenviar" id="auth-reenviar" disabled={busy || espera > 0} onClick={reenviar}>{espera > 0 ? `Reenviar o link em ${espera} s` : "Reenviar o link"}</button>
+          {msg && <div className={`auth-msg ${msg.err ? "err" : ""}`} role="status">{msg.text}</div>}
+          <button type="button" className="auth-link" id="auth-outro-email" onClick={() => trocarModo("criar")}>O e-mail está errado? Corrigir</button>
+        </>)}
+        {mode !== "confirme" && (<>
         {mode !== "nova" && (<><label htmlFor="auth-email">E-mail</label><input id="auth-email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
         {mode === "criar" && (<>
           <div><label htmlFor="auth-nasc">Data de nascimento</label><input id="auth-nasc" type="date" required autoComplete="bday" min="1920-01-01" max={nascMax} value={nasc} onChange={(e) => setNasc(e.target.value)} /></div>
@@ -3390,8 +3509,9 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         <button className="auth-btn" disabled={busy} onClick={submit}>{busy ? <span className="com-giro"><i className="giro claro" aria-hidden="true" />Aguarde</span> : mode === "entrar" ? "Entrar" : mode === "criar" ? "Criar conta" : mode === "esqueci" ? "Enviar link" : "Salvar nova senha"}</button>
         {mode === "entrar" && <button className="auth-link" onClick={() => trocarModo("esqueci")}>Esqueci minha senha</button>}
         {mode === "esqueci" && <button className="auth-link" onClick={() => trocarModo("entrar")}>Voltar para entrar</button>}
-        {msg && <div className={`auth-msg ${msg.err ? "err" : ""}`}>{msg.text}</div>}
-        {mode !== "nova" && <div className="auth-foot">Prefere não usar conta agora? <button className="auth-link" onClick={onSkip}>Usar só neste aparelho</button></div>}
+        {msg && <div className={`auth-msg ${msg.err ? "err" : ""}`} role="status">{msg.text}</div>}
+        </>)}
+        {mode !== "nova" && mode !== "confirme" && <div className="auth-foot">Prefere não usar conta agora? <button className="auth-link" onClick={onSkip}>Usar só neste aparelho</button></div>}
         {mode === "entrar" && <div className="auth-legal"><a href="/privacidade/" target="_blank" rel="noopener">Privacidade</a> <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a></div>}
       </div>
     </div>
@@ -3556,6 +3676,9 @@ function App() {
   }, [activeTab]);
   const [chartMonths, setChartMonths] = useState(12);
   const [quickOpen, setQuickOpen] = useState(false);
+  // treino de lançar plantão: { dias: [dois dias do mês], datas: null | os dias lançados }. Só na tela: nada disso entra nos dados
+  const [treino, setTreino] = useState(null), treinoRef = useRef(null);
+  const mudaTreino = (t) => { treinoRef.current = t; setTreino(t); };
   const [valeAberto, setValeAberto] = useState(false);
   const [vozAberta, setVozAberta] = useState(false);
   const [cobrarId, setCobrarId] = useState(null);
@@ -4381,7 +4504,6 @@ function App() {
   }, [monthShifts, monthPresencas, vinculos, viewYear, viewMonth]);
 
   const goMonth = (y, m) => { setViewYear(y); setViewMonth(m); setSelectedDay(null); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} };
-  const [cargoOpen, setCargoOpen] = useState(false);
   const [importSrc, setImportSrc] = useState(null);
   const desk = useDesk();
   useEffect(() => {
@@ -4394,12 +4516,22 @@ function App() {
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [desk]);
   useEffect(() => { if (!desk && activeTab === "ano") setActiveTab("inicio"); }, [desk, activeTab]);
+  const abrirTreino = () => {
+    const h = new Date(), y = h.getFullYear(), m = h.getMonth(), hj = h.getDate(), nd = new Date(y, m + 1, 0).getDate();
+    const todos = Array.from({ length: nd }, (_, k) => k + 1), livre = (d) => !shifts.some((s) => s.date === dateStr(y, m, d));
+    const ordem = [...todos.filter((d) => d > hj && livre(d)), ...todos.filter((d) => d > hj && !livre(d)), ...todos.filter((d) => d <= hj).reverse()];
+    setQuickOpen(false); setSelectedDay(null); setViewYear(y); setViewMonth(m); goTab("calendario"); registrarUso("_guia:treino");
+    setTimeout(() => mudaTreino({ dias: ordem.slice(0, 2).sort((a, b) => a - b).map((d) => dateStr(y, m, d)), datas: null }), 250);
+  };
+  const fimTreino = (o) => { setQuickOpen(false); mudaTreino(null); if (o === "lancar") setTimeout(() => setQuickOpen("plantao"), 350); };
+  const treinoUpa = vinculos.find((v) => v.nome === TREINO_VINC[1].nome) || TREINO_VINC[1]; // quem já trabalha na UPA Norte não vê dois nomes iguais
+  const treinoDias = treino && treino.datas && treino.datas[0].slice(0, 7) === monthKey ? treino.datas.reduce((o, d) => { const k = Number(d.slice(8)); return { ...o, [k]: [{ id: "tr-" + d, vinculoId: treinoUpa.id, date: d, hours: 12, gross: 1200, periodo: "SN", _kind: "plantao" }, ...(entriesByDay[k] || [])] }; }, { ...entriesByDay }) : null;
   const quickGo = (kind) => {
     setQuickOpen(false);
-    if (kind === "cargo") { setCargoOpen(true); return; }
+    if (kind === "cargo") { setQuickOpen("cargo"); return; }
     if (kind === "vale") { setValeAberto(true); return; }
     if (kind === "plantao") {
-      const t = new Date(); setViewYear(t.getFullYear()); setViewMonth(t.getMonth()); setSelectedDay(t.getDate()); goTab("calendario");
+      goTab("calendario"); setTimeout(() => setQuickOpen("plantao"), 150);
     } else if (kind === "despesa") { setSignals((x) => ({ ...x, despesas: x.despesas + 1 })); goTab("despesas"); }
     else if (kind === "aporte") { setSignals((x) => ({ ...x, investimentos: x.investimentos + 1 })); goTab("investimentos"); }
     else if (kind === "importar") goTab("importar");
@@ -4558,7 +4690,7 @@ function App() {
   };
   const removeShift = (id) => setShifts((prev) => prev.filter((s) => s.id !== id));
   // Plantão lançado direto pelo nome do local: o local é criado na hora se ainda não existir. Várias datas = plantão que se repete (uma série)
-  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, periodo, base: baseDado, vidNovo }) => {
+  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, fixos, periodo, base: baseDado, vidNovo }) => {
     const tx = taxa === undefined || taxa === null || String(taxa).trim() === "" ? undefined : Number(taxa);
     const nome = String(local || "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (!nome || !datas || !datas.length) return null;
@@ -4566,23 +4698,74 @@ function App() {
     const ja = vinculos.find((v) => v.tipo === "plantao" && stripAcc(v.nome).replace(/\s+/g, " ").trim() === chave);
     const vid = ja ? ja.id : vidNovo || uid();
     const extra = { ...(forma ? { forma } : {}) };
+    const lf = fixos ? fixos.map((x) => x.f) : fixo ? [fixo] : [], lfIds = new Set(lf.map((f) => f.id)); // quinzena em semanas alternadas = dois fixos
     const socio = (forma || (ja && formaDe(ja))) === "socio";
     const txCampo = tx === undefined ? {} : socio ? { taxSocio: tx } : { taxOverride: taxaPropria(tx) };
-    if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(fixo ? { fixos: [...(v.fixos || []), fixo] } : {}) } : v)));
-    else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? taxaPropria(tx) : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(fixo ? { fixos: [fixo] } : {}) }]);
-    const serie = fixo ? fixo.id : datas.length > 1 ? uid() : null, base = baseDado || uid();
-    setShifts((prev) => [...prev, ...datas.map((date, n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
+    if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(lf.length ? { fixos: [...(v.fixos || []), ...lf] } : {}) } : v)));
+    else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? taxaPropria(tx) : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(lf.length ? { fixos: lf } : {}) }]);
+    const avulsa = datas.length > 1 && !lf.length ? uid() : null, base = baseDado || uid();
+    const itens = lf.length > 1 ? fixos.flatMap((x) => x.datas.map((date) => [date, x.f.id])) : datas.map((date) => [date, lf.length ? lf[0].id : avulsa]);
+    setShifts((prev) => [...prev, ...itens.map(([date, serie], n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
     // 13/12/2026: um plantão só: o aviso já diz o dia em que o dinheiro cai
     if (!baseDado) avisar(datas.length > 1 ? `${datas.length} plantões lançados · ${nome}` : `Plantão lançado · cai dia ${fmtDatePt(pagEm(datas[0], prazo)).slice(0, 5)}`, () => {
       setShifts((prev) => prev.filter((x) => !String(x.id).startsWith(base + "-")));
       if (!ja) setVinculos((prev) => prev.filter((v) => v.id !== vid));
-      else if (fixo) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, fixos: (v.fixos || []).filter((f) => f.id !== fixo.id) } : v)));
+      else if (lf.length) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, fixos: (v.fixos || []).filter((f) => !lfIds.has(f.id)) } : v)));
     });
     return vid;
   };
-  const removeShiftSerie = (serie, desde) => {
-    setShifts((prev) => prev.filter((s) => !(s.serie && s.serie === serie && s.date >= desde)));
-    setVinculos((prev) => prev.map((v) => (v.fixos || []).some((f) => f.id === serie) ? { ...v, fixos: v.fixos.map((f) => f.id === serie ? { ...f, fim: desde } : f) } : v));
+  // tela Lançar (23/12/2026): cargo fixo novo e os dias de um cargo que já existe, com um Desfazer só
+  // na Agenda, ela vai para o mês do que acabou de ser lançado
+  const irAoMes = (iso) => { if (!iso || activeTab !== "calendario") return; setViewYear(Number(iso.slice(0, 4))); setViewMonth(Number(iso.slice(5, 7)) - 1); setSelectedDay(null); };
+  const lancarOps = {
+    plantao: (d) => { addPlantao({ ...d, fixos: d.fixos.length ? d.fixos : undefined }); irAoMes(d.datas[0]); },
+    cargoNovo: ({ datas, horas, primeiro, ...d }) => {
+      const id = addVinculo({ ...d, cor: PALETTE[vinculos.length % PALETTE.length], tipo: "mensal" }), pres = datas.map((date) => ({ id: uid(), date, vinculoId: id, hours: Number(horas) || 0 }));
+      if (pres.length) setPresencas((prev) => [...prev, ...pres]);
+      // a escala vale do primeiro dia marcado em diante: os dias de antes, no mesmo mês, ficam de fora
+      if (d.escala.length && primeiro) { const off = {}; escalaDoMes({ id, tipo: "mensal", escala: d.escala }, Number(primeiro.slice(0, 4)), Number(primeiro.slice(5, 7)) - 1).forEach((e) => { if (e.date < primeiro) off[e.date] = true; }); if (Object.keys(off).length) setVinculos((prev) => prev.map((v) => (v.id === id ? { ...v, escalaOff: off } : v))); }
+      irAoMes(primeiro);
+      avisar(`Cargo fixo salvo · ${d.nome}`, () => { setVinculos((prev) => prev.filter((v) => v.id !== id)); setPresencas((prev) => prev.filter((p) => p.vinculoId !== id)); });
+    },
+    cargoDias: (vid, muda, horas) => {
+      const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
+      const off0 = v0.escalaOff || {}, off = { ...off0 }, tirar = new Set(), novas = [], naEscala = (d) => escalaDoMes(v0, Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1).some((e) => e.date === d);
+      Object.entries(muda).forEach(([d, liga]) => { if (liga) { if (naEscala(d)) delete off[d]; else novas.push({ id: uid(), date: d, vinculoId: vid, hours: Number(horas) || 0 }); } else { if (naEscala(d)) off[d] = true; tirar.add(d); } });
+      const sai = presencas.filter((p) => p.vinculoId === vid && tirar.has(p.date)), sId = new Set(sai.map((p) => p.id)), nId = new Set(novas.map((p) => p.id));
+      setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, escalaOff: off } : v)));
+      setPresencas((prev) => [...prev.filter((p) => !sId.has(p.id)), ...novas]);
+      const n = Object.keys(muda).length; irAoMes(Object.keys(muda).sort()[0]);
+      avisar(`${v0.nome}: ${n} ${n > 1 ? "dias mudados" : "dia mudado"}`, () => { setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, escalaOff: off0 } : v))); setPresencas((prev) => [...prev.filter((p) => !nId.has(p.id)), ...sai]); });
+    },
+    cargoEditar: (vid, d) => { const v0 = vinculos.find((v) => v.id === vid); updateVinculo(vid, d); avisar(`${d.nome}: salvo`, () => setVinculos((prev) => prev.map((v) => (v.id === vid ? v0 : v)))); },
+  };
+  // Apagar do calendário (23/12/2026, pedido do João): sempre pergunta "só este" ou todos do mesmo dia da semana, deste em diante.
+  // Mesmo hospital, mesmo dia da semana e mesmo turno (ou da mesma repetição); os já recebidos e os passados à vista ficam.
+  const semanaDe = (iso) => new Date(iso + "T12:00:00").getDay();
+  const iguaisDoDia = (e) => {
+    const wd = semanaDe(e.date), base = e._kind === "presenca" ? presencas : shifts;
+    const l = base.filter((x) => x.vinculoId === e.vinculoId && x.date > e.date && semanaDe(x.date) === wd && (e._kind === "presenca" || (x.periodo || "") === (e.periodo || "") || (e.serie && x.serie === e.serie)));
+    return { vai: l.filter((x) => !x.recebido && !x.passado), ficam: l.filter((x) => x.recebido || x.passado).length };
+  };
+  const apagarDoDia = (e, todos) => {
+    const v0 = vinculos.find((v) => v.id === e.vinculoId), nome = v0 ? v0.nome : "Plantão", wd = semanaDe(e.date);
+    vibrar(12);
+    if (e._kind === "escala") {
+      const campos = todos ? { escala: (v0.escala || []).map((s) => (s.id === e.slotId ? { ...s, fimDias: { ...(s.fimDias || {}), [wd]: e.date } } : s)) } : { escalaOff: { ...(v0.escalaOff || {}), [e.date]: true } };
+      setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, ...campos } : v)));
+      avisar(todos ? `${nome}: ${DIAS_TODOS[wd].toLowerCase()} apagad${wd % 6 ? "as" : "os"}` : `${nome}: dia apagado`, () => setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, ...(todos ? { escala: v0.escala } : { escalaOff: v0.escalaOff || {} }) } : v))));
+      return;
+    }
+    const pres = e._kind === "presenca", base = pres ? presencas : shifts, grava = pres ? setPresencas : setShifts;
+    const ids = new Set([e.id, ...(todos ? iguaisDoDia(e).vai.map((x) => x.id) : [])]), sai = base.filter((x) => ids.has(x.id)), n = sai.length;
+    const series = new Set(sai.map((x) => x.serie).filter(Boolean)), fixos0 = v0 && v0.fixos, muda = todos && !pres && (fixos0 || []).some((f) => !f.fim && series.has(f.id));
+    grava((prev) => prev.filter((x) => !ids.has(x.id)));
+    // o plantão que se repete para de nascer nesse dia da semana
+    if (muda) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, fixos: v.fixos.map((f) => (f.fim || !series.has(f.id) ? f : (f.dias || []).some((d) => d !== wd) ? { ...f, dias: f.dias.filter((d) => d !== wd) } : { ...f, fim: e.date })) } : v)));
+    avisar(pres ? `${nome}: ${n > 1 ? n + " dias apagados" : "dia apagado"}` : n > 1 ? `${n} plantões apagados` : "Plantão apagado", () => {
+      grava((prev) => { const ja = new Set(prev.map((x) => x.id)); return [...prev, ...sai.filter((x) => !ja.has(x.id))]; });
+      if (muda) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, fixos: fixos0 } : v)));
+    });
   };
   // plantão fixo: mantém os próximos 6 meses criados no Calendário
   useEffect(() => {
@@ -8190,6 +8373,11 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         /* apagar plantões de um hospital */
         .fg-apagar { display: inline-flex; align-items: center; gap: 6px; margin: 10px 14px 12px; color: #B91C1C; font-size: 14px; }
         :root[data-theme="dark"] .fg-apagar, :root[data-theme="dark"] .dia-acoes .dia-apl { color: #FCA5A5; }
+        .apd-h { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; color: var(--text-dim); } .apd-h i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+        .apd-ops { display: grid; gap: 8px; margin: 14px 0 10px; } .apd-nao { width: 100%; justify-content: center; }
+        .apd-op { display: flex; gap: 14px; align-items: center; text-align: left; min-height: 64px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+        .apd-op svg { color: #DC2626; flex: none; } .apd-op b { display: block; font-size: 15px; font-weight: 600; } .apd-op small { display: block; font-size: 13px; color: var(--text-dim); margin-top: 2px; }
+        .dia-sec + .xl-arr > .xl-arr-f > .dia-it { border-top: none; }
         .apl-ops { display: grid; gap: 8px; margin: 14px 0 10px; }
         .apl-op { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
         .apl-op i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; margin-top: 2px; box-sizing: border-box; }
@@ -8383,6 +8571,8 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .gb-comecar { height: 52px; border-radius: 14px; padding: 0 22px 0 26px; font-size: 16px; justify-content: center; gap: 6px; flex: 0 1 220px; }
         .gb.ult .gb-nav { gap: 10px; }
         .gb-depois { flex: 0 0 auto; align-self: center; border: none; background: none; color: var(--gb-v); font: inherit; font-size: 15px; font-weight: 600; height: 44px; margin-top: 6px; padding: 0 12px; cursor: pointer; }
+        .gb-links { flex: 0 0 auto; display: flex; justify-content: space-between; gap: 8px; }
+        .gb-links .gb-depois { padding: 0 2px; white-space: nowrap; }
         .gb-depois:focus-visible { outline: 2px solid var(--gb-v); outline-offset: 2px; border-radius: 8px; }
         .gb.ult .gb-comecar { flex-basis: 250px; }
         .gb-modo { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 20px; }
@@ -10194,15 +10384,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* 13/12/2026: letra cinza clara e verde de ganho mais legíveis (contraste mínimo de 4,5 no tema claro) */
 :root:not([data-theme="dark"]) .app.app .dsb .dsb-lb,:root:not([data-theme="dark"]) .app .card-note,:root:not([data-theme="dark"]) .app .kpi-sub,:root:not([data-theme="dark"]) .app .tx-group,:root:not([data-theme="dark"]) .app .sb-group{color:#64748B}
 /* 13/12/2026: "Sallos na tela do celular" */
-.inst-l{list-style:none;margin:10px 0 16px;padding:0;display:flex;flex-direction:column}
-.inst-por{margin:2px 0 8px;color:var(--text-dim);font-size:14px;line-height:1.45}
 .inst-ou{margin:14px 0 -4px;color:var(--text-dim);font-size:13px;text-align:center}
-.inst-l li{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:12px;align-items:center;padding:12px 0}
-.inst-l li+li{border-top:1px solid var(--hair,var(--border))}
-.inst-n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;background:var(--surface-3);color:var(--text-dim)}
-.inst-t{font-size:15px;line-height:1.35;color:var(--text)}.inst-t b{font-weight:600}
-.inst-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--surface-2);border:1px solid var(--hair,var(--border));color:var(--text)}
-.inst-ic.inst-logo{background:none;border:0}.inst-ic.inst-logo img{border-radius:8px;display:block}
 /* Sallos Voice (13/12/2026) */
 .desp-bts{display:flex;gap:8px}.app .fala-ct{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .cal-bts{display:flex;gap:8px;flex-shrink:0}
@@ -10449,6 +10631,98 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .fala-serie b{font-size:14px;font-weight:700;color:var(--text)}.app .fala-serie small{font-size:12px;color:var(--text-dim)}
 .app .fala-serie span{display:flex;flex-wrap:wrap;gap:6px}.app .fala-serie i{font-style:normal;font-size:13px;font-variant-numeric:tabular-nums;padding:4px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--hair);color:var(--text)}
 .app .fala-serie i.ja{color:var(--text-dim);text-decoration:line-through;background:none}
+/* ===== Lançar plantão ou cargo fixo (23/12/2026) ===== */
+.app .sheet.lz{display:flex;flex-direction:column;max-width:480px;max-height:96vh;max-height:96dvh;padding:8px 0 0;overflow:hidden;border-radius:26px 26px 0 0}
+.lz button{font:inherit;color:inherit;cursor:pointer}
+.lz .sheet-handle{margin:0 auto 2px;flex-shrink:0}
+.lz-topo{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 10px 4px;flex-shrink:0}
+.lz-topo h2{font:600 17px/1.2 Manrope,sans-serif;text-align:center;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lz-ib{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:50%;color:var(--text-dim)!important}
+.lz-corpo{overflow-y:auto;padding:4px 18px 18px;min-height:0;overscroll-behavior:contain}
+.lz-g{animation:lzEntra .26s cubic-bezier(.22,1,.36,1)}@keyframes lzEntra{from{opacity:0;transform:translateX(10px)}}
+.lz-seg,.lz-tipo{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));background:var(--surface-3);border-radius:14px;padding:3px}
+.lz-seg button,.lz-tipo button{border:0;background:none;border-radius:11px;min-height:38px;padding:4px 2px;font-size:13px;font-weight:600;color:var(--text-dim);transition:background .18s,color .18s;white-space:nowrap}
+.lz-tipo button{min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.lz-tipo b{font:600 15px/1.2 Manrope,sans-serif}.lz-tipo small{font-size:12px;font-weight:400}
+.lz-seg .on,.lz-tipo .on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(15,30,24,.1),0 3px 8px -4px rgba(15,30,24,.18)}
+.lz-tipo .on b{color:var(--verde-t)}
+.lz-t{display:flex;align-items:center;justify-content:space-between;min-height:24px;margin:16px 0 8px;font-size:14px;font-weight:600;color:var(--text)}
+.lz-t button{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:var(--verde-t)!important;font-size:14px;font-weight:600;padding:10px 0 10px 12px;margin:-10px 0}
+.lz-lug{display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:2px 18px 4px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:18px}.lz-lug::-webkit-scrollbar{display:none}
+.lz-lug button{position:relative;flex:0 0 122px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:7px;padding:10px 12px;min-height:82px;border:0;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);text-align:left;transition:box-shadow .18s,background .18s}
+.lz-lug i{font:700 12px/24px Manrope,sans-serif;padding:0 8px;border-radius:8px;background:color-mix(in srgb,var(--k) 15%,var(--surface));color:color-mix(in srgb,var(--k) 72%,var(--text));font-style:normal}
+.lz-lug b{font-size:13px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lz-lug em{position:absolute;top:11px;right:11px;width:20px;height:20px;border-radius:50%;background:#15803D;color:#fff;display:grid;place-items:center}
+.lz-lug .on{box-shadow:inset 0 0 0 2px #15803D;background:color-mix(in srgb,#15803D 5%,var(--surface))}
+.app .lz-in{width:100%;font-family:Inter,sans-serif;height:52px;border:0;box-shadow:inset 0 0 0 1px var(--border);border-radius:15px;padding:0 16px;font-size:16px;background:var(--surface);color:var(--text);margin-top:10px}.app .lz-in:focus{outline:0;box-shadow:inset 0 0 0 2px #15803D}
+.lz-t+.lz-in{margin-top:0}
+.lz-cal{margin-top:14px;padding:8px 10px 10px;border-radius:22px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair)}
+.lz-mes{display:flex;align-items:center;justify-content:space-between}.lz-mes b{font:600 15px Manrope,sans-serif}.lz-mes b span{color:var(--text-dim);font-weight:500}.lz-mes button{width:44px;height:40px;border:0;background:none;display:grid;place-items:center;color:var(--text-dim)}
+.lz-sem,.lz-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.lz-sem span{text-align:center;font-size:12px;color:var(--text-dim);line-height:22px}
+.lz-dias button{border:0;background:none;height:42px;position:relative;display:grid;place-items:center;padding:0}
+.lz-dias b{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:500 15px Manrope,sans-serif;font-variant-numeric:tabular-nums;transition:background .16s,color .16s,transform .3s cubic-bezier(.34,1.56,.64,1)}
+.lz-dias .hj b{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#15803D 45%,transparent);font-weight:700}
+.lz-dias .on b{background:#15803D;color:#fff;font-weight:700}
+.lz-dias .rep b{background:color-mix(in srgb,#15803D 17%,var(--surface-2));color:var(--verde-t)}
+.lz-dias button:active b{transform:scale(.88)}
+.lz-dias u{position:absolute;bottom:1px;left:0;right:0;display:flex;justify-content:center;gap:3px;text-decoration:none}.lz-dias u i{width:5px;height:5px;border-radius:50%;box-shadow:0 0 0 1.5px var(--surface-2)}
+.lz-tur{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lz-tur button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:66px;border:0;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);padding:6px 2px;transition:box-shadow .18s,background .18s}
+.lz-tur svg{color:var(--text-dim)}.lz-tur b{font-size:14px;font-weight:600}.lz-tur small{font-size:11px;color:var(--text-dim);white-space:nowrap}
+.lz-tur .on{box-shadow:inset 0 0 0 2px #15803D;background:color-mix(in srgb,#15803D 5%,var(--surface))}.lz-tur .on svg,.lz-tur .on b{color:var(--verde-t)}
+.lz-lista{border-radius:18px;box-shadow:inset 0 0 0 1px var(--border);margin-top:14px}.lz-lista.um{margin-top:8px}
+.app .lz-li{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:6px 10px 6px 16px;border:0;background:none;font-size:14px;font-weight:500;text-align:left}.app .lz-li+.lz-li{border-top:1px solid var(--hair)}.lz-li>span:first-child{flex:1}.lz-li>b{font:600 15px/1.2 Manrope,sans-serif;text-align:right}.lz-li small{display:block;font:400 12px Inter,sans-serif;color:var(--text-dim)}.lz-li>svg{color:var(--text-dim)}
+.lz-passo{display:inline-flex;align-items:center;gap:2px}.lz-passo b{min-width:46px;text-align:center;font:600 15px Manrope,sans-serif}.lz-passo button{width:40px;height:40px;border:0;border-radius:50%;background:var(--surface-3);font-size:19px}
+.lz-pag{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:14px;border:0;border-radius:18px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair);padding:11px 16px;text-align:left}.lz-pag span{min-width:0}.lz-pag b{display:block;font:600 16px/1.3 Manrope,sans-serif}.lz-pag small{font:400 13px/1.35 Inter,sans-serif;color:var(--text-dim)}.lz-pag em{font-style:normal;font-size:14px;font-weight:600;color:var(--verde-t)}
+.lz-pe{display:flex;align-items:center;gap:14px;padding:12px 18px calc(14px + env(safe-area-inset-bottom) + var(--fundo-vv,0px));border-top:1px solid var(--hair);background:var(--surface);box-shadow:0 -10px 30px -22px rgba(15,30,24,.4);flex-shrink:0}
+.lz-pe>div{flex:1;min-width:0}.lz-pe b{display:block;font:700 19px/1.2 Manrope,sans-serif;letter-spacing:-.01em}.lz-pe small{display:block;font-size:13px;line-height:1.3;color:var(--text-dim);margin-top:2px}
+.app .lz-pe .btn{min-width:136px;min-height:52px;border-radius:17px;font-size:16px;font-weight:600;justify-content:center;flex-shrink:0}.app .lz-pe .btn[disabled]{background:var(--surface-3);color:var(--text-dim);opacity:1;border-color:transparent}
+.lz-valor{display:block;text-align:center;padding:10px 0 4px}.lz-valor>span{font-size:14px;color:var(--text-dim)}.lz-valor div{display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:2px}.lz-valor i{font:600 20px Manrope,sans-serif;color:var(--text-dim)}
+.app .lz-valor input{border:0;background:none;outline:0;box-shadow:none;padding:0;height:52px;width:auto;field-sizing:content;min-width:112px;max-width:250px;font:700 40px/1 Manrope,sans-serif;letter-spacing:-.02em;color:var(--text);caret-color:#15803D}
+.lz-formas{border-radius:20px;box-shadow:inset 0 0 0 1px var(--border);overflow:hidden}.lz-formas>div+div{border-top:1px solid var(--hair)}.lz-formas>.on{background:color-mix(in srgb,#15803D 5%,var(--surface))}
+.lz-formas>div>button:first-child{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:9px 14px;border:0;background:none;text-align:left}
+.lz-formas button>i{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--surface-3);color:var(--text-dim);flex-shrink:0}.lz-formas .on button>i{background:#15803D;color:#fff}
+.lz-formas button>span{flex:1;min-width:0}.lz-formas b{display:block;font-size:15px;font-weight:600}.lz-formas small{font-size:13px;color:var(--text-dim)}
+.lz-formas em{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--border);display:grid;place-items:center;color:#fff;flex-shrink:0}.lz-formas .on em{background:#15803D;box-shadow:none}
+.app .lz-sub{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% - 78px);margin-left:64px;min-height:50px;border:0;border-top:1px solid var(--hair);background:none;padding:4px 0;font-size:14px;text-align:left}.lz-sub b{display:flex;align-items:center;gap:4px;font:600 16px Manrope,sans-serif}
+.app .lz-sub input{width:66px;height:40px;border:0;box-shadow:inset 0 0 0 1px var(--border);border-radius:11px;text-align:center;font:600 16px Manrope,sans-serif;background:var(--surface);color:var(--text);padding:0 6px}
+.lz-sub s{width:46px;height:28px;border-radius:14px;background:var(--surface-3);position:relative;transition:background .2s}.lz-sub s::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}.lz-sub s.on{background:#15803D}.lz-sub s.on::after{transform:translateX(18px)}
+.lz-conta{margin:12px 0 0;padding:6px 16px;border-radius:18px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair)}.lz-conta div{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;color:var(--text-dim)}.lz-conta dd{margin:0;font:500 14px Manrope,sans-serif;font-variant-numeric:tabular-nums}.lz-conta .t{border-top:1px solid var(--hair);margin-top:2px;padding:9px 0;color:var(--text);font-weight:600}.lz-conta .t dd{font:700 16px Manrope,sans-serif;color:var(--verde-t)}
+.lz-dd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 1.35fr;gap:7px}.lz-dd button{height:46px;border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);font:600 15px Manrope,sans-serif;padding:0}.lz-dd .on{box-shadow:inset 0 0 0 2px #15803D;background:color-mix(in srgb,#15803D 5%,var(--surface));color:var(--verde-t)}
+.app .lz-sub input:focus{outline:0;box-shadow:inset 0 0 0 2px #15803D}.lz-cai{font-size:14px;color:var(--text-dim);margin-top:10px}.lz-cai b{color:var(--text);font-weight:600}
+.lz .pz .plf-t{border:0;box-shadow:inset 0 0 0 1px var(--border);border-radius:14px}.lz .pz .plf-t.on{box-shadow:inset 0 0 0 2px #15803D}
+.lz.ed .lz-corpo{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.lz.ed .mini-form{background:none;border:0;padding:0;margin:0}
+@media (max-width:374px){.lz-corpo{padding-inline:14px}.lz-lug{margin-inline:-14px;padding-inline:14px}.lz-seg button{font-size:12px}.lz-dias button{height:39px}.lz-dias b{width:34px;height:34px}.lz-tur{gap:6px}.lz-pe{padding-inline:14px;gap:10px}.app .lz-pe .btn{min-width:116px}.lz-sub{font-size:13px}}
+@media (min-width:721px){.app .sheet.lz{border-radius:24px;max-height:92vh}.lz .sheet-handle{display:none}.lz-topo{padding-top:4px}}
+@media (min-width:1000px){.app .sheet.lz:not(.ed){max-width:880px}.lz-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;align-items:start}.lz-corpo{padding:6px 28px 24px}.lz-lug{flex-wrap:wrap;margin:0;padding:2px 0;overflow:visible}.lz-lug button{flex:1 1 118px}.lz-g .lz-col:nth-child(2)>.lz-t:first-child{margin-top:4px}.lz-g.p1 .lz-cal{margin-top:0}.lz-pe{padding-inline:28px}.app .lz-pe .btn{min-width:190px}}
+/* Novo investimento organizado (23/12/2026): Compra/Venda num seletor, tipo numa linha que abre a lista por grupos, outras formas numa gaveta */
+:root .app .inv-form .inv-tipo{display:flex;width:100%;margin:2px 0 18px}
+:root .app .inv-form .inv-tipo .seg-btn{flex:1;min-height:40px;font-size:14px}
+:root .app .inv-form .inv-tipo .seg-btn.venda.active{background:var(--brick);color:#fff}
+.inv-rot{font-size:13px;font-weight:600;color:var(--text-dim);margin:0 0 8px}
+:root .app .inv-form .inv-cats{margin-bottom:16px;box-shadow:none}
+.inv-cat-gt{font-size:12px;font-weight:600;color:var(--text-dim);padding:12px 16px 0;text-transform:uppercase;letter-spacing:.04em}
+.inv-cat-g+.inv-cat-g{border-top:1px solid var(--border)}
+:root .app .inv-cat.on{background:var(--surface-2)}
+.inv-cat-ok{color:var(--verde-t)}
+.inv-campos{margin-top:0}
+.inv-outras{margin:2px 0 0;border:1px solid var(--border);border-radius:14px;padding:0 14px}
+.inv-outras summary{cursor:pointer;list-style:none;padding:12px 0;font-size:14px;font-weight:600;color:var(--verde-t);display:flex;align-items:center;justify-content:space-between}
+.inv-outras summary::-webkit-details-marker{display:none}
+.inv-outras summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:-4px 4px 0}
+.inv-outras[open] summary::after{transform:rotate(-135deg);margin-top:4px}
+.inv-modos{display:flex;flex-direction:column;padding-bottom:6px}
+.inv-modo{display:flex;gap:12px;align-items:flex-start;text-align:left;border:none;background:none;padding:10px 0;font:inherit;color:var(--text);cursor:pointer}
+.inv-modo+.inv-modo{border-top:1px solid var(--border)}
+.inv-modo b{display:block;font-size:14px;font-weight:600}.inv-modo small{display:block;font-size:12px;color:var(--text-dim);margin-top:1px}
+.inv-radio{width:20px;height:20px;border-radius:50%;border:2px solid #CBD5E1;flex-shrink:0;margin-top:1px;box-sizing:border-box}
+.inv-modo.on .inv-radio{border:6px solid var(--teal)}
+:root .app .inv-form .inv-ini{justify-content:space-between;align-items:center;margin:12px 0 0;background:none;border:1px solid var(--border)}
+:root .app .inv-form .inv-ini input{appearance:none;-webkit-appearance:none;width:44px;height:26px;margin:0;border-radius:999px;background:var(--surface-3);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+:root .app .inv-form .inv-ini input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .2s}
+:root .app .inv-form .inv-ini input:checked{background:#16A34A}:root .app .inv-form .inv-ini input:checked::after{transform:translateX(18px)}
+:root .app .inv-form .total-line{margin-top:14px}
+:root .app .inv-form .inv-salvar{width:100%;margin-top:14px;min-height:48px;display:flex;align-items:center;justify-content:center;text-align:center}
+:root .app .inv-form .inv-salvar.venda{background:var(--brick);border-color:var(--brick)}
 /* ===== B-FIM ===== */
 `}</style>
 
@@ -10539,14 +10813,14 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           />
         )}
         {activeTab === "calendario" && (
-          <CalendarTab onFalar={() => setVozAberta(true)}
-            cells={cells} entriesByDay={entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
-            viewYear={viewYear} viewMonth={viewMonth} vinculos={vinculos} addVinculo={addVinculo}
-            addShift={addShift} aplicarATodos={aplicarATodos} addPlantao={addPlantao} removeShiftSerie={removeShiftSerie} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
+          <CalendarTab onFalar={() => setVozAberta(true)} onLancarDia={(iso) => setQuickOpen({ k: "plantao", dia: iso })}
+            cells={cells} entriesByDay={treinoDias || entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
+            viewYear={viewYear} viewMonth={viewMonth} vinculos={treinoDias && treinoUpa === TREINO_VINC[1] ? [...vinculos, treinoUpa] : vinculos}
+            aplicarATodos={aplicarATodos} addPlantao={addPlantao} apagarDoDia={apagarDoDia} iguaisDoDia={iguaisDoDia} shifts={shifts} removeShift={removeShift} toggleShiftReceived={toggleShiftReceived} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} updateVinculo={updateVinculo} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
-            vinculoMap={vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
+            vinculoMap={treinoDias ? { ...vinculoMap, [treinoUpa.id]: treinoUpa } : vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
-            eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId} onRestaurarPlantao={(x) => setShifts((p) => (p.some((y) => y.id === x.id) ? p : [...p, x]))} semanaSeg={semanaSeg} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
+            eventos={eventosLista} onSalvarEvento={salvarEvento} onApagarEvento={apagarEvento} goMonth={goMonth} onApagarPlantoes={setApagarPlId} semanaSeg={semanaSeg} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
           />
         )}
         {activeTab === "despesas" && (
@@ -10627,20 +10901,17 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
-        <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : null} onClose={() => setQuickOpen(false)} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
-          vinculos={vinculos} shifts={shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
-          addPlantao={addPlantao} addVinculo={addVinculo} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
-      )}
-
-      {cargoOpen && (
-        <QuickCargoFixo onClose={() => setCargoOpen(false)} monthKey={monthKey} onSave={(d) => addVinculo(d)} />
+        <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
+          vinculos={treino ? TREINO_VINC : vinculos} shifts={treino ? TREINO_SHIFTS : shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
+          lancarOps={treino ? { plantao: (d) => mudaTreino({ ...treinoRef.current, datas: d.datas }), cargoNovo() {}, cargoDias() {}, cargoEditar() {} } : lancarOps} presencas={treino ? [] : presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
 
       <Aviso />
       <div id="saidas" aria-hidden="true" />
-      {bvAberto && <BoasVindas onFim={(m, o) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); registrarUso(o && o.plantao ? "_guia:plantao" : "_guia:ver"); if (o && o.plantao) setTimeout(() => setQuickOpen("plantao"), 250); }} />}
+      {bvAberto && <BoasVindas onFim={(m, o) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); registrarUso(o && o.plantao ? "_guia:plantao" : "_guia:ver"); if (o && o.treino) setTimeout(abrirTreino, 250); if (o && o.plantao) setTimeout(() => setQuickOpen("plantao"), 250); }} />}
+      {treino && <Treino dias={treino.dias} lancou={!!treino.datas} onFim={fimTreino} />}
       {tourRever && <BoasVindas rever onFim={() => setTourRever(false)} />}
-      {ajudaAberta && <AjudaSheet simples={simples} noPc={desk} ocultas={desk ? ocultasNav : [...ocultasNav, "ano"]} pergunta={ajudaPergunta} onClose={() => { setAjudaAberta(false); setAjudaPergunta(""); }} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} />}
+      {ajudaAberta && <AjudaSheet simples={simples} noPc={desk} ocultas={desk ? ocultasNav : [...ocultasNav, "ano"]} pergunta={ajudaPergunta} onClose={() => { setAjudaAberta(false); setAjudaPergunta(""); }} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} onTreino={() => { setAjudaAberta(false); setTimeout(abrirTreino, 200); }} />}
       <input ref={reanexarRef} type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={(e) => reanexar(e.target.files && e.target.files[0])} />
       <button className="fab2" aria-label="Novo lançamento" onClick={() => setQuickOpen(true)}><IconPlus size={26} color="#fff" /></button>
 
@@ -10698,8 +10969,8 @@ const IconMic = ({ size = 18 }) => <svg width={size} height={size} viewBox="0 0 
 const IC_TOM = { "#FEF3C7": "#B45309", "#DBEAFE": "#1D4ED8", "#EDE9FE": "#6D28D9", "#DCFCE7": "#15803D", "#FEE2E2": "#B91C1C", "#FCE7F3": "#BE185D", "#F1F5F9": "#334155" };
 const ProIc = ({ n, size = 22, color = "currentColor", sw = 1.8 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "block" }}>{PRO_IC[n]}</svg>;
 const ADD_OPCOES = [
-  ["plantao", "Plantão", "12 ou 24 horas, avulso ou fixo", "plantao", "#FEF3C7"],
-  ["cargo", "Cargo fixo", "Recebe todo mês", "cargo", "#DBEAFE"],
+  ["plantao", "Plantão", "Recebe por plantão", "plantao", "#FEF3C7"],
+  ["cargo", "Cargo fixo", "Salário todo mês", "cargo", "#DBEAFE"],
   ["recorrente", "Receita que se repete", "Aluguel, pró-labore", "recorrente", "#EDE9FE"],
   ["unica", "Receita única", "13º, restituição, um Pix", "unica", "#DCFCE7"],
   ["despesa", "Despesa", "Conta fixa ou gasto do mês", "despesa", "#FEE2E2"],
@@ -10725,12 +10996,15 @@ function useVoltar(aberto, fechar) {
     };
   }, [aberto]);
 }
-function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, addPlantao, addVinculo, addExtra, addOneOff, simples = false }) {
+// hospitais de exemplo do treino (nunca entram nos dados da pessoa)
+const TREINO_VINC = [["tr-hc", "Hospital Central", "#F59E0B"], ["tr-upa", "UPA Norte", "#0EA5E9"]].map(([id, nome, cor]) => ({ id, nome, cor, tipo: "plantao", forma: "pj", taxOverride: 15, prazoPadrao: 30 }));
+const TREINO_SHIFTS = [["2026-01-05", 0, 1500], ["2026-01-07", 0, 1500], ["2026-01-06", 1, 1200]].map(([date, k, gross]) => ({ id: "tr" + date, date, vinculoId: TREINO_VINC[k].id, gross, hours: 12, periodo: "SD", recebido: true, prazoDias: 30 }));
+function AddSheet({ dia = "", inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
-  const [funcao, setFuncao] = useState("Diarismo");
   const titulo = kind ? (ADD_OPCOES.find((o) => o[0] === kind) || [])[1] : "O que você quer adicionar?";
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  if (kind === "plantao" || kind === "cargo") return <LancarSheet inicial={kind} dia={dia} vinculos={vinculos} shifts={shifts} presencas={presencas} taxaPadrao={taxaPadrao} ano={ano} mes={mes} semanaSeg={semanaSeg} ops={lancarOps} onVoltar={inicial ? null : () => setKind(null)} onClose={onClose} />;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet add-sheet" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
@@ -10751,127 +11025,8 @@ function AddSheet({ inicial, onClose, onDespesa, onOutro, onFalar, onVale, vincu
             </div>
           </>
         )}
-        {kind === "plantao" && <PlantaoAddForm vinculos={vinculos} shifts={shifts} taxaPadrao={taxaPadrao} onSave={(d) => { addPlantao(d); onClose(); }} />}
-        {kind === "cargo" && (
-          <>
-            <div className="plf-sec"><div className="plf-l">Função</div>
-              <div className="plf-hosp" role="group" aria-label="Função">{["Diarismo", "Coordenação", "Supervisão", "Preceptoria", "Outra"].map((p) => <button key={p} type="button" className={`plf-h ${funcao === p ? "on" : ""}`} aria-pressed={funcao === p} onClick={() => setFuncao(p)}>{p}</button>)}</div>
-            </div>
-            <VinculoForm key={funcao} fixo taxaPadrao={taxaPadrao} defaultNome={funcao === "Outra" ? "" : funcao} defaultStartMonth={monthKey} onSubmit={(d) => { addVinculo(d); onClose(); }} />
-          </>
-        )}
         {kind === "recorrente" && <ExtraIncomeForm onSubmit={(d) => { addExtra({ ...d, startMonth: monthKey }); onClose(); }} onCancel={onClose} />}
         {kind === "unica" && <OneOffEditForm novo defaultDate={todayStr()} onSubmit={(d) => { addOneOff(d); onClose(); }} onCancel={onClose} />}
-      </div>
-    </div>
-  );
-}
-function PlantaoAddForm({ vinculos = [], shifts = [], taxaPadrao, onSave }) {
-  // hospitais em ordem de uso (o mais usado primeiro)
-  const locais = vinculos.filter((v) => v.tipo === "plantao").map((v) => ({ v, n: shifts.filter((x) => x.vinculoId === v.id).length })).sort((a, b) => b.n - a.n).map((x) => x.v);
-  const [novoLocal, setNovoLocal] = useState(false), [maisOp, setMaisOp] = useState(false);
-  const [local, setLocal] = useState("");
-  const [modo, setModo] = useState("um");
-  const [data, setData] = useState(todayStr());
-  const [dias, setDias] = useState([new Date().getDay()]);
-  const [cada, setCada] = useState("1");
-  const [ordem, setOrdem] = useState(1);
-  const [inicio, setInicio] = useState(todayStr());
-  const [dur, setDur] = useState("SD");
-  const [durOutra, setDurOutra] = useState("");
-  const [valor, setValor] = useState("");
-  const [forma, setForma] = useState("pj");
-  const [taxa, setTaxa] = useState(taxaPadrao ? String(taxaPadrao).replace(".", ",") : "");
-  const [taxaSocio, setTaxaSocio] = useState("");
-  const [prazo, setPrazo] = useState(null); // hospital novo começa sem resposta em "quando paga" (antes vinha "No dia" e o plantão aparecia atrasado no dia seguinte)
-  const [erro, setErro] = useState("");
-  const localExiste = locais.some((v) => v.nome === local);
-  useEffect(() => { if (locais.length && !local) escolherLocal(locais[0]); }, []);
-  const escolherLocal = (v) => { setNovoLocal(false); const ult = shifts.filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-    if (ult) { setValor(Number(ult.gross)); const h = Number(ult.hours) || 12; setDur(ult.periodo ? ult.periodo : h === 12 ? "SD" : h === 24 ? 24 : "outra"); if (!ult.periodo && h !== 12 && h !== 24) setDurOutra(String(h)); }
-    setLocal(v.nome); setForma(formaDe(v)); if (v.taxOverride !== null && v.taxOverride !== undefined && formaDe(v) === "pj") setTaxa(String(v.taxOverride).replace(".", ",")); setTaxaSocio(Number(v.taxSocio) > 0 ? String(v.taxSocio).replace(".", ",") : ""); setPrazo(Number(v.prazoPadrao) || 0); setErro(""); };
-  const horas = dur === "outra" ? Number(String(durOutra).replace(",", ".")) || 0 : dur === "SD" || dur === "SN" ? 12 : dur;
-  const periodo = dur === "SD" || dur === "SN" ? dur : "";
-  const tx = forma === "pj" ? Number(String(taxa).replace(",", ".")) || 0 : forma === "socio" ? Math.min(99, Math.max(0, Number(String(taxaSocio).replace(",", ".")) || 0)) : 0;
-  const liq = (Number(valor) || 0) * (1 - tx / 100);
-  const cfg = { dias, cada: cada === "mes" ? "mes" : Number(cada), ordem, inicio };
-  const datas = modo === "um" ? [data] : fixoDatas(cfg, inicio, isoDe(new Date(new Date(inicio + "T12:00:00").getTime() + 180 * 864e5)));
-  const porMes = modo === "fixo" ? (cada === "mes" ? 1 : (dias.length * 4.33) / (Number(cada) || 1)) : 0;
-  const prox = modo === "fixo" ? datas.slice(0, 3).map((d) => fmtDatePt(d).slice(0, 5)) : [];
-  const salvar = () => {
-    if (!local.trim()) { setErro("Diga onde é o plantão."); return; }
-    if (!(Number(valor) > 0)) { setErro("Informe o valor do plantão."); return; }
-    if (!(horas > 0)) { setErro("Informe a duração do plantão."); return; }
-    if (!datas.length) { setErro(modo === "um" ? "Escolha a data." : "Escolha os dias da semana."); return; }
-    if (prazo === null) { setErro("Diga quando esse hospital costuma pagar."); return; }
-    onSave({ local, gross: Number(valor), hours: horas, prazoDias: prazo, datas, taxa: tx, forma, periodo, fixo: modo === "fixo" ? { ...cfg, id: uid(), gross: Number(valor), hours: horas, prazo, ate: datas[datas.length - 1], ...(periodo ? { periodo } : {}) } : null });
-  };
-  return (
-    <div className="mini-form pl-add">
-      <div className="plf-sec"><div className="plf-l">Onde?</div>
-        <div className="plf-hosp" role="group" aria-label="Hospital">
-          {locais.slice(0, 6).map((v) => { const on = !novoLocal && local === v.nome; return <button key={v.id} type="button" data-local={v.nome} className={`plf-h ${on ? "on" : ""}`} aria-pressed={on} onClick={() => escolherLocal(v)}><i style={{ background: v.cor }} />{v.nome}</button>; })}
-          {locais.length > 0 && <button type="button" className={`plf-h novo ${novoLocal ? "on" : ""}`} aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setValor(""); setPrazo(null); setErro(""); }}><IconPlus size={14} />Novo</button>}
-        </div>
-        {(novoLocal || !locais.length) && <input id="pa-local" className="plf-in" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Nome do hospital ou da UPA" autoComplete="off" />}
-      </div>
-      <div className="field"><label>Esse plantão é</label>
-        <div className="seg2" role="group"><button type="button" className={modo === "um" ? "on" : ""} aria-pressed={modo === "um"} onClick={() => setModo("um")}>Só um dia</button><button type="button" className={modo === "fixo" ? "on" : ""} aria-pressed={modo === "fixo"} onClick={() => setModo("fixo")}>Fixo, se repete</button></div></div>
-      {modo === "um" ? (
-        <div className="field"><label htmlFor="pa-data">Data</label><input id="pa-data" type="date" value={data} onChange={(e) => setData(e.target.value)} /></div>
-      ) : (
-        <>
-          <div className="field"><label>Dias</label>
-            <div className="esc-dias" role="group" aria-label="Dias da semana">{ORDEM_SEM.map((d) => { const on = dias.includes(d); return <button key={d} type="button" className={`esc-dia ${on ? "on" : ""}`} aria-pressed={on} onClick={() => setDias(on ? dias.filter((x) => x !== d) : [...dias, d])}>{DIAS_SEM[d].slice(0, 1)}<span>{DIAS_SEM[d]}</span></button>; })}</div></div>
-          <div className="esc-grid">
-            <label><span className="esc-l">Frequência</span><select value={cada} onChange={(e) => setCada(e.target.value)}><option value="1">Semanal</option><option value="2">Quinzenal</option><option value="3">A cada 3 semanas</option><option value="4">A cada 4 semanas</option></select></label>
-            <label><span className="esc-l">A partir de</span><input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} /></label>
-            {cada === "mes" && <label><span className="esc-l">Semana do mês</span><select value={ordem} onChange={(e) => setOrdem(Number(e.target.value))}>{[1, 2, 3, 4, 5].map((o) => <option key={o} value={o}>{o === 5 ? "Última" : o + "ª"} semana</option>)}</select></label>}
-          </div>
-        </>
-      )}
-      <div className="esc-grid" style={{ marginTop: 10 }}>
-        <div style={{ gridColumn: "1 / -1" }}><span className="plf-l">Turno</span>
-          <div className="plf-turno" role="group" aria-label="Turno">{[["SD", "SD", "7h às 19h"], ["SN", "SN", "19h às 7h"], [24, "24h", "dia inteiro"], ["outra", "Outro", "horas"]].map(([d, t, sub]) => <button key={d} type="button" className={`plf-t ${dur === d ? "on" : ""}`} aria-pressed={dur === d} onClick={() => setDur(d)}><b>{t}</b><small>{sub}</small></button>)}</div>
-          {dur === "outra" && <input className="plf-in" type="text" inputMode="decimal" placeholder="Horas, ex.: 6" value={durOutra} onChange={(e) => setDurOutra(e.target.value.replace(/[^0-9,.]/g, ""))} />}</div>
-        <label className="plf-campo" style={{ gridColumn: "1 / -1" }}><span className="plf-l">Valor</span><MoneyInput value={valor} onChange={(v) => { setValor(v); setErro(""); }} /></label>
-      </div>
-      {localExiste && <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)} style={{ marginTop: 14 }}>
-        <span><b>Mais opções</b><small>{FORMAS.find((f) => f[0] === forma)[1]}{forma === "pj" && taxa !== "" ? ` · imposto ${taxa}%` : ""} · {prazo > 0 ? `recebe em ${prazo} dias` : prazo < 0 ? `recebe ${fixoTxt(prazo)}` : "recebe no dia"}</small></span><IconChevronDown size={17} /></button>}
-      {(!localExiste || maisOp) && <>
-        <FormaPicker value={forma} onChange={setForma} />
-        {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxa} onChange={(e) => setTaxa(e.target.value.replace(/[^0-9,.]/g, ""))} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : <small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small>}</label>}
-        {forma === "socio" && <SocioImposto value={taxaSocio} onChange={(v) => { setTaxaSocio(v); setErro(""); }} />}
-        <div className="field" id="pa-prazo"><label>{localExiste ? "Quando paga" : "Quando esse hospital costuma pagar?"}</label><PrazoPicker key={"pa:" + (prazo === null ? "sem" : "ok")} unit="dias" value={prazo} onChange={(v) => { setPrazo(v); setErro(""); }} /></div>
-      </>}
-      {Number(valor) > 0 && (
-        <div className="rc-info ok" data-resumo>
-          {modo === "um" ? <>Plantão {periodo ? periodo + " (" + fmtHoras(horas) + (periodo === "SD" ? " de dia)" : " à noite)") : "de " + fmtHoras(horas)} em {fmtDatePt(data)}: {fmtBRL(Number(valor))}{tx > 0 ? <>, {forma === "socio" ? "cai no seu Pix" : "fica com você"} {fmtBRL(liq)}</> : null}.</>
-            : <>{dias.length ? ORDEM_SEM.filter((d) => dias.includes(d)).map((d) => DIAS_SEM[d]).join(", ") : "Escolha os dias"} · {fmtHoras(horas)} · {fmtBRL(Number(valor))}. Cerca de <b>{fmtBRL(liq * porMes)}</b> por mês{tx > 0 ? ", já sem o imposto" : ""}. Próximos: {prox.join(", ")}. Os plantões entram no Calendário e dá para tirar um dia específico.</>}
-        </div>
-      )}
-      {erro && <div className="note-bad" style={{ marginTop: 8 }}>{erro}</div>}
-      <button type="button" className="btn btn-primary plf-salvar" style={{ width: "100%", marginTop: 12 }} onClick={salvar}>{modo === "fixo" ? "Salvar plantão fixo" : "Salvar plantão"}</button>
-    </div>
-  );
-}
-
-// atalho "Cargo fixo" do botão +: abre direto o cadastro de cargo fixo (diarismo, coordenação, preceptoria)
-function QuickCargoFixo({ onClose, onSave, monthKey }) {
-  useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
-  const [escolhido, setEscolhido] = useState("");
-  return (
-    <div className="sheet-backdrop" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Cargo fixo" className="sheet" onClick={(e) => e.stopPropagation()} style={{ maxHeight: "90dvh", overflowY: "auto" }}>
-        <div className="sheet-handle" />
-        <div className="sheet-title">Novo cargo fixo</div>
-        <p className="add-sub">Escolha o tipo ou digite um nome. O salário do mês entra sozinho e a escala aparece no calendário.</p>
-        <div className="chip-row" style={{ marginBottom: 10 }}>
-          {["Diarismo", "Coordenação", "Preceptoria", "Outro"].map((p) => <button key={p} type="button" className={`chip sm ${escolhido === p ? "active" : ""}`} onClick={() => setEscolhido(p === "Outro" ? "__" : p)}>{p}</button>)}
-        </div>
-        <VinculoForm key={escolhido} fixo defaultNome={escolhido === "__" ? "" : escolhido} defaultStartMonth={monthKey}
-          onSubmit={(d) => { onSave(d); onClose(); }} />
-        <div style={{ marginTop: 10, textAlign: "center" }}><button className="link-btn" onClick={onClose}>Cancelar</button></div>
       </div>
     </div>
   );
@@ -12602,30 +12757,6 @@ const turnoMarca = (e) => (e.periodo === "SN" || (!e.periodo && e.turno === "noi
 const ordemTurno = (e) => (e._kind && e._kind !== "plantao" ? -0.1 : 0) + (e.periodo === "SD" || e.turno === "manha" || e.turno === "dia" ? 1 : e.periodo === "SN" || e.turno === "noite" ? 5 : e.turno === "tarde" ? 3 : !e.periodo && Number(e.hours || e.previsto) >= 24 ? 4 : 2);
 const DIAS_SEM = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const ORDEM_SEM = [1, 2, 3, 4, 5, 6, 0];
-// Datas de um plantão que se repete: a cada N semanas ou uma vez por mês (o mesmo dia da semana, na mesma posição do mês)
-const DIA_SEM_NOME = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
-function ordemNoMes(iso) { const [y, m, d] = iso.split("-").map(Number); return { wd: new Date(y, m - 1, d).getDay(), n: Math.ceil(d / 7) }; }
-const ordemTxt = (iso) => { const o = ordemNoMes(iso); return `${o.wd === 0 || o.wd === 6 ? "todo" : "toda"} ${o.n}${o.wd === 0 || o.wd === 6 ? "º" : "ª"} ${DIA_SEM_NOME[o.wd]} do mês`.replace("todo 5º", "todo último").replace("toda 5ª", "toda última"); };
-function plantaoDatas(inicio, rep, meses) {
-  if (!inicio || rep === "nao" || !rep) return inicio ? [inicio] : [];
-  const [y, m, d] = inicio.split("-").map(Number), nm = Math.max(1, Number(meses) || 1);
-  const fim = dateStr(y + Math.floor((m - 1 + nm) / 12), (m - 1 + nm) % 12, clampDay(y + Math.floor((m - 1 + nm) / 12), (m - 1 + nm) % 12, d));
-  const out = [];
-  if (rep === "mes") {
-    const o = ordemNoMes(inicio);
-    for (let k = 0; k <= nm; k++) {
-      const yy = y + Math.floor((m - 1 + k) / 12), mm = (m - 1 + k) % 12, ult = new Date(yy, mm + 1, 0).getDate();
-      let dia = 1 + ((o.wd - new Date(yy, mm, 1).getDay() + 7) % 7) + (o.n - 1) * 7;
-      while (dia > ult) dia -= 7;
-      const iso = dateStr(yy, mm, dia);
-      if (iso >= inicio && iso < fim) out.push(iso);
-    }
-    return out.length ? out : [inicio];
-  }
-  const passo = 7 * Math.max(1, Number(rep) || 1);
-  for (let iso = inicio; iso < fim && out.length < 320; iso = addDaysIso(iso, passo)) out.push(iso);
-  return out;
-}
 // Semanas contadas de segunda a domingo, para o sábado e o domingo do mesmo fim de semana ficarem juntos
 const semanaIdx = (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return Math.floor((Date.UTC(y, m - 1, d) / 86400000 - 4) / 7); };
 const slotCada = (s) => { const c = Math.round(Number(s && s.cada) || 1); return c > 1 ? c : 1; };
@@ -12642,7 +12773,7 @@ function semanaDoMes(dias, iso) {
 const slotNaSemana = (s, iso) => { if (slotMensal(s)) { const w = semanaDoMes(s.dias, iso), o = Number(s.ordem) || 1; return !!w && (o >= 5 ? w.ultima : w.n === o); } const c = slotCada(s); if (c === 1 || !s.inicio) return true; return (((semanaIdx(iso) - semanaIdx(s.inicio)) % c) + c) % c === 0; };
 function escalaProximas(s, n) {
   const out = [], hoje = todayStr();
-  for (let k = 0; k < 150 && out.length < n; k++) { const iso = addDaysIso(hoje, k); const [y, m, d] = iso.split("-").map(Number); if ((s.dias || []).includes(new Date(y, m - 1, d).getDay()) && slotNaSemana(s, iso)) out.push(iso); }
+  for (let k = 0; k < 150 && out.length < n; k++) { const iso = addDaysIso(hoje, k); const [y, m, d] = iso.split("-").map(Number); const wd = new Date(y, m - 1, d).getDay(); if ((s.dias || []).includes(wd) && !diaParou(s, wd, iso) && slotNaSemana(s, iso)) out.push(iso); }
   return out;
 }
 const slotFds = (s) => (s.dias || []).length > 0 && (s.dias || []).every((d) => d === 6 || d === 0);
@@ -12664,13 +12795,16 @@ function escalaSemanas(s, n) {
 }
 // cargo fixo, receita de todo mês e conta fixa encerrados valem só até endMonth ("AAAA-MM"); os meses de antes continuam iguais
 const ativoAte = (x, mk) => !x.endMonth || mk <= x.endMonth;
+// 23/12/2026: apagar "todas as sextas daqui em diante" num cargo fixo guarda no horário fimDias: { dia da semana: data }; os dias de antes ficam
+const diaParou = (s, wd, iso) => { const f = s.fimDias && s.fimDias[wd]; return !!f && iso >= f; };
+const diasAtivos = (s) => (s.dias || []).filter((d) => !diaParou(s, d, todayStr()));
 function escalaDoMes(v, y, m) {
   if (!v || v.tipo !== "mensal" || !Array.isArray(v.escala) || v.escala.length === 0) return [];
   if ((v.startMonth && v.startMonth > monthKeyOf(y, m)) || !ativoAte(v, monthKeyOf(y, m))) return [];
   const out = [], n = new Date(y, m + 1, 0).getDate(), off = v.escalaOff || {}, feito = v.escalaFeito || {}, aj = v.escalaAjuste || {};
   for (let d = 1; d <= n; d++) {
     const wd = new Date(y, m, d).getDay(), date = dateStr(y, m, d);
-    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: (aj[s.id + "|" + date] || {}).turno || s.turno, hours: Number((aj[s.id + "|" + date] || {}).horas) || Number(s.horas), ajustado: !!aj[s.id + "|" + date], off: !!off[date], feito: !!feito[date] }); });
+    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && !diaParou(s, wd, date) && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: (aj[s.id + "|" + date] || {}).turno || s.turno, hours: Number((aj[s.id + "|" + date] || {}).horas) || Number(s.horas), ajustado: !!aj[s.id + "|" + date], off: !!off[date], feito: !!feito[date] }); });
   }
   return out;
 }
@@ -12683,8 +12817,8 @@ function escalaDiasTxt(dias) {
   if (d.length === 7) return "Todos os dias";
   return d.map((x) => DIAS_SEM[x]).join(", ");
 }
-const escalaResumo = (v) => (v.escala || []).map((s) => `${escalaDiasTxt(s.dias)} · ${(TURNOS[s.turno] || "").toLowerCase()} · ${fmtHoras(s.horas)}${slotMensal(s) ? ` · mensal (${ORD_TXT[Number(s.ordem) || 1]} ${slotFds(s) ? "fim de semana" : "semana"})` : slotCada(s) > 1 ? ` · ${repTxt(slotCada(s), slotFds(s))}` : ""}`).join("  |  ");
-const escalaHorasSemana = (escala) => (escala || []).reduce((a, s) => a + ((s.dias || []).length * (Number(s.horas) || 0)) / (slotMensal(s) ? 4.35 : slotCada(s)), 0);
+const escalaResumo = (v) => (v.escala || []).filter((s) => !(s.dias || []).length || diasAtivos(s).length).map((s) => `${escalaDiasTxt(diasAtivos(s))} · ${(TURNOS[s.turno] || "").toLowerCase()} · ${fmtHoras(s.horas)}${slotMensal(s) ? ` · mensal (${ORD_TXT[Number(s.ordem) || 1]} ${slotFds(s) ? "fim de semana" : "semana"})` : slotCada(s) > 1 ? ` · ${repTxt(slotCada(s), slotFds(s))}` : ""}`).join("  |  ");
+const escalaHorasSemana = (escala) => (escala || []).reduce((a, s) => a + (diasAtivos(s).length * (Number(s.horas) || 0)) / (slotMensal(s) ? 4.35 : slotCada(s)), 0);
 
 function EscalaEditor({ value, onChange }) {
   const list = value || [];
@@ -12709,13 +12843,13 @@ function EscalaEditor({ value, onChange }) {
   return (
     <div className="esc">
       {list.length === 0 && <div className="field-hint" style={{ marginTop: 0 }}>Opcional. Cadastre os períodos fixos de trabalho para que as horas sejam lançadas no Calendário.</div>}
-      {list.map((s) => {
+      {list.filter((s) => !(s.dias || []).length || diasAtivos(s).length || edit === s.id).map((s) => {
         const c = slotCada(s), mes = slotMensal(s), fds = slotFds(s), temDias = (s.dias || []).length > 0;
         const px = (c > 1 || mes) && temDias ? escalaProximas(s, 3) : [];
         if (edit !== s.id) return (
           <div key={s.id} className="esc-sum" data-escala={s.id}>
-            <button type="button" className="esc-sum-b" onClick={() => setEdit(s.id)} aria-label={"Editar " + diasTxt(s.dias)}>
-              <b>{diasTxt(s.dias)}</b>
+            <button type="button" className="esc-sum-b" onClick={() => setEdit(s.id)} aria-label={"Editar " + diasTxt(diasAtivos(s))}>
+              <b>{diasTxt(diasAtivos(s))}</b>
               <small>{TURNOS[s.turno] || "Manhã"} · {fmtHoras(Number(s.horas) || 0)} · {freqTxt(s)}</small>
               {px.length > 0 && <small className="esc-px">Próximas: {px.map((d) => fmtDatePt(d).slice(0, 5)).join(", ")}</small>}
             </button>
@@ -12729,8 +12863,8 @@ function EscalaEditor({ value, onChange }) {
           <div key={s.id} className="esc-ed" data-escala={s.id}>
             <div className="esc-l">Dias</div>
             <div className="esc-dias" role="group" aria-label="Dias da semana">
-              {ORDEM_SEM.map((d) => { const on = (s.dias || []).includes(d); return (
-                <button key={d} type="button" className={`esc-dia ${on ? "on" : ""}`} aria-pressed={on} onClick={() => upd(s.id, { dias: on ? s.dias.filter((x) => x !== d) : [...(s.dias || []), d] })}>{DIAS_SEM[d].slice(0, 1)}<span>{DIAS_SEM[d]}</span></button>
+              {ORDEM_SEM.map((d) => { const on = diasAtivos(s).includes(d); return (
+                <button key={d} type="button" className={`esc-dia ${on ? "on" : ""}`} aria-pressed={on} onClick={() => { const { [d]: _, ...fim } = s.fimDias || {}, sem = (s.dias || []).filter((x) => x !== d); upd(s.id, { dias: on ? sem : [...sem, d], ...(s.fimDias ? { fimDias: fim } : {}) }); }}>{DIAS_SEM[d].slice(0, 1)}<span>{DIAS_SEM[d]}</span></button>
               ); })}
             </div>
             <div className="esc-grid">
@@ -13729,10 +13863,9 @@ function parsePrintCarteira(texto) {
 
 
 
-function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, siglaDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos, addVinculo,
-  addShift, aplicarATodos, addPlantao, removeShiftSerie, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
-  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, onRestaurarPlantao, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null }) {
-  const [modo, setModo] = useState("plantao");
+function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, siglaDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos,
+  aplicarATodos, addPlantao, apagarDoDia, iguaisDoDia, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
+  eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null, onLancarDia }) {
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
   const [desliza, setDesliza] = useState("");
@@ -13747,7 +13880,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const iniMes = dateStr(viewYear, viewMonth, 1), fimMes = dateStr(viewYear, viewMonth, new Date(viewYear, viewMonth + 1, 0).getDate());
   const feriasMes = ferias.filter((f) => f.fim >= iniMes && f.ini <= fimMes);
   const [diaAberto, setDiaAberto] = useState(null); // lançamento com detalhes abertos
-  const [addAberto, setAddAberto] = useState(false);
+  const [addAberto, setAddAberto] = useState(false); // cadastro de evento
   const [lancarAb, setLancarAb] = useState(false); // dia com trabalho: atalhos de lançar ficam atrás de um botão
   useVoltar(!!selectedDay, () => setSelectedDay(null));
   useVoltar(addAberto, () => setAddAberto(false));
@@ -13756,35 +13889,10 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const fxMax = Object.values(fluxoDia).reduce((a, f) => Math.max(a, Math.abs(f.entra - f.sai)), 0);
   const fxClasse = (day) => { const f = fluxoDia[day]; if (!f || !fxMax) return ""; const net = f.entra - f.sai; if (Math.abs(net) < 0.005) return ""; const r = Math.abs(net) / fxMax; return (net > 0 ? "fx-in" : "fx-out") + (r < 0.34 ? 1 : r < 0.67 ? 2 : 3); };
   const fxSel = selectedDay ? fluxoDia[selectedDay] : null;
-  const [local, setLocal] = useState("");
-  const [taxa, setTaxa] = useState("");
-  const [rep, setRep] = useState("nao");
-  const [repMeses, setRepMeses] = useState(60);
-  const [fixoId, setFixoId] = useState("");
-  const plLocais = vinculos.filter((v) => v.tipo === "plantao");
-  const [novoLocal, setNovoLocal] = useState(false), [turnoOutro, setTurnoOutro] = useState(false), [maisOp, setMaisOp] = useState(false), [formaN, setFormaN] = useState("pj");
-  const localNovo = !plLocais.some((v) => stripAcc(v.nome).trim() === stripAcc(local).trim());
-  // ao abrir o cadastro, já vem com o hospital mais usado escolhido
-  useEffect(() => { if (addAberto && modo === "plantao" && !local && !novoLocal && rapidos.length) escolherLocal(rapidos[0].v); }, [addAberto]);
-  // escolher o hospital já preenche o valor, o turno, o imposto e o prazo do último plantão dele
-  const escolherLocal = (v) => {
-    const ult = (shifts || []).filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-    setNovoLocal(false); setLocal(v.nome); setPrazoDias(Number(v.prazoPadrao) || 0); setErro("");
-    setTaxa(formaDe(v) === "socio" ? (Number(v.taxSocio) > 0 ? String(v.taxSocio) : "0") : v.taxOverride !== null && v.taxOverride !== undefined ? String(v.taxOverride) : "");
-    const h = ult ? Number(ult.hours) || 12 : 12; if (ult) setGross(Number(ult.gross)); setTurnoOutro(false); if (ult && ult.periodo) { setPeriodo(ult.periodo); setHours(12); } else if (h === 12) { setPeriodo("SD"); setHours(12); } else { setPeriodo(""); setHours(h); if (h !== 24) setTurnoOutro(true); }
-  };
-  const fixos = vinculos.filter((v) => v.tipo === "mensal");
-  const fixoSel = fixos.find((v) => v.id === fixoId) || fixos[0] || null;
   const diaIso = selectedDay ? dateStr(viewYear, viewMonth, selectedDay) : "";
-  const datas = plantaoDatas(diaIso, rep, repMeses);
-  const [gross, setGross] = useState("");
-  const [hours, setHours] = useState("");
-  const [periodo, setPeriodo] = useState("");
-  const [showNewVinculo, setShowNewVinculo] = useState(false);
-  const [prazoDias, setPrazoDias] = useState(plLocais.length ? 0 : null); // hospital novo: sem resposta pronta em "quando paga"
   const [erro, setErro] = useState("");
-  useEffect(() => { setErro(""); setShowNewVinculo(false); setRep("nao"); setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); if (modo === "evento") setModo("plantao"); }, [selectedDay]);
-  const abrirEvento = (ev) => { setEvId(ev ? ev.id : null); setEvTit(ev ? ev.titulo : ""); setEvHora(ev ? ev.hora || "" : ""); setEvNota(ev ? ev.nota || "" : ""); setModo("evento"); setAddAberto(true); setErro(""); };
+  useEffect(() => { setErro(""); setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); }, [selectedDay]);
+  const abrirEvento = (ev) => { setEvId(ev ? ev.id : null); setEvTit(ev ? ev.titulo : ""); setEvHora(ev ? ev.hora || "" : ""); setEvNota(ev ? ev.nota || "" : ""); setAddAberto(true); setErro(""); };
   const salvarEv = () => { if (!evTit.trim()) { setErro("Dê um nome ao evento."); return; } onSalvarEvento({ id: evId || uid(), data: diaIso, titulo: evTit.trim(), hora: evHora || "", nota: evNota.trim() }); setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); setAddAberto(false); setErro(""); };
   const today = todayStr();
   const dayEntries = selectedDay ? (entriesByDay[selectedDay] || []) : [];
@@ -13812,24 +13920,8 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const cargosDia = vinculos.filter((v) => v.tipo === "mensal").map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
   const lancarCargo = (c) => { const id = uid(); addPresenca(selectedDay, c.v.id, c.horas, id); vibrar && vibrar(10); avisar(`${c.v.nome}: ${fmtHoras(c.horas)} anotadas`, () => removePresenca(id)); };
   const [cargoEdit, setCargoEdit] = useState(null);
-  const apagarRapido = (e) => { const copia = { ...e }; delete copia._kind; removeShift(e.id); avisar("Plantão apagado", onRestaurarPlantao ? () => onRestaurarPlantao(copia) : undefined); };
-
-  const submitPlantao = () => {
-    if (!String(local).trim()) { setErro(plLocais.length ? "Escolha o hospital." : "Digite onde foi o plantão."); return; }
-    if (!(Number(gross) > 0)) { setErro("Informe o valor do plantão."); return; }
-    if (localNovo && prazoDias === null) { setErro("Diga quando esse hospital costuma pagar."); return; }
-    const txN = Number(String(taxa).replace(",", "."));
-    addPlantao({ local, gross, hours: hours || 12, prazoDias: prazoDias || 0, datas, taxa: String(taxa).trim() === "" ? (localNovo && formaN !== "pj" ? 0 : undefined) : txN, periodo, ...(localNovo ? { forma: formaN } : {}) });
-    setGross(""); setHours(""); setPeriodo(""); setErro(""); setRep("nao");
-    setAddAberto(false); setSelectedDay(null); // salvou: fecha o cadastro e volta ao calendário
-  };
-  const submitFixo = () => {
-    if (!fixoSel) return;
-    if (!(Number(hours) > 0)) { setErro("Informe quantas horas você trabalhou neste dia."); return; }
-    addPresenca(selectedDay, fixoSel.id, hours);
-    setHours(""); setErro("");
-    setAddAberto(false); setSelectedDay(null);
-  };
+  const [apagarQ, setApagarQ] = useState(null); // plantão ou dia de trabalho que a pessoa quer apagar: sempre pergunta
+  const arrasta = (e, linha) => <ContaArrasta key={e.id} direto pega=".dia-row" ativo={!desk && diaAberto !== e.id && !e.off && cargoEdit !== e.vinculoId} e={{ description: (vinculoMap[e.vinculoId] || {}).nome || "plantão", apagar: () => setApagarQ(e) }}>{linha}</ContaArrasta>;
 
   return (
     <>
@@ -13904,7 +13996,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                 const cor = v ? v.cor : SLATE, nome = v ? v.nome : "?";
                 if (e._kind === "plantao") {
                   const liq = liquidoDeVinc(v, e.gross, netOf), aberto = diaAberto === e.id;
-                  return (
+                  return arrasta(e, (
                     <div key={e.id} className={`dia-it pl ${aberto ? "aberto" : ""}`}>
                       <button type="button" className="dia-row" aria-expanded={aberto} onClick={() => setDiaAberto(aberto ? null : e.id)}>
                         <i className="dia-dot" style={{ background: cor }} />
@@ -13936,16 +14028,15 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                               <span><b>Valer para quais plantões?</b><small>Este já está salvo. Os próximos {n} de {nome} continuam como estavam; os anteriores não mudam.</small></span>
                               <div className="pl-todos-bts"><button type="button" className="btn btn-ghost sm" onClick={() => setDiaAberto(null)}>Só este</button><button type="button" className="btn btn-primary sm" data-todos={e.vinculoId} onClick={() => { aplicarATodos(e.id); setDiaAberto(null); }}>Daqui em diante ({n + 1})</button></div>
                             </div>) : null; })()}
-                          {e.serie && (() => { const n = (shifts || []).filter((x) => x.serie === e.serie && x.date > e.date).length; return n > 0 ? <div className="stub-row"><span className="k">Plantão que se repete</span><button type="button" className="link-btn" data-serie-del onClick={() => removeShiftSerie(e.serie, e.date)}>Apagar este e os {n} seguintes</button></div> : null; })()}
-                          <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} data-lixo-plantao={e.id} onClick={() => { setDiaAberto(null); apagarRapido(e); }}><IconTrash size={15} /> Apagar este plantão</button></div>
+                          <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} data-lixo-plantao={e.id} onClick={() => setApagarQ(e)}><IconTrash size={15} /> Apagar este plantão</button></div>
                         </div>
                       )}
                     </div>
-                  );
+                  ));
                 }
                 if (e._kind === "escala") {
                   const abertoE = diaAberto === e.id;
-                  return (
+                  return arrasta(e, (
                     <div key={e.id} className={`dia-it pl ${e.off ? "off" : ""} ${abertoE ? "aberto" : ""}`} data-escala-dia={nome}>
                       <button type="button" className="dia-row" aria-expanded={abertoE} onClick={() => setDiaAberto(abertoE ? null : e.id)}>
                         <i className="dia-dot" style={{ background: cor }} />
@@ -13971,16 +14062,16 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                         </div>
                       )}
                     </div>
-                  );
+                  ));
                 }
-                return (
+                return arrasta(e, (
                   <div key={e.id} className="dia-it">
                     <i className="dia-dot" style={{ background: cor }} />
                     <button type="button" className="dia-row" onClick={() => setCargoEdit(cargoEdit === e.vinculoId ? null : e.vinculoId)} aria-label={"Editar " + nome}><span className="dia-n"><b>{nome}</b><small>Cargo fixo · {fmtHoras(e.hours || 0)} neste dia</small></span></button>
-                    <button className="btn-icon" aria-label="Apagar este dia de trabalho" onClick={() => { const c = { ...e }; removePresenca(e.id); avisar(`${nome}: dia apagado`, () => addPresenca(Number(String(c.date).slice(8, 10)), c.vinculoId, c.hours, c.id)); }}><IconTrash size={15} /></button>
+                    <button className="btn-icon" aria-label="Apagar este dia de trabalho" onClick={() => setApagarQ(e)}><IconTrash size={15} /></button>
                     {cargoEdit === e.vinculoId && v && <div className="dia-cargo-form" style={{ gridColumn: "1 / -1" }}><VinculoForm inicial={v} fixo taxaPadrao={taxaPadrao} mesRef={monthKeyOf(viewYear, viewMonth)} onSubmit={(d) => { updateVinculo(v.id, d); setCargoEdit(null); avisar("Cargo atualizado"); }} onCancel={() => setCargoEdit(null)} /></div>}
                   </div>
-                );
+                ));
               })}
             </div>
           )}
@@ -14026,18 +14117,13 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                 {rapidos.map((r) => <button key={r.v.id} type="button" className="dia-rap-b" data-rapido={r.v.nome} title={(r.periodo ? r.periodo + " · " : "") + fmtHoras(r.hours) + " · " + fmtBRL(r.gross)} onClick={() => lancarRapido(r, diaIso)}>
                   <IconPlus size={14} /><i style={{ background: r.v.cor }} /><b>{r.v.nome}</b>{r.periodo && <small>{r.periodo}</small>}
                 </button>)}
-                <button type="button" className="dia-rap-b outro" id="day-add-abrir" onClick={() => setAddAberto(true)}><IconPlus size={14} /><b>{rapidos.length || cargosDia.length ? "Outro" : "Plantão, cargo ou evento"}</b></button>
+                <button type="button" className="dia-rap-b outro" id="day-add-abrir" onClick={() => onLancarDia(diaIso)}><IconPlus size={14} /><b>{rapidos.length || cargosDia.length ? "Outro" : "Plantão ou cargo fixo"}</b></button>
+                {onSalvarEvento && <button type="button" className="dia-rap-b outro" id="day-evento" onClick={() => abrirEvento(null)}><IconPlus size={14} /><b>Evento</b></button>}
               </div>
             </div>
           )}
           {addAberto && <div className="add-box" id="day-add">
-            <div className="add-head"><b>Adicionar neste dia</b></div>
-            <div className="segmented" id="day-modo" role="tablist">
-              <button type="button" role="tab" aria-selected={modo === "plantao"} className={`seg-btn ${modo === "plantao" ? "active" : ""}`} data-modo="plantao" onClick={() => { setModo("plantao"); setErro(""); setShowNewVinculo(false); }}>Plantão</button>
-              <button type="button" role="tab" aria-selected={modo === "fixo"} className={`seg-btn ${modo === "fixo" ? "active" : ""}`} data-modo="fixo" onClick={() => { setModo("fixo"); setErro(""); }}>Cargo fixo</button>
-              {onSalvarEvento && <button type="button" role="tab" aria-selected={modo === "evento"} className={`seg-btn ${modo === "evento" ? "active" : ""}`} data-modo="evento" onClick={() => { setModo("evento"); setErro(""); }}>Evento</button>}
-            </div>
-            {modo === "evento" ? (
+            <div className="add-head"><b>{evId ? "Editar evento" : "Evento neste dia"}</b></div>
               <>
                 <div className="field" style={{ marginTop: 12 }}>
                   <label htmlFor="ev-tit">Nome do evento *</label>
@@ -14050,100 +14136,21 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                 {erro && <div className="note-bad" style={{ marginBottom: 10 }}>{erro}</div>}
                 <div className="ev-bts">
                   <button className="btn btn-primary" id="ev-salvar" onClick={salvarEv}>{evId ? "Salvar alterações" : <><IconPlus size={15} /> Salvar evento</>}</button>
-                  {evId && <button type="button" className="btn btn-ghost" onClick={() => { setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); setAddAberto(false); }}>Cancelar</button>}
+                  {<button type="button" className="btn btn-ghost" onClick={() => { setEvId(null); setErro(""); setEvTit(""); setEvHora(""); setEvNota(""); setAddAberto(false); }}>Cancelar</button>}
                 </div>
               </>
-            ) : modo === "plantao" ? (
-              <>
-                <div className="plf" id="pl-form">
-                  <div className="plf-sec">
-                    <div className="plf-l">Onde?</div>
-                    <div className="plf-hosp" role="group" aria-label="Hospital">
-                      {plLocais.map((v) => { const on = !novoLocal && stripAcc(local).trim() === stripAcc(v.nome).trim(); return <button key={v.id} type="button" data-local={v.nome} className={`plf-h ${on ? "on" : ""}`} aria-pressed={on} onClick={() => escolherLocal(v)}><i style={{ background: v.cor }} />{v.nome}</button>; })}
-                      <button type="button" className={`plf-h novo ${novoLocal || !plLocais.length ? "on" : ""}`} id="pl-novo-local" aria-pressed={novoLocal} onClick={() => { setNovoLocal(true); setLocal(""); setTaxa(""); setGross(""); setPrazoDias(null); setErro(""); }}><IconPlus size={14} />Novo</button>
-                    </div>
-                    {(novoLocal || !plLocais.length) && <input id="pl-local" className="plf-in" value={local} onChange={(e) => { setLocal(e.target.value); setErro(""); }} placeholder="Nome do hospital ou da UPA" autoComplete="off" autoFocus={plLocais.length > 0} />}
-                  </div>
-                  <div className="plf-sec">
-                    <div className="plf-l">Turno</div>
-                    <div className="plf-turno" role="group" aria-label="Turno">
-                      {[["SD", "SD", "7h às 19h", 12], ["SN", "SN", "19h às 7h", 12], ["24", "24h", "dia inteiro", 24], ["outro", "Outro", "horas", 0]].map(([k, t, sub, h]) => { const on = k === "SD" || k === "SN" ? periodo === k : k === "24" ? !periodo && Number(hours) === 24 && !turnoOutro : turnoOutro; return (
-                        <button key={k} type="button" className={`plf-t ${on ? "on" : ""}`} data-periodo={k} aria-pressed={on} onClick={() => { if (k === "outro") { setTurnoOutro(true); setPeriodo(""); return; } setTurnoOutro(false); setHours(h); setPeriodo(k === "24" ? "" : k); }}><b>{t}</b><small>{sub}</small></button>); })}
-                    </div>
-                    {turnoOutro && <label className="plf-horas">Quantas horas?<input id="pl-horas" type="number" inputMode="decimal" value={hours} onChange={(e) => setHours(e.target.value)} placeholder="Ex.: 6" /></label>}
-                  </div>
-                  <div className="plf-sec plf-dois">
-                    <label className="plf-campo"><span className="plf-l">Valor</span><MoneyInput id="pl-valor" value={gross} onChange={(v) => { setGross(v); setErro(""); }} /></label>
-                  </div>
-                  {localNovo && <FormaPicker value={formaN} onChange={(f) => { setFormaN(f); setErro(""); }} />}
-                  {localNovo && formaN === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="Ex.: 15,5" /><small className="imp-sug">Não sabe? Deixe em branco e ajuste depois.</small></label>}
-                  {localNovo && <div className="plf-sec" id="pl-prazo-novo"><div className="plf-l">Quando esse hospital costuma pagar?</div><PrazoPicker key={"pn:" + (prazoDias === null ? "sem" : prazoDias < 0 ? "fixo" : "ok")} unit="dias" value={prazoDias} onChange={(v) => { setPrazoDias(v); setErro(""); }} />
-                    {selectedDay && prazoDias !== null && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias))}</b></div>}</div>}
-                  <button type="button" className={`plf-mais ${maisOp ? "on" : ""}`} id="pl-mais" aria-expanded={maisOp} onClick={() => setMaisOp(!maisOp)}>
-                    <span><b>Mais opções</b><small>{localNovo ? "" : (prazoDias > 0 ? `recebe em ${prazoDias} dias` : prazoDias < 0 ? `recebe ${fixoTxt(prazoDias)}` : "recebe no dia") + " · "}{rep === "nao" ? "só este dia" : rep === "1" ? "toda semana" : `a cada ${rep} semanas`}{!localNovo && taxa !== "" ? ` · imposto ${taxa}%` : ""}</small></span><IconChevronDown size={17} />
-                  </button>
-                  {maisOp && (
-                    <div className="plf-op">
-                      {!localNovo && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input id="pl-taxa" type="text" inputMode="decimal" value={taxa} onChange={(e) => { setTaxa(e.target.value.replace(/[^0-9,.]/g, "")); setErro(""); }} placeholder="o de sempre" /></label>}
-                      {!localNovo && <div><div className="plf-l">Quando você recebe?</div><PrazoPicker key={"pl:" + prazoDias} unit="dias" value={prazoDias} onChange={setPrazoDias} />
-                        {selectedDay && <div className="field-hint">Cai na conta em <b>{fmtDatePt(pagEm(diaIso, prazoDias || 0))}</b></div>}</div>}
-                      <div className="pl-rep" id="pl-rep">
-                        <div className="plf-l">Repete a cada</div>
-                        <div className="pz meses" role="group" aria-label="Repetição">
-                          {[["nao", "Não", "repete", "Só este dia"], ["1", "1", "semana", "Toda semana"], ["2", "2", "semanas", "A cada 2 semanas"], ["3", "3", "semanas", "A cada 3 semanas"], ["4", "4", "semanas", "A cada 4 semanas"]].map(([k, b, sm, l]) => <button key={k} type="button" data-rep={k} className={`plf-t pz-b ${rep === k ? "on" : ""}`} aria-pressed={rep === k} aria-label={l} onClick={() => setRep(k)}><b>{b}</b><small>{sm}</small></button>)}
-                        </div>
-                        {rep !== "nao" && <div className="escala-prox" id="pl-resumo">Serão lançados <b>{datas.length} plantões</b>{rep === "mes" ? ` (${ordemTxt(diaIso)})` : ""}: {datas.slice(0, 4).map((d) => fmtDatePt(d).slice(0, 5)).join(", ")}{datas.length > 4 ? ` … até ${fmtDatePt(datas[datas.length - 1])}` : ""}.</div>}
-                      </div>
-                    </div>
-                  )}
-                </div>
-                {erro && <div className="note-bad" id="day-erro" style={{ marginBottom: 10 }}>{erro}</div>}
-                <button className="btn btn-primary plf-salvar" id="day-save" onClick={submitPlantao}>{datas.length > 1 ? `Salvar ${datas.length} plantões` : "Salvar plantão"}</button>
-              </>
-            ) : showNewVinculo ? (
-              <>
-                <div className="add-head" style={{ marginTop: 14 }}><b>Novo cargo fixo</b><button type="button" className="link-btn" id="day-novo-cancel" onClick={() => setShowNewVinculo(false)}>Cancelar</button></div>
-                <p className="add-sub">Para trabalho com salário mensal e dias fixos, como diarista ou meio turno. Você cadastra uma vez e o salário entra sozinho todo mês.</p>
-                <VinculoForm fixo onSubmit={(d) => { const id = addVinculo(d); setFixoId(id); setShowNewVinculo(false); }} defaultStartMonth={monthKeyOf(viewYear, viewMonth)} />
-              </>
-            ) : fixos.length === 0 ? (
-              <>
-                <p className="add-sub" style={{ marginTop: 12 }}>Cargo fixo é o trabalho com salário mensal e dias certos, como diarista ou meio turno. Ele fica separado dos plantões: o salário entra sozinho todo mês e a escala aparece no calendário.</p>
-                <button className="btn btn-primary" id="day-novo" onClick={() => setShowNewVinculo(true)}><IconPlus size={15} /> Cadastrar cargo fixo</button>
-              </>
-            ) : (
-              <>
-                <div className="field" style={{ marginTop: 12 }}>
-                  <label htmlFor="day-vinculo">Qual cargo fixo?</label>
-                  <select id="day-vinculo" value={fixoSel ? fixoSel.id : ""} onChange={(e) => { setFixoId(e.target.value); setErro(""); }}>
-                    {fixos.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
-                  </select>
-                </div>
-                <div className="add-tip" id="day-tip">O salário deste cargo já entra sozinho todo mês. Aqui você só anota as horas deste dia{fixoSel && (fixoSel.escala || []).length ? ", e elas substituem a escala fixa nesta data." : "."}</div>
-                <div className="field" style={{ marginTop: 10 }}>
-                  <label htmlFor="fx-horas">Horas trabalhadas neste dia</label>
-                  <input id="fx-horas" type="number" inputMode="decimal" value={hours} onChange={(e) => { setHours(e.target.value); setErro(""); }} placeholder="6" />
-                  <div className="preset-row">
-                    <button type="button" className="preset-btn" onClick={() => setHours(6)}>6h</button>
-                    <button type="button" className="preset-btn" onClick={() => setHours(12)}>12h</button>
-                    <button type="button" className="preset-btn" onClick={() => setHours(24)}>24h</button>
-                  </div>
-                </div>
-                {erro && <div className="note-bad" id="day-erro" style={{ marginBottom: 10 }}>{erro}</div>}
-                <button className="btn btn-primary" id="day-save" onClick={submitFixo}><IconPlus size={15} /> Salvar horas do dia</button>
-                <div style={{ marginTop: 8 }}><button type="button" className="subtle-link" id="day-novo" onClick={() => { setShowNewVinculo(true); setErro(""); }}><IconPlus size={13} /> Cadastrar outro cargo fixo</button></div>
-              </>
-            )}
           </div>}
         </div></div></div>
       )}
+      {apagarQ && <ApagarDiaSheet e={apagarQ} v={vinculoMap[apagarQ.vinculoId]} iguais={iguaisDoDia(apagarQ)} onApagar={(todos) => { setDiaAberto(null); apagarDoDia(apagarQ, todos); }} onClose={() => setApagarQ(null)} />}
     </>
   );
 }
 
 // Contas (13/12/2026, pedido do João): arrastar a conta para a esquerda mostra "Apagar"; arrastar até o fim apaga.
 // Sempre com Desfazer no aviso. A conta de todo mês para a partir do mês aberto (os meses de antes continuam).
-function ContaArrasta({ e, ativo = true, children }) {
+// direto (dia do calendário): soltou depois da metade, a linha volta e abre a pergunta; pega = botão da linha que também arrasta.
+function ContaArrasta({ e, ativo = true, direto = false, pega = "", children }) {
   // 13/12/2026 (pedido do João): a linha anda só o tamanho do botão vermelho (88 px), que fica escondido com a linha no lugar. Apagar é sempre tocando no botão.
   const [dx, setDx] = useState(0); const [indo, setIndo] = useState(false);
   const ini = useRef(null), movido = useRef(false), caixa = useRef(null); const ABRE = 88, FOLGA = 14;
@@ -14156,14 +14163,14 @@ function ContaArrasta({ e, ativo = true, children }) {
   }, [usa, dx]);
   if (!usa) return children;
   const apagar = () => { if (indo) return; setIndo(true); vibrar(12); setTimeout(() => { try { e.apagar(); } catch (er) {} }, prefersReducedMotion() ? 0 : 190); };
-  const down = (ev) => { if (indo || (ev.pointerType === "mouse" && ev.button !== 0)) return; if (ev.target.closest && ev.target.closest("button, a, input, select, textarea, label")) return; ini.current = { x: ev.clientX, y: ev.clientY, h: null, d0: dx }; movido.current = false; };
+  const down = (ev) => { if (indo || (ev.pointerType === "mouse" && ev.button !== 0)) return; const bt = ev.target.closest && ev.target.closest("button, a, input, select, textarea, label"); if (bt && !(pega && bt.matches(pega))) return; ini.current = { x: ev.clientX, y: ev.clientY, h: null, d0: dx }; movido.current = false; };
   const move = (ev) => {
     const c = ini.current; if (!c) return; const mx = ev.clientX - c.x, my = ev.clientY - c.y;
     if (c.h === null) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; c.h = Math.abs(mx) > Math.abs(my) * 1.2; if (!c.h) { ini.current = null; return; } try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (er) {} }
-    movido.current = true;
-    setDx(Math.max(-ABRE - FOLGA, Math.min(0, c.d0 + mx)));
+    movido.current = true; c.dx = Math.max(-ABRE - FOLGA, Math.min(0, c.d0 + mx));
+    setDx(c.dx);
   };
-  const solta = () => { const c = ini.current; ini.current = null; if (indo) return; if (c && c.h) setTimeout(() => { movido.current = false; }, 320); setDx((v) => (v < -ABRE / 2 ? -ABRE : 0)); };
+  const solta = (ev) => { if (direto) { const c = ini.current; ini.current = null; if (!c || !c.h) return; setTimeout(() => { movido.current = false; }, 320); setDx(0); if (ev.type === "pointerup" && c.dx < -ABRE / 2) { vibrar(10); e.apagar(); } return; } const c = ini.current; ini.current = null; if (indo) return; if (c && c.h) setTimeout(() => { movido.current = false; }, 320); setDx((v) => (v < -ABRE / 2 ? -ABRE : 0)); };
   return (
     <div className={`xl-arr${dx || indo ? " ab" : ""}${indo ? " indo" : ""}`} ref={caixa} data-arr={e.description}>
       <button type="button" className="xl-arr-del" aria-label={`Apagar ${e.description}`} tabIndex={dx ? 0 : -1} onClick={apagar}>
@@ -14763,7 +14770,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);

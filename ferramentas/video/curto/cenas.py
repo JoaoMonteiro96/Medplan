@@ -1,4 +1,4 @@
-# Roteiro do vídeo curto (cerca de 2 min; 15/12/2026: guia novo e Sallos Voice; 20/12/2026: calendário com sigla, Quem me deve e Impostos novo). Cada cena: tipo, duração (s) e o que aparece.
+# Roteiro do vídeo curto (cerca de 2 min; 15/12/2026: guia novo e Sallos Voice; 20/12/2026: calendário com sigla, Quem me deve e Impostos novo; 23/12/2026: tela Lançar). Cada cena: tipo, duração (s) e o que aparece.
 # est: [(segundo, ('vp', foto)) ou (segundo, ('full', foto, 0), [(seg, y_css), ...])]  -> troca de tela e rolagem
 # toques: [(segundo, 'ponto do pontos.json' ou (x_css, y_css))]
 import json, os
@@ -12,8 +12,9 @@ CENAS = [
       est=[(0, ('vp', 'm-guia-1')), (2.4, ('vp', 'm-guia-2')), (4.8, ('vp', 'm-guia-5'))], toques=[(2.1, 'm-guia-seguir'), (4.5, 'm-guia-seguir')]),
  dict(nome='hoje', tipo='cel', dur=8.0, texto=('Hoje', 'O seu mês numa tela', 'Saldo, próximo plantão e o que caiu. Um toque em Sim e pronto.'),
       est=[(0, ('full', 'm-hoje', 0), [(0, 0), (4.0, 0), (6.4, 330)])], toques=[(2.6, (325, 317))]),
- dict(nome='lancar', tipo='cel', dur=8.0, lado='esq', texto=('Plantões', 'Plantão lançado em dois toques', 'Toque no dia e no hospital. No calendário, a sigla de cada hospital.'),
-      est=[(0, ('vp', 'm-cal')), (2.2, ('vp', 'm-cal-sheet')), (4.6, ('vp', 'm-cal-lancado'))], toques=[(1.9, 'm-cal-dia'), (4.3, 'm-rapido')]),
+ dict(nome='lancar', tipo='cel', dur=10.0, lado='esq', texto=('Plantões', 'Bateu o olho, lançou', 'Toque nos dias, todos de uma vez. O valor já vem igual ao do último plantão.'),
+      est=[(0, ('vp', 'm-cal')), (1.8, ('vp', 'm-add')), (3.4, ('vp', 'm-lz-0')), (5.2, ('vp', 'm-lz-1')), (6.2, ('vp', 'm-lz-2')), (7.8, ('vp', 'm-cal-lancado'))],
+      toques=[(1.5, 'mnovo'), (3.1, 'm-add-plantao'), (4.9, 'm-lz-d1'), (5.9, 'm-lz-d2'), (7.5, 'm-lz-ir')]),
  dict(nome='voz', tipo='cel', dur=8.5, texto=('Sallos Voice', 'Saiu do plantão? É só falar.', 'Uma frase vira a escala inteira na agenda. Você confere antes de salvar.'),
       est=[(0, ('vp', 'm-voz-txt')), (3.0, ('vp', 'm-voz'))], toques=[(2.7, 'm-voz-entender')]),
  dict(nome='dias', tipo='fluxo', dur=10.0, titulo='Cada fonte paga num dia. Cada conta vence em outro.',

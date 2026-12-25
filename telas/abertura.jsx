@@ -212,10 +212,10 @@ function BoasVindas({ onFim, rever = false }) {
       <div className="gb-nav">
         <button type="button" className="gb-voltar" onClick={() => ir(i - 1)} disabled={i === 0}><IconChevronLeft size={18} />Voltar</button>
         {ult
-          ? <button type="button" className="btn btn-primary gb-comecar" id="bv-plantao" onClick={() => onFim(modo, { plantao: true })}>Lançar meu 1º plantão</button>
+          ? <button type="button" className="btn btn-primary gb-comecar" id="bv-treino" onClick={() => onFim(modo, { treino: true })}>Aprender a lançar</button>
           : <button type="button" className="btn btn-primary bv-seguir gb-comecar" onClick={seguir}>{fimRever ? "Fechar" : "Continuar"}{!fimRever && <IconChevronRight size={18} />}</button>}
       </div>
-      {ult && <button type="button" className="bv-seguir gb-depois" onClick={seguir}>Ver o app primeiro</button>}
+      {ult && <div className="gb-links"><button type="button" className="gb-depois" id="bv-plantao" onClick={() => onFim(modo, { plantao: true })}>Lançar meu 1º plantão</button><button type="button" className="bv-seguir gb-depois" onClick={seguir}>Ver o app</button></div>}
     </div>
   );
 }

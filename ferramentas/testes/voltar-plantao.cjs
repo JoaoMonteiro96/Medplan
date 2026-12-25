@@ -11,7 +11,7 @@ const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
   await irPara(p, 'calendario');
   const abrirDia = async () => { await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.offsetParent && /^12(\D|$)/.test(x.textContent.trim())); c && c.click(); }); await p.waitForTimeout(500); };
   const folha = () => p.evaluate(() => !!document.querySelector('.sheet-backdrop .sheet.tall'));
-  const cadastro = () => p.evaluate(() => !!document.querySelector('#day-save'));
+  const cadastro = () => p.evaluate(() => !!document.querySelector('.sheet-backdrop #lz-ir') && !document.querySelector('#saidas #lz-ir'));
   // 1) voltar com o cadastro aberto: fecha o cadastro, depois a folha do dia, e o app continua aberto
   await abrirDia();
   if (!(await folha())) falhas.push('não abriu o dia');
@@ -27,10 +27,10 @@ const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
   // 2) salvar fecha tudo e volta ao calendário
   await abrirDia(); await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b) b.click(); }); await p.waitForTimeout(250); await p.click('#day-add-abrir'); await p.waitForTimeout(300);
   // formulário enxuto: escolhe o hospital no botão (valor e imposto já vêm), o turno e salva
-  await p.click('[data-local="Hospital Central"]'); await p.click('[data-periodo="SD"]'); await p.fill('#pl-valor', '1200');
+  await p.click('[data-local="Hospital Central"]'); await p.click('[data-turno="SD"]');
   await p.waitForTimeout(200);
   const antes = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.length);
-  await p.click('#day-save'); await p.waitForTimeout(700);
+  await p.click('#lz-ir'); await p.waitForTimeout(700);
   const depois = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.length);
   const erroTela = await p.evaluate(() => { const e = document.querySelector('.sheet .note-bad, .sheet .form-err, .sheet [role="alert"]'); return e ? e.textContent : ''; });
   if (depois <= antes) falhas.push('plantão não foi salvo ' + erroTela);

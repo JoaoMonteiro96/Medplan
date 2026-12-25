@@ -1,8 +1,9 @@
 // Confere se nada sai da tela nas larguras combinadas e se o app não dá erro.
 // Uso: node ferramentas/testes/larguras.cjs   (depois de npm run build)
+// Aceita só algumas larguras, para rodar em partes ao mesmo tempo: node ferramentas/testes/larguras.cjs 344,412
 const { chromium } = require('playwright');
 const { servidor, abrirApp, sobra, irPara } = require('../comum.cjs');
-const LARGURAS = [344, 360, 390, 412, 430, 600, 690, 1440]; // 344 = Fold fechado, 412 = celular do João, 690 = Fold aberto
+const LARGURAS = process.argv[2] ? process.argv[2].split(',').map(Number) : [344, 360, 390, 412, 430, 600, 690, 1440]; // 344 = Fold fechado, 412 = celular do João, 690 = Fold aberto
 (async () => {
   const srv = await servidor(); const nav = await chromium.launch(); const problemas = [];
   for (const largura of LARGURAS) for (const cenario of ['novo', 'simples', 'completo']) for (const tema of ['claro', 'escuro']) {

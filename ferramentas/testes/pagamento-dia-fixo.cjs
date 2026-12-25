@@ -47,13 +47,13 @@ const prazoEsc = async (p, g, v) => { const b = await p.$(`[data-prazo-${g}] [da
   await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === '3'); c.click(); }); await p.waitForTimeout(500);
   await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b) b.click(); }); await p.waitForTimeout(250);
   await p.evaluate(() => document.querySelector('.dia-rap-b.outro').click()); await p.waitForTimeout(500);
-  await p.click('#pl-mais'); await p.waitForTimeout(200);
+  await p.click('#lz-pag'); await p.waitForTimeout(300); await p.waitForTimeout(200);
   await p.click('[data-prazo-fixo]'); await p.waitForTimeout(200);
   await prazoEsc(p, 'dia', '15'); await p.waitForTimeout(200);
-  const hint = await p.evaluate(() => (document.querySelector('#pl-form .field-hint') || {}).textContent || '');
+  const hint = await p.evaluate(() => (document.querySelector('#lz-prazo .lz-cai') || {}).textContent || '');
   // 17/12/2026: hospital que conta o mês de 3 a 2: o plantão do dia 3 fecha no mês seguinte e cai dois meses depois
   const mes0 = new Date().toISOString().slice(0, 7) + '-03', br = (iso) => iso.split('-').reverse().join('/');
-  const leHint = () => p.evaluate(() => (document.querySelector('#pl-form .field-hint') || {}).textContent || '');
+  const leHint = () => p.evaluate(() => (document.querySelector('#lz-prazo .lz-cai') || {}).textContent || '');
   await prazoEsc(p, 'corte', '2'); await p.waitForTimeout(200);
   const h2 = await leHint(), e2 = br(prox(prox(mes0, 1), 15));
   if (!h2.includes(e2)) { ok = false; console.log('mês de 3 a 2: data errada', h2, 'esperado', e2); }
@@ -76,7 +76,7 @@ const prazoEsc = async (p, g, v) => { const b = await p.$(`[data-prazo-${g}] [da
   await p.screenshot({ path: path.join(OUT, 'dia-fixo-form.png') });
   const esperado = prox(new Date().toISOString().slice(0, 7) + '-03', 15).split('-').reverse().join('/');
   if (!hint.includes(esperado)) { ok = false; console.log('data errada no cadastro:', hint, 'esperado', esperado); }
-  await p.click('#day-save'); await p.waitForTimeout(600);
+  await p.click('#lz-ir'); await p.waitForTimeout(600);
   const ult = await p.evaluate(() => { const x = JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts; return x[x.length - 1]; });
   if (ult.prazoDias !== -15 || !String(ult.payDate).endsWith('-15')) { ok = false; console.log('plantão salvo sem o dia fixo', JSON.stringify(ult)); }
   console.log('cadastro:', hint, '| salvo:', ult.payDate);

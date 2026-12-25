@@ -27,7 +27,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   await p.screenshot({ path: path.join(OUT, 'calendario-rapido-2.png') });
   // apaga pela lixeira e desfaz
   await p.click('.dia-it.pl .dia-row'); await p.waitForTimeout(400);
-  await p.click('[data-lixo-plantao]'); await p.waitForTimeout(1200);
+  await p.click('[data-lixo-plantao]'); await p.click('#apagar-dia [data-apagar="um"]'); await p.waitForTimeout(1200);
   const apagou = await qtd();
   if (apagou !== antes) { ok = false; console.log('não apagou', apagou); }
   await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Desfazer$/.test(x.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(1200);
@@ -37,11 +37,9 @@ const OUT = path.join(__dirname, '..', 'saida');
   // formulário enxuto: abre pelo "Outro plantão" com o hospital mais usado já escolhido
   await p.evaluate(() => { const b = document.querySelector('#dia-lancar-mais'); if (b && !document.querySelector('.dia-rap-b.outro')) b.click(); }); await p.waitForTimeout(300);
   await p.evaluate(() => { const b = document.querySelector('.dia-rap-b.outro'); if (b) b.click(); }); await p.waitForTimeout(600);
-  const form = await p.evaluate(() => ({ hosp: (document.querySelector('.plf-h.on') || {}).textContent || '', valor: (document.querySelector('#pl-valor') || {}).value || '' }));
-  if (!form.hosp || !form.valor) { ok = false; console.log('formulário sem hospital ou valor', JSON.stringify(form)); }
-  await p.evaluate(() => { const f = document.querySelector('#pl-form'); if (f) f.scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(300);
+  const form = await p.evaluate(() => ({ hosp: (document.querySelector('.lz-lug .on') || {}).textContent || '', valor: (document.querySelector('#lz-pag') || {}).textContent || '', dia: document.querySelectorAll('.lz-dias .on').length }));
+  if (!form.hosp || !/R\$/.test(form.valor) || form.dia !== 1) { ok = false; console.log('formulário sem hospital ou valor', JSON.stringify(form)); }
   await p.screenshot({ path: path.join(OUT, 'calendario-form.png') });
-  await p.click('#pl-mais'); await p.waitForTimeout(300); await p.screenshot({ path: path.join(OUT, 'calendario-form-mais.png') });
   console.log('atalhos', temAtalho, 'plantões', antes, '→', depois, '→', apagou, '→', voltou);
   console.log(ok ? 'Tudo certo' : 'FALHOU');
   await nav.close(); s.fechar(); process.exit(ok ? 0 : 1);
