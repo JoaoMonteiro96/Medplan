@@ -3561,15 +3561,14 @@ function App() {
   const [navDir, setNavDir] = useState("fwd");
   useEffect(() => { registrarUso(activeTab); }, [activeTab]);
   // versão nova baixada por trás: oferece atualizar na hora (sem isso, ela entra sozinha na próxima abertura)
+  // 25/12/2026: fica guardado aqui, porque o aviso chegava com o app na tela do código (ou de entrar) e se perdia
+  const [temVersaoNova, setTemVersaoNova] = useState(false);
   useEffect(() => {
     if (typeof navigator === "undefined" || !navigator.serviceWorker) return;
     const minha = (() => { const sc = document.querySelector('script[src*="app.js?v="]'); const m = sc && /v=(\d+)/.exec(sc.getAttribute("src")); return m ? m[1] : ""; })();
-    let avisado = false;
     const h = (ev) => {
       const d = ev.data || {};
-      if ((d.type === "sallos-nova-versao" || d.type === "sallos-versao") && d.v && minha && d.v !== minha && !avisado) {
-        avisado = true; avisar("Nova versão do Sallos pronta", () => window.location.reload(), { acao: "Atualizar", fixo: true });
-      }
+      if ((d.type === "sallos-nova-versao" || d.type === "sallos-versao") && d.v && minha && d.v !== minha) setTemVersaoNova(true);
     };
     // buscar: pede para procurar na internet uma versão mais nova (com o app aberto por horas, ninguém procurava). No máximo 1 vez por hora.
     const checar = (buscar) => { try { navigator.serviceWorker.controller && navigator.serviceWorker.controller.postMessage({ type: "sallos-checar", buscar: !!buscar }); } catch (e) {} };
@@ -6316,8 +6315,10 @@ function App() {
     if (instalarEv) { const ev = instalarEv; instalarEv = null; try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstalar({ ab: false, ok: true }); } } catch (e) { setInstalar((p) => ({ ...p, ab: true })); } return; }
     setInstalar((p) => ({ ...p, ab: true }));
   };
+  const naTelaDoApp = !(pinHash && locked) && !naEntrada;
+  useEffect(() => { if (temVersaoNova && naTelaDoApp) avisar("Nova versão do Sallos pronta", () => window.location.reload(), { acao: "Atualizar", fixo: true }); }, [temVersaoNova, naTelaDoApp]);
   if (pinHash && locked) {
-    return <PinGate hash={pinHash} bioId={bioId} onOk={() => setLocked(false)} conta={session && session.user ? { email: session.user.email || "", google: pelaGoogle(session.user) } : lsGet(OWNER_KEY) ? { espera: true } : null}
+    return <PinGate versaoNova={temVersaoNova} hash={pinHash} bioId={bioId} onOk={() => setLocked(false)} conta={session && session.user ? { email: session.user.email || "", google: pelaGoogle(session.user) } : lsGet(OWNER_KEY) ? { espera: true } : null}
       onSenha={async (senha) => { try { const sb = await getSupabase(cloudCfg); const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password: senha }); if (error) return false; setPinHash(""); return true; } catch (e) { return null; } }}
       onSair={async () => { if (await cloudActions.logout()) setPinHash(""); }}
       onForget={() => setPinHash("")} />;
@@ -11928,7 +11929,7 @@ async function hashPin(p) {
 
 // 22/12/2026: a trava só sai com prova de quem é a pessoa (senha da conta ou digital); 5 códigos errados fazem esperar
 const TRAVA_ERROS = "mediplan-trava-erros";
-function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair }) {
+function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair, versaoNova }) {
   const [pin, setPin] = useState("");
   const [erro, setErro] = useState("");
   const [esq, setEsq] = useState(false);
@@ -11971,6 +11972,8 @@ function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair }) {
     bt: { width: "100%", minHeight: 48, borderRadius: 14, border: 0, background: "#15803D", color: "#fff", font: "600 16px Inter, sans-serif", cursor: "pointer" },
     bt2: { width: "100%", minHeight: 48, borderRadius: 14, border: "1px solid " + (esc ? "rgba(255,255,255,.2)" : "rgba(15,26,22,.18)"), background: "none", color: TX, font: "600 16px Inter, sans-serif", cursor: "pointer", marginTop: 10 },
     link: { minHeight: 40, padding: "0 12px", border: 0, background: "none", color: esc ? "#34D399" : "#15803D", font: "600 15px Inter, sans-serif", cursor: "pointer" },
+    novo: { marginTop: 20, padding: "10px 10px 10px 14px", borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textAlign: "left", fontSize: 14, lineHeight: 1.35, color: TX, background: esc ? "#111A17" : "#fff", border: "1px solid " + (esc ? "rgba(255,255,255,.18)" : "rgba(15,26,22,.18)") },
+    novoBt: { flex: "none", minHeight: 40, padding: "0 14px", borderRadius: 12, border: 0, background: "#15803D", color: "#fff", font: "600 14px Inter, sans-serif", cursor: "pointer" },
     erro: { marginTop: 10, marginBottom: 10, padding: "10px 12px", borderRadius: 12, background: esc ? "rgba(239,68,68,.15)" : "#FEF2F2", color: esc ? "#FCA5A5" : "#B91C1C", fontSize: 14 },
   };
   const comSenha = conta && !conta.espera && !conta.google && conta.email;
@@ -11988,6 +11991,12 @@ function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair }) {
         <button id="trava-entrar" style={{ ...E.bt, marginTop: 14, opacity: pin.length !== 4 || espera > 0 ? 0.5 : 1 }} disabled={pin.length !== 4 || espera > 0} onClick={tentar}>Entrar</button>
         {bioId && <button style={E.bt2} onClick={usarDigital}>Usar digital ou rosto</button>}
         <div style={{ marginTop: 14 }}><button  id="trava-esqueci" style={E.link} onClick={() => { setErro(""); setEsq(true); }}>Esqueci o código</button></div>
+        {versaoNova && (
+          <div id="trava-versao" role="status" style={E.novo}>
+            <span>Nova versão do Sallos pronta</span>
+            <button type="button" id="trava-atualizar" style={E.novoBt} onClick={() => window.location.reload()}>Atualizar</button>
+          </div>
+        )}
       </div>
       ) : (
       <div style={E.cx} id="trava-tirar">

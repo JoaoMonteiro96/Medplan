@@ -327,6 +327,8 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 - **Fechar o mês, Sua semana e menos ruído no começo** (25/12/2026, itens 3, 4 e 5 da análise; **publicado em 25/12/2026, versão 202612251725**): retrospectiva e dicas do mês só com um mês de história (`temUmMes`: registro com 30 dias ou mais; os avisos de conta e atraso continuam); no resumo do mês, "Conferir" em "Ainda não caiu" (abre os Recebimentos do mês) e em "N contas sem marcar" (`#resumo-contas`, abre Contas); o cartão "Sua semana" diz o que há nos próximos 7 dias (`semanaLinha`). Teste: `consertos-dez25b.cjs` (aceita `fotos`, salva em `ferramentas/saida/consertos25b`).
 
+- **Versão nova com o app trancado** (25/12/2026, o João não via o "Atualizar" com código; **AGUARDANDO O OK DAS IMAGENS, não publicado**): o aviso chegava enquanto a tela era a do código (ou a de entrar), sem `<Aviso />`, e se perdia. Agora fica em `temVersaoNova`, a tela do código mostra "Atualizar" (`#trava-atualizar`) e o aviso aparece depois de entrar. Teste: `trava-versao.cjs`.
+
 ## Repositório público e dados sensíveis
 
 - **O repositório no GitHub é público.** Qualquer pessoa lê o que estiver nele, inclusive `docs/`.
