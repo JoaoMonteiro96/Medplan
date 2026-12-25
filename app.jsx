@@ -2177,11 +2177,12 @@ const AJUDA = [
   { q: "Por que o saldo em caixa é maior que o que recebi no mês?", r: "Ele soma tudo desde que você começou a usar o app, menos o que pagou e investiu. Toque em De onde vem? para ver a conta.", ir: "inicio", k: "sobra diferente" },
   { q: "Quanto separo para o imposto?", r: "O app usa a porcentagem de cada hospital e mostra na Hoje (Simples) ou em Impostos (Completo). É uma estimativa: o valor certo é com o seu contador.", ir: "contabilidade", k: "guia contador IR renda nota" },
   { q: "Como recebo avisos no celular?", r: "Na engrenagem, abra Lembretes no celular e toque em Ativar lembretes. De manhã chegam o plantão e as contas do dia. No iPhone, só com o Sallos instalado.", ir: "backup", k: "notificação resumo não chegou dividendos notícias" },
-  { q: "Funciona sem internet?", r: "Sim. Você lança e marca normalmente, e tudo vai para a nuvem quando a internet voltar.", k: "offline" },
+  { q: "Funciona sem internet?", r: "Sim, você lança e marca normalmente. Com conta, vai para a nuvem quando a internet voltar; sem conta, fica só neste aparelho.", k: "offline" },
   { q: "Como uso em outro celular ou no computador?", r: "Crie a conta na engrenagem, em Nuvem e conta. No outro aparelho, abra sallos.com.br e entre com a mesma conta.", ir: "backup", k: "sincronizar nuvem" },
   { q: "O que o computador tem a mais?", r: "A Visão do ano, tabelas mais completas e planilhas para baixar.", ir: "ano", k: "excel planilha busca pdf" },
   { q: "Não chegou o e-mail, ou esqueci a senha.", r: "Olhe o spam e toque em Reenviar o link: só o mais novo vale. Para a senha, toque em Esqueci minha senha, na tela de entrar.", k: "criar conta confirmar google" },
-  { q: "Abri o app e está vazio. O que faço?", r: "Não apague nada. Confira o mês, no topo, e entre com a sua conta: os dados voltam da nuvem.", ir: "backup", k: "sumiu perdi dados não abriram espaço backup" },
+  { q: "Abri o app e está vazio. O que faço?", r: "Não apague nada. Confira o mês, no topo, e entre com a sua conta. Sem conta, os dados ficam só onde foram lançados: no iPhone, o ícone começa vazio, então crie a conta no Safari antes.", ir: "backup", k: "sumiu perdi dados não abriram espaço backup iphone ícone" },
+  { q: "Esqueci o código do app.", r: "Na tela do código, toque em Esqueci o código: a senha da sua conta ou a digital tiram a trava. Se você entra com o Google, saia da conta e entre de novo.", k: "trava senha pin digital bloqueado" },
   { q: "Meus dados estão seguros?", r: "Ficam no seu aparelho e, se você criar conta, numa área só sua na nuvem. Quem cuida do sistema só acessa para atender você, corrigir um problema ou cumprir a lei. O app não pede senha de banco.", k: "privacidade trava código digital esconder valores olho" },
   { q: "O que vai para a inteligência artificial?", r: "No Voice, a sua frase ou gravação e os nomes e dias dos seus hospitais. Em Sua semana, só números. Nada entra no app sem você confirmar.", k: "IA sua semana" },
   { q: "Como baixo uma cópia ou apago meus dados?", r: "Na engrenagem, em Seus dados, você baixa a cópia ou apaga por partes. Para excluir a conta inteira, abra Nuvem e conta.", ir: "backup", k: "backup excluir conta sair" },
@@ -2885,11 +2886,12 @@ function ResumoMes({ r, simples, onFechar }) {
     <div className="card rm" id="resumo-mes">
       <div className="rm-h"><div><span>Como foi</span><h3>{r.nome}</h3></div><button type="button" className="rm-x" aria-label="Fechar o resumo" onClick={() => onFechar(r.k)}><IconX size={16} /></button></div>
       <div className={`rm-grid ${simples ? "tres" : ""}`}>
-        <div><small>Entrou</small><b className="mono in">{fmtBRL(r.entrou)}</b></div>
+        <div><small>Caiu</small><b className="mono in">{fmtBRL(r.caiu)}</b></div>
         <div><small>Contas</small><b className="mono">{fmtBRL(r.saiu)}</b></div>
         {!simples && <div><small>Investiu</small><b className="mono">{fmtBRL(r.investido)}</b></div>}
-        <div><small>Sobrou</small><b className={`mono ${r.sobra < 0 ? "neg" : "in"}`}>{fmtBRL(r.sobra)}</b></div>
+        <div><small>{r.falta > 0 ? "Sobrou até agora" : "Sobrou"}</small><b className={`mono ${r.sobra === null ? "" : r.sobra < 0 ? "neg" : "in"}`}>{r.sobra === null ? "—" : fmtBRL(r.sobra)}</b></div>
       </div>
+      {r.falta > 0 && <div className="rm-falta" id="resumo-falta">Ainda não caiu <b className="mono">{fmtBRL(r.falta)}</b></div>}
       {r.porHora > 0 && <div className="rm-l">Ganho por hora: <b className="mono">{fmtBRL(r.porHora)}</b>{r.melhor && <> · quem pagou melhor: <b>{r.melhor.nome}</b> (<span className="mono">{fmtBRL(r.melhor.hourly)}</span>/h)</>}</div>}
     </div>
   );
@@ -3156,6 +3158,24 @@ function juntar3(base, remoto, local) {
   const b = obj(base) ? base : {}, out = {};
   new Set([...Object.keys(remoto), ...Object.keys(local)]).forEach((k) => { const v = juntar3(b[k], remoto[k], local[k]); if (v !== undefined) out[k] = v; });
   return out;
+}
+// primeira vez que este aparelho entra numa conta que já tem ajustes (25/12/2026): soma os dois. A conta vale onde os dois têm algo;
+// o que só existe no aparelho (ou onde a conta está no padrão) fica; listas (férias, eventos) se juntam
+function juntarPrimeira(remoto, local, padrao) {
+  const vazio = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) ? !v.length : typeof v === "object" && !Object.keys(v).length);
+  if (vazio(local)) return remoto;
+  if (vazio(remoto) || (padrao !== undefined && stableStr(remoto) === stableStr(padrao))) return local;
+  if (Array.isArray(remoto) && Array.isArray(local)) { const ch = (x) => String((x && (x.id || x.d)) || stableStr(x)), ja = new Set(remoto.map(ch)); return remoto.concat(local.filter((x) => !ja.has(ch(x)))); }
+  if (typeof remoto === "object" && typeof local === "object") { const out = { ...remoto }; Object.keys(local).forEach((k) => { const v = juntarPrimeira(remoto[k], local[k], (padrao || {})[k]); if (v !== undefined) out[k] = v; }); return out; }
+  return remoto;
+}
+// o mesmo hospital cadastrado no aparelho e na conta vira um só (mesmo nome e mesma forma); os plantões passam para o da conta
+function juntarHospitais(servidor, local) {
+  const chave = (v) => [tirarAcento(String(v.nome || "")).trim().toLowerCase(), v.tipo || "", v.tipo === "mensal" ? Number(v.valorMensal) || 0 : ""].join("|");
+  const daConta = new Map(servidor.map((v) => [chave(v), v])), ids = new Set(servidor.map((v) => String(v.id))), troca = {}, juntos = {};
+  const vinculos = (local.vinculos || []).filter((v) => { const s = !ids.has(String(v.id)) && daConta.get(chave(v)); if (!s) return true; troca[v.id] = s.id; juntos[s.id] = juntar3(undefined, v, juntos[s.id] || s); return false; });
+  const mover = (l) => (l || []).map((x) => (x && troca[x.vinculoId] !== undefined ? { ...x, vinculoId: troca[x.vinculoId] } : x));
+  return { local: { ...local, vinculos, shifts: mover(local.shifts), presencas: mover(local.presencas) }, juntos };
 }
 const stableStr = (v) => JSON.stringify(v, (k, val) => (val && typeof val === "object" && !Array.isArray(val) ? Object.keys(val).sort().reduce((o, kk) => { o[kk] = val[kk]; return o; }, {}) : val));
 // gerador de PDF: só baixa quando a pessoa pede um PDF (cópia guardada no próprio app)
@@ -3881,9 +3901,13 @@ function App() {
       server[r.collection].push(r.data);
       synced[r.collection][String(r.id)] = stableStr(r.data);
     });
-    const local = latestRef.current;
+    let local = latestRef.current;
     let prev = null;
     if (mergeLocal) { try { prev = JSON.parse(lsGet(SYNCED_KEY) || "null"); } catch (e) { prev = null; } }
+    if (mergeLocal && !prev) {
+      const j = juntarHospitais(server.vinculos, local); local = j.local;
+      server.vinculos = server.vinculos.map((v) => { const n = j.juntos[v.id]; if (!n) return v; sujosRef.current.add("vinculos|" + v.id); return n; });
+    }
     syncedRef.current = { ...synced, __settings: settingsJson };
     COLLECTIONS.forEach((c) => {
       if (!mergeLocal) { settersRef.current[c](server[c]); return; }
@@ -3902,7 +3926,8 @@ function App() {
       Object.keys(localMap).forEach((id) => { if (!known[c].has(id)) result.push(localMap[id]); }); // criado sem internet
       settersRef.current[c](result);
     });
-    if (settings && !(mergeLocal && prev && prev.__settings && stableStr(local.settings) !== prev.__settings)) settersRef.current.settings(settings);
+    if (settings && mergeLocal && !prev) settersRef.current.settings(juntarPrimeira(settings, local.settings, { taxRateGeral: 15, contab: CONTAB_DEFAULT }));
+    else if (settings && !(mergeLocal && prev && prev.__settings && stableStr(local.settings) !== prev.__settings)) settersRef.current.settings(settings);
     pulledRef.current = true;
     lsSet(OWNER_KEY, sessionRef.current.user.id);
     salvarCursor(rows, null, syncedRef.current);
@@ -4066,7 +4091,13 @@ function App() {
     login: () => { lsSet(CLOUD_SKIP_KEY, null); setCloudSkip(false); setAuthNeeded(true); },
     skip: () => { lsSet(CLOUD_SKIP_KEY, "1"); setCloudSkip(true); setAuthNeeded(false); },
     logout: async () => {
-      if (computeDiff().rows.length && !window.confirm("Ainda há alterações não enviadas para a nuvem. Sair mesmo assim?")) return;
+      // sem ter falado com a nuvem nesta abertura (sem internet), o que foi mexido aqui ainda não subiu (25/12/2026)
+      let naoSubiu = computeDiff().rows.length > 0;
+      if (!naoSubiu && !pulledRef.current) {
+        let snap = null; try { snap = JSON.parse(lsGet(SYNCED_KEY) || "null"); } catch (e) {}
+        naoSubiu = sujosRef.current.size > 0 || !!(snap && snap.__settings && stableStr(latestRef.current.settings) !== snap.__settings);
+      }
+      if (naoSubiu && !window.confirm("O que você mudou sem internet ainda não foi para a nuvem e vai ser apagado. Sair mesmo assim?")) return;
       if (!window.confirm("Sair da conta? Seus dados continuam salvos na nuvem, e este aparelho será limpo.")) return;
       try { swReady().then(pushDesligar).catch(() => {}); } catch (e) {} // 08/12/2026: para de mandar o aviso das 7h para este celular (sem esperar)
       try { const sb = await getSupabase(cloudCfg); await sb.auth.signOut(); } catch (e) {}
@@ -4310,13 +4341,13 @@ function App() {
   const setNotifTipo = (k, v) => setNotifTiposState((p) => { const n = { ...p, [k]: !!v }; lsSet("mediplan-notif-tipos", JSON.stringify(n)); return n; });
   const lembretes = useMemo(() => {
     // vai também o que ficou para trás nos últimos 10 dias: o resumo da manhã avisa o que não caiu e a conta atrasada
-    const t = new Date(), hoje = todayStr(), fim = addDaysIso(hoje, 40), ini = addDaysIso(hoje, -10), out = [];
-    for (let k = -1; k < 3; k++) {
+    const t = new Date(), hoje = todayStr(), fim = addDaysIso(hoje, 40), fimRec = addDaysIso(hoje, 100), ini = addDaysIso(hoje, -10), out = [];
+    for (let k = -1; k < 4; k++) {
       const d = new Date(t.getFullYear(), t.getMonth() + k, 1), y = d.getFullYear(), m = d.getMonth();
       // 16/12/2026: a guia do imposto também entra no lembrete (não é conta: pagar não mexe no saldo)
       if (k >= 0 && k < 2 && (contab.modoApp || "completo") !== "simples") { const pv = buildIncomeItems(...(m === 0 ? [y - 1, 11] : [y, m - 1])).filter((i) => i.forma === "pj"); const mkG = monthKeyOf(y, m); contabGuias(contab, y, m, pv.reduce((a, i) => a + (Number(i.gross) || 0), 0), pv.reduce((a, i) => a + Math.max(0, (Number(i.gross) || 0) - (Number(i.net) || 0)), 0)).filter((g) => g.id === "impostos" && !((contab.pagos || {})[mkG] || {})[g.id] && g.data >= ini && g.data <= fim).forEach((g) => out.push({ key: "guia|" + mkG + "|" + g.id, date: g.data, tipo: "despesa", nome: "Imposto da empresa", valor: g.valor })); }
       buildExpenseItems(y, m).forEach((e) => { if (!e.paid && e.amount > 0 && e.dateIso >= ini && e.dateIso <= fim) out.push({ key: e.key, date: e.dateIso, tipo: "despesa", nome: e.description, valor: e.amount }); });
-      buildIncomeItems(y, m).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso >= ini && i.dateIso <= fim) out.push({ key: i.key, date: i.dateIso, tipo: "receita", nome: i.nome, valor: i.net }); });
+      buildIncomeItems(y, m).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso >= ini && i.dateIso <= fimRec) out.push({ key: i.key, date: i.dateIso, tipo: "receita", nome: i.nome, valor: i.net }); });
       if (k >= 0) vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).forEach((e) => { if (!e.off && e.date >= hoje && e.date <= fim) out.push({ key: "esc-" + e.id, date: e.date, tipo: "escala", nome: v.nome, turno: TURNOS[e.turno] || "", t0: "Escala hoje · " + v.nome, t1: "Escala amanhã · " + v.nome, body: TURNOS[e.turno] || "" }); }));
     }
     shifts.forEach((x) => { if (x.date >= hoje && x.date <= fim && !x.passado) { const v = vinculoMap[x.vinculoId]; const nm = v ? v.nome : "Plantão", hr = x.periodo && PERIODO_HORA[x.periodo] ? PERIODO_HORA[x.periodo].ini : "", tt = [x.periodo, hr && "às " + hr].filter(Boolean).join(" "); out.push({ key: "pl-" + x.id, date: x.date, tipo: "plantao", nome: nm, periodo: x.periodo || "", hora: hr, t0: ["Plantão hoje", tt].filter(Boolean).join(" ") + " · " + nm, t1: ["Plantão amanhã", tt].filter(Boolean).join(" ") + " · " + nm, body: "" }); } });
@@ -5441,7 +5472,8 @@ function App() {
     if (resumoVisto === k) return null;
     const st = monthStats(y, m); if (!(st.net > 0 || st.expTotal > 0)) return null;
     const w = workStats(y, m);
-    return { k, nome: MONTHS_PT[m], entrou: st.net, saiu: st.expTotal, investido: st.invested, sobra: st.leftover, porHora: w.hourly, melhor: (w.byVinculo || [])[0] || null };
+    const inc = buildIncomeItems(y, m), soma = (ok) => inc.filter((i) => !!i.recebido === ok).reduce((a, i) => a + (Number(i.net) || 0), 0), caiu = soma(true), falta = soma(false);
+    return { k, nome: MONTHS_PT[m], caiu, falta, saiu: st.expTotal, investido: st.invested, sobra: caiu > 0 || !(falta > 0) ? caiu - st.expTotal - st.invested : null, porHora: w.hourly, melhor: (w.byVinculo || [])[0] || null };
   })();
   const fecharResumo = (k) => { lsSet("mediplan-resumo-visto", k); setResumoVisto(k); };
   // Retrospectiva do ano (06/12/2026): de dezembro a janeiro, o ano em números (plantões, horas, quem pagou melhor, contas, investimentos)
@@ -5488,6 +5520,15 @@ function App() {
     for (let k = -12; k <= 3; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (i.recebido || !i.vinculoId || !(i.net > 0) || visto.has(i.key)) return; if (i.tipo === "plantao" ? !feito[i.key] : k > 0) return; visto.add(i.key); out.push(i); }); }
     return out;
   };
+  // o próximo dinheiro a cair, de qualquer mês (25/12/2026): quem lança um plantão que só cai no mês seguinte não pode ver a Hoje zerada
+  const proxReceber = (() => {
+    const t = new Date(), hoje = todayStr(), fut = [];
+    for (let k = 0; k <= 6 && !fut.length; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (!i.recebido && i.vinculoId && i.net > 0 && i.dateIso && i.dateIso >= hoje) fut.push(i); }); }
+    if (!fut.length) return null;
+    fut.sort((a, b) => a.dateIso.localeCompare(b.dateIso));
+    const iso = fut[0].dateIso, nomes = [...new Set(fut.map((i) => i.nome))], datas = new Set(fut.map((i) => i.dateIso));
+    return { iso, total: fut.reduce((a, i) => a + i.net, 0), quem: nomes.length === 1 ? nomes[0] : nomes.length + " hospitais", quando: (datas.size > 1 ? "a partir de " : "cai dia ") + fmtDatePt(iso).slice(0, 5), mes: MONTHS_PT[Number(iso.slice(5, 7)) - 1].toLowerCase(), y: Number(iso.slice(0, 4)), m: Number(iso.slice(5, 7)) - 1 };
+  })();
   const hojeInfo = (() => {
     const t = new Date(), ty = t.getFullYear(), tm = t.getMonth(), hoje = todayStr(), amanha = addDaysIso(hoje, 1);
     const ehMesAtual = ty === viewYear && tm === viewMonth;
@@ -8364,6 +8405,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .rm-grid > div { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; min-width: 0; } .rm-grid small { display: block; font-size: 12px; color: var(--text-dim); } .rm-grid b { font-size: 15px; font-weight: 700; white-space: nowrap; }
         .rm-grid b.in { color: #15803D; } .rm-grid b.neg { color: #B91C1C; } :root[data-theme="dark"] .rm-grid b.in { color: #6EE7B7; }
         .rm-l { margin-top: 10px; font-size: 14px; color: var(--text-dim); } .rm-l b { color: var(--text); }
+        .rm-falta { margin-top: 10px; padding: 8px 10px; border-radius: 10px; font-size: 14px; background: #FFFBEB; color: #92400E; }
         /* cobrar pelo WhatsApp */
         .conf-bts { display: flex; gap: 6px; align-items: center; }
         @media (max-width: 520px) { .conf-it.tem-cob { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 8px; } .conf-it.tem-cob .conf-v { grid-column: 3; grid-row: 1; font-size: 14px; } .conf-it.tem-cob .conf-bts { grid-column: 2 / -1; grid-row: 2; flex-direction: row; justify-content: flex-end; } }
@@ -10678,6 +10720,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 
         {activeTab === "inicio" && (
           <DashboardTab
+            proxReceber={proxReceber} onVerProx={() => { goMonth(proxReceber.y, proxReceber.m); goTab("faturamento"); }}
             olho={<EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />}
             viewMonth={viewMonth} viewYear={viewYear}
             patrimonioTotal={patrimonioTotal} saldoRealizado={saldoRealizado} origemCaixa={origemCaixa} inicioUso={inicioUsoInv} totalInvestedAllTime={totalInvestedAllTime}
@@ -10703,7 +10746,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           />
         )}
         {activeTab === "faturamento" && (
-          <FaturamentoTab comoPaga={comoPaga} quemDeve={desk && !simples ? quemDeve : null} atrasadosAnt={viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? atrasadosAnt : []} onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} onApagarPlantoes={setApagarPlId} onAdd={() => setQuickOpen(true)} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
+          <FaturamentoTab prox={proxReceber && (proxReceber.y > viewYear || (proxReceber.y === viewYear && proxReceber.m > viewMonth)) && viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? proxReceber : null} onVerProx={() => goMonth(proxReceber.y, proxReceber.m)} comoPaga={comoPaga} quemDeve={desk && !simples ? quemDeve : null} atrasadosAnt={viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? atrasadosAnt : []} onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} onApagarPlantoes={setApagarPlId} onAdd={() => setQuickOpen(true)} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
             expanded={expanded} toggleSection={toggleSection} viewMonth={viewMonth} monthKey={monthKey}
             monthIncomeItems={monthIncomeItems}
             totalGross={totalGross} totalNet={totalNet}
@@ -11306,7 +11349,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
 }
 
 function FaturamentoTab({
-  atrasadosAnt = [], quemDeve = null, comoPaga = [],
+  atrasadosAnt = [], quemDeve = null, comoPaga = [], prox = null, onVerProx,
   expanded, toggleSection, viewMonth, monthKey, monthIncomeItems, totalGross, totalNet,
   vinculos, addVinculo, removeVinculo, updateVinculoTax, updateVinculoPrazo, updateVinculoEscala, extraRecurringIncomes, addExtraRecurringIncome, removeExtraRecurringIncome, updateExtraPrazo,
   shifts = [], oneOffIncomes = [], updateVinculo, updateExtra, updateShift, updateOneOff, addOneOff, onAdd, taxaPadrao,
@@ -11490,7 +11533,7 @@ function FaturamentoTab({
       <div className={`card flush${pc ? " rc-card" : ""}`}>
         {pc ? <RecebimentosPc itens={monthIncomeItems} anteriores={(atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key))} shifts={shifts} mes={MONTHS_PT[viewMonth]} ano={Number(String(monthKey || "").slice(0, 4)) || 0} hojeIso={hojeIso} editKey={editKey} setEditKey={setEditKey} editor={editor} onCobrar={onCobrar} onApagarPlantoes={onApagarPlantoes} /> : (<>
         <div className="card-head pad pl-cab"><div><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos")}<span className="pl-cab-mes">{" de " + MONTHS_PT[viewMonth].toLowerCase()}</span></h3>{gruposPl.length > 0 && <span className="card-note"><span className="pl-cab-mes2">{MONTHS_PT[viewMonth]} · </span>{pendPl.length ? pendPl.length + " a receber" : "tudo recebido"}</span>}</div>{gruposPl.length > 0 && pendHoje.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = pendHoje.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>{pendHoje.length === pendPl.length ? "Recebi todos" : `Recebi os ${pendHoje.length} até hoje`}</button>}</div>
-        {sorted.length === 0 ? <div className="empty-state">Nenhuma receita neste mês ainda.</div> : (
+        {sorted.length === 0 ? (prox ? <div className="empty-state" id="pl-prox">Nada cai neste mês.<br /><b>A receber {fmtBRL(prox.total)}</b> · {prox.quem}, {prox.quando}<br /><button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={onVerProx}>Ver {prox.mes}</button></div> : <div className="empty-state">Nenhuma receita neste mês ainda.</div>) : (
           <div className="fg-list">
             {listaPlantoes}
             {gruposOutros.map(caixaGrupo)}
@@ -11716,18 +11759,20 @@ async function syncLembretes(on, items, extra = {}) {
     const reg = await swReady();
     if (!reg) return;
     if (!on) { if (reg.periodicSync) { try { await reg.periodicSync.unregister(LEMBRETES_TAG); } catch (e) {} } pushDesligar(reg); return; }
-    pushLigar(reg);
     if (reg.active) reg.active.postMessage({ type: LEMBRETES_TAG, aberto: true }); // app aberto: o resumo de hoje não precisa chegar
-    if (reg.periodicSync) { try { await reg.periodicSync.register(LEMBRETES_TAG, { minInterval: 6 * 3600 * 1000 }); } catch (e) {} }
+    // o aviso em segundo plano só é aceito com o app instalado (e em poucos navegadores). Sem ele, quem chama é o servidor (25/12/2026)
+    let sozinho = false;
+    if (reg.periodicSync) { try { await reg.periodicSync.register(LEMBRETES_TAG, { minInterval: 6 * 3600 * 1000 }); sozinho = true; } catch (e) {} }
+    if (sozinho) pushDesligar(reg); else pushLigar(reg);
   } catch (e) {}
 }
-// Aviso pelo servidor (06/12/2026): no iPhone (sem aviso periódico; o Android segue com o periodicSync) o celular se inscreve para receber um "toque"
+// Aviso pelo servidor (06/12/2026): no iPhone e no Android sem o app instalado (sem aviso periódico) o celular se inscreve para receber um "toque"
 // às 7h da função push-manha. O toque não leva dado nenhum: quem monta o resumo é o próprio celular, com a lista guardada nele.
 const PUSH_FN = CLOUD_DEFAULT.url + "/functions/v1/push-manha";
 const pushRpc = (nome, corpo) => fetch(CLOUD_DEFAULT.url + "/rest/v1/rpc/" + nome, { method: "POST", headers: { apikey: CLOUD_DEFAULT.key, Authorization: "Bearer " + CLOUD_DEFAULT.key, "Content-Type": "application/json" }, body: JSON.stringify(corpo) });
 async function pushLigar(reg) {
   try {
-    if (!reg || !reg.pushManager || "periodicSync" in reg || typeof Notification === "undefined" || Notification.permission !== "granted") return false;
+    if (!reg || !reg.pushManager || typeof Notification === "undefined" || Notification.permission !== "granted") return false;
     let sub = await reg.pushManager.getSubscription();
     const ult = Number(lsGet("mediplan-push-em") || 0);
     if (sub && Date.now() - ult < 7 * 864e5) return true; // já avisou o servidor nesta semana
@@ -13024,13 +13069,16 @@ function ProximoPlantao({ p, onVer }) {
   );
 }
 
-function ParaConfirmar({ itens = [], pagar, onCobrar, tudoEmDia = false }) {
+function ParaConfirmar({ itens = [], pagar, onCobrar, tudoEmDia = false, prox = null, onProx }) {
   // o que é de hoje (cai hoje, vence hoje) vem primeiro; depois o atrasado; o de amanhã por último
   const pesoConf = (x) => (!x.late && /hoje/.test(x.sub || "") ? 0 : x.late ? 1 : 2);
   const lista0 = itens.filter((x) => (x.tipo === "receber" || x.tipo === "pagar") && x.acao).map((x, i) => ({ x, i })).sort((a, b) => pesoConf(a.x) - pesoConf(b.x) || a.i - b.i).map((o) => o.x);
   const [depois, setDepois] = useState([]);
   const [todos, setTodos] = useState(false);
   // 17/12/2026: nada para confirmar vira uma linha de "tudo em dia" (só para quem já lançou algo)
+  if (lista0.length === 0 && prox) return (
+    <section className="hj-conf" id="hoje-card"><button type="button" className="card hj-lin hj-ok" id="hoje-a-receber" onClick={onProx}><span className="hj-av ok"><IconArrowIn size={18} color="#fff" /></span><span className="hj-lin-t"><b>A receber {fmtBRL(prox.total)}</b><small>{prox.quem} · {prox.quando}</small></span></button></section>
+  );
   if (lista0.length === 0) return tudoEmDia ? (
     <section className="hj-conf" id="hoje-card"><div className="card hj-lin hj-ok" id="hoje-em-dia"><span className="hj-av ok"><IconCheck size={18} color="#fff" /></span><span className="hj-lin-t"><b>Tudo conferido</b><small>Nada para confirmar hoje</small></span></div></section>
   ) : null;
@@ -13105,7 +13153,7 @@ function HojeBlocos({ escolha, setEscolha, simples, d, onSemana = null }) {
     if (k === "meta") { if (!d.meta) { v = "—"; extra = <small>nenhuma meta</small>; } else { v = Math.round(d.meta.pct) + "%"; extra = <><small className="hj-bl-meta">{d.meta.nome}</small><span className="hj-bar"><i style={{ width: d.meta.pct + "%", background: d.meta.cor || "#16A34A" }} /></span></>; } }
     if (k === "saldo") v = fmtCurto(d.saldo);
     if (k === "sobra") { v = fmtCurto(d.sobra); if (d.receitas > 0) extra = <small>{Math.round((d.sobra / d.receitas) * 100)}% da receita</small>; }
-    if (k === "receber") { v = fmtCurto(d.receber); extra = <small>{d.nReceber} {d.nReceber === 1 ? "pagamento" : "pagamentos"}</small>; }
+    if (k === "receber") { if (!(d.receber > 0) && d.prox) { v = fmtCurto(d.prox.total); extra = <small>cai em {d.prox.mes}</small>; } else { v = fmtCurto(d.receber); extra = <small>{d.nReceber} {d.nReceber === 1 ? "pagamento" : "pagamentos"}</small>; } }
     if (k === "pagar") { v = fmtCurto(d.pagar); extra = <small>{d.nPagar} {d.nPagar === 1 ? "conta aberta" : "contas abertas"}</small>; }
     if (k === "receitas") { v = fmtCurto(d.receitas); if (d.receitasAnt > 0) { const p = ((d.receitas - d.receitasAnt) / d.receitasAnt) * 100; extra = <span className={`hj-pill ${p >= 0 ? "up" : "dn"}`}>{p >= 0 ? "+" : "−"}{Math.abs(p).toFixed(0)}%</span>; } }
     if (k === "despesas") { v = fmtCurto(d.despesas); if (d.despesasAnt > 0) { const p = ((d.despesas - d.despesasAnt) / d.despesasAnt) * 100; extra = <span className={`hj-pill ${p <= 0 ? "up" : "dn"}`}>{p >= 0 ? "+" : "−"}{Math.abs(p).toFixed(0)}%</span>; } }
@@ -13367,7 +13415,7 @@ function ValePlantao({ vinculos = [], netOf, info, onClose }) {
   );
 }
 
-function DashboardTab({ onSemana = null, carteiraDia = null, plantoesFeitos = null, caixaPrev = null, onCaixa, abrirDia, instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
+function DashboardTab({ proxReceber = null, onVerProx, onSemana = null, carteiraDia = null, plantoesFeitos = null, caixaPrev = null, onCaixa, abrirDia, instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
   const gv = useGv();
   const todayIso = todayStr();
   const h = new Date().getHours();
@@ -13425,7 +13473,7 @@ function DashboardTab({ onSemana = null, carteiraDia = null, plantoesFeitos = nu
 
   const metaG = goals[0] ? (() => { const g = goals[0]; const at = g.fonte === "carteira" ? (portfolio.totalValue || 0) : g.fonte === "patrimonio" ? Math.max(0, patrimonioTotal) : Number(g.valorAtual) || 0; return { nome: g.nome, cor: g.cor, pct: Math.min(100, (at / Math.max(g.valorAlvo, 1)) * 100) }; })() : null;
   const brutoMesH = monthIncomeItems.reduce((a, i) => a + (Number(i.gross) || 0), 0), jaCaiuH = monthIncomeItems.filter((i) => i.recebido).reduce((a, i) => a + (Number(i.net) || 0), 0);
-  const dBlocos = { hora: workCur ? workCur.hourly : 0, horaAnt: workPrev ? workPrev.hourly : 0, imposto: impostoAPagar(monthIncomeItems), patrimonio: patrimonioTotal, carteira: portfolio.totalValue || totalInvestedAllTime, meta: metaG,
+  const dBlocos = { hora: workCur ? workCur.hourly : 0, horaAnt: workPrev ? workPrev.hourly : 0, imposto: impostoAPagar(monthIncomeItems), prox: ehMesAtual ? proxReceber : null, patrimonio: patrimonioTotal, carteira: portfolio.totalValue || totalInvestedAllTime, meta: metaG,
     saldo: saldoRealizado, sobra: curStats.net - curStats.expTotal, receitas: curStats.net, receitasAnt: prevStats.net, despesas: curStats.expTotal, despesasAnt: prevStats.expTotal, investido: curStats.invested || 0,
     reservaMeses: (insights.find((x) => x.id === "reserva") || {}).meses ?? null,
     carteiraDia, feitos: plantoesFeitos,
@@ -13446,7 +13494,7 @@ function DashboardTab({ onSemana = null, carteiraDia = null, plantoesFeitos = nu
       {guia}
       <HojeAneis folga={ehMesAtual ? caixaPrev : null} onFolga={() => onCaixa && onCaixa()} a={aneisMes} simples={simples} atual={ehMesAtual} conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
       {ehMesAtual && hojeInfo && <ProximoPlantao p={hojeInfo.proximo} onVer={() => (abrirDia && hojeInfo.proximo ? abrirDia(hojeInfo.proximo.date) : setActiveTab("calendario"))} />}
-      {ehMesAtual && hojeInfo && <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} tudoEmDia={totalDados > 0} />}
+      {ehMesAtual && hojeInfo && <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} tudoEmDia={totalDados > 0} prox={proxReceber} onProx={onVerProx} />}
       {ehMesAtual && totalDados > 0 && onSemana && <SemanaCard onAbrir={onSemana} />}
       {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
       {ehMesAtual && (simples ? (convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />) : <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")}>{convite ? <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} /> : null}</LembreteCarteira>)}
@@ -13484,7 +13532,7 @@ function DashboardTab({ onSemana = null, carteiraDia = null, plantoesFeitos = nu
             <div className="dkpis">
               <DKpi label="Entra no mês" value={fmtBRL(curStats.net)} sub={deltaTxt(curStats.net, prevStats.net, prevNome)} spark={hs.map((h) => h.value)} sparkColor="#6EE7B7" />
               <DKpi label="Sai no mês" value={fmtBRL(curStats.expTotal)} sub={deltaTxt(curStats.expTotal, prevStats.expTotal, prevNome)} spark={hs.map((h) => h.expenses)} sparkColor="#FCD34D" />
-              <DKpi label="Falta receber" value={fmtBRL(Math.max(0, curStats.net - jaCaiu))} sub={monthIncomeItems.filter((i) => !i.recebido).length + " a receber"} />
+              <DKpi label="Falta receber" value={fmtBRL(Math.max(0, curStats.net - jaCaiu))} sub={proxReceber && ehMesAtual && !(curStats.net - jaCaiu > 0) ? `próximo: ${fmtBRL(proxReceber.total)} em ${proxReceber.mes}` : monthIncomeItems.filter((i) => !i.recebido).length + " a receber"} />
               <DKpi label="Falta pagar" value={fmtBRL(totalPendingExpenses)} sub={monthExpenseItems.filter((e) => !e.paid).length + " conta(s) abertas"} />
             </div>
           </div>

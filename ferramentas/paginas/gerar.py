@@ -89,7 +89,7 @@ priv = f"""
       <div><b>O que você fala ou escreve no Fale ou escreva</b><span>As últimas 30 frases ficam no histórico Feito por voz, junto com os seus dados (no aparelho e, com conta, na nuvem e no backup). Se você citar o nome de um colega, numa troca de plantão, esse nome fica guardado ali. Não cite pacientes.</span></div>
       <div><b>Sua conta</b><span>Se você criar conta: nome completo, e-mail, data de nascimento, especialidade e senha. A senha é guardada embaralhada pelo serviço de login; ninguém do Sallos consegue vê-la. Guardamos também a data em que você aceitou os Termos e esta Política, e a versão aceita. Se você entrar com o Google, não há senha no Sallos: o Google nos informa seu nome, seu e-mail e a foto do perfil, e nada mais da sua conta do Google.</span></div>
       <div><b>Seus papéis, para as cotações</b><span>Com conta, o servidor guarda a lista dos códigos dos seus investimentos (por exemplo, PETR4), ligada à sua conta, para buscar os preços. Não vai quantidade nem valor.</span></div>
-      <div><b>Avisos no celular</b><span>Se você ligar os lembretes, o navegador cria um endereço de aviso para o seu aparelho. No iPhone, esse endereço fica guardado no servidor do Sallos para o aviso da manhã chegar; ele não fica ligado à sua conta e não leva nenhum valor. O texto do aviso é montado no próprio aparelho.</span></div>
+      <div><b>Avisos no celular</b><span>Se você ligar os lembretes, o navegador cria um endereço de aviso para o seu aparelho. No iPhone, e no Android sem o app instalado, esse endereço fica guardado no servidor do Sallos para o aviso da manhã chegar; ele não fica ligado à sua conta e não leva nenhum valor. O texto do aviso é montado no próprio aparelho.</span></div>
       <div><b>Uso do app</b><span>Quais telas são abertas e quantas vezes por dia, o modo usado (Simples ou Completo) e se os primeiros passos já foram feitos, tudo ligado a um código sorteado no aparelho. Não vai nenhum valor, nome ou e-mail. Essa contagem não fica ligada à sua conta, por isso não é apagada quando você exclui a conta; ela é apagada sozinha depois de cerca de 13 meses. Dá para desligar em Configurações, Privacidade e trava.</span></div>
       <div><b>Dados técnicos</b><span>Como em qualquer site, os servidores que entregam o app registram o endereço de internet (IP), a data e o tipo de aparelho.</span></div>
     </div>
@@ -135,7 +135,7 @@ priv = f"""
       <li><b>Enquanto sua conta existir.</b> Você apaga quando quiser.</li>
       <li><b>Ao excluir a conta:</b> seus lançamentos, suas notas e seu login saem do banco do Sallos em seguida, junto com as versões anteriores guardadas. Cópias de segurança automáticas do provedor podem levar até 30 dias para sumir.</li>
       <li><b>Versões anteriores:</b> o que você muda ou apaga no dia a dia fica guardado por 60 dias como proteção e depois é apagado sozinho.</li>
-      <li><b>Prazos menores:</b> o endereço de aviso do iPhone e a lista de papéis para as cotações saem do servidor depois de 60 dias sem uso.</li>
+      <li><b>Prazos menores:</b> o endereço de aviso do celular e a lista de papéis para as cotações saem do servidor depois de 60 dias sem uso.</li>
       <li><b>O que a lei manda guardar:</b> registros de acesso (6 meses, pelo Marco Civil da Internet) não podem ser apagados antes do prazo.</li>
       <li><b>No aparelho:</b> os dados somem quando você exclui a conta, apaga os dados em Configurações ou limpa os dados do navegador.</li>
     </ul>

@@ -5,13 +5,15 @@ const { chromium } = require('playwright'); const { servidor, dadosDeTeste } = r
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
 (async () => {
   const s = await servidor(); const nav = await chromium.launch(); let f = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA ') + m); if (!c) f++; };
-  for (const modo of ['safari', 'instalado']) {
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', userAgent: UA });
+  for (const modo of ['safari', 'instalado', 'android']) {
+    const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', userAgent: modo === 'android' ? 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36' : UA });
     await ctx.addInitScript(([d, modo]) => {
       if (!sessionStorage.getItem('t')) { sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }
       if (modo === 'safari') { delete window.Notification; return; }
       // iPhone instalado: tem push, não tem periodicSync
-      try { delete ServiceWorkerRegistration.prototype.periodicSync; } catch (e) {}
+      // Android sem o app instalado: o aviso periódico existe, mas o navegador recusa
+      if (modo === 'android') Object.defineProperty(ServiceWorkerRegistration.prototype, 'periodicSync', { configurable: true, get: () => ({ register: async () => { throw new Error('NotAllowedError'); }, unregister: async () => {} }) });
+      else try { delete ServiceWorkerRegistration.prototype.periodicSync; } catch (e) {}
       Object.defineProperty(Notification, 'permission', { configurable: true, get: () => window.__perm || 'default' });
       Notification.requestPermission = async () => { window.__perm = 'granted'; return 'granted'; };
       window.__subs = [];
@@ -31,7 +33,7 @@ const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/6
     } else {
       await p.click('#lb-ativar'); await p.waitForTimeout(2500);
       console.log('     ' + reqs.join('\n     '));
-      ok(await p.evaluate(() => window.__subs.length === 1 && window.__subs[0] === 65), 'iPhone instalado: inscreve no aviso com a chave do servidor');
+      ok(await p.evaluate(() => window.__subs.length === 1 && window.__subs[0] === 65), modo + ': inscreve no aviso com a chave do servidor');
       ok(reqs.some((r) => /rpc\/registrar_push .*web\.push\.apple\.com/.test(r)), 'avisa o servidor (registrar_push)');
       ok(!!(await p.evaluate(() => localStorage.getItem('mediplan-push-em'))), 'guarda quando avisou');
       await p.evaluate(() => { const b = [...document.querySelectorAll('#lembretes-card button')].find((x) => /Desativar/.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(1500);
