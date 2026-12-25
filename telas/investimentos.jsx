@@ -1001,6 +1001,18 @@ function RfSaldo({ p, cotacoes, registrarSaldoRF, configRF, ajustarInvestido }) 
   </>);
 }
 
+// ícone de cada classe (o mesmo da tabela de Ativos e do Novo investimento)
+function ClasseIc({ cat, size = 18 }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{cat === "FII" ? <><path d="M3 21h18" /><path d="M5 21V8l7-5 7 5v13" /><path d="M10 21v-5h4v5" /></> : cat === "ETF" ? <><circle cx="12" cy="12" r="9" /><path d="M12 3v9l6.4 6.4" /></> : cat === "Renda Fixa" ? <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18" /><path d="M7 15h4" /></> : cat === "Fundos" ? <><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 12.5l9 5 9-5" /><path d="M3 17l9 5 9-5" /></> : cat === "Reserva de oportunidade" ? <><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7z" /></> : cat === "Cripto" ? <><circle cx="12" cy="12" r="9" /><path d="M9.5 8h4a2 2 0 0 1 0 4h-4h4.5a2 2 0 0 1 0 4h-4.5V8zM11 6v2M11 16v2" /></> : cat === "Exterior" ? <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></> : cat === "Ações" ? <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></> : <><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></>}</svg>;
+}
+// Novo investimento: nome, exemplo e grupo de cada classe
+const CLASSE_INFO = {
+  "Ações": ["Ações", "Ex.: PETR4, EGIE3"], "FII": ["Fundos imobiliários", "Ex.: MXRF11, HGLG11"], "ETF": ["ETFs", "Ex.: BOVA11, IVVB11"],
+  "Exterior": ["Exterior (em dólar)", "Ex.: VOO, AAPL"], "Renda Fixa": ["Renda fixa", "Tesouro, CDB, LCI, LCA"], "Fundos": ["Fundos de investimento", "Multimercado, fundos de ações"],
+  "Reserva de oportunidade": ["Reserva de oportunidade", "Para aproveitar oportunidades"], "Cripto": ["Cripto", "Bitcoin e Ethereum"], "Outro": ["Outro", "Qualquer outro investimento"],
+};
+const CLASSE_GRUPOS = [["Bolsa", ["Ações", "FII", "ETF", "Exterior"]], ["Renda fixa e fundos", ["Renda Fixa", "Fundos", "Reserva de oportunidade"]], ["Outros", ["Cripto", "Outro"]]];
+
 function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarQtd, ajustarInvestido, registrarSaldoRF, removerAtivo,
   setCotacao, configRF, estimarRF, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, abaPedida, discreto, setDiscreto, abrirPrint, desk, proventos = [], provInicio = "", provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta, tirarProvento, provForaN = 0, voltarProventos }) {
   const gv = useGv();
@@ -1038,6 +1050,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const [price, setPrice] = useState("");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayIso);
+  const [catAberta, setCatAberta] = useState(false); // lista das classes aberta no Novo investimento
   const [inicial, setInicial] = useState(false); // já tinha antes de usar o app: entra na carteira inicial, não é aporte
   const [tdVenc, setTdVenc] = useState("");
   const [cdiPctF, setCdiPctF] = useState("");
@@ -1060,7 +1073,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     if (category === "Reserva de oportunidade") return RESERVE_OPTIONS;
     return [];
   }, [category]);
-  const pickCategory = (id) => { setCategory(id); if (id === "Cripto") { setDescription("BTC"); setAssetName("Bitcoin"); } else { setDescription(""); setAssetName(""); } };
+  const pickCategory = (id) => { setCatAberta(false); setCategory(id); if (id === "Cripto") { setDescription("BTC"); setAssetName("Bitcoin"); } else { setDescription(""); setAssetName(""); } };
   const formTotal = useQty ? numQtd(qty, isCripto) * numOf(price) : numOf(amount);
 
   const submit = () => {
@@ -1177,31 +1190,37 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       </div>
 
       {showForm && (
-        <div className="card" ref={formRef}>
+        <div className="card inv-form" ref={formRef}>
           <div className="card-head"><h3 className="card-title">Novo investimento</h3></div>
-          <div className="tipo-toggle">
-            <button className={`tipo-btn buy ${tipo === "compra" ? "active" : ""}`} onClick={() => setTipo("compra")}>Compra / aporte</button>
-            <button className={`tipo-btn sell ${tipo === "venda" ? "active" : ""}`} onClick={() => setTipo("venda")}>Venda / resgate</button>
+          <div className="segmented inv-tipo" role="group" aria-label="Compra ou venda">
+            <button type="button" className={`seg-btn ${tipo === "compra" ? "active" : ""}`} data-inv-tipo="compra" aria-pressed={tipo === "compra"} onClick={() => setTipo("compra")}>Compra</button>
+            <button type="button" className={`seg-btn venda ${tipo === "venda" ? "active" : ""}`} data-inv-tipo="venda" aria-pressed={tipo === "venda"} onClick={() => setTipo("venda")}>Venda</button>
           </div>
-          {tipo === "compra" && (
-            <label className={`inv-ini ${inicial ? "on" : ""}`} id="inv-inicial">
-              <input type="checkbox" checked={inicial} onChange={(e) => setInicial(e.target.checked)} />
-              <span><b>Já tinha antes de usar o app</b><small>Entra na carteira inicial e não aparece como aporte do mês.</small></span>
-            </label>
-          )}
-          <div className="field"><label>Categoria</label>
-            <div className="chip-row">{INV_CATEGORIES.map((c) => <button key={c.id} type="button" className={`chip ${category === c.id ? "active" : ""}`} onClick={() => pickCategory(c.id)}>{c.id}</button>)}</div>
-          </div>
-          {isTicker && (
-            <div className="field" style={{ marginTop: 14 }}><label>Como você quer lançar?</label>
-              <div className="segmented" style={{ marginBottom: 0 }}>
-                <button className={`seg-btn ${scope === "geral" ? "active" : ""}`} onClick={() => setScope("geral")}>Valor total em {category}</button>
-                <button className={`seg-btn ${scope === "ativo" ? "active" : ""}`} onClick={() => setScope("ativo")}>Por ativo</button>
+
+          <div className="inv-rot">O que você {tipo === "venda" ? "vendeu" : "comprou"}?</div>
+          <div className="cfg-group inv-cats">
+            {!catAberta ? (
+              <button type="button" className="cfg-row inv-cat" id="inv-cat" aria-expanded="false" onClick={() => setCatAberta(true)}>
+                <i aria-hidden="true" style={{ background: `color-mix(in srgb, ${meta.color} 14%, var(--surface))`, color: meta.color }}><ClasseIc cat={category} size={20} /></i>
+                <span className="cfg-txt"><b>{(CLASSE_INFO[category] || [category])[0]}</b><small>Trocar o tipo</small></span>
+                <IconChevronDown size={18} />
+              </button>
+            ) : CLASSE_GRUPOS.map(([g, cats]) => (
+              <div key={g} className="inv-cat-g">
+                <div className="inv-cat-gt">{g}</div>
+                {cats.map((c) => { const m = invCatMeta(c), on = c === category; return (
+                  <button key={c} type="button" className={`cfg-row inv-cat ${on ? "on" : ""}`} data-inv-cat={c} aria-pressed={on} onClick={() => pickCategory(c)}>
+                    <i aria-hidden="true" style={{ background: `color-mix(in srgb, ${m.color} 14%, var(--surface))`, color: m.color }}><ClasseIc cat={c} size={20} /></i>
+                    <span className="cfg-txt"><b>{(CLASSE_INFO[c] || [c])[0]}</b><small>{(CLASSE_INFO[c] || [c, ""])[1]}</small></span>
+                    {on ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className="inv-cat-ok" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : <span />}
+                  </button>
+                ); })}
               </div>
-              {scope === "geral" && <div className="field-hint">Ex.: “investi R$ 10.000 em {category.toLowerCase()} em geral”, sem detalhar cada ativo. Você pode detalhar depois.</div>}
-            </div>
-          )}
-          <div className="form-grid" style={{ marginTop: 14 }}>
+            ))}
+          </div>
+
+          {!catAberta && (<>
+          <div className="form-grid inv-campos">
             {needsDesc && (
               <div className="field" style={{ gridColumn: "1 / -1" }}>
                 <label>{isTicker || category === "Exterior" ? "Ativo" : "Descrição"}</label>
@@ -1227,14 +1246,6 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                   </div>
                 )}
                 {isTicker && !assetName && description && <div className="field-hint">Não achou na lista? Pode seguir digitando o código normalmente.</div>}
-              </div>
-            )}
-            {byAsset && (
-              <div className="field" style={{ gridColumn: "1 / -1" }}>
-                <div className="segmented sm" style={{ marginBottom: 0 }}>
-                  <button className={`seg-btn ${entry === "qtd" ? "active" : ""}`} onClick={() => setEntry("qtd")}>Quantidade e preço médio</button>
-                  <button className={`seg-btn ${entry === "valor" ? "active" : ""}`} onClick={() => setEntry("valor")}>Só o valor gasto</button>
-                </div>
               </div>
             )}
             {isCripto ? (
@@ -1290,8 +1301,27 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
               </div>
             );
           })()}
-          {formTotal > 0 && <div className="total-line">Total do lançamento: <b className="mono">{fmtM(formTotal)}</b>{emDolar && <span className="total-sub"> · cerca de {fmtBRL(formTotal * dolarHoje(cotacoes))} pelo dólar de hoje</span>}</div>}
-          <button className="btn btn-primary" id="inv-salvar" onClick={submit}>{tipo === "venda" ? "Salvar venda" : inicial ? "Salvar na carteira inicial" : "Salvar compra"}</button>
+          {(isTicker || category === "Exterior") && (
+            <details className="inv-outras" open={(scope === "geral" && isTicker ? "geral" : entry === "valor" ? "valor" : "qtd") !== "qtd"}>
+              <summary>Outras formas de lançar</summary>
+              <div className="inv-modos" role="radiogroup">
+                {[["qtd", "Quantidade e preço", "O app calcula o preço médio."], ["valor", "Só o valor", "Quando não lembra a quantidade."], ...(isTicker ? [["geral", `Valor total em ${(CLASSE_INFO[category] || [category])[0].toLowerCase()}`, "Sem dizer qual ativo. Dá para detalhar depois."]] : [])].map(([k, t, d]) => { const on = (scope === "geral" && isTicker ? "geral" : entry === "valor" ? "valor" : "qtd") === k; return (
+                  <button key={k} type="button" role="radio" aria-checked={on} className={`inv-modo ${on ? "on" : ""}`} data-inv-modo={k} onClick={() => { if (k === "geral") setScope("geral"); else { setScope("ativo"); setEntry(k); } }}>
+                    <span className="inv-radio" aria-hidden="true" /><span><b>{t}</b><small>{d}</small></span>
+                  </button>
+                ); })}
+              </div>
+            </details>
+          )}
+          {tipo === "compra" && (
+            <label className={`inv-ini ${inicial ? "on" : ""}`} id="inv-inicial">
+              <span><b>Já tinha antes de usar o app</b><small>Não conta como aporte do mês.</small></span>
+              <input type="checkbox" role="switch" checked={inicial} onChange={(e) => setInicial(e.target.checked)} />
+            </label>
+          )}
+          {formTotal > 0 && <div className="total-line">Total: <b className="mono">{fmtM(formTotal)}</b>{emDolar && <span className="total-sub"> · cerca de {fmtBRL(formTotal * dolarHoje(cotacoes))} pelo dólar de hoje</span>}</div>}
+          <button className={`btn btn-primary inv-salvar ${tipo === "venda" ? "venda" : ""}`} id="inv-salvar" onClick={submit}>{tipo === "venda" ? "Salvar venda" : inicial ? "Salvar na carteira inicial" : "Salvar compra"}</button>
+          </>)}
         </div>
       )}
 
@@ -1386,7 +1416,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
               <section key={g.cat} className={`cl-card ${aberta ? "open" : ""} ${tabela ? "cl-tab" : ""}`} data-classe={g.cat}>
                 {tabela ? (
                 <button type="button" className="cl-head tb-head" aria-expanded={aberta} onClick={alternar}>
-                  <span className="tb-ic" style={{ color: invCatMeta(g.cat).color }} aria-hidden="true"><svg className="tb-anel" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" strokeOpacity=".16" strokeWidth="3.5" /><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${Math.max(0.5, totalValue > 0 ? (sub / totalValue) * 119.4 : 0)} 200`} transform="rotate(-90 22 22)" /></svg><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{g.cat === "FII" ? <><path d="M3 21h18" /><path d="M5 21V8l7-5 7 5v13" /><path d="M10 21v-5h4v5" /></> : g.cat === "ETF" ? <><circle cx="12" cy="12" r="9" /><path d="M12 3v9l6.4 6.4" /></> : g.cat === "Renda Fixa" ? <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18" /><path d="M7 15h4" /></> : g.cat === "Fundos" ? <><path d="M12 3l9 5-9 5-9-5z" /><path d="M3 12.5l9 5 9-5" /><path d="M3 17l9 5 9-5" /></> : g.cat === "Reserva de oportunidade" ? <><path d="M12 3l8 4v5c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V7z" /></> : g.cat === "Cripto" ? <><circle cx="12" cy="12" r="9" /><path d="M9.5 8h4a2 2 0 0 1 0 4h-4h4.5a2 2 0 0 1 0 4h-4.5V8zM11 6v2M11 16v2" /></> : g.cat === "Exterior" ? <><circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></> : g.cat === "Ações" ? <><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></> : <><circle cx="12" cy="12" r="9" /><path d="M8 12h8" /></>}</svg></span>
+                  <span className="tb-ic" style={{ color: invCatMeta(g.cat).color }} aria-hidden="true"><svg className="tb-anel" width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" strokeOpacity=".16" strokeWidth="3.5" /><circle cx="22" cy="22" r="19" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${Math.max(0.5, totalValue > 0 ? (sub / totalValue) * 119.4 : 0)} 200`} transform="rotate(-90 22 22)" /></svg><ClasseIc cat={g.cat} /></span>
                   <span className="cl-name"><b>{g.cat === "FII" ? <><span className="tb-longo">Fundos imobiliários</span><span className="tb-curto">FIIs</span></> : g.cat === "ETF" ? "ETFs" : g.cat === "Reserva de oportunidade" ? <><span className="tb-longo">Reserva de oportunidade</span><span className="tb-curto">Reserva</span></> : g.cat === "Exterior" ? "Exterior (em dólar)" : g.cat === "Fundos" ? <><span className="tb-longo">Fundos de investimento</span><span className="tb-curto">Fundos</span></> : g.cat}</b><small>{g.items.length} {g.items.length === 1 ? "ativo" : "ativos"} · {pctOf(sub)}</small></span>
                   <span className="tb-kpi tb-k-n"><small>Ativos</small><b className="mono">{g.items.length}</b></span>
                   <span className="tb-kpi tb-k-v"><small>Valor total</small><b className="mono">{fmtBRL(sub)}</b>{subCost > 0 && !rfG && <span className="tb-r-cel"><PillVar v={subPct} /></span>}</span>

@@ -155,7 +155,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     }
     // lançamento à mão
     await p.evaluate(() => { document.querySelector('#inv-novo').scrollIntoView({ block: 'center' }); document.querySelector('#inv-novo').click(); }); await p.waitForTimeout(400);
-    const chip = await p.evaluate(() => { const b = [...document.querySelectorAll('.chip')].find((y) => y.offsetParent && y.textContent.trim() === 'Fundos'); if (b) b.click(); return !!b; }); await p.waitForTimeout(300);
+    await p.evaluate(() => { const a = document.querySelector('#inv-cat'); if (a) a.click(); }); await p.waitForTimeout(250);
+    const chip = await p.evaluate(() => { const b = document.querySelector('[data-inv-cat="Fundos"]'); if (b) b.click(); return !!b; }); await p.waitForTimeout(300);
     erra(chip, tag + 'sem a categoria Fundos no novo investimento');
     if (chip) {
       const campo = await p.evaluate(() => { const i = [...document.querySelectorAll('.form-grid input')].find((y) => y.offsetParent && /fundo/i.test(y.placeholder || '')); if (i) i.focus(); return !!i; });

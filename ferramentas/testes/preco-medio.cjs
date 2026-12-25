@@ -17,7 +17,8 @@ const OUT = path.join(__dirname, '..', 'saida');
   const lancar = async (cat, cod, qtd, pm, foto) => {
     await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Novo (lançamento|investimento)$/.test(x.textContent.trim())); b.click(); }); await p.waitForTimeout(400);
     await p.evaluate(() => { const c = document.querySelector('#inv-inicial input'); if (c && !c.checked) c.click(); });
-    await p.evaluate((cat) => { const b = [...document.querySelectorAll('.chip')].find((x) => x.offsetParent && x.textContent.trim() === cat); b.click(); }, cat); await p.waitForTimeout(300);
+    await p.evaluate((cat) => { const a = document.querySelector('#inv-cat'); if (a) a.click(); }, cat); await p.waitForTimeout(200);
+    await p.evaluate((cat) => document.querySelector(`[data-inv-cat="${cat}"]`).click(), cat); await p.waitForTimeout(300);
     const ativo = await p.$('.form-grid input:not([type]), .form-grid input[type="text"], .form-grid input[placeholder*="ex"]');
     await p.evaluate(() => { const i = [...document.querySelectorAll('.form-grid input')].find((x) => x.offsetParent && x.type !== 'number' && x.type !== 'date' && !x.closest('#inv-pm')); i.focus(); });
     await p.keyboard.type(cod); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
