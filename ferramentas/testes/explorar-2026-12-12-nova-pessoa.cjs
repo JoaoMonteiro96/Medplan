@@ -5,8 +5,9 @@ const { servidor, abrirApp, irPara } = require('../comum.cjs');
   const s = await servidor(); const nav = await chromium.launch(); const falhas = [];
   const { ctx, p, erros } = await abrirApp(nav, s.url, { cenario: 'novo' });
   const cons = []; p.on('console', (m) => { if (m.type() === 'error') cons.push(m.text()); });
-  if (!(await p.$('.bv-seguir'))) falhas.push('guia não apareceu');
-  for (let i = 0; i < 14 && (await p.$('.bv-seguir')); i++) { await p.click('.bv-seguir'); await p.waitForTimeout(200); }
+  if (!(await p.$('#lancar-sheet'))) falhas.push('pessoa nova devia cair direto em lançar o 1º plantão');
+  if (await p.$('#boas-vindas')) falhas.push('o guia não devia abrir sozinho');
+  await p.click('#lancar-sheet [aria-label="Fechar"]');
   await p.waitForTimeout(600);
   // primeiro plantão
   await p.click('text=Lançar plantão'); await p.waitForSelector('#lancar-sheet'); await p.waitForTimeout(500);

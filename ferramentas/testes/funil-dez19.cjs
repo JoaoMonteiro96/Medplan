@@ -1,5 +1,5 @@
 // 19/12/2026: (1) quem só vê a tela de entrar não entra na contagem de uso; (2) cargo fixo conta como 1º plantão;
-// (3) fim do guia com "Lançar meu 1º plantão" (abre o cadastro) e "Ver o app primeiro". Aceita "fotos" (ferramentas/saida/funil).
+// (3) pessoa nova cai direto em lançar o 1º plantão (25/12/2026). Aceita "fotos" (ferramentas/saida/funil).
 const { chromium } = require('playwright');
 const { servidor, abrirApp, irPara } = require('../comum.cjs');
 const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const out = __dirname + '/../saida/funil'; if (FOTOS) fs.mkdirSync(out, { recursive: true });
@@ -17,24 +17,16 @@ const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const ou
     const f2 = JSON.parse(await p.evaluate(() => localStorage.getItem('mediplan-uso-fila') || '{}'));
     if (!Object.keys(f2).some((k) => k.endsWith('|inicio'))) falhas.push('depois de entrar não contou: ' + JSON.stringify(f2));
     await p.close(); }
-  // 2) guia: último passo e o botão do 1º plantão
+  // 2) pessoa nova cai direto no cadastro do 1º plantão
   for (const [w, h, tema] of [[412, 900, 'claro'], [344, 740, 'claro'], [412, 900, 'escuro'], [1440, 900, 'claro']]) {
     const { ctx, p } = await abrirApp(nav, s.url, { cenario: 'novo', largura: w, altura: h, tema });
     await p.evaluate(() => localStorage.removeItem('mediplan-uso-off')); await p.reload(); await p.waitForTimeout(2600); await p.addStyleTag({ content: '#splash{display:none!important}' });
-    for (let i = 0; i < 12 && (await p.$('.bv-pular')); i++) { await p.click('.bv-seguir'); await p.waitForTimeout(220); }
-    await p.waitForTimeout(400);
-    if (!(await p.$('#bv-plantao'))) falhas.push(w + ': sem "Lançar meu 1º plantão"');
-    if (!(await p.$('.gb-depois.bv-seguir'))) falhas.push(w + ': sem "Ver o app primeiro"');
-    const larg = await p.evaluate(() => document.documentElement.scrollWidth); if (larg > w + 1) falhas.push(w + ': sai da tela (' + larg + ')');
-    const vis = await p.evaluate(() => { const r = document.querySelector('.gb-depois').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0; });
-    if (!vis) falhas.push(w + ': "Ver o app primeiro" fora da tela');
-    if (FOTOS) await p.screenshot({ path: `${out}/guia-fim-${w}-${tema}.jpg`, quality: 85 });
-    await p.click('#bv-plantao'); await p.waitForTimeout(1500);
+    await p.waitForTimeout(600);
     const form = await p.evaluate(() => !!document.querySelector('#lancar-sheet #lz-nome'));
     if (!form) falhas.push(w + ': cadastro de plantão não abriu');
     if (FOTOS) await p.screenshot({ path: `${out}/guia-plantao-${w}-${tema}.jpg`, quality: 85 });
     const fila = JSON.parse(await p.evaluate(() => localStorage.getItem('mediplan-uso-fila') || '{}'));
-    if (!Object.keys(fila).some((k) => k.endsWith('|_guia:plantao'))) falhas.push(w + ': não contou _guia:plantao');
+    if (!Object.keys(fila).some((k) => k.endsWith('|_guia:direto'))) falhas.push(w + ': não contou _guia:direto');
     await ctx.close();
   }
   // 3) cargo fixo conta como 1º plantão
@@ -53,13 +45,7 @@ const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const ou
     await p.goto(s.url + '?convite=1'); await p.waitForTimeout(4500);
     if (!(await p.$('#auth-convite'))) falhas.push(nome + ': convite não abriu em Criar conta');
     if (!(await p.$('#auth-nome'))) falhas.push(nome + ': sem os campos de criar conta');
-    const temInst = !!(await p.$('#auth-inst'));
-    if (nome === 'iphone' && !temInst) falhas.push('iphone: sem a dica de instalar antes');
-    // 20/12/2026: a dica de instalar aparece nos dois, já aberta na primeira vez, com os passos do aparelho
-    if (!temInst) falhas.push(nome + ': sem a dica de instalar no início');
-    else { const t = await p.innerText('#auth-inst'); if ((await p.$$('#auth-inst li')).length < 3) falhas.push(nome + ': a dica devia abrir sozinha na primeira vez'); if (nome === 'iphone' ? !/Tela de Início/.test(t) : !/Instalar e criar atalho/.test(t)) falhas.push(nome + ': passos do aparelho errado');
-      if (!(await p.$$eval('#auth-inst .inst-3 span', (l) => l.every((e) => { const r = document.createRange(); r.selectNodeContents(e); const a = r.getBoundingClientRect(), b = e.closest('li').getBoundingClientRect(); return a.left >= b.left + 2 && a.right <= b.right - 2; })))) falhas.push(nome + ': texto saindo do quadrinho');
-      for (const k of ['safari', 'google']) if (!(await p.isVisible(`#auth-inst [data-inst-nav="${k}"]`))) falhas.push(nome + ': sem a opção ' + k); }
+    if (await p.$('#auth-inst, .inst-nav')) falhas.push(nome + ': a tela de entrar não pede mais para instalar');
     const larg = await p.evaluate(() => document.documentElement.scrollWidth); if (larg > 391) falhas.push(nome + ': convite sai da tela');
     if (FOTOS) await p.screenshot({ path: `${out}/convite-${nome}.jpg`, quality: 85 });
     await ctx.close();

@@ -25,7 +25,7 @@ const FORMAS = [["pj", "Nota da minha empresa", "Você emite a nota e paga o imp
 const Seg = ({ ops, v, on, rot, ...r }) => <div className="lz-seg" role="group" aria-label={rot} style={{ "--n": ops.length }} {...r}>{ops.map(([k, t]) => <button key={k} type="button" className={v === k ? "on" : ""} aria-pressed={v === k} data-v={k} onClick={() => on(k)}>{t}</button>)}</div>;
 const Passo = ({ v, on, min = 1, max = 24 }) => <span className="lz-passo"><button type="button" aria-label="Menos uma hora" onClick={() => on(Math.max(min, v - 1))}>−</button><b>{fmtHoras(v)}</b><button type="button" aria-label="Mais uma hora" onClick={() => on(Math.min(max, v + 1))}>+</button></span>;
 
-function LancarSheet({ inicial = "plantao", dia = "", vinculos = [], shifts = [], presencas = [], taxaPadrao, ano, mes, semanaSeg = false, ops, onVoltar, onClose }) {
+function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos = [], shifts = [], presencas = [], taxaPadrao, ano, mes, semanaSeg = false, ops, onVoltar, onClose }) {
   const siglas = useMemo(() => siglasDe(vinculos), [vinculos]);
   const [tipo, setTipo] = useState(inicial === "cargo" ? "cargo" : "plantao");
   const cg = tipo === "cargo";
@@ -196,7 +196,7 @@ function LancarSheet({ inicial = "plantao", dia = "", vinculos = [], shifts = []
       </div>
     </>
   );
-  const tit = editar ? v.nome : passo === 2 ? (v ? v.nome : nome.trim()) : "Lançar";
+  const tit = editar ? v.nome : passo === 2 ? (v ? v.nome : nome.trim()) : comeco ? "Lance seu 1º plantão" : "Lançar";
   const volta = editar ? () => setEditar(false) : passo === 2 ? () => setPasso(1) : onVoltar;
   return (
     <div className="sheet-backdrop" onClick={onClose}>

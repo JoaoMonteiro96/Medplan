@@ -2255,7 +2255,7 @@ const AJUDA = [
   { c: "conta", q: "Como crio minha conta? Não chegou o e-mail ou esqueci a senha.", p: ["Toque na engrenagem, abra Nuvem e conta e toque em Entrar ou criar conta.", "Em Criar conta, ponha nome completo, e-mail, data de nascimento e especialidade. Escolha uma senha de 8 ou mais caracteres, repita a senha e marque Li e concordo.", "Se aparecer o botão Continuar com o Google, toque nele e escolha a sua conta do Google: não precisa de senha nem de link. O app pede depois a data de nascimento e a especialidade.", "Abra o link que chega no e-mail, volte ao Sallos e toque em Já confirmei, entrar. Não chegou? Veja a caixa de spam e toque em Reenviar o link. Vale só o link mais novo.", "Esqueceu a senha? Toque em Esqueci minha senha, digite o e-mail e toque em Enviar link. Abra o e-mail neste aparelho."], ir: "backup" },
   { c: "conta", q: "Abri o app e está vazio. O que faço?", p: ["Não apague nada. Primeiro confira o mês, no topo da tela.", "Tinha conta? Toque na engrenagem, em Nuvem e conta e em Entrar ou criar conta, com o mesmo e-mail. Os dados voltam da nuvem.", "Tem um arquivo de backup? Engrenagem › Seus dados › Importar backup.", "Sem conta e sem backup, os dados estavam só no aparelho ou no navegador antigo. Não há como trazer de volta."], ir: "backup" },
   { c: "conta", q: "Apareceu \"Os dados deste aparelho não abriram\" ou \"Sem espaço no aparelho\". E agora?", p: ["Os dados deste aparelho não abriram: toque em Baixar cópia e guarde o arquivo.", "Tem conta? Entre nela: o que estava na nuvem volta. Sem conta, use Importar backup (engrenagem › Seus dados), se tiver um.", "Sem espaço no aparelho: as últimas mudanças não foram salvas. Libere espaço no celular e toque em Tentar de novo."], ir: "backup" },
-  { c: "conta", q: "Como convido um colega para usar o Sallos?", p: ["Toque na engrenagem e em Convidar um colega (o convite também aparece na Hoje, depois do primeiro plantão).", "Escolha por onde mandar (WhatsApp, por exemplo). A mensagem já vai pronta, com o link.", "O colega abre o link e cai direto em Criar conta.", "No iPhone, o melhor é ele instalar o Sallos na Tela de Início antes de criar a conta."], ir: "backup" },
+  { c: "conta", q: "Como convido um colega para usar o Sallos?", p: ["Toque na engrenagem e em Convidar um colega (o convite também aparece na Hoje, depois do primeiro plantão).", "Escolha por onde mandar (WhatsApp, por exemplo). A mensagem já vai pronta, com o link.", "O colega abre o link e cai direto em Criar conta.", "Depois do primeiro plantão, o Sallos mostra a ele como instalar no celular."], ir: "backup" },
   { c: "conta", q: "Como falo com a equipe do Sallos?", p: ["Toque na engrenagem e, no fim da lista, em Falar com a gente.", "Abre um e-mail já com a versão do app e o tipo de aparelho. Conte o que aconteceu ou a sua ideia.", "Logo abaixo aparece a versão do app que está no seu aparelho."], ir: "backup" },
   { c: "conta", q: "Como escondo os valores da tela?", p: ["Toque no olho, ao lado do nome da tela (no computador, na barra de cima).", "Os valores viram pontinhos em todas as telas.", "Toque de novo para mostrar."] },
   { c: "conta", q: "Como coloco senha para abrir o app?", p: ["Toque na engrenagem e abra Privacidade e trava.", "Digite um código de 4 números, repita e toque em Ativar trava.", "O app pede o código ao abrir e depois de mais de 1 minuto fora dele. Se o aparelho permitir, toque em Usar digital ou rosto para abrir com a digital.", "Na primeira semana, a Hoje também mostra o convite Abrir com a digital: Ligar leva direto para essa tela.", "Vale só neste aparelho. Esqueceu? Na tela do código, toque em Esqueci o código e confirme com a senha da sua conta ou com a digital. Depois de 5 códigos errados, o app pede para esperar."], ir: "backup" },
@@ -2794,10 +2794,10 @@ const navDentroDeApp = () => { try { return /Instagram|FBAN|FBAV|FB_IAB|Line\/|L
 // No iPhone os dois instalam (o Chrome, do iOS 16.4 em diante); no Android, o Chrome.
 const navInstalar = () => { const ua = navigator.userAgent; return ehIphone() && !/CriOS/.test(ua) ? "safari" : "google"; };
 // Quase sem texto (pedido do João: "bem rapidinho, senão a pessoa ignora"): três quadrinhos com desenho e poucas palavras.
-function passosInstalar(nav, criar = false) {
+function passosInstalar(nav, conta = false) {
   const ua = navigator.userAgent, ios = ehIphone() || nav === "safari", dentro = navDentroDeApp();
   const aqui = !dentro && (nav === "safari" ? ehIphone() && !/CriOS|FxiOS|EdgiOS/.test(ua) : ehIphone() ? /CriOS/.test(ua) : /Chrome\//.test(ua) && !/SamsungBrowser|EdgA|OPR\/|Firefox/.test(ua));
-  const fim = ["app", criar ? "Abra e crie a conta" : "Abra pelo ícone"];
+  const fim = ["app", conta && ios ? "Abra e entre na conta" : "Abra pelo ícone"]; // no iPhone o ícone começa vazio: entra com a mesma conta
   return {
     antes: aqui ? null : <>Abra <b>sallos.com.br</b> no <b>{nav === "safari" ? "Safari" : "Google Chrome"}</b></>,
     passos: ios ? [["compart", "Compartilhar"], ["mais", "Adicionar à Tela de Início"], fim] : [["pontos", "Três pontinhos"], ["mais", "Instalar e criar atalho"], fim],
@@ -2818,13 +2818,9 @@ ol.inst-3 li{margin:0;padding:12px 6px;border-radius:14px;background:var(--surfa
 ol.inst-3 small{font-size:12px;font-weight:600;color:var(--text-dim,#64748B);line-height:1}
 ol.inst-3 i{height:34px;display:grid;place-items:center;font-style:normal}
 ol.inst-3 img{border-radius:9px;display:block}
-ol.inst-3 span{font-size:14px;font-weight:600;line-height:1.25;text-wrap:balance}
-.auth-inst ol.inst-3{grid-template-columns:1fr;gap:6px}
-.auth-inst ol.inst-3 li{flex-direction:row;gap:12px;padding:7px 14px;text-align:left}
-.auth-inst ol.inst-3 i{width:34px;flex:none}
-.auth-inst ol.inst-3 small{width:9px;flex:none}`;
-function InstalarNav({ nav, setNav, criar }) {
-  const { antes, passos, dica } = passosInstalar(nav, criar);
+ol.inst-3 span{font-size:14px;font-weight:600;line-height:1.25;text-wrap:balance}`;
+function InstalarNav({ nav, setNav, conta }) {
+  const { antes, passos, dica } = passosInstalar(nav, conta);
   return (<>
     <div className="inst-nav" role="group" aria-label="Por onde você vai instalar">
       <style>{INST_NAV_CSS}</style>
@@ -2857,10 +2853,10 @@ function InstalarSheet({ avisoConta = false, aposConta = false, onFeito, onClose
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet inst" role="dialog" aria-modal="true" aria-label="Sallos na tela do celular" id="instalar-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
-        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>{aposConta ? "Conta criada. Agora instale o Sallos" : "Instale o Sallos em 3 toques"}</div>
+        <div className="sheet-title" style={{ padding: "4px 0 2px" }}>{aposConta ? "Pronto. Agora instale o Sallos" : "Instale o Sallos em 3 toques"}</div>
         {podeInstalar && <button type="button" className="btn btn-primary" id="inst-ja" style={{ width: "100%", marginTop: 6, justifyContent: "center" }} onClick={instalarJa}>Instalar agora</button>}
         {podeInstalar && <div className="inst-ou">ou em 3 toques:</div>}
-        <div style={{ marginTop: podeInstalar ? 14 : 8, marginBottom: 16 }}><InstalarNav nav={nav} setNav={setNav} /></div>
+        <div style={{ marginTop: podeInstalar ? 14 : 8, marginBottom: 16 }}><InstalarNav nav={nav} setNav={setNav} conta={aposConta} /></div>
         {ios && avisoConta && <div className="note-warn" id="inst-conta" style={{ marginBottom: 12 }}>No iPhone, o que você já lançou aqui só aparece no ícone se você tiver conta. Crie a conta antes, em Configurações.</div>}
         <button type="button" className={"btn " + (podeInstalar ? "btn-ghost" : "btn-primary")} id="inst-feito" style={{ width: "100%", justifyContent: "center" }} onClick={() => { lsSet("mediplan-instalado", "1"); onFeito(); onClose(); }}>Já coloquei</button>
         {aposConta && <button type="button" className="link-btn" id="inst-depois" style={{ display: "block", margin: "12px auto 0" }} onClick={onClose}>Agora não</button>}
@@ -3300,9 +3296,6 @@ const AUTH_CSS = `
   .auth-logo > span:first-child { width: 48px; height: 48px; border-radius: 14px; background: #34D399; display: inline-flex; align-items: center; justify-content: center; }
   .auth-sub { color: #566377; font-size: 14px; margin: 0 0 22px; text-align: center; line-height: 1.45; }
   .auth-sub b { color: #0F172A; font-weight: 600; }
-  .auth-inst { border: 1px solid #D5DCE3; border-radius: 14px; margin: -8px 0 18px; overflow: hidden; }
-  .auth-inst-t { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: none; background: #F4F7F5; min-height: 48px; padding: 0 14px; font: inherit; font-size: 14px; color: #0F172A; cursor: pointer; text-align: left; }
-  .auth-inst-t b { color: #15803D; font-weight: 600; white-space: nowrap; }
   .auth-mail { overflow-wrap: anywhere; }
   .auth-passos { margin: 0; padding: 14px 14px 14px 34px; border-radius: 14px; background: #F4F7F5; font-size: 14px; line-height: 1.5; color: #334155; } .auth-passos li + li { margin-top: 8px; }
   .auth-card .auth-reenviar { margin-top: 10px; } .auth-card .auth-reenviar:disabled { opacity: 1; color: #64748B; background: #F4F7F5; }
@@ -3347,13 +3340,6 @@ const ESPEC_OUTRAS = ["Residente", "Estudante de medicina", "Outra especialidade
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const convite = (() => { try { return /[?&]convite=/.test(location.search); } catch (e) { return false; } })();
   const [mode, setMode] = useState(recovery ? "nova" : convite ? "criar" : "entrar");
-  // como instalar logo no início, antes de criar a conta (20/12/2026, pedido do João): aberto na primeira vez neste aparelho
-  const [instAb, setInstAb] = useState(() => { try { if (appInstalado() || window.innerWidth >= 1100 || lsGet("mediplan-instalar-inicio") === "1") return false; lsSet("mediplan-instalar-inicio", "1"); return true; } catch (e) { return false; } });
-  const [instNav, setInstNav] = useState(navInstalar);
-  const [podeInst, setPodeInst] = useState(!!instalarEv);
-  useEffect(() => { const t = setInterval(() => setPodeInst(!!instalarEv), 800); return () => clearInterval(t); }, []);
-  const instJa = async () => { const ev = instalarEv; if (!ev) return; instalarEv = null; setPodeInst(false); try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstAb(false); } } catch (e) {} };
-  const instDica = !appInstalado() && typeof window !== "undefined" && window.innerWidth < 1100 && (ehIphone() || /Android/i.test(navigator.userAgent));
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState(""); // repetir a senha (ao criar a conta e ao trocar a senha)
@@ -3469,11 +3455,6 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         {convite && mode === "criar" ? <p className="auth-sub" id="auth-convite"><b>Você recebeu um convite para testar o Sallos.</b><br />Crie sua conta para começar.</p>
           : mode === "confirme" ? <p className="auth-sub" id="auth-confirme"><b>Falta confirmar seu e-mail</b><br />Enviamos um link para<br /><b className="auth-mail">{email}</b></p>
           : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>}
-        {instDica && (mode === "criar" || mode === "entrar") && <div className="auth-inst" id="auth-inst">
-          <button type="button" className="auth-inst-t" onClick={() => setInstAb((v) => !v)} aria-expanded={instAb}><span>Instale em 3 toques</span><b>{instAb ? "Fechar" : "Ver como"}</b></button>
-          {instAb && <div style={{ padding: "12px 12px 14px" }}><InstalarNav nav={instNav} setNav={setInstNav} criar={mode === "criar"} /></div>}
-          {instAb && podeInst && <button type="button" className="auth-btn" id="auth-inst-ja" style={{ margin: "0 14px 14px", width: "calc(100% - 28px)" }} onClick={instJa}>Instalar agora</button>}
-        </div>}
         {(mode === "entrar" || mode === "criar") && (
           <div className="auth-tabs">
             <button className={mode === "entrar" ? "on" : ""} onClick={() => trocarModo("entrar")}>Entrar</button>
@@ -5108,12 +5089,17 @@ function App() {
   const [tourRever, setTourRever] = useState(false);
   // quem entrou pelo Google completa o cadastro antes; o guia de abertura vem logo depois
   const perfilGoogle = !!(session && session.user && pelaGoogle(session.user) && !(session.user.user_metadata || {}).especialidade);
-  // conta recém-criada, no celular e ainda pelo navegador (20/12/2026, pedido do João): mostra como instalar, antes do guia
+  // conta nova, no celular e ainda pelo navegador: mostra como instalar uma vez só, depois do 1º plantão (25/12/2026; antes vinha logo depois da conta)
   const [instConta, setInstConta] = useState(() => lsGet("mediplan-instalar-conta") === "1");
-  const instPend = instConta && !!session && !perfilGoogle && !appInstalado() && typeof window !== "undefined" && window.innerWidth < 1100;
+  const [comeco, setComeco] = useState(false), [instJa, setInstJa] = useState(false);
+  const instPend = instConta && !!session && !perfilGoogle && temTrabalho && !quickOpen && !comeco && !appInstalado() && typeof window !== "undefined" && window.innerWidth < 1100;
+  useEffect(() => { if (!instPend || !loaded) { setInstJa(false); return; } const t = setTimeout(() => setInstJa(true), 6600); return () => clearTimeout(t); }, [instPend, loaded]); // espera sumir o aviso "Plantão lançado" (6 s), que cobriria o botão
   useEffect(() => { if (!session) return; const f = lsGet("mediplan-instalar-conta") === "1"; if (!f) return; if (appInstalado() || window.innerWidth >= 1100) { lsSet("mediplan-instalar-conta", null); setInstConta(false); } else if (!instConta) setInstConta(true); }, [session]);
   const fecharInstConta = () => { lsSet("mediplan-instalar-conta", null); setInstConta(false); };
-  const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !perfilGoogle && !instPend && !["loading", "auth", "saving"].includes(cloud.status);
+  const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !perfilGoogle && !["loading", "auth", "saving"].includes(cloud.status);
+  // 4 (25/12/2026): pessoa nova cai direto em lançar o 1º plantão, no modo Simples; o guia e o treino ficam na Ajuda
+  useEffect(() => { if (bvAberto && !comeco) { setComeco(true); setQuickOpen("plantao"); registrarUso("_guia:direto"); } }, [bvAberto]);
+  useEffect(() => { if (comeco && !quickOpen) { setComeco(false); setBvFeito(true); if (!contab.modoApp) trocarModo("simples"); } }, [comeco, quickOpen]);
   // conta antiga sem especialidade: pede para completar (uma vez; "Agora não" volta em 3 dias)
   useEffect(() => {
     const u = session && session.user; if (!u) return;
@@ -10786,7 +10772,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             monthExpenseItems={monthExpenseItems} limits={limits} monthShiftsCount={monthShifts.length} onSemana={() => setSemanaAb(true)} carteiraDia={simples ? null : carteiraDia} plantoesFeitos={{ n: monthShifts.filter((x) => !x.passado && x.date <= todayStr()).length, total: monthShifts.filter((x) => !x.passado).length }} insights={insights}
             desk={desk} fluxoDia={fluxoDia} monthIncomeItems={monthIncomeItems} vincData={netByVinculo} history12={history12} hojeInfo={hojeInfo} caixaPrev={caixaPrev} onCaixa={() => setCaixaAb(true)} simples={simples} onCobrar={setCobrarId} retro={retro && retroVisto !== String(retro.ano) ? retro : null} onRetro={() => { setRetroAberta(true); registrarUso("retro"); }} fecharRetro={fecharRetro} resumoMes={resumoMes} fecharResumo={fecharResumo}
             workPrev={workPrev} blocosHoje={contab.hojeBlocos} setBlocosHoje={(v) => setContab((p) => ({ ...p, hojeBlocos: v }))}
-            instalar={desk || appInstalado() ? null : { ok: instalar.ok, abrir: abrirInstalar }}
+            instalar={desk || appInstalado() ? null : { ok: instalar.ok, abrir: abrirInstalar, conta: !!session }}
             convite={{ algumRecebido, temPlantao: shifts.length > 0, notifOn, pinOn: !!pinHash, onTrava: () => { window.__cfgSecPedida = "privacidade"; goTab("backup"); }, onLigarNotif: async () => {
               let pm = Notification.permission;
               if (pm === "default") { try { pm = await Notification.requestPermission(); } catch (e) { pm = Notification.permission; } }
@@ -10894,21 +10880,20 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {valorCaiu && <ValorCaiuSheet v={valorCaiu} onSalvar={(n) => { salvarValorCaiu(valorCaiu.id, n); avisar("Valor guardado: " + fmtBRL(n)); }} onClose={() => setValorCaiu(null)} />}
       {semanaAb && <SemanaSheet numeros={semanaNumeros} logado={!!(session && session.user)} onClose={() => setSemanaAb(false)} />}
       {caixaAb && <CaixaSheet c={caixaPrev} onClose={() => setCaixaAb(false)} />}
-      {instPend && loaded && !instalar.ab && <InstalarSheet aposConta onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={fecharInstConta} />}
+      {instPend && instJa && !instalar.ab && <InstalarSheet aposConta onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={fecharInstConta} />}
       {instalar.ab && <InstalarSheet avisoConta={!session && shifts.length + expenses.length + recurringExpenses.length + investments.length > 0} onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={() => setInstalar((p) => ({ ...p, ab: false }))} />}
       {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarContato={salvarContatoCobranca} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
-        <AddSheet inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
+        <AddSheet comeco={comeco} inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={treino ? TREINO_VINC : vinculos} shifts={treino ? TREINO_SHIFTS : shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
           lancarOps={treino ? { plantao: (d) => mudaTreino({ ...treinoRef.current, datas: d.datas }), cargoNovo() {}, cargoDias() {}, cargoEditar() {} } : lancarOps} presencas={treino ? [] : presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
 
       <Aviso />
       <div id="saidas" aria-hidden="true" />
-      {bvAberto && <BoasVindas onFim={(m, o) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); registrarUso(o && o.plantao ? "_guia:plantao" : "_guia:ver"); if (o && o.treino) setTimeout(abrirTreino, 250); if (o && o.plantao) setTimeout(() => setQuickOpen("plantao"), 250); }} />}
       {treino && <Treino dias={treino.dias} lancou={!!treino.datas} onFim={fimTreino} />}
       {tourRever && <BoasVindas rever onFim={() => setTourRever(false)} />}
       {ajudaAberta && <AjudaSheet simples={simples} noPc={desk} ocultas={desk ? ocultasNav : [...ocultasNav, "ano"]} pergunta={ajudaPergunta} onClose={() => { setAjudaAberta(false); setAjudaPergunta(""); }} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} onTreino={() => { setAjudaAberta(false); setTimeout(abrirTreino, 200); }} />}
@@ -10999,12 +10984,12 @@ function useVoltar(aberto, fechar) {
 // hospitais de exemplo do treino (nunca entram nos dados da pessoa)
 const TREINO_VINC = [["tr-hc", "Hospital Central", "#F59E0B"], ["tr-upa", "UPA Norte", "#0EA5E9"]].map(([id, nome, cor]) => ({ id, nome, cor, tipo: "plantao", forma: "pj", taxOverride: 15, prazoPadrao: 30 }));
 const TREINO_SHIFTS = [["2026-01-05", 0, 1500], ["2026-01-07", 0, 1500], ["2026-01-06", 1, 1200]].map(([date, k, gross]) => ({ id: "tr" + date, date, vinculoId: TREINO_VINC[k].id, gross, hours: 12, periodo: "SD", recebido: true, prazoDias: 30 }));
-function AddSheet({ dia = "", inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
+function AddSheet({ comeco = false, dia = "", inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
   const titulo = kind ? (ADD_OPCOES.find((o) => o[0] === kind) || [])[1] : "O que você quer adicionar?";
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
-  if (kind === "plantao" || kind === "cargo") return <LancarSheet inicial={kind} dia={dia} vinculos={vinculos} shifts={shifts} presencas={presencas} taxaPadrao={taxaPadrao} ano={ano} mes={mes} semanaSeg={semanaSeg} ops={lancarOps} onVoltar={inicial ? null : () => setKind(null)} onClose={onClose} />;
+  if (kind === "plantao" || kind === "cargo") return <LancarSheet inicial={kind} comeco={comeco} dia={dia} vinculos={vinculos} shifts={shifts} presencas={presencas} taxaPadrao={taxaPadrao} ano={ano} mes={mes} semanaSeg={semanaSeg} ops={lancarOps} onVoltar={inicial ? null : () => setKind(null)} onClose={onClose} />;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet add-sheet" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
@@ -13501,7 +13486,7 @@ function DashboardTab({ onSemana = null, carteiraDia = null, plantoesFeitos = nu
     { done: setup.investments > 0, label: "Registre seus investimentos", sub: "ou importe da corretora", go: () => quickGo("aporte"), cta: "Adicionar" },
   ].slice(0, simples ? 2 : 3);
   // 13/12/2026: pôr o ícone na tela. No iPhone vem primeiro (o que foi lançado no Safari sem conta não vai junto para o ícone); no Android, depois do 1º plantão
-  if (instalar) passos.splice(ehIphone() ? 0 : 1, 0, { done: instalar.ok, label: "Ponha o Sallos na tela do celular", sub: "abre como aplicativo, direto do ícone", go: instalar.abrir, cta: instalarEv ? "Instalar" : "Ver como", id: "guia-instalar" });
+  if (instalar) passos.splice(ehIphone() && !instalar.conta ? 0 : 1, 0, { done: instalar.ok, label: "Ponha o Sallos na tela do celular", sub: "abre como aplicativo, direto do ícone", go: instalar.abrir, cta: instalarEv ? "Instalar" : "Ver como", id: "guia-instalar" });
   const feitos = passos.filter((x) => x.done).length, prox = passos.findIndex((x) => !x.done);
   const guia = !guiaOff && perfil !== "antigo" && !(totalDados > 3 && !perfil) && prox >= 0 ? (
     <div className="card guia" id="primeiros-passos">

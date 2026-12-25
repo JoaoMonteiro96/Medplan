@@ -14,8 +14,8 @@ const TAM = [['cel', 412, 915, 'claro'], ['escuro', 412, 915, 'escuro'], ['fold'
     const dados = () => p.evaluate(() => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2') || '{}'); return JSON.stringify([d.shifts, d.vinculos, d.presencas]); });
     const alvo = () => p.waitForSelector('.tr-alvo', { timeout: 5000 });
     const passo = () => p.evaluate(() => (document.querySelector('.tr-pe span') || {}).textContent || '');
-    if (nova) { await p.waitForSelector('.bv-pular'); await p.click('.bv-pular'); await p.waitForTimeout(500); await foto('0-guia'); await p.click('#bv-treino'); }
-    else { await p.evaluate(() => [...document.querySelectorAll('[aria-label="Ajuda"], #dsb-ajuda')].find((x) => x.offsetParent).click()); await p.waitForSelector('#aj-treino'); await foto('0-ajuda'); await p.click('#aj-treino'); }
+    if (nova) { await p.click('#lancar-sheet [aria-label="Fechar"]'); await p.waitForTimeout(600); }
+    { await p.evaluate(() => [...document.querySelectorAll('[aria-label="Ajuda"], #dsb-ajuda')].find((x) => x.offsetParent).click()); await p.waitForSelector('#aj-treino'); await foto('0-ajuda'); await p.click('#aj-treino'); }
     await alvo(); const antes = await dados();
     // tocar fora do lugar aceso não faz nada
     await p.mouse.click(8, 8); await p.waitForTimeout(250); ok(await passo() === '1 de 7' && !(await p.$('.add-sheet')), 'tocar fora andou');

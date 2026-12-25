@@ -11,7 +11,7 @@ const SAIDA = path.join(__dirname, '..', 'saida'); fs.mkdirSync(SAIDA, { recursi
     const { ctx, p } = await abrirApp(nav, srv.url, { largura, altura, tema, cenario });
     const foto = async (nome) => { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SAIDA, `${cenario}-${nome}-${largura}-${tema}.png`) }); };
     if (cenario === 'novo') {
-      for (let i = 1; i <= 12 && (await p.$('.bv-seguir')); i++) { await foto('guia' + i); if (!(await p.$('.bv-pular'))) break; await p.click('.bv-seguir'); }
+      await foto('lancar'); await p.click('#lancar-sheet [aria-label="Fechar"]'); await foto('hoje');
     } else {
       await foto('hoje');
       for (const aba of ['calendario', 'faturamento', 'despesas']) { await irPara(p, aba); await p.evaluate(() => scrollTo(0, 0)); await foto(aba); }

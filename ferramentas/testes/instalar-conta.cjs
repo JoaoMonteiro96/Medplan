@@ -1,5 +1,5 @@
-// Conta recém-criada no celular (ainda pelo navegador): ao entrar, aparece "Conta criada. Agora instale o Sallos",
-// com os 3 passos do aparelho (iPhone ou Android), antes do guia de abertura. "Agora não" fecha e não volta.
+// Conta nova no celular (ainda pelo navegador): entra direto em lançar o 1º plantão e, depois dele, aparece uma vez
+// "Pronto. Agora instale o Sallos", com os 3 passos do aparelho (iPhone ou Android). "Agora não" fecha e não volta.
 // No computador e para conta antiga não aparece. Uso: node ferramentas/testes/instalar-conta.cjs [fotos]
 const { chromium } = require('playwright'); const fs = require('fs');
 const { servidor } = require('../comum.cjs');
@@ -24,12 +24,21 @@ const UA = { iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) App
   };
   for (const [nome, largura, ua] of [['iphone', 390, UA.iphone], ['android', 360, UA.android], ['fold', 344, UA.android]]) {
     const { ctx, p, erros } = await abrir(largura, ua, { 'mediplan-instalar-conta': '1' });
-    ok(await p.$('#instalar-sheet'), nome + ': conta nova devia ver como instalar');
+    ok((await p.$('#lancar-sheet')) && !(await p.$('#instalar-sheet')), nome + ': conta nova devia cair em lançar, sem pedir para instalar');
+    ok(/Lance seu 1º plantão/.test(await p.innerText('#lancar-sheet')), nome + ': título do começo');
+    if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/comeco-${nome}.png` });
+    await p.fill('#lz-nome', 'UPA Norte'); await p.click('.lz-dias .hj'); await p.click('#lz-ir'); await p.waitForTimeout(400); await p.fill('#lz-valor', '150000'); await p.click('#lz-prazo .pz-b:nth-child(2)'); await p.click('#lz-ir'); await p.waitForTimeout(1500);
+    ok(!(await p.$('#instalar-sheet')), nome + ': devia ver o plantão lançado antes');
+    ok((await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).contab.modoApp)) === 'simples', nome + ': devia começar no Simples');
+    if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/lancado-${nome}.png` });
+    await p.waitForTimeout(6200);
+    ok(!/Desfazer/.test(await p.innerText('body')), nome + ': o aviso ainda cobria a janela');
+    ok(await p.$('#instalar-sheet'), nome + ': depois do 1º plantão devia ver como instalar');
     if (await p.$('#instalar-sheet')) {
       const t = await p.innerText('#instalar-sheet');
-      ok(/Conta criada/.test(t) && (await p.$$('#instalar-sheet .inst-3 li')).length === 3, nome + ': faltou o título ou os 3 passos');
+      ok(/Agora instale o Sallos/.test(t) && (await p.$$('#instalar-sheet .inst-3 li')).length === 3, nome + ': faltou o título ou os 3 passos');
       ok(nome === 'iphone' ? /Tela de Início/.test(t) : /Instalar e criar atalho/.test(t), nome + ': passos do aparelho errado: ' + t.slice(0, 200).replace(/\n/g, ' | '));
-      ok(!(await p.$('#boas-vindas')), nome + ': o guia devia esperar');
+      ok(nome !== 'iphone' || /entre na conta/.test(t), 'iphone: faltou dizer para entrar na conta pelo ícone');
       const g = await p.evaluate(() => { const e = document.querySelector('#instalar-sheet').getBoundingClientRect(); return { fora: e.left < -1 || e.right > innerWidth + 1 || e.bottom > innerHeight + 1 || e.top < -1, sobra: document.documentElement.scrollWidth - innerWidth }; });
       ok(!g.fora && g.sobra <= 0, nome + ': janela fora da tela ' + JSON.stringify(g));
       if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/conta-${nome}.png` });
@@ -43,7 +52,7 @@ const UA = { iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) App
       if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/conta-${nome}-outro.png` });
       await p.click('#inst-depois'); await p.waitForTimeout(900);
       ok(!(await p.$('#instalar-sheet')) && (await p.evaluate(() => localStorage.getItem('mediplan-instalar-conta'))) === null, nome + ': "Agora não" devia fechar e não voltar');
-      ok(await p.$('#boas-vindas'), nome + ': depois devia vir o guia de abertura');
+      ok(!(await p.$('#boas-vindas')), nome + ': o guia não abre sozinho');
       await p.reload(); await p.waitForTimeout(5000); ok(!(await p.$('#instalar-sheet')), nome + ': não devia voltar ao reabrir');
     }
     ok(!erros.length, nome + ': erro ' + erros.join(' | ')); await ctx.close();

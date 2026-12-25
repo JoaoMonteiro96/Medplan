@@ -78,9 +78,8 @@ const MOCK = (meta) => `(() => {
       await p.fill('#perfil-nasc', '1991-05-20'); await p.selectOption('#perfil-espec', 'Pediatria'); await p.click('#perfil-ok'); await p.waitForTimeout(700);
       ok(!(await p.$('#perfil-sheet')), 'salvar devia fechar a janela do Google' + L);
       await p.waitForTimeout(600);
-      // no celular, conta nova vê antes como instalar; fechou, vem o guia
-      if (largura < 1100) { ok(await p.$('#instalar-sheet'), 'conta nova pelo Google devia ver como instalar' + L); if (await p.$('#inst-depois')) { await p.click('#inst-depois'); await p.waitForTimeout(900); } }
-      ok(await p.$('#boas-vindas'), 'depois do cadastro devia vir o guia de abertura' + L);
+      // 25/12/2026: depois do cadastro, cai direto em lançar o 1º plantão (instalar só vem depois dele)
+      ok((await p.$('#lancar-sheet')) && !(await p.$('#instalar-sheet')), 'depois do cadastro devia vir lançar o 1º plantão' + L);
     }
     await ctx.close();
   }
