@@ -34,7 +34,7 @@ const { HOJE, D } = require('./guia-dados.cjs');
     await passo('[data-semana="Escola"] .cx-pag'); await passo('.dk-btn[data-tab="inicio"]'); await p.evaluate(() => scrollTo(0, 0)); await passo(null);
     await grupo('investir', 1); await passo('.dk-btn:not([data-tab])'); await passo('.dk-sheet [data-tab="investimentos"]'); await p.waitForTimeout(1200); await p.evaluate(() => scrollTo(0, 0));
     await passo('#inv-novo'); await p.waitForTimeout(900);
-    await p.evaluate(() => [...document.querySelectorAll('.chip')].find((b) => b.innerText === 'Renda Fixa').click()); await p.waitForTimeout(500);
+    await p.evaluate(() => document.querySelector('#inv-cat').click()); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('[data-inv-cat="Renda Fixa"]').click()); await p.waitForTimeout(500);
     // renda fixa e o nome já preenchidos; tocar no valor "digita" R$ 4.000
     await p.getByPlaceholder('Escolha ou digite o título').fill('CDB do banco'); await p.keyboard.press('Tab'); await p.waitForTimeout(400); await p.evaluate(() => document.activeElement.blur());
     await passo('.app input[placeholder="0,00"]', async () => { await p.getByPlaceholder('0,00').locator('visible=true').first().fill('400000'); await p.evaluate(() => document.activeElement.blur()); });
