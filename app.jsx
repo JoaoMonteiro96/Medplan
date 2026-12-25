@@ -4913,6 +4913,9 @@ function App() {
   useEffect(() => { if (loaded && expenses.length + recurringExpenses.length > 0) registrarMarco("conta"); }, [loaded, expenses.length, recurringExpenses.length]);
   const algumRecebido = shifts.some((x) => x.recebido) || vinculos.some((v) => v.recebidoMonths && Object.values(v.recebidoMonths).some(Boolean));
   useEffect(() => { if (loaded && algumRecebido) registrarMarco("recebi"); }, [loaded, algumRecebido]);
+  // abriu pelo ícone (app instalado) e ligou os avisos do celular: só para o relatório de uso saber quantos chegam até aí
+  useEffect(() => { if (loaded && appInstalado()) registrarMarco("instalou"); }, [loaded]);
+  useEffect(() => { try { if (loaded && notifOn && typeof Notification !== "undefined" && Notification.permission === "granted") registrarMarco("avisos"); } catch (e) {} }, [loaded, notifOn]);
   const simples = modoApp === "simples";
   // o guia só aparece depois de a nuvem terminar de baixar: quem entra numa conta que já tem dados não vê
   const [bvFeito, setBvFeito] = useState(false);

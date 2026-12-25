@@ -423,6 +423,21 @@ begin
       'plantao',  (select count(*) from novos30 x where exists (select 1 from marcos m where m.aparelho = x.aparelho and m.tela = '_m:plantao')),
       'conta',    (select count(*) from novos30 x where exists (select 1 from marcos m where m.aparelho = x.aparelho and m.tela = '_m:conta')),
       'recebi',   (select count(*) from novos30 x where exists (select 1 from marcos m where m.aparelho = x.aparelho and m.tela = '_m:recebi'))),
+    -- 23/12/2026: quantos abrem pelo ícone e quantos ligaram os avisos (marcos novos; só contam de quem abriu o app depois dessa versão)
+    'chamam', jsonb_build_object(
+      'ativos30',  (select count(distinct aparelho) from t where dia > ate - 30),
+      'instalou',  (select count(*) from marcos m where m.tela = '_m:instalou' and exists (select 1 from t where t.aparelho = m.aparelho and t.dia > ate - 30)),
+      'avisos',    (select count(*) from marcos m where m.tela = '_m:avisos'   and exists (select 1 from t where t.aparelho = m.aparelho and t.dia > ate - 30))),
+    -- quem lançou o 1º plantão volta mais? (começaram há pelo menos 7 dias, nos últimos 90; "voltou" = usou em outro dia depois do primeiro)
+    'volta_plantao', jsonb_build_object(
+      'com_base', (select count(*) from primeiro p where d0 between ate - 90 and ate - 7 and exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao')),
+      'com',      (select count(*) from primeiro p where d0 between ate - 90 and ate - 7 and exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao') and exists (select 1 from t where t.aparelho = p.aparelho and t.dia > p.d0)),
+      'sem_base', (select count(*) from primeiro p where d0 between ate - 90 and ate - 7 and not exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao')),
+      'sem',      (select count(*) from primeiro p where d0 between ate - 90 and ate - 7 and not exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao') and exists (select 1 from t where t.aparelho = p.aparelho and t.dia > p.d0)),
+      'com_semana', (select count(*) from primeiro p where d0 between ate - 90 and ate - 14 and exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao') and exists (select 1 from t where t.aparelho = p.aparelho and t.dia >= p.d0 + 7)),
+      'com_semana_base', (select count(*) from primeiro p where d0 between ate - 90 and ate - 14 and exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao')),
+      'sem_semana', (select count(*) from primeiro p where d0 between ate - 90 and ate - 14 and not exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao') and exists (select 1 from t where t.aparelho = p.aparelho and t.dia >= p.d0 + 7)),
+      'sem_semana_base', (select count(*) from primeiro p where d0 between ate - 90 and ate - 14 and not exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao'))),
     -- modo usado no período
     'modos', jsonb_build_object(
       'simples',  (select count(distinct aparelho) from u where tela = '_modo:simples' and dia between de and ate),

@@ -87,7 +87,9 @@ def exemplo(dias):
             "aparelhos_30": 41, "aparelhos_total": 58, "por_dia": por_dia, "por_tela": tela, "por_tela_30": tela30,
             "equipe": 3, "volta": {"d1_base": 31, "d1": 17, "d7_base": 24, "d7": 11, "d30_base": 12, "d30": 5},
             "passos": {"novos": 14, "guia": 11, "plantao": 9, "conta": 6, "recebi": 4},
-            "modos": {"simples": 15, "completo": 8}}
+            "modos": {"simples": 15, "completo": 8},
+            "chamam": {"ativos30": 41, "instalou": 17, "avisos": 9},
+            "volta_plantao": {"com": 14, "com_base": 19, "sem": 4, "sem_base": 22, "com_semana": 9, "com_semana_base": 15, "sem_semana": 1, "sem_semana_base": 18}}
 
 
 def data_br(s):
@@ -319,6 +321,40 @@ def pagina_volta(c, r, W, H, M):
         c.drawString(M, y, f"Simples: {num(s_)} ({pct(s_, tot)})"); c.drawRightString(W - M, y, f"Completo: {num(co)} ({pct(co, tot)})")
     else:
         c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, "Ainda sem dados do modo (começa a contar com a versão nova do app).")
+
+    def barra(y, nome, val, base, obs=""):
+        bx, bw = M + 250, W - 2 * M - 250 - 110
+        c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, nome)
+        c.setFillColor(VERDE_FUNDO); c.roundRect(bx, y - 1, bw, 9, 4, fill=1, stroke=0)
+        if base and val:
+            c.setFillColor(VERDE2); c.roundRect(bx, y - 1, max(9, bw * min(1, val / base)), 9, 4, fill=1, stroke=0)
+        c.setFillColor(TINTA); c.setFont("Numero", 10); c.drawRightString(W - M - 40, y, f"{num(val)} de {num(base)}")
+        c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, pct(val, base))
+        return y - 24
+
+    # ---- quem lançou o 1º plantão volta mais? ----
+    vp = r.get("volta_plantao")
+    if vp:
+        y -= 44
+        c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "Quem lança o primeiro plantão volta mais?")
+        c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, "de quem começou há 7 dias ou mais")
+        y -= 24
+        y = barra(y, "Lançou plantão e voltou outro dia", vp.get("com", 0), vp.get("com_base", 0))
+        y = barra(y, "Não lançou e voltou outro dia", vp.get("sem", 0), vp.get("sem_base", 0))
+        y = barra(y, "Lançou plantão e voltou depois de 1 semana", vp.get("com_semana", 0), vp.get("com_semana_base", 0))
+        y = barra(y, "Não lançou e voltou depois de 1 semana", vp.get("sem_semana", 0), vp.get("sem_semana_base", 0))
+
+    # ---- o que chama de volta ----
+    ch = r.get("chamam")
+    if ch:
+        y -= 20
+        c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "Instalou e ligou os avisos")
+        c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, "de quem usou nos últimos 30 dias")
+        y -= 24
+        y = barra(y, "Abre pelo ícone (app instalado)", ch.get("instalou", 0), ch.get("ativos30", 0))
+        y = barra(y, "Ligou os avisos do celular", ch.get("avisos", 0), ch.get("ativos30", 0))
+        c.setFillColor(CINZA); c.setFont("Texto", 9)
+        c.drawString(M, y, "Só conta quem abriu o app depois de 25/12/2026; nos primeiros dias o número é menor que o real.")
 
 
 def media(a, b):
