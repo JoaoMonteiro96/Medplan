@@ -2891,7 +2891,8 @@ function ResumoMes({ r, simples, onFechar }) {
         {!simples && <div><small>Investiu</small><b className="mono">{fmtBRL(r.investido)}</b></div>}
         <div><small>{r.falta > 0 ? "Sobrou até agora" : "Sobrou"}</small><b className={`mono ${r.sobra === null ? "" : r.sobra < 0 ? "neg" : "in"}`}>{r.sobra === null ? "—" : fmtBRL(r.sobra)}</b></div>
       </div>
-      {r.falta > 0 && <div className="rm-falta" id="resumo-falta">Ainda não caiu <b className="mono">{fmtBRL(r.falta)}</b></div>}
+      {r.falta > 0 && <div className="rm-falta" id="resumo-falta"><span>Ainda não caiu <b className="mono">{fmtBRL(r.falta)}</b></span><button type="button" data-conferir="faturamento" onClick={() => r.conferir("faturamento")}>Conferir</button></div>}
+      {r.abertas > 0 && <div className="rm-falta" id="resumo-contas"><span>{r.abertas === 1 ? "1 conta sem marcar" : `${r.abertas} contas sem marcar`}</span><button type="button" data-conferir="despesas" onClick={() => r.conferir("despesas")}>Conferir</button></div>}
       {r.porHora > 0 && <div className="rm-l">Ganho por hora: <b className="mono">{fmtBRL(r.porHora)}</b>{r.melhor && <> · quem pagou melhor: <b>{r.melhor.nome}</b> (<span className="mono">{fmtBRL(r.melhor.hourly)}</span>/h)</>}</div>}
     </div>
   );
@@ -4201,6 +4202,12 @@ function App() {
     if (!ds.length) investments.forEach((x) => x.date && ds.push(x.date));
     return ds.length ? ds.map((d) => String(d).slice(0, 7)).sort()[0] : "";
   }, [shifts, presencas, expenses, oneOffIncomes, recurringExpenses, extraRecurringIncomes, vinculos, investments]);
+  // 25/12/2026: retrospectiva e dicas do mês só depois de um mês de história (com 1 plantão lançado elas confundiam)
+  const temUmMes = useMemo(() => {
+    const corte = addDaysIso(todayStr(), -30), antes = (d) => !!d && String(d).slice(0, 10) <= corte, mes = (x) => antes(x.startMonth && x.startMonth + "-01");
+    return shifts.some((x) => antes(x.date)) || presencas.some((x) => antes(x.date)) || expenses.some((x) => antes(x.dueDate || x.date)) || oneOffIncomes.some((x) => antes(x.date))
+      || recurringExpenses.some(mes) || extraRecurringIncomes.some(mes) || vinculos.some((x) => x.tipo === "mensal" && mes(x));
+  }, [shifts, presencas, expenses, oneOffIncomes, recurringExpenses, extraRecurringIncomes, vinculos]);
   // dividendos que a pessoa tirou arrastando para o lado (não eram dela): contab.provFora = { "TICKER|dataCom|tipo|valor": AAAA-MM-DD }
   const provFora = contab.provFora || VAZIO_OBJ; // objeto fixo: "|| {}" criava um novo a cada render e refazia as contas do mês (08/12/2026)
   const proventosTodos = useMemo(() => calcProventos(investments, provDados).filter((x) => !inicioUsoInv || x.pag.slice(0, 7) >= inicioUsoInv), [investments, provDados, inicioUsoInv]);
@@ -4900,6 +4907,12 @@ function App() {
     const todos = dias.flatMap((d) => d.itens), de = (k) => todos.filter((x) => x.tipo === k);
     return { hoje, fim, dias, trabalho: de("trabalho").length, horas: de("trabalho").reduce((a, x) => a + x.h, 0), eventos: de("evento").length, nReceber: de("receber").length, receber: de("receber").reduce((a, x) => a + x.v, 0), nPagar: de("pagar").length, pagar: de("pagar").reduce((a, x) => a + x.v, 0), tem: todos.length > 0 };
   })();
+  // a linha do cartão "Sua semana": o que há nos próximos 7 dias
+  const semanaLinha = (() => {
+    const its = semanaDias.dias.flatMap((d) => d.itens), de = (t) => its.filter((x) => x.tipo === t), tr = de("trabalho"), n = (q, um, varios) => (q ? `${q} ${q === 1 ? um : varios}` : "");
+    const soPlantao = tr.every((x) => String(x.k).startsWith("p"));
+    return [n(tr.length, soPlantao ? "plantão" : "turno", soPlantao ? "plantões" : "turnos"), n(de("receber").length, "recebimento", "recebimentos"), n(de("pagar").length, "conta", "contas"), n(de("evento").length, "evento", "eventos")].filter(Boolean).join(" · ") || "Nada marcado nos próximos 7 dias";
+  })();
   const semanaNumeros = () => {
     const hoje = todayStr(), ini = addDaysIso(hoje, -7), iniAnt = addDaysIso(hoje, -14), t = new Date();
     const meses = [-1, 0].map((k) => { const x = new Date(t.getFullYear(), t.getMonth() + k, 1); return [x.getFullYear(), x.getMonth()]; });
@@ -5473,7 +5486,8 @@ function App() {
     const st = monthStats(y, m); if (!(st.net > 0 || st.expTotal > 0)) return null;
     const w = workStats(y, m);
     const inc = buildIncomeItems(y, m), soma = (ok) => inc.filter((i) => !!i.recebido === ok).reduce((a, i) => a + (Number(i.net) || 0), 0), caiu = soma(true), falta = soma(false);
-    return { k, nome: MONTHS_PT[m], caiu, falta, saiu: st.expTotal, investido: st.invested, sobra: caiu > 0 || !(falta > 0) ? caiu - st.expTotal - st.invested : null, porHora: w.hourly, melhor: (w.byVinculo || [])[0] || null };
+    const abertas = buildExpenseItems(y, m).filter((e) => !e.paid && Number(e.amount) > 0).length;
+    return { k, nome: MONTHS_PT[m], abertas, conferir: (aba) => { goMonth(y, m); goTab(aba); }, caiu, falta, saiu: st.expTotal, investido: st.invested, sobra: caiu > 0 || !(falta > 0) ? caiu - st.expTotal - st.invested : null, porHora: w.hourly, melhor: (w.byVinculo || [])[0] || null };
   })();
   const fecharResumo = (k) => { lsSet("mediplan-resumo-visto", k); setResumoVisto(k); };
   // Retrospectiva do ano (06/12/2026): de dezembro a janeiro, o ano em números (plantões, horas, quem pagou melhor, contas, investimentos)
@@ -5481,7 +5495,7 @@ function App() {
   const [retroAberta, setRetroAberta] = useState(false);
   const retro = (() => {
     const h = new Date(), mo = h.getMonth();
-    if (mo !== 11 && mo !== 0) return null;
+    if (!temUmMes || (mo !== 11 && mo !== 0)) return null;
     const ano = mo === 0 ? h.getFullYear() - 1 : h.getFullYear(), ate = ano === h.getFullYear() ? mo : 11;
     let entrou = 0, contas = 0, investiu = 0, horas = 0, nContas = 0;
     const porV = {}, meses = [], diasSet = new Set();
@@ -5936,6 +5950,7 @@ function App() {
   // ---- insights automáticos (calculados no aparelho) ----
   const insights = (() => {
     const list = [];
+    if (!temUmMes) return list;
     const mAgo = (k) => { let m = viewMonth - k, y = viewYear; while (m < 0) { m += 12; y -= 1; } return [y, m]; };
     const mName = (k) => MONTHS_PT[mAgo(k)[1]].toLowerCase();
     const avg = (arr, f) => (arr.length ? arr.reduce((a, x) => a + f(x), 0) / arr.length : 0);
@@ -8406,6 +8421,9 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .rm-grid b.in { color: #15803D; } .rm-grid b.neg { color: #B91C1C; } :root[data-theme="dark"] .rm-grid b.in { color: #6EE7B7; }
         .rm-l { margin-top: 10px; font-size: 14px; color: var(--text-dim); } .rm-l b { color: var(--text); }
         .rm-falta { margin-top: 10px; padding: 8px 10px; border-radius: 10px; font-size: 14px; background: #FFFBEB; color: #92400E; }
+        .app .sem-card .sem-tx small { white-space: normal; overflow: visible; text-overflow: clip; }
+        .rm-falta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .rm-falta button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid currentColor; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
         /* cobrar pelo WhatsApp */
         .conf-bts { display: flex; gap: 6px; align-items: center; }
         @media (max-width: 520px) { .conf-it.tem-cob { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 8px; } .conf-it.tem-cob .conf-v { grid-column: 3; grid-row: 1; font-size: 14px; } .conf-it.tem-cob .conf-bts { grid-column: 2 / -1; grid-row: 2; flex-direction: row; justify-content: flex-end; } }
@@ -10720,6 +10738,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 
         {activeTab === "inicio" && (
           <DashboardTab
+            semanaSub={semanaLinha}
             proxReceber={proxReceber} onVerProx={() => { goMonth(proxReceber.y, proxReceber.m); goTab("faturamento"); }}
             olho={<EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />}
             viewMonth={viewMonth} viewYear={viewYear}
@@ -13210,11 +13229,11 @@ function semanaResumo(n) {
 const IconIA = ({ size = 18 }) => (<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M10 3l1.8 4.7a2 2 0 0 0 1.2 1.2L17.7 10.7 13 12.5a2 2 0 0 0-1.2 1.2L10 18.4l-1.8-4.7A2 2 0 0 0 7 12.5L2.3 10.7 7 8.9a2 2 0 0 0 1.2-1.2z" /><path d="M19 3v4M17 5h4M19 16v4M17 18h4" /></svg>);
 // entrada de destaque na Hoje (15/12/2026): um toque abre o resumo da semana escrito pela IA.
 // O cartão com os 7 dias e a lista dia a dia foram recusados pelo João (repetiam a agenda e as contas): não pôr de volta.
-function SemanaCard({ onAbrir }) {
+function SemanaCard({ onAbrir, sub }) {
   return (
     <button type="button" className="card sem-card" id="hoje-semana" onClick={onAbrir} aria-haspopup="dialog" aria-label="Sua semana: resumo feito por IA">
       <span className="sem-ic"><IconIA size={20} /></span>
-      <span className="sem-tx"><b>Sua semana</b><small>Trabalho, eventos e dinheiro</small></span>
+      <span className="sem-tx"><b>Sua semana</b><small>{sub || "Trabalho, eventos e dinheiro"}</small></span>
       <IconChevronRight size={18} />
     </button>
   );
@@ -13415,7 +13434,7 @@ function ValePlantao({ vinculos = [], netOf, info, onClose }) {
   );
 }
 
-function DashboardTab({ proxReceber = null, onVerProx, onSemana = null, carteiraDia = null, plantoesFeitos = null, caixaPrev = null, onCaixa, abrirDia, instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
+function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana = null, carteiraDia = null, plantoesFeitos = null, caixaPrev = null, onCaixa, abrirDia, instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
   const gv = useGv();
   const todayIso = todayStr();
   const h = new Date().getHours();
@@ -13495,7 +13514,7 @@ function DashboardTab({ proxReceber = null, onVerProx, onSemana = null, carteira
       <HojeAneis folga={ehMesAtual ? caixaPrev : null} onFolga={() => onCaixa && onCaixa()} a={aneisMes} simples={simples} atual={ehMesAtual} conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
       {ehMesAtual && hojeInfo && <ProximoPlantao p={hojeInfo.proximo} onVer={() => (abrirDia && hojeInfo.proximo ? abrirDia(hojeInfo.proximo.date) : setActiveTab("calendario"))} />}
       {ehMesAtual && hojeInfo && <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} tudoEmDia={totalDados > 0} prox={proxReceber} onProx={onVerProx} />}
-      {ehMesAtual && totalDados > 0 && onSemana && <SemanaCard onAbrir={onSemana} />}
+      {ehMesAtual && totalDados > 0 && onSemana && <SemanaCard onAbrir={onSemana} sub={semanaSub} />}
       {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
       {ehMesAtual && (simples ? (convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />) : <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")}>{convite ? <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} /> : null}</LembreteCarteira>)}
       {totalDados > 0 && <HojeBlocos escolha={blocosHoje} setEscolha={setBlocosHoje} simples={simples} d={dBlocos} />}
