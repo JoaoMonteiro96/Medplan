@@ -4909,7 +4909,7 @@ function App() {
   })();
   // a linha do cartão "Sua semana": o que há nos próximos 7 dias
   const semanaLinha = (() => {
-    const its = semanaDias.dias.flatMap((d) => d.itens), de = (t) => its.filter((x) => x.tipo === t), tr = de("trabalho"), n = (q, um, varios) => (q ? `${q} ${q === 1 ? um : varios}` : "");
+    const its = semanaDias.dias.flatMap((d) => d.itens), de = (t) => its.filter((x) => x.tipo === t), tr = de("trabalho"), n = (q, um, varios) => (q ? `${q}\u00a0${q === 1 ? um : varios}` : "");
     const soPlantao = tr.every((x) => String(x.k).startsWith("p"));
     return [n(tr.length, soPlantao ? "plantão" : "turno", soPlantao ? "plantões" : "turnos"), n(de("receber").length, "recebimento", "recebimentos"), n(de("pagar").length, "conta", "contas"), n(de("evento").length, "evento", "eventos")].filter(Boolean).join(" · ") || "Nada marcado nos próximos 7 dias";
   })();
