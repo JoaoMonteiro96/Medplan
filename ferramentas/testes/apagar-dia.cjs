@@ -67,7 +67,7 @@ const mexer = (d) => {
       const sal = (await v1()).valorMensal, nDias = () => p.evaluate(() => document.querySelectorAll('.cal-tag').length);
       const cheio = await nDias();
       await pedir('Diarismo Hospital Norte'); ok(/O salário não muda/.test(await perg()), 'cargo: pergunta ' + await perg()); await escolhe('um');
-      ok((await v1()).escalaOff[D0] === true, 'cargo: Só este'); await desfazer(); ok(!((await v1()).escalaOff || {})[D0], 'cargo: Desfazer de um');
+      ok((await v1()).escalaOff['e1|' + D0] === true, 'cargo: Só este'); await desfazer(); ok(!Object.keys((await v1()).escalaOff || {}).length, 'cargo: Desfazer de um');
       await pedir('Diarismo Hospital Norte'); await escolhe('todos'); let c = await v1();
       ok(c.escala[0].fimDias && c.escala[0].fimDias[wd] === D0 && c.valorMensal === sal, 'cargo: todos ' + JSON.stringify(c.escala));
       await fecharDia(); await abrirDia(2); ok(await linha('Diarismo Hospital Norte'), 'cargo: o dia de antes sumiu');

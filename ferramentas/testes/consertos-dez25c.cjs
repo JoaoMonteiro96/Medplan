@@ -51,7 +51,8 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   const aviso = (p) => p.evaluate(() => { const a = document.querySelector('.aviso'); return a ? a.innerText.replace(/\s+/g, ' ') : ''; });
   const desfazer = async (p) => { const fez = await p.evaluate(() => { const b = [...document.querySelectorAll('.aviso button')].find((x) => /Desfazer/.test(x.textContent)); if (b) { b.click(); return true; } return false; }); await p.waitForTimeout(300); return fez; };
   const lancar = async (p) => { await p.click('.dock .dk-novo'); await p.waitForTimeout(500); await p.click('.add-op[data-add="plantao"]'); await p.waitForTimeout(700); };
-  const prazo = async (p, n) => { await p.evaluate((n) => { const b = [...document.querySelectorAll('#lz-prazo button')].find((x) => new RegExp('^' + n).test(x.textContent.trim())); if (b) b.click(); }, n); await p.waitForTimeout(300); };
+  // 26/12/2026: o prazo agora é por perguntas: 30 = todo dia 10 do mês seguinte; 60 = todo dia 10, dois meses depois
+  const prazo = async (p, n, em = '#lz-prazo') => { await p.fill(`${em} [data-prazo-dia]`, '10'); await p.selectOption(`${em} [data-prazo-mes]`, n === 60 ? '1' : '0'); await p.waitForTimeout(250); };
   const outubro = async (p) => { await p.click('#lancar-sheet [aria-label="Mês anterior"]'); await p.click('#lancar-sheet [aria-label="Mês anterior"]'); await p.waitForTimeout(200); };
   const dia = async (p, n) => { await p.evaluate((n) => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === String(n)); if (c) c.click(); }, n); await p.waitForTimeout(700); };
   const impostos = async (p, w) => { if (w < 1000) { await p.click('.dk-btn[aria-label="Mais seções"]'); await p.waitForTimeout(450); } await toque(p, /^(Impostos|Contabilidade)/); await p.waitForTimeout(1300); await toque(p, /^IR do ano$/); await p.waitForTimeout(700); };
@@ -83,7 +84,7 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   {
     const A = await abrir({ dados: comRecebi(), quando: '2027-01-05T10:00:00' }); await aba(A.p, 'calendario'); await toque(A.p, /^Recebimentos/); await A.p.waitForTimeout(600);
     const linhas = await A.p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-it .pl-t')].map((l) => l.innerText.replace(/\s+/g, ' ')));
-    ok(linhas.some((l) => /^22\/12 · ter/.test(l)) && !linhas.some((l) => /22\/12 · qua/.test(l)), 'Recebimentos de janeiro: o plantão de terça aparece "22/12 · ter" (' + linhas.join(' | ') + ')');
+    ok(linhas.some((l) => /22\/12 ter/.test(l)) && !linhas.some((l) => /22\/12 qua/.test(l)), 'Recebimentos de janeiro: o plantão de terça aparece "22/12 · ter" (' + linhas.join(' | ') + ')');
     await foto(A.p, 'semana-412', '#fat-plantoes');
     if (FOTOS) { const r = await A.p.evaluate(() => { const l = [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => /22\/12/.test(x.innerText)); if (!l) return null; l.scrollIntoView({ block: 'center' }); const b = l.getBoundingClientRect(); return { y: b.top, h: b.height }; });
       if (r) await A.p.screenshot({ path: path.join(DIR, 'semana-linha-412.png'), clip: { x: 0, y: Math.max(0, r.y - 12), width: 412, height: r.h + 24 } }); }
@@ -114,13 +115,13 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   {
     const A = await abrir({ dados: vazio() }); await lancar(A.p);
     await A.p.fill('#lz-nome', 'Hospital Central'); await outubro(A.p); await A.p.click('#lancar-sheet [data-dia="2026-10-06"]'); await A.p.click('#lancar-sheet [data-grupo="rep"] [data-v="1"]'); await A.p.waitForTimeout(300);
-    let r = await pe(A.p); ok(/38 plantões, até 22\/06/.test(r.s), 'Repetição: o passo 1 diz quantos e até quando ("' + r.s + '")'); await foto(A.p, 'rep-passo1');
+    let r = await pe(A.p); ok(/65 plantões, até 28\/12\/27/.test(r.s), 'Repetição: o passo 1 diz quantos e até quando ("' + r.s + '")'); await foto(A.p, 'rep-passo1');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(500); await A.p.click('#lz-valor'); await A.p.keyboard.type('150000'); await prazo(A.p, 30);
-    r = await pe(A.p); ok(r.b === 'Lançar 38', 'Repetição: o botão diz "' + r.b + '"'); await foto(A.p, 'rep-passo2');
+    r = await pe(A.p); ok(r.b === 'Lançar 65', 'Repetição: o botão diz "' + r.b + '"'); await foto(A.p, 'rep-passo2');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(900);
     const av = await aviso(A.p); let d = await guardado(A.p);
-    ok(d.shifts.length === 38 && d.vinculos.length === 1 && /^38 plantões lançados/.test(av), 'Repetição: entraram ' + d.shifts.length + ' plantões e o aviso diz "' + av + '"');
-    ok(d.shifts.map((x) => x.date).sort().pop() === '2027-06-22', 'Repetição: o último é 22/06/2027 (6 meses depois de hoje)');
+    ok(d.shifts.length === 65 && d.vinculos.length === 1 && /^65 plantões lançados/.test(av), 'Repetição: entraram ' + d.shifts.length + ' plantões e o aviso diz "' + av + '"');
+    ok(d.shifts.map((x) => x.date).sort().pop() === '2027-12-28', 'Repetição: o último é 28/12/2027 (fim do ano)');
     ok(await desfazer(A.p), 'Repetição: tem Desfazer'); d = await guardado(A.p);
     ok(d.shifts.length === 0 && d.vinculos.length === 0, 'Repetição: o Desfazer tira tudo (' + d.shifts.length + ' plantões, ' + d.vinculos.length + ' hospitais)'); await A.p.waitForTimeout(600); await foto(A.p, 'rep-desfeito');
     await fim(A, 'repetição');
@@ -134,7 +135,7 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     const r = await pe(A.p); ok(r.off && /Já está na agenda/.test(r.t), 'Repetição lançada de novo: "' + r.t + ' · ' + r.s + '"'); await foto(A.p, 'rep-de-novo');
     await A.p.goto(s.url + 'manifest.json'); await A.p.waitForTimeout(300); await A.p.goto(s.url); await A.p.waitForTimeout(3200);
     const d = await guardado(A.p); const chaves = d.shifts.map((x) => x.date + '|' + (x.periodo || x.hours));
-    ok(d.shifts.length === 38 && new Set(chaves).size === 38, 'Repetição: abrindo o app de novo continuam 38, sem dia repetido (' + d.shifts.length + ')');
+    ok(d.shifts.length === 65 && new Set(chaves).size === 65, 'Repetição: abrindo o app de novo continuam 65, sem dia repetido (' + d.shifts.length + ')');
     await fim(A, 'repetição de novo');
   }
 
@@ -147,9 +148,9 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     const r = await pe(A.p); ok(r.b === 'Pronto', 'Mudar sem marcar dia: o botão é "' + r.b + '"');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(600); const av = await aviso(A.p); await foto(A.p, 'prazo-pronto');
     let d = await guardado(A.p); const v = d.vinculos[0];
-    ok(/Prazo novo em 3 plantões/.test(av) && v.prazoPadrao === 60 && v.fixos[0].prazo === 60, 'Mudar › Pronto: salvou o prazo no hospital e na repetição ("' + av + '")');
-    ok(olha(d, 'a') === '30 2026-12-10' && olha(d, 'b') === '60 2027-02-06' && olha(d, 'c') === '60 2027-02-27' && olha(d, 's1') === '60 2027-03-06', 'Mudar › Pronto: os 3 a receber foram para 60 dias; o já recebido não mudou');
-    ok(/cai 60 dias depois/.test(await A.p.evaluate(() => (document.querySelector('#lz-pag') || {}).innerText || '')), 'Mudar › Pronto: a linha do hospital já mostra "cai 60 dias depois"');
+    ok(/Prazo novo em 3 plantões/.test(av) && v.prazoPadrao === -1000010 && v.fixos[0].prazo === -1000010, 'Mudar › Pronto: salvou o prazo no hospital e na repetição ("' + av + '")');
+    ok(olha(d, 'a') === '30 2026-12-10' && olha(d, 'b') === '-1000010 2027-02-10' && olha(d, 'c') === '-1000010 2027-02-10' && olha(d, 's1') === '-1000010 2027-03-10', 'Mudar › Pronto: os 3 a receber foram para 60 dias; o já recebido não mudou');
+    ok(/cai todo dia 10, 2 meses depois/.test(await A.p.evaluate(() => (document.querySelector('#lz-pag') || {}).innerText || '')), 'Mudar › Pronto: a linha do hospital já mostra "cai todo dia 10, 2 meses depois"');
     ok(await desfazer(A.p), 'Mudar › Pronto: tem Desfazer'); d = await guardado(A.p);
     ok(d.vinculos[0].prazoPadrao === 30 && d.vinculos[0].fixos[0].prazo === 30 && olha(d, 'b') === '30 2027-01-07' && olha(d, 's1') === '30 2027-02-04', 'Mudar › Pronto: o Desfazer devolve os 30 dias');
     await fim(A, 'prazo, Pronto');
@@ -160,14 +161,14 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     await A.p.click('#lz-pag'); await A.p.waitForTimeout(400); await prazo(A.p, 60);
     let r = await pe(A.p); ok(r.b === 'Pronto' && !r.off, 'Dia repetido marcado + Mudar: o botão é "' + r.b + '" e está aceso');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(600); const av = await aviso(A.p); const d = await guardado(A.p);
-    ok(/Prazo novo em 3 plantões/.test(av) && d.vinculos[0].prazoPadrao === 60 && d.shifts.length === 4, 'Dia repetido marcado + Mudar › Pronto: salvou o prazo e não lançou plantão em dobro ("' + av + '", ' + d.shifts.length + ' plantões)');
+    ok(/Prazo novo em 3 plantões/.test(av) && d.vinculos[0].prazoPadrao === -1000010 && d.shifts.length === 4, 'Dia repetido marcado + Mudar › Pronto: salvou o prazo e não lançou plantão em dobro ("' + av + '", ' + d.shifts.length + ' plantões)');
     r = await pe(A.p); ok(/Já está na agenda/.test(r.t) && r.off, 'Dia repetido marcado: de volta ao começo, o rodapé diz "' + r.t + '"');
     await fim(A, 'prazo, dia repetido');
   }
   {
     const A = await abrir({ dados: comPrazo() }); await lancar(A.p); await A.p.click('#lancar-sheet [data-dia="2026-12-30"]'); await A.p.click('#lz-pag'); await A.p.waitForTimeout(400); await prazo(A.p, 60);
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(600); let d = await guardado(A.p); const novo = d.shifts.find((x) => x.date === '2026-12-30');
-    ok(d.shifts.length === 5 && novo && novo.prazoDias === 60 && olha(d, 'b') === '60 2027-02-06' && olha(d, 'a') === '30 2026-12-10' && d.vinculos[0].prazoPadrao === 60 && d.vinculos[0].fixos[0].prazo === 60, 'Mudar + lançar: o plantão novo, os a receber e a repetição ficam com 60 dias');
+    ok(d.shifts.length === 5 && novo && novo.prazoDias === -1000010 && olha(d, 'b') === '-1000010 2027-02-10' && olha(d, 'a') === '30 2026-12-10' && d.vinculos[0].prazoPadrao === -1000010 && d.vinculos[0].fixos[0].prazo === -1000010, 'Mudar + lançar: o plantão novo, os a receber e a repetição ficam com 60 dias');
     ok(await desfazer(A.p), 'Mudar + lançar: tem Desfazer'); d = await guardado(A.p);
     ok(d.shifts.length === 4 && olha(d, 'b') === '30 2027-01-07' && d.vinculos[0].prazoPadrao === 30 && d.vinculos[0].fixos[0].prazo === 30, 'Mudar + lançar: o Desfazer tira o plantão e devolve os 30 dias');
     await fim(A, 'prazo, lançar');
@@ -185,10 +186,10 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     if (!gav) ok(false, 'Ficha do hospital: não achei a gaveta "Outros hospitais"');
     else {
       await A.p.click('button[aria-label="Editar Hospital São Lucas"]'); await A.p.waitForTimeout(500);
-      await A.p.evaluate(() => { const b = [...document.querySelectorAll('.fz-ed .pz-b')].find((x) => /^60/.test(x.textContent.trim())); if (b) b.click(); }); await A.p.waitForTimeout(300);
+      await prazo(A.p, 60, '.fz-ed'); await A.p.waitForTimeout(300);
       await A.p.evaluate(() => { const b = [...document.querySelectorAll('.fz-ed button')].find((x) => /Salvar alterações/.test(x.textContent)); if (b) b.click(); }); await A.p.waitForTimeout(600);
       const d = await guardado(A.p), h2 = d.vinculos.find((v) => v.id === 'h2');
-      ok(h2.prazoPadrao === 60 && h2.fixos[0].prazo === 60 && olha(d, 'z1') === '60 2027-04-03' && olha(d, 'z0') === '30 2027-03-03', 'Ficha do hospital: o prazo novo vai para a repetição e para os a receber (repetição: ' + h2.fixos[0].prazo + ')');
+      ok(h2.prazoPadrao === -1000010 && h2.fixos[0].prazo === -1000010 && olha(d, 'z1') === '-1000010 2027-04-10' && olha(d, 'z0') === '30 2027-03-03', 'Ficha do hospital: o prazo novo vai para a repetição e para os a receber (repetição: ' + h2.fixos[0].prazo + ')');
     }
     await fim(A, 'prazo, ficha');
   }

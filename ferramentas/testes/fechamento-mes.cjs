@@ -7,12 +7,16 @@ const src = fs.readFileSync(path.join(__dirname, "../../app.jsx"), "utf8");
 const linha = (ini) => { const l = src.split("\n").find((x) => x.startsWith(ini)); if (!l) throw new Error("linha não achada: " + ini); return l; };
 function trecho(ini, fim) { const a = src.indexOf(ini), b = src.indexOf(fim, a); if (a < 0 || b < 0) throw new Error("trecho não achado: " + ini); return src.slice(a, b); }
 const codigo = [linha("const pad = "), linha("const dateStr = "), linha("const clampDay = "), trecho("const addDaysIso = ", "const payDateOf"),
-  linha("const prazoFixo = "), linha("const prazoFixoNum = "), trecho("const pagEm = ", "const fixoTxt")].join("\n");
-const { pagEm, prazoFixo, prazoFixoNum } = new Function(codigo + "\nreturn { pagEm, prazoFixo, prazoFixoNum };")();
+  linha("const PRAZO_FIM = "), linha("const prazoFim = "), linha("const prazoFimNum = "), linha("const prazoFixo = "), linha("const prazoFixoNum = "), trecho("const pagEm = ", "const fixoTxt")].join("\n");
+const { pagEm, prazoFixo, prazoFixoNum, prazoFimNum } = new Function(codigo + "\nreturn { pagEm, prazoFixo, prazoFixoNum, prazoFimNum };")();
 let falhas = 0;
 const ok = (n, c, d) => { if (c) console.log("OK   " + n); else { falhas++; console.log("FALHA " + n + (d !== undefined ? "  -> " + d : "")); } };
 const P = prazoFixoNum;
 const eq = (n, iso, prazo, esp) => { const r = pagEm(iso, prazo); ok(`${n}: ${iso} => ${esp}`, r === esp, r); };
+// 26/12/2026: N dias depois do fim do mês do plantão
+eq("30 dias após o fim do mês, dia 1", "2026-12-01", prazoFimNum(30), "2027-01-30"); eq("30 dias após o fim do mês, dia 31", "2026-12-31", prazoFimNum(30), "2027-01-30");
+eq("60 dias após o fim do mês", "2026-12-10", prazoFimNum(60), "2027-03-01"); eq("30 dias após o fim de janeiro", "2027-01-15", prazoFimNum(30), "2027-03-02");
+eq("30 dias após o fim de fevereiro bissexto", "2028-02-10", prazoFimNum(30), "2028-03-30"); eq("Prazo antigo de 30 dias continua contando do plantão", "2026-12-10", 30, "2027-01-09");
 
 // ida e volta do número guardado
 let rt = true, quem = "";
@@ -20,7 +24,12 @@ for (let dia = 1; dia <= 31; dia++) for (let c = 0; c <= 28; c++) for (const m o
   const f = prazoFixo(P(dia, c, m)); if (f.dia !== dia || f.corte !== c || f.mesmo !== (c ? m : false)) { rt = false; quem = [dia, c, m, JSON.stringify(f)].join(","); }
 }
 ok("Número guardado volta igual para dia 1-31, fechamento 0-28, mesmo mês ou não", rt, quem);
-ok("Prazo antigo -15 = dia 15, sem fechamento, mês seguinte", JSON.stringify(prazoFixo(-15)) === JSON.stringify({ dia: 15, corte: 0, mesmo: false }));
+ok("Prazo antigo -15 = dia 15, sem fechamento, mês seguinte", JSON.stringify(prazoFixo(-15)) === JSON.stringify({ dia: 15, corte: 0, mesmo: false, extra: 0 }));
+// 26/12/2026: hospital que paga vários meses depois (mês seguinte + N)
+let rt2 = true; for (let dia = 1; dia <= 31; dia++) for (let c = 0; c <= 28; c++) for (let e = 1; e <= 11; e++) { const f = prazoFixo(P(dia, c, false, e)); if (f.dia !== dia || f.corte !== c || f.extra !== e || f.mesmo) rt2 = false; }
+ok("Meses a mais voltam iguais", rt2);
+eq("15/01, mês inteiro, dia 20, 3 meses depois", "2027-01-15", P(20, 0, false, 2), "2027-04-20"); eq("25/12, mês de 20 a 20, dia 15", "2026-12-25", P(15, 20, false), "2027-02-15");
+eq("20/12, mês de 20 a 20, dia 15", "2026-12-20", P(15, 20, false), "2027-01-15"); eq("dia 31 num mês curto", "2026-12-10", P(31, 0, false, 1), "2027-02-28");
 ok("'Do mesmo mês' sem fechamento é ignorado (volta a ser mês seguinte)", P(10, 0, true) === -10);
 
 // sem fechamento (de 1 a 31)

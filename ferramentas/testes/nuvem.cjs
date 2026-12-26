@@ -113,6 +113,7 @@ async function rota(r) {
     r.onerror = () => res({ ls, itens, notas: 0 });
   }));
   ok(restoC.ls.length === 0 && restoC.itens === 0, 'sair da conta: nenhum dado nem resto no aparelho ' + JSON.stringify(restoC.ls));
+  ok(await C.p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2') || '{}').taxRateGeral ?? 15) === 15, 'sair da conta: imposto padrão volta para 15% (26/12/2026)');
   ok(restoC.notas === 0, 'sair da conta: notas fiscais guardadas no aparelho foram apagadas (' + restoC.notas + ')');
   ok(DB.size === antesSair && antesSair > 0, 'sair da conta não mexe na nuvem (' + DB.size + ' itens)');
   ok(await C.p.evaluate(() => !!document.querySelector('#auth-senha, .auth-card, input[type=password]')), 'depois de sair aparece a tela de entrar');

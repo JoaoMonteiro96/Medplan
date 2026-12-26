@@ -2,6 +2,14 @@
 
 Atualizado em 20/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
+## Publicado em 26/12/2026 (versão 202612261414, com o ok do João): os 30 erros baixos da revisão e dois pedidos dele
+
+- Nº 44 a 73 de `docs/testes/revisao-2026-12-26.md` (`pequenos-dez26.cjs`). Pedidos: editar plantão vale só para o mesmo dia da semana ("Todas as quartas") , o total da tela Lançar é o de um mês e a repetição vai até 31 de dezembro (`todos-do-dia.cjs`). Detalhes no `CLAUDE.md`. O João precisa publicar de novo a função `voz` (frases mais compridas). Falta aparelho de verdade.
+
+## Publicado em 26/12/2026 (versão 202612261336, com o ok do João): os 28 erros médios da revisão
+
+- Nº 15 a 43 de `docs/testes/revisao-2026-12-26.md`, consertados e testados (`medios-dez26.cjs`). Detalhes no `CLAUDE.md`. O João precisa publicar de novo as funções `proventos` e `noticias`. Falta aparelho de verdade.
+
 ## Publicado em 20/12/2026 (versão 202612201546, com o ok do João)
 
 - Letra sempre no tamanho do app (não acompanha a letra grande do celular), cobrança por celular ou e-mail e "Continuar com o Google" na tela de entrar. O botão do Google só aparece depois que o João ligar o Google no Supabase. Detalhes no `CLAUDE.md`. Falta conferir em aparelho (S24 para a letra; Android e iPhone para o Google).
@@ -106,3 +114,6 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 - 15/12/2026: guia de abertura 2ª versão (passagem de plantão, régua 07h-19h, marca-texto) e /conheca com Voice, Sua semana e Visão do ano: publicados. Troca de mês sem piscar: publicada.
 - 16/12/2026: vídeo curto da /conheca regravado com o guia de abertura e o Sallos Voice (publicado).
 - 17/12/2026: lote pedido pelo João depois do diagnóstico, publicado em 17/12/2026 (versão 202612170835): dia fixo em botões, "Tudo conferido"/"tudo recebido", Falar com a gente e versão nas Configurações, convite da digital na primeira semana, Sua semana virou "Como fechar o mês" (o app faz as contas de 7, 15 e 30 dias e fim do mês, a IA só interpreta; nada de investimento vai para a IA nem aparece na janela; função `voz` v6 a publicar), menos tamanhos de letra, toque que afunda nas linhas, cores do "Por ativo", listas com 16 px no iPhone, animações que param, linhas de valor no "Mês a mês" dos dividendos.
+
+- 26/12/2026: revisão completa do código (pedido do João, só leitura): 73 erros numerados (14 altos, 29 médios, 30 baixos) em `docs/testes/revisao-2026-12-26.md`; relatório numa página privada. Nada mudou no app; esperando o João dizer quais consertar.
+- 26/12/2026: consertados os 14 graves e a média da retrospectiva, e feita a data de pagamento escrita (dia, mês e até que dia contam) com o grupo "Pagam com atraso" em Quem me deve. Publicado em 26/12/2026, versão 202612261244.

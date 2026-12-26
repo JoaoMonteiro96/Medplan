@@ -1,11 +1,11 @@
 // ContabTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { avisar, ultimoDiaUtil, MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias, baixarCsv, IconCheck } from "../app.jsx";
+import { CampoNum, avisar, ultimoDiaUtil, MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias, baixarCsv, IconCheck } from "../app.jsx";
 
 const ANO_TABELAS = 2026; // ano das tabelas de imposto do app (INSS, IR, Simples, presumido). Ao atualizar as tabelas, mude aqui.
 // ================= Contabilidade (aba opcional): agenda de impostos, caixinha, notas e o ano =================
 
-function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setContab, app, taxRateGeral, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], dadosAno, pagarGuia, desfazerGuia }) {
+function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setContab, app, taxRateGeral, impostoPadrao, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], dadosAno, pagarGuia, desfazerGuia }) {
   const [dedVerTodas, setDedVerTodas] = useState(false);
   const [avForm, setAvForm] = useState(false), [avDesc, setAvDesc] = useState(""), [avValor, setAvValor] = useState(""), [avData, setAvData] = useState(todayStr()), [avCat, setAvCat] = useState("saude"), [avAnexos, setAvAnexos] = useState([]);
   const salvarAvulsa = () => {
@@ -321,7 +321,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const gDed = <DGv id="ct-ded" open icon={<IconReceipt size={18} />} tone="#6D28D9" title="Gastos que descontam no IR" sub="saúde e escola, com as notas" val={fmtBRL(somaSaude + somaEscola)}>{dedBody}</DGv>;
   const gRel = <DGv id="ct-rel" open icon={<IconDownload size={18} />} tone="#1D4ED8" title="Relatório para o contador" sub="planilha do mês ou do ano" val="">{relBody}</DGv>;
   const gCalc = <DGv id="ct-calc" icon={<IconCalc size={18} />} tone="#334155" title="Ajustar o imposto" sub="a porcentagem de cada hospital" val="">
-          <ImpostoAjuste contab={contab} setContab={setContab} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaHosp={onTaxaHosp} />
+          <ImpostoAjuste contab={contab} setContab={setContab} taxRateGeral={taxRateGeral} impostoPadrao={impostoPadrao} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaHosp={onTaxaHosp} />
         </DGv>;
   const [abaCt, setAbaCt] = useState("mes");
   return (
@@ -344,25 +344,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
 // Contabilidade: porcentagem fixa ou cálculo simples dos impostos da PJ, com a conta detalhada à parte
 // 16/12/2026 (pedido do João, depois de 4 versões "complexas"): Impostos só lembra de pagar e mostra o valor estimado.
 // A estimativa nasce da porcentagem de cada hospital, posta quando a pessoa lança a receita. Aqui dá só para conferir e trocar esse número.
-// 25/12/2026: campo de número que deixa apagar e digitar de novo. Antes, tocar no "15" e digitar 6 virava "156" e gravava 100% sem aviso;
-// apagando tudo, o número antigo voltava sozinho e não dava para escrever outro. Agora o campo mostra o que a pessoa digita, seleciona o número ao tocar,
-// só grava número dentro do limite e, ao sair, volta ao que ficou guardado. aoSair(antes) deixa quem usa avisar com Desfazer.
-function CampoNum({ value, onGrava, min = 0, max = 100, aoSair = null, ...resto }) {
-  const [txt, setTxt] = useState(null); const ini = useRef(null);
-  const guardado = value === null || value === undefined ? "" : String(value);
-  const mostra = txt !== null ? txt : guardado;
-  const n = Number(mostra), fora = txt !== null && txt !== "" && (!isFinite(n) || n < min || n > max);
-  return (
-    <input {...resto} type="number" min={min} max={max} value={mostra} aria-invalid={fora || undefined} className={fora ? "erro" : undefined}
-      onFocus={(e) => { ini.current = value; setTxt(guardado); const el = e.target; setTimeout(() => { try { el.select(); } catch (x) {} }, 0); }}
-      onChange={(e) => { const t = e.target.value; setTxt(t); const v = Number(t);
-        if (t !== "" && isFinite(v) && v >= min && v <= max) onGrava(v);
-        else if (ini.current !== null && ini.current !== undefined && ini.current !== "") onGrava(Number(ini.current)); }} // vazio ou fora do limite: fica valendo o que estava antes (digitar 250 não deixa 25 guardado)
-      onBlur={() => { setTxt(null); if (aoSair) aoSair(ini.current); }}
-      onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }} />
-  );
-}
-function ImpostoAjuste({ contab, setContab, taxRateGeral, setTaxRateGeral, vinculos = [], onTaxaHosp = null }) {
+function ImpostoAjuste({ contab, setContab, taxRateGeral, impostoPadrao = taxRateGeral, setTaxRateGeral, vinculos = [], onTaxaHosp = null }) {
   const set = (k, v) => setContab((p) => ({ ...p, [k]: v }));
   const pjs = vinculos.filter((v) => !v.arquivado && (v.forma || "pj") === "pj");
   const geral = Number(taxRateGeral) || 0;
@@ -377,12 +359,12 @@ function ImpostoAjuste({ contab, setContab, taxRateGeral, setTaxRateGeral, vincu
           <label key={v.id} className="imp-h" data-imp-hosp={v.nome}>
             <span className="imp-h-n"><i style={{ background: v.cor }} />{v.nome}</span>
             <span className="imp-h-in"><CampoNum inputMode="decimal" step="0.1" aria-label={"Imposto de " + v.nome + " (%)"} value={proprio ? v.taxOverride : geral} onGrava={(n) => onTaxaHosp && onTaxaHosp(v.id, n)}
-              aoSair={(antes) => { const agora = taxaRef.current[v.id]; if (Number(antes) !== Number(agora)) avisar("Imposto de " + v.nome + ": " + String(agora).replace(".", ",") + "%", () => onTaxaHosp && onTaxaHosp(v.id, antes)); }} /><i>%</i></span>
+              aoSair={(antes) => { const agora = taxaRef.current[v.id]; if (Number(antes) !== Number(agora)) avisar("Imposto de " + v.nome + ": " + String(agora).replace(".", ",") + "% daqui em diante", () => onTaxaHosp && onTaxaHosp(v.id, antes)); }} /><i>%</i></span>
           </label>
         ); })}
         <label className="imp-h novo" htmlFor="ct-fixa">
           <span className="imp-h-n">Hospital novo começa com</span>
-          <span className="imp-h-in"><CampoNum id="ct-fixa" inputMode="decimal" step="0.1" value={taxRateGeral} onGrava={(n) => setTaxRateGeral(n)} /><i>%</i></span>
+          <span className="imp-h-in"><CampoNum id="ct-fixa" inputMode="decimal" step="0.1" value={impostoPadrao} onGrava={(n) => setTaxRateGeral(n)} /><i>%</i></span>
         </label>
       </div>
       <div className="imp-lemb">

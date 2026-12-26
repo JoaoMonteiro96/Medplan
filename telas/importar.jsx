@@ -1,6 +1,6 @@
 // ImportTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { TEAL, addDaysIso, EXP_CATS, chaveLoja, catCompra, catDoBanco, guessExpCat, ehRendaFixa, fmtUSD, computePortfolio, ASSET_DB, ASSET_NAME, stripAcc, parseAmountBR, parseOFX, SALDO_ANTERIOR_RE, parseCSV, parseStatementLines, faturaInfo, guessYear, pdfToLines, readTextSmart, fileToTables, normH, excelDate, numB3, tickerFrom, cleanTicker, b3Category, findB3Header, CARD_PAY_RE, INVEST_RE, pad, todayStr, fmtBRL, fmtDatePt, IconUpload, fmtQty, AJUDA, Kpi, juntarConfig, juntar3, ProIc, lerPrint, provLiquido, calcProventos, resultadoVendas, impostoVendas, notaIso, tickerValido, parseNotaCorretagem, separarNegocios, chaveRF, chavesRF } from "../app.jsx";
+import { ehCodigo, semCodigos, mesmaLoja, TEAL, addDaysIso, EXP_CATS, chaveLoja, catCompra, catDoBanco, guessExpCat, ehRendaFixa, fmtUSD, computePortfolio, ASSET_DB, ASSET_NAME, stripAcc, parseAmountBR, parseOFX, SALDO_ANTERIOR_RE, parseCSV, parseStatementLines, faturaInfo, guessYear, pdfToLines, readTextSmart, fileToTables, normH, excelDate, numB3, tickerFrom, cleanTicker, b3Category, findB3Header, CARD_PAY_RE, INVEST_RE, pad, todayStr, fmtBRL, fmtDatePt, IconUpload, fmtQty, AJUDA, Kpi, juntarConfig, juntar3, ProIc, lerPrint, provLiquido, calcProventos, resultadoVendas, impostoVendas, notaIso, tickerValido, parseNotaCorretagem, separarNegocios, chaveRF, chavesRF } from "../app.jsx";
 
 function parseB3Tables(tables) {
   const out = []; const info = { proventos: 0, eventos: [], outros: 0, tipos: [] };
@@ -107,6 +107,7 @@ const US_STOP = new Set("US USD BRL COM INC CORP CO LTD PLC ETF ADR CL THE AND O
 function tickerBR(tok) {
   const m = String(tok || "").toUpperCase().match(/^([A-Z0-9]{4})([0-9OILSB]{1,2})F?$/);
   if (!m) return "";
+  const cru = m[1] + m[2]; if (/\d/.test(m[1]) && ehCodigo(cru)) return cru; // B3SA3, B5P211…
   const letras = m[1].replace(/0/g, "O").replace(/1/g, "I").replace(/5/g, "S").replace(/8/g, "B");
   if (!/^[A-Z]{4}$/.test(letras)) return "";
   const suf = m[2].replace(/[OQ]/g, "0").replace(/[IL]/g, "1").replace(/S/g, "5").replace(/B/g, "8");
@@ -257,7 +258,7 @@ function lerCarteiraTexto(texto, ext) {
       if (din.length === 1) put(r, "value", din[0]); else if (din.length >= 2) { put(r, "inv", din[0]); put(r, "value", din[1]); }
       return;
     }
-    const ns = numsOf(l.replace(/\b[A-Z]{4}\d{1,2}\b/g, " ").replace(/\(\s*-?[\d.,]+%\s*\)/g, " ").replace(/-?[\d.,]+%/g, " "), loc);
+    const ns = numsOf(semCodigos(l).replace(/\(\s*-?[\d.,]+%\s*\)/g, " ").replace(/-?[\d.,]+%/g, " "), loc);
     if (tk && !lbl) {
       const r = pega(tk); atual = r; desde = li;
       // linha de tabela: código + números. Procura quantidade × preço = valor
@@ -363,6 +364,8 @@ function lerTradesExterior(lines) {
   const apex = lerConfirmacaoApex(lines);
   if (apex.length) return apex;
   const out = []; const loc = "us";
+  // 26/12/2026: extrato americano escreve mês/dia/ano. Um número acima de 12 em qualquer data decide; sem isso, decide a língua do extrato
+  const ds = [...(lines || []).join("\n").matchAll(/\b(\d{2})\/(\d{2})\/\d{4}\b/g)], mesAntes = ds.some((d) => Number(d[2]) > 12) ? true : ds.some((d) => Number(d[1]) > 12) ? false : null;
   (lines || []).forEach((raw) => {
     const l = String(raw || "").replace(/\s+/g, " ").trim();
     const m = l.match(/^(BUY|SELL|BOUGHT|SOLD|COMPRA|VENDA)\s+(\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})\s+(?:(?:\d{4}-\d{2}-\d{2}|\d{2}\/\d{2}\/\d{4})\s+)?(.+)$/i);
@@ -375,7 +378,8 @@ function lerTradesExterior(lines) {
     for (let i = 0; i < Math.min(ns.length, 3) && !a; i++) for (let j = i + 1; j < Math.min(ns.length, 4) && !a; j++) for (let k = j + 1; k < Math.min(ns.length, 5) && !a; k++)
       if (Math.abs(ns[i] * ns[j] - ns[k]) <= Math.max(0.02, ns[k] * 0.012)) { q = ns[i]; p = ns[j]; a = ns[k]; }
     if (!a) return;
-    const d = /\//.test(m[2]) ? m[2].split("/").reverse().join("-") : m[2];
+    const pd = m[2].split("/"), us = mesAntes === null ? /^(BUY|SELL|BOUGHT|SOLD)$/i.test(m[1]) : mesAntes;
+    const d = pd.length === 3 ? (us ? `${pd[2]}-${pd[0]}-${pd[1]}` : `${pd[2]}-${pd[1]}-${pd[0]}`) : m[2];
     out.push({ kind: "trade", src: "neg", nota: true, moeda: "USD", date: d, ticker: tk, spec: resto.slice(0, iN).trim(), name: "", incerto: false, category: "Exterior", side: /^(SELL|SOLD|VENDA)/i.test(m[1]) ? "venda" : "compra", qty: q, price: p, amount: a });
   });
   return out;
@@ -397,7 +401,7 @@ function lerNotaGenerica(lines) {
     const ml = l.match(/(?:^|\s)(C|V|COMPRA|VENDA|COMPRAS|VENDAS)(?=\s)/i);
     const lado = !ml ? "" : /^C/i.test(ml[1]) ? "compra" : "venda";
     if (!lado) return;
-    const ns = numsOf(l.replace(/\b[A-Z]{4}\d{1,2}F?\b/g, " ").replace(/\d{2}\/\d{2}\/\d{4}/g, " ").replace(/\b\d-BOVESPA\b|\bD\+?\d[A-Z]?\b|\bN[12M]\b|\bNM\b/gi, " "), loc).filter((n) => n > 0);
+    const ns = numsOf(semCodigos(l).replace(/\d{2}\/\d{2}\/\d{4}/g, " ").replace(/\b\d-BOVESPA\b|\bD\+?\d[A-Z]?\b|\bN[12M]\b|\bNM\b/gi, " "), loc).filter((n) => n > 0);
     // quantidade × preço = valor; fica a conta de maior valor (números soltos como "1-BOVESPA", "D2S" ou "N2" davam 1 × 2 = 2)
     let q = 0, p = 0, a = 0;
     for (let i = 0; i < ns.length; i++) for (let j = 0; j < ns.length; j++) for (let k = 0; k < ns.length; k++)
@@ -580,7 +584,8 @@ function ImportDicas({ source }) {
   return <details className="tips" id={source === "nota" ? "nota-tips" : undefined}><summary><b>{T[0]}</b></summary>{T.slice(1).map((t, i) => <span key={i}>{t}</span>)}</details>;
 }
 
-function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitImport, importLog, undoImport, goTab, commitB3, portfolio, investments, commitPrint, fonteInicial, limparFonte, catAprendida = {}, aprenderCat }) {
+function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitImport, importLog, undoImport, goTab, commitB3, portfolio, investments, commitPrint, fonteInicial, limparFonte, catAprendida = {}, aprenderCat, lancados = [] }) {
+  const [b3JaTinha, setB3JaTinha] = useState(true); // planilha de posição: os papéis novos a pessoa já tinha
   const [b3raw, setB3raw] = useState([]);
   const [b3info, setB3info] = useState(null);
   const [source, setSource] = useState(fonteInicial === "extrato" ? "fatura" : (fonteInicial || "nota"));
@@ -690,24 +695,39 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
   };
 
   // classifica cada linha: nova despesa, baixa de conta existente, entrada, ou ignorar
+  // 26/12/2026: "Já importado antes" só vale se o lançamento ainda existe (apagou a despesa, o arquivo entra de novo).
+  // Lançamentos novos guardam a chave (ik); os de antes disso valem pelo lote. "bx:" = deu baixa numa conta que já existia
+  const entrou = (k) => {
+    const lote = importedKeys[k]; if (!lote) return false; if (importedKeys["bx:" + k]) return true;
+    const l = lancados.filter((x) => x.batch === lote); if (l.length) return l.some((x) => !x.ik || x.ik === k);
+    const e = (importLog || []).find((x) => x.id === lote); return !e || e.baixas > 0;
+  };
   const rows = useMemo(() => {
     const today = new Date();
     const expCache = {}, incCache = {};
     const used = new Set();
     const monthOf = (iso) => [Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1];
+    const valorDe = (r) => { let a = Number(r.amount); if (r.fmt !== "ofx" && source === "fatura") a = -a; return invert ? -a : a; };
+    const chaveDe = (r, amount) => `${r.date}|${amount.toFixed(2)}|${stripAcc(r.desc).replace(/\s+/g, " ").slice(0, 40)}`;
+    // 26/12/2026: a parcela entra na chave (a de novembro e a de dezembro têm a mesma data, loja e valor). Fatura importada antes
+    // disso não tem a parcela guardada: só é a mesma se as compras à vista deste arquivo também já entraram
+    const semParc = raw.filter((r) => !r.parc && valorDe(r) < 0), jaVista = !semParc.length || semParc.some((r) => entrou(chaveDe(r, valorDe(r))));
+    // 26/12/2026: estorno desconta da fatura; pagamento da fatura anterior continua de fora. É estorno quando o banco escreve ou quando
+    // há uma compra da mesma loja, de valor igual ou maior, neste arquivo
+    const compras = source === "fatura" ? raw.filter((r) => valorDe(r) < 0) : [];
+    const ehEstorno = (r) => { const d = stripAcc(r.desc); return !/\bpag(amento|to|to\.)?\b|\bpgto\b|payment|saldo|credito rotativo/i.test(d) && (/estorn|reembols|devolu|cancelad|chargeback|refund/i.test(d) || compras.some((c) => mesmaLoja(r.desc, c.desc) && -valorDe(c) >= valorDe(r) - 0.01)); };
     return raw.map((r) => {
-      let amount = Number(r.amount);
-      if (r.fmt !== "ofx" && source === "fatura") amount = -amount;
-      if (invert) amount = -amount;
+      const amount = valorDe(r);
       const out = amount < 0;
-      const key = r.fitid ? "fit:" + r.fitid + ":" + amount.toFixed(2) : `${r.date}|${amount.toFixed(2)}|${stripAcc(r.desc).replace(/\s+/g, " ").slice(0, 40)}`;
+      const kSem = chaveDe(r, amount), key = r.fitid ? "fit:" + r.fitid + ":" + amount.toFixed(2) : r.parc ? kSem + "|p" + r.parc : kSem;
       const kLoja = chaveLoja(r.desc), adiv = guessExpCat(r.desc);
       const cat0 = (kLoja && catAprendida[kLoja]) || (adiv !== "outros" ? adiv : catDoBanco(r.banco) || "outros");
-      const base = { id: r.id, date: r.date, desc: r.desc, amount, out, key, category: cat0, action: out ? "novo" : "receita", reason: "", matchItem: null, matchLabel: "" };
+      const base = { id: r.id, date: r.date, desc: r.desc, parc: r.parc || "", amount, out, key, category: cat0, action: out ? "novo" : "receita", reason: "", matchItem: null, matchLabel: "" };
       let auto = null;
-      if (importedKeys[key]) auto = { action: "ignorar", reason: "Já importado antes" };
+      if (entrou(key) || (r.parc && jaVista && entrou(kSem))) auto = { action: "ignorar", reason: "Já importado antes" };
       else if (out && source === "extrato" && CARD_PAY_RE.test(r.desc)) auto = { action: "ignorar", reason: "Pagamento de fatura. Importe a fatura do cartão para ver cada gasto" };
-      else if (!out && source === "fatura") auto = { action: "ignorar", reason: "Crédito na fatura (pagamento ou estorno)" };
+      else if (!out && source === "fatura" && ehEstorno(r)) auto = { action: "abater", reason: "Estorno: desconta da fatura" };
+      else if (!out && source === "fatura") auto = { action: "ignorar", reason: "Crédito ou pagamento da fatura" };
       else if (source === "fatura" && SALDO_ANTERIOR_RE.test(stripAcc(r.desc))) auto = { action: "ignorar", reason: "Saldo da fatura anterior: esses gastos já entraram no mês passado" };
       else if (source !== "fatura" && INVEST_RE.test(r.desc)) auto = { action: "ignorar", reason: "Parece aplicação ou resgate de investimento" };
       let row = auto ? { ...base, ...auto } : base;
@@ -717,8 +737,11 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
         const abs = Math.abs(amount);
         if (out) {
           const items = (expCache[mk] = expCache[mk] || buildExpenseItems(y, m)).filter((i) => !i.paid && !used.has(i.key));
-          const best = items.map((i) => ({ i, diff: Math.abs(i.amount - abs) })).filter((x) => x.diff <= Math.max(0.5, x.i.amount * 0.005)).sort((a, b) => a.diff - b.diff)[0];
-          if (best) { used.add(best.i.key); row = { ...row, action: "baixar", matchItem: best.i, matchLabel: `${best.i.description} · vence ${best.i.dateLabel.slice(0, 5)}` }; }
+          // na fatura, valor igual não basta (o restaurante de R$ 89,90 dava baixa na Internet de R$ 89,90): o nome tem de ser o mesmo.
+          // Sem o nome, a baixa continua na lista de escolhas, mas a compra entra na fatura
+          const best = items.map((i) => ({ i, diff: Math.abs(i.amount - abs), nome: mesmaLoja(r.desc, i.description) })).filter((x) => x.diff <= Math.max(0.5, x.i.amount * 0.005)).sort((a, b) => b.nome - a.nome || a.diff - b.diff)[0];
+          if (best && source === "fatura" && !best.nome) row = { ...row, matchItem: best.i, matchLabel: `${best.i.description} · vence ${best.i.dateLabel.slice(0, 5)}` };
+          else if (best) { used.add(best.i.key); row = { ...row, action: "baixar", matchItem: best.i, matchLabel: `${best.i.description} · vence ${best.i.dateLabel.slice(0, 5)}` }; }
         } else {
           const items = (incCache[mk] = incCache[mk] || buildIncomeItems(y, m)).filter((i) => !i.recebido && !used.has(i.key));
           const best = items.map((i) => ({ i, diff: Math.abs(i.net - abs) })).filter((x) => x.diff <= Math.max(2, x.i.net * 0.02)).sort((a, b) => a.diff - b.diff)[0];
@@ -728,7 +751,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
       const ed = edits[r.id];
       return ed ? { ...row, ...ed } : row;
     });
-  }, [raw, source, invert, edits, importedKeys, catAprendida]);
+  }, [raw, source, invert, edits, importedKeys, catAprendida, lancados]);
 
 
   // ---------- revisão B3 ----------
@@ -737,6 +760,16 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
     const hasNeg = b3raw.some((r) => r.kind === "trade" && r.src === "neg");
     const posMap = {}; portfolio.positions.forEach((p) => { posMap[p.description] = p; });
     const manualTk = new Set(investments.filter((i) => !String(i.source || "").startsWith("b3")).map((i) => i.description));
+    // 26/12/2026: compras e vendas que já entraram por nota (a chave da nota tem o número ou o arquivo no fim) ou planilha
+    const velhaDe = (r) => `b3t:${r.date}|${r.ticker}|${r.side}|${r.qty}|${Number(r.amount).toFixed(2)}`;
+    const porVelha = {}; Object.keys(importedKeys).forEach((k) => { if (!k.startsWith("b3t:")) return; const p = k.split("|"); if (p.length > 5) (porVelha[p.slice(0, 5).join("|")] = porVelha[p.slice(0, 5).join("|")] || []).push([p.slice(5).join("|"), importedKeys[k]]); });
+    const vivo = (lote, r) => investments.some((i) => i.batch === lote && String(i.description || "").toUpperCase() === String(r.ticker || "").toUpperCase());
+    // a mesma nota com outro nome de arquivo: sem o número da nota, é a mesma se todos os negócios dela já entraram juntos
+    const mesmaNota = {}; [...new Set(b3raw.map((r) => r.doc).filter(Boolean))].forEach((d) => {
+      const l = b3raw.filter((r) => r.doc === d && r.kind === "trade"), cand = l.map((r) => (porVelha[velhaDe(r)] || []).filter(([d2, lt]) => d2 !== d && (d[0] === "f" || d2[0] === "f") && vivo(lt, r)));
+      if (l.length && cand.every((c) => c.length)) { const comum = cand[0].find(([d2]) => cand.every((c) => c.some((x) => x[0] === d2))); if (comum) mesmaNota[d] = comum[0]; }
+    });
+    const vezes = {}; // planilha com dois negócios iguais: só os que a nota já trouxe ficam de fora
     const base = b3raw.map((r0, idx) => {
       const id = "b3:" + idx;
       let r = r0;
@@ -749,9 +782,16 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
         if (r0.moeda !== "USD" && !tickerValido(tk)) return { ...r, id, key: "", action: "ignorar", semTicker: true, reason: "Digite o código do ativo (ex.: PETR4) para importar" };
       }
       if (r.kind !== "trade") return { ...r, id };
-      const keyVelha = `b3t:${r.date}|${r.ticker}|${r.side}|${r.qty}|${Number(r.amount).toFixed(2)}`;
+      const keyVelha = velhaDe(r);
       const key = r.doc ? keyVelha + "|" + r.doc : keyVelha; // 09/12/2026: notas guardam de qual nota vieram
-      const loteJa = importedKeys[key] || (r.doc ? importedKeys[keyVelha] : "");
+      const irmas = porVelha[keyVelha] || [];
+      let loteJa = importedKeys[key] || (r.doc ? importedKeys[keyVelha] : "");
+      if (!loteJa && r.doc && mesmaNota[r.doc]) loteJa = (irmas.find((x) => x[0] === mesmaNota[r.doc]) || [])[1] || "";
+      if (!loteJa && !r.doc && irmas.length) {
+        const lotes = new Set(irmas.map((x) => x[1])), n = vezes[keyVelha] = (vezes[keyVelha] || 0) + 1;
+        const ja = investments.filter((i) => lotes.has(i.batch) && String(i.description || "").toUpperCase() === String(r.ticker || "").toUpperCase() && i.date === r.date && (i.tipo === "venda") === (r.side === "venda") && Number(i.qty) === Number(r.qty) && Math.abs(Math.abs(Number(i.amount) || 0) - Math.abs(Number(r.amount) || 0)) < 0.01);
+        if (n <= ja.length) loteJa = ja[n - 1].batch;
+      }
       let action = "importar", reason = "";
       // "já importado" só se o lançamento daquela importação ainda existe (apagado à mão, pode entrar de novo)
       if (loteJa && investments.some((i) => i.batch === loteJa && String(i.description || "").toUpperCase() === String(r.ticker || "").toUpperCase())) { action = "ignorar"; reason = "Já importado antes"; }
@@ -779,7 +819,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
       if (r.category === "Renda Fixa") {
         const n = stripAcc(r.ticker);
         const p = posMap[r.ticker] || portfolio.positions.find((x) => x.category === "Renda Fixa" && (stripAcc(x.description).includes(n) || n.includes(stripAcc(x.description))));
-        row = p ? { ...r, action: "valor", target: p.description, hasApp: true, reason: `Atualiza o valor atual de “${p.description}”` }
+        row = p ? { ...r, action: "valor", target: p.description, hasApp: true, reason: `Atualiza o saldo de “${p.description}”` }
           : batchRF.has(r.ticker) ? { ...r, action: "valor", target: r.ticker, hasApp: true, reason: "Atualiza o valor do título importado acima" }
           : { ...r, action: "criar", hasApp: false, reason: "Título novo na carteira" };
       } else {
@@ -798,11 +838,12 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
   const b3Options = (r) => {
     if (r.semTicker) return [["ignorar", "Falta o código do ativo"]];
     if (r.kind === "trade") return [["importar", r.side === "compra" ? "Importar compra" : "Importar venda"], ["ignorar", "Ignorar"]];
-    if (r.category === "Renda Fixa") return (r.target ? [["valor", "Atualizar valor atual"]] : []).concat([["criar", "Adicionar à carteira"], ["ignorar", "Ignorar"]]);
+    if (r.category === "Renda Fixa") return (r.target ? [["valor", "Atualizar o saldo"]] : []).concat([["criar", "Adicionar à carteira"], ["ignorar", "Ignorar"]]);
     return r.hasApp ? [["cotacao", "Só atualizar cotação"]].concat(r.diff ? [["ajustar", "Ajustar quantidade para a da B3"]] : []).concat([["ignorar", "Ignorar"]]) : [["criar", "Adicionar à carteira"], ["ignorar", "Ignorar"]];
   };
   const b3active = b3rows.filter((r) => r.action !== "ignorar");
-  const doImportB3 = () => { const entry = commitB3(b3rows, label || (source === "nota" ? "Nota de corretagem" : "Planilha B3")); setDone(entry); reset(); };
+  const b3novos = b3rows.filter((r) => r.kind === "pos" && r.action === "criar").length;
+  const doImportB3 = () => { const entry = commitB3(b3rows, label || (source === "nota" ? "Nota de corretagem" : "Planilha B3"), b3JaTinha); setDone(entry); reset(); };
 
   const setEdit = (id, patch) => setEdits((p) => ({ ...p, [id]: { ...(p[id] || {}), ...patch } }));
   // muda a categoria de uma compra: vale para todas as compras da mesma loja nesta importação e fica aprendido para as próximas
@@ -813,7 +854,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
   };
   const active = rows.filter((r) => r.action !== "ignorar");
   const sum = (arr) => arr.reduce((a, r) => a + Math.abs(r.amount), 0);
-  const novos = rows.filter((r) => r.action === "novo"), baixas = rows.filter((r) => r.action === "baixar" || r.action === "receber"), entradas = rows.filter((r) => r.action === "receita"), ignor = rows.filter((r) => r.action === "ignorar");
+  const novos = rows.filter((r) => r.action === "novo"), abates = rows.filter((r) => r.action === "abater"), baixas = rows.filter((r) => r.action === "baixar" || r.action === "receber"), entradas = rows.filter((r) => r.action === "receita"), ignor = rows.filter((r) => r.action === "ignorar");
   const shown = rows.filter((r) => filter === "todos" ? true : filter === "saidas" ? r.out && r.action !== "ignorar" : filter === "entradas" ? !r.out && r.action !== "ignorar" : r.action === "ignorar")
     .sort((a, b) => b.date.localeCompare(a.date));
 
@@ -821,10 +862,12 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
   const fatVencDef = useMemo(() => { const ds = novos.map((r) => r.date).sort(); return ds.length ? addDaysIso(ds[ds.length - 1], 10) : todayStr(); }, [rows]);
   const fatVencV = fatVenc || (fatInfo && fatInfo.venc) || fatVencDef, fatPagoV = fatPago === null ? fatVencV < todayStr() : fatPago;
   // valor da fatura: o que você digitar; se não, o total a pagar lido do PDF; se não houver, a soma das compras
-  const fatSoma = Math.round(novos.reduce((a, r) => a + Math.abs(r.amount), 0) * 100) / 100;
-  const fatDigitado = fatTotal.trim() === "" ? NaN : parseAmountBR(fatTotal.includes(",") ? fatTotal : fatTotal.replace(".", ","));
+  const fatSoma = Math.max(0, Math.round((sum(novos) - sum(abates)) * 100) / 100);
+  const fatDigitado = fatTotal.trim() === "" ? NaN : parseAmountBR(fatTotal.includes(",") ? fatTotal : /^\D*\d{1,3}(\.\d{3})+$/.test(fatTotal.trim()) ? fatTotal.replace(/\./g, "") : fatTotal.replace(".", ","));
   const fatLido = fatInfo && fatInfo.total ? fatInfo.total : null;
-  const fatTotV = fatDigitado > 0 ? fatDigitado : (fatLido || fatSoma);
+  // compra que deu baixa numa conta já lançada (ex.: Netflix) sai do total da fatura, senão contaria duas vezes
+  const fatBaixas = source === "fatura" ? Math.round(rows.reduce((a, r) => a + (r.out && r.action === "baixar" ? Math.abs(r.amount) : 0), 0) * 100) / 100 : 0;
+  const fatCheio = fatDigitado > 0 ? fatDigitado : fatLido, fatTotV = fatCheio ? Math.max(0, Math.round((fatCheio - fatBaixas) * 100) / 100) : fatSoma;
   const fatDif = Math.round((fatTotV - fatSoma) * 100) / 100;
   const doImport = () => {
     const entry = commitImport(rows, label || "Importação", ehFatura ? { nome: fatNome, dueDate: fatVencV, paid: fatPagoV, total: fatTotV } : null);
@@ -833,7 +876,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
 
   const actionOptions = (r) => r.out
     ? [["novo", source === "fatura" ? "Incluir na fatura" : "Criar despesa (já paga)"], ...(r.matchItem ? [["baixar", "Dar baixa: " + r.matchItem.description]] : []), ["ignorar", "Ignorar"]]
-    : [["receita", "Registrar como entrada"], ...(r.matchItem ? [["receber", "Marcar recebido: " + r.matchItem.nome]] : []), ["ignorar", "Ignorar"]];
+    : [...(source === "fatura" ? [["abater", "Estorno: descontar da fatura"]] : []), ["receita", "Registrar como entrada"], ...(r.matchItem ? [["receber", "Marcar recebido: " + r.matchItem.nome]] : []), ["ignorar", "Ignorar"]];
 
   return (
     <div>
@@ -942,6 +985,15 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
               <h3 className="card-title">Revise antes de importar</h3>
               <span className="card-note">{b3info ? b3info.tipos.join(" + ") : ""}</span>
             </div>
+            {b3novos > 0 && (
+              <div className="field pad-x" id="b3-ja-tinha" style={{ margin: "0 0 14px" }}><label>{b3novos === 1 ? "Este ativo novo, você" : `Estes ${b3novos} ativos novos, você`}</label>
+                <div className="chip-row" role="group" aria-label="Quando você comprou">
+                  <button type="button" className={`chip sm ${b3JaTinha ? "active" : ""}`} aria-pressed={b3JaTinha} data-ja="sim" onClick={() => setB3JaTinha(true)}>Já tinha antes do app</button>
+                  <button type="button" className={`chip sm ${b3JaTinha ? "" : "active"}`} aria-pressed={!b3JaTinha} data-ja="nao" onClick={() => setB3JaTinha(false)}>Comprei agora</button>
+                </div>
+                <div className="field-hint">{b3JaTinha ? "Não mexe no seu caixa." : "Sai do seu caixa, com a data de hoje."}</div>
+              </div>
+            )}
             {b3rows.length > 3 && <div className="imp-conta" data-imp-conta>{b3rows.length} itens · role para ver todos</div>}
             <div className="imp-list">
               {b3rows.map((r) => (
@@ -978,7 +1030,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
       {raw.length > 0 && (
         <>
           <div className="kpi-row">
-            <Kpi label="Novas despesas" value={novos.length} sub={fmtBRL(sum(novos))} tone="var(--brick)" />
+            <Kpi label="Novas despesas" value={novos.length} sub={fmtBRL(sum(novos) - sum(abates)) + (abates.length ? " já sem estorno" : "")} tone="var(--brick)" />
             <Kpi label="Contas conciliadas" value={baixas.length} sub="dar baixa no que já existe" tone="var(--verde-t)" />
             <Kpi label="Entradas" value={entradas.length} sub={fmtBRL(sum(entradas))} />
             <Kpi label="Ignorados" value={ignor.length} sub="não serão importados" />
@@ -1001,7 +1053,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
               {ehFatura && (
                 <div className="fat-box" id="fat-box">
                   <b id="fat-total-txt">Tudo entra como uma despesa só: {fmtBRL(fatTotV)}</b>
-                  <span>{fatLido && !(fatDigitado > 0) ? "Esse é o total a pagar que está na fatura. " : ""}As {novos.length} compras ficam guardadas dentro dela. Em Despesas, toque na fatura para ver os gastos por categoria.</span>
+                  <span>{fatLido && !(fatDigitado > 0) ? (fatBaixas > 0 ? `É o total da fatura menos ${fmtBRL(fatBaixas)} de contas que você já tinha. ` : "Esse é o total a pagar que está na fatura. ") : ""}As {novos.length} compras ficam guardadas dentro dela. Em Despesas, toque na fatura para ver os gastos por categoria.</span>
                   {Math.abs(fatDif) >= 0.01 && <span id="fat-dif">As compras marcadas somam {fmtBRL(fatSoma)}. A diferença de {fmtBRL(Math.abs(fatDif))} {fatDif < 0 ? "são créditos, estornos e pagamentos a mais do mês anterior" : "são encargos ou saldo que veio do mês anterior"}, e fica anotada dentro da fatura.</span>}
                   <div className="field" style={{ marginTop: 8 }}><label htmlFor="fat-total">Valor a pagar neste mês (R$)</label><input id="fat-total" inputMode="decimal" value={fatTotal} onChange={(e) => setFatTotal(e.target.value)} placeholder={fatTotV.toLocaleString("pt-BR", { minimumFractionDigits: 2 })} /><div className="field-hint">Deixe em branco para usar {fatLido ? "o total lido do PDF" : "a soma das compras"}.</div></div>
                   <div className="form-grid" style={{ marginTop: 8 }}>
@@ -1043,7 +1095,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
               {shown.map((r) => (
                 <div key={r.id} className={`imp-row ${r.action === "ignorar" ? "off" : ""}`}>
                   <div className="imp-top">
-                    <div className="imp-main"><div className="imp-desc">{r.desc}</div><div className="line-sub">{fmtDatePt(r.date)}{r.reason ? " · " + r.reason : ""}{r.matchLabel && (r.action === "baixar" || r.action === "receber") ? " · conta encontrada: " + r.matchLabel : ""}</div></div>
+                    <div className="imp-main"><div className="imp-desc">{r.desc}{r.parc ? " · parcela " + r.parc : ""}</div><div className="line-sub">{fmtDatePt(r.date)}{r.reason ? " · " + r.reason : ""}{r.matchLabel && (r.action === "baixar" || r.action === "receber") ? " · conta encontrada: " + r.matchLabel : ""}</div></div>
                     <div className="mono imp-amt" style={{ color: r.out ? "var(--brick)" : "var(--verde-t)" }}>{r.out ? "−" : "+"} {fmtBRL(Math.abs(r.amount))}</div>
                   </div>
                   <div className="imp-ctrl">

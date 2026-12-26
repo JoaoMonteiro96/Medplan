@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
   const u = new URL(req.url);
   const t = (u.searchParams.get("t") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
   log.length = 0;
-  if (!/^[A-Z]{4}\d{1,2}$/.test(t)) return resp({ erro: "informe ?t=TICKER (ex.: PETR4, MXRF11)" }, 400);
+  if (!/^(?=\d{0,3}[A-Z])[A-Z0-9]{4}\d{1,2}$/.test(t)) return resp({ erro: "informe ?t=TICKER (ex.: PETR4, MXRF11)" }, 400);
   const debug = u.searchParams.has("debug") && !!CRON_SEGREDO && doAgendador(req);
   const { data: c } = await sb.from("proventos_b3").select("dados,em").eq("ticker", t).maybeSingle();
   if (c && !debug && Date.now() - new Date(c.em).getTime() < 12 * 3600e3) return resp(c.dados);

@@ -75,6 +75,8 @@ const fmtVol = (v) => { if (v === null || v === undefined || !isFinite(v)) retur
 const fmtVolC = (v) => { if (v === null || v === undefined || !isFinite(v)) return "—"; const a = Math.abs(v), s = v < 0 ? "−" : "", c = (x) => n2(x, x < 10 ? 1 : 0); return s + (a >= 1e9 ? c(a / 1e9) + " bi" : a >= 1e6 ? c(a / 1e6) + " mi" : a >= 1e3 ? c(a / 1e3) + " mil" : n2(a, 0)); };
 const pct = (x) => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2).replace(".", ",") + "%";
 const FAIXAS = { "1M": 31, "3M": 92, "6M": 183, "12M": 366, "2A": 731, "5A": 1830 };
+// papel mais novo na bolsa que o período escolhido: o topo diz desde quando
+const FAIXA_D = { "3M": 92, "6M": 183, "12M": 365, "2A": 731, "5A": 1812 };
 const TXT_FAIXA = { "1M": "no último mês", "3M": "nos últimos 3 meses", "6M": "nos últimos 6 meses", "12M": "nos últimos 12 meses", "2A": "nos últimos 2 anos", "5A": "nos últimos 5 anos" };
 
 function useLarguraDe(ini = 300) {
@@ -380,7 +382,7 @@ function GraficoTecnico({ t, serie, faixa, setFaixa, temLongo, pm = 0, vivo, hor
       <div className="pat-top">
         <span className="pat-l">{sel && sel.vivo ? "Preço agora" : "Preço de fechamento"}{vivo && <em className="anl-vivo"><i />atualizado às {horaViva}</em>}</span>
         <div className="pat-v mono">{comCentavos(fmtBRL(sel ? sel.c : 0))}</div>
-        <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({pct(difPct)})</b><span>{ativo !== null && sel ? dataTxt(sel) : faixa === "5A" && serie[0] && serie[0].d > new Date(Date.now() - 1800 * 864e5).toISOString().slice(0, 10) ? "desde " + serie[0].d.slice(5, 7) + "/" + serie[0].d.slice(0, 4) : zoom && base[ini] ? "desde " + dataX2(base[ini].d) : TXT_FAIXA[faixa]}</span></div>
+        <div className={`pat-d ${sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+ " : "− ") + fmtBRL(Math.abs(dif))} ({pct(difPct)})</b><span>{ativo !== null && sel ? dataTxt(sel) : serie[0] && !zoom && FAIXA_D[faixa] && serie[0].d > new Date(Date.now() - (FAIXA_D[faixa] - 12) * 864e5).toISOString().slice(0, 10) ? "desde " + (faixa === "5A" || faixa === "2A" ? serie[0].d.slice(5, 7) + "/" + serie[0].d.slice(0, 4) : dataX2(serie[0].d)) : zoom && base[ini] ? "desde " + dataX2(base[ini].d) : TXT_FAIXA[faixa]}</span></div>
       </div>
       {!simples && <div className="gt-barra">
         <div className="gt-seg gt-tipo" role="tablist" aria-label="Tipo de gráfico">

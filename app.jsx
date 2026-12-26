@@ -63,30 +63,34 @@ const addDaysIso = (iso, n) => {
 };
 const payDateOf = (s) => s.payDate || s.date;
 const shiftMonthKey = (mk, delta) => { const [y, m] = mk.split("-").map(Number); const d = new Date(y, m - 1 + delta, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
-const prazoOptions = (unit, current) => {
-  const base = unit === "dias" ? [0, 30, 60, 90, -5, -10, -15, -20, -25] : [0, 1, 2, 3];
-  const list = base.includes(Number(current)) || current === undefined ? base : base.concat([Number(current)]).sort((a, b) => a - b);
-  return list.map((v) => ({ v, label: prazoText(unit, v) }));
-};
 // prazo em dias; negativo = o hospital paga todo dia N do mês seguinte (ex.: -15 = dia 15 do mês seguinte) (29/11/2026)
 // 17/12/2026: hospital que conta o mês de outro jeito (ex.: de 16 a 15). O mesmo número guarda tudo:
 // -(dia + 100 × dia em que o hospital fecha o mês + 10000 se paga no mesmo mês do fechamento).
 // Ex.: -1510 = fecha dia 15 e paga dia 10 do mês seguinte; -11530 = fecha dia 15 e paga dia 30 do mesmo mês.
 // Sem fechamento (-10) é o de sempre: o mês de 1 a 31, pago no dia 10 do mês seguinte.
-const prazoFixo = (prazo) => { const n = -Math.round(Number(prazo) || 0); return { dia: n % 100 || 1, corte: Math.floor(n / 100) % 100, mesmo: n >= 10000 }; };
-const prazoFixoNum = (dia, corte, mesmo) => -((Number(dia) || 1) + 100 * (Number(corte) || 0) + (corte && mesmo ? 10000 : 0));
+// 26/12/2026: "N dias depois do fim do mês" (o hospital fecha o mês e paga tudo junto): -(100000 + N). Ex.: -100030 = 30 dias depois do último dia do mês do plantão.
+// 26/12/2026 (2º pedido do João no dia): hospital que paga mais tarde que o mês seguinte soma 1000000 por mês a mais.
+// Ex.: -2000020 = todo dia 20, três meses depois do mês trabalhado (o mês seguinte + 2).
+const PRAZO_FIM = 100000, PRAZO_MES = 1000000;
+const prazoFim = (p) => { const n = -Math.round(Number(p) || 0); return n >= PRAZO_FIM && n < PRAZO_MES ? n - PRAZO_FIM : null; };
+const prazoFimNum = (n) => -(PRAZO_FIM + Math.max(0, Math.round(Number(n) || 0)));
+const prazoFixo = (prazo) => { const t = -Math.round(Number(prazo) || 0), extra = Math.floor(t / PRAZO_MES), n = t % PRAZO_MES; return { dia: n % 100 || 1, corte: Math.floor(n / 100) % 100, mesmo: n >= 10000 && !extra, extra }; };
+const prazoFixoNum = (dia, corte, mesmo, extra = 0) => -((Number(dia) || 1) + 100 * (Number(corte) || 0) + (corte && mesmo && !extra ? 10000 : 0) + PRAZO_MES * Math.max(0, Number(extra) || 0));
+// quantos meses depois do mês trabalhado o hospital paga, quando é mais que o mês seguinte (0 = paga no tempo de sempre)
+const prazoAtraso = (p) => { if (p === null || p === undefined) return 0; const n = Math.round(Number(p) || 0), f = prazoFim(n), d = n >= 0 ? n : f; if (d !== null) return d > 31 ? Math.max(2, Math.round(d / 30)) : 0; const { extra } = prazoFixo(n); return extra ? extra + 1 : 0; };
 const pagEm = (iso, prazo) => {
   const p = Math.round(Number(prazo) || 0); if (p >= 0) return addDaysIso(iso, p);
-  const { dia, corte, mesmo } = prazoFixo(p);
   const [y, m, d] = String(iso).split("-").map(Number);
+  const fim = prazoFim(p); if (fim !== null) return addDaysIso(dateStr(y, m - 1, clampDay(y, m - 1, 31)), fim);
+  const { dia, corte, mesmo, extra } = prazoFixo(p);
   // mês em que o hospital fecha a conta do plantão (0 = o próprio mês; 1 = o seguinte), depois o mês do pagamento
   const fecha = corte && d > corte ? 1 : 0;
   // "do mesmo mês" só vale se o dia do pagamento vem depois do fechamento (senão cairia antes do plantão)
-  const t = new Date(y, m - 1 + fecha + (corte && mesmo && dia > corte ? 0 : 1), 1);
+  const t = new Date(y, m - 1 + fecha + (corte && mesmo && dia > corte ? 0 : 1) + extra, 1);
   return dateStr(t.getFullYear(), t.getMonth(), clampDay(t.getFullYear(), t.getMonth(), dia));
 };
-const fixoTxt = (v) => { const { dia, corte } = prazoFixo(v); return "todo dia " + dia + (corte ? ` (mês de ${corte + 1} a ${corte})` : ""); };
-const prazoText = (unit, v) => unit === "dias" ? (v === 0 ? "No dia" : v < 0 ? "Todo dia " + fixoTxt(v).slice(9) : v + " dias") : (v === 0 ? "No mesmo mês" : v === 1 ? "1 mês depois" : v + " meses depois");
+const fixoTxt = (v) => { const fim = prazoFim(v); if (fim !== null) return fim ? `${fim} dias depois do fim do mês` : "no fim do mês"; const { dia, corte, extra } = prazoFixo(v); return "todo dia " + dia + (extra ? `, ${extra + 1} meses depois` : "") + (corte ? ` (mês de ${corte} a ${corte})` : ""); };
+const prazoText = (unit, v) => unit === "dias" ? (v === 0 ? "No dia" : prazoFim(v) !== null ? fixoTxt(v).replace(/^./, (c) => c.toUpperCase()) : v < 0 ? "Todo dia " + fixoTxt(v).slice(9) : v + " dias depois do plantão") : (v === 0 ? "No mesmo mês" : v === 1 ? "1 mês depois" : v + " meses depois");
 const PRAZO_OPTIONS = [["0", "No dia"], ["30", "30 dias"], ["60", "60 dias"], ["90", "90 dias"], ["custom", "Outro prazo…"]];
 
 // ---- categorias de despesa (ícones ilustrativos) ----
@@ -124,6 +128,12 @@ const limpaLoja = (desc) => {
   return d.replace(/[^a-z0-9&]+/g, " ").replace(/\s+/g, " ").trim();
 };
 // chave da loja para lembrar a categoria que a pessoa escolheu
+// a loja da fatura é a mesma conta que a pessoa já tem? ("NETFLIX.COM" e "Netflix", "SMARTFIT" e "Smart Fit"): só o valor igual não basta
+const LOJA_VAGA = new Set(["conta", "contas", "cartao", "mensal", "compra", "compras", "pagamento", "plano", "loja", "casa", "brasil", "mercado", "servico", "servicos", "despesa", "gasto"]);
+const mesmaLoja = (loja, conta) => {
+  const p = (x) => limpaLoja(x).split(" ").filter((w) => w.length > 2 && !/^\d+$/.test(w)), a = p(loja), b = p(conta).filter((w) => !LOJA_VAGA.has(w));
+  return b.some((w) => a.includes(w)) || (b.length > 1 && a.join("").includes(b.join("")));
+};
 const chaveLoja = (desc) => limpaLoja(desc).replace(/\d+/g, " ").replace(/\s+/g, " ").trim().split(" ").filter((w) => w.length > 1).slice(0, 3).join(" ");
 const REGRAS_COMPRA = [
   ["restaurante", ["ifood", "ifd", "uber eats", "ubereats", "rappi", "aiqfome", "ze delivery", "zedelivery", "james delivery", "delivery", "restaurante", "rest", "churrascaria", "churrasco", "pizzaria", "pizza*", "burger*", "burguer*", "hamburgueria", "mcdonalds", "mc donalds", "mcdonald*", "burger king", "bk brasil", "subway", "outback", "habibs", "habib s", "giraffas", "spoleto", "madero", "coco bambu", "starbucks", "cafe", "cafeteria", "coffee", "lanchonete", "lanche*", "bar", "boteco", "choperia", "chopp*", "cervejaria", "sorveteria", "sorvete*", "acai*", "doceria", "confeitaria", "sushi*", "temaki*", "japones*", "comida*", "espetinho", "pastelaria", "pastel*", "food*", "grill", "bistro", "cantina", "kfc", "popeyes", "dominos", "pizza hut", "bobs", "vivenda do camarao", "galeto*", "tapioca*", "cacau show", "kopenhagen", "creperia", "petiscaria", "cozinha", "gastronomia", "buffet", "self service", "marmita*", "quiosque", "beach", "barraca", "fast food", "jeronimo", "abbraccio", "paris 6", "fogo de chao", "china in box", "gendai", "nakombi", "frango*", "cachorro quente", "hot dog", "salgado*", "esfiha*", "kebab"]],
@@ -166,7 +176,7 @@ const LOJAS_BR = {
 // marcas que decidem sozinhas, antes das palavras gerais (ex.: "Estok Distribuidora" é loja de casa, não mercado)
 const MARCAS_FIXAS = [
   // contas de casa pagas no cartão (27/11/2026)
-  ["energia", ["enel", "coelba", "neoenergia", "cemig", "copel", "celpe", "cosern", "light", "equatorial", "energisa", "celesc", "cpfl", "eletropaulo", "edp", "amazonas energia", "ceee", "rge", "elektro", "cea", "energia eletrica", "conta de luz"]],
+  ["energia", ["enel", "coelba", "neoenergia", "cemig", "copel", "celpe", "cosern", "light", "equatorial", "energisa", "celesc", "cpfl", "eletropaulo", "edp", "amazonas energia", "ceee", "rge", "elektro", "cea equatorial", "cea energia", "cia eletricidade amapa", "energia eletrica", "conta de luz"]],
   ["agua", ["embasa", "sabesp", "copasa", "cedae", "sanepar", "compesa", "cagece", "caesb", "corsan", "casan", "saneago", "cesan", "deso", "caern", "cagepa", "aguas de", "aegea", "iguá", "igua saneamento", "brk ambiental", "saae", "conta de agua"]],
   ["moradia", ["comgas", "naturgy", "bahiagas", "gas natural", "copergas", "sulgas", "ultragaz", "liquigas", "supergasbras", "nacional gas", "consigaz", "gas de cozinha"]],
   // animais antes de saúde (clínica veterinária não é saúde da pessoa)
@@ -212,6 +222,9 @@ function catCompra(desc, aprendidas) {
   if (/^\s*(dl|mp|mercadopago)\s*\*\s*(mercado\s*livre|mercadolivre|meli)/.test(bruto)) return "compras";
   const txt = " " + limpaLoja(desc) + " ";
   if (/^ uber/.test(txt)) return "transporte";
+  // C&A na fatura vem "CEA", "C&A" ou "C E A" (26/12/2026: ia para Energia, por causa da CEA do Amapá)
+  if (/^ (cea|c ?& ?a|c e a) /.test(txt) && !/energia|eletric|equatorial|amapa/.test(txt)) return "compras";
+  if (/ motorola /.test(txt)) return "compras";
   for (const [cat, chaves] of MARCAS_FIXAS) if (chaves.some((k) => regraBate(txt, k))) return cat;
   if (/(^|[^m])posto/.test(txt.replace(/ /g, ""))) return "transporte";
   if (/[a-z]cafe /.test(txt)) return "restaurante";
@@ -525,19 +538,6 @@ function buildMonthlyReport(doc, D) {
   return n;
 }
 
-// Soma dos ajustes de preço médio que de fato valeram (os lançados com a posição zerada são ignorados, como em computePortfolio)
-function ajustesPM(investments) {
-  const q = {}; let tot = 0;
-  [...investments].sort((a, b) => (a.date || "").localeCompare(b.date || "") || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id))).forEach((i) => {
-    const k = (i.category || "Outro") + "|" + i.description, n = Number(i.qty || 0);
-    const st = q[k] = q[k] || { qty: 0, cost: 0 };
-    if (i.tipo === "ajuste" && i.qtyAj) { const d = Math.max(-st.cost, Number(i.ajuste || 0)); st.qty = Math.max(0, st.qty + Number(i.qtyAj)); st.cost += d; tot += d; return; }
-    if (i.tipo === "ajuste") { if (st.qty > 0 || ehRendaFixa(i.category)) { const d = Math.max(-st.cost, Number(i.ajuste || 0)); st.cost += d; tot += d; } return; }
-    if (n > 0) { if (i.tipo === "venda") { const avg = st.qty > 0 ? st.cost / st.qty : 0, sq = Math.min(n, st.qty); st.cost -= avg * sq; st.qty -= sq; } else { st.qty += n; st.cost += Math.abs(Number(i.amount || 0)); } }
-    else st.cost += Number(i.amount || 0);
-  });
-  return tot;
-}
 // dólar oficial (PTAX de venda do Banco Central) de cada dia, para o custo em reais das compras no exterior.
 // Busca o período de uma vez; se o Banco Central não responder, usa a AwesomeAPI. Fim de semana e feriado: o último dia útil antes.
 const ptaxIso = (d) => d.toISOString().slice(0, 10);
@@ -567,7 +567,41 @@ function ptaxDoDia(tab, iso) {
 // valor de um lançamento em reais: no exterior, o valor em dólar × dólar do dia dele (ou o de hoje, enquanto não buscou)
 const valorInvBRL = (i, cotacoes) => { const v = Number(i && i.amount) || 0; return invCatMeta(i && i.category).moeda === "USD" ? v * (Number(i.fx) > 0 ? Number(i.fx) : dolarHoje(cotacoes)) : v; };
 // ordem dentro do mesmo dia: compras e aportes, depois vendas, depois ajustes de preço médio
-const ordemNoDia = (i) => (i.tipo === "ajuste" ? 2 : i.tipo === "venda" || Number(i.amount) < 0 ? 1 : 0);
+const ordemNoDia = (i) => (i.tipo === "ajuste" ? (i.saldoRF !== undefined ? 3 : 2) : i.tipo === "venda" || Number(i.amount) < 0 ? 1 : 0);
+// 26/12/2026: a hora em que o lançamento foi feito está no começo do código dele (uid); 0 = não dá para saber
+const horaLanc = (i) => { const k = String((i && i.id) || "").slice(0, 8), t = /^[a-z0-9]{8}$/.test(k) ? parseInt(k, 36) : 0; return t > 1.75e12 && t < Date.now() + 864e5 ? t : 0; };
+// lançamentos na ordem certa: por dia e, no dia, compras, vendas e ajustes. Um ajuste vale só para o que já estava lançado:
+// quem corrige o preço médio e depois vende no mesmo dia vende pelo preço corrigido
+function emOrdem(investments) {
+  const k = (i) => (i.category || "Outro") + "|" + i.description + "|" + (i.date || ""), aj = {}, vez = new Map();
+  investments.forEach((i) => { if (i.tipo === "ajuste") (aj[k(i)] = aj[k(i)] || []).push(horaLanc(i)); });
+  investments.forEach((i) => { const l = aj[k(i)], h = l ? horaLanc(i) : 0; vez.set(i, h && l.every(Boolean) ? l.filter((x) => x < h).length : 0); });
+  return [...investments].sort((a, b) => (a.date || "").localeCompare(b.date || "") || vez.get(a) - vez.get(b) || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id)));
+}
+// 26/12/2026: ganho que já vinha pronto no que foi lançado num dia (papel que a pessoa já tinha, compra ou venda antiga posta agora,
+// ajuste de quantidade). Não é rendimento daquele dia. null = nada disso foi lançado no dia.
+const isoLocal = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const antigoNoDia = (i) => { const h = horaLanc(i); if (!h) return ""; const d = isoLocal(h); if (i.tipo === "ajuste") return i.qtyAj ? d : ""; return i.posicaoInicial || (i.date && i.date < d) ? d : ""; };
+function veioPronto(investments, positions, cotacoes, dia) {
+  const fx = dolarHoje(cotacoes); let v = 0, tem = false; const rf = {};
+  investments.forEach((i) => {
+    if (antigoNoDia(i) !== dia) return; tem = true;
+    if (ehRendaFixa(i.category)) { rf[(i.category || "Outro") + "|" + i.description] = 1; return; }
+    const m = invCatMeta(i.category).moeda === "USD" ? fx : 1, c = numOf(cotacoes && cotacoes[i.description]);
+    if (i.qtyAj) { v += Number(i.qtyAj) * m * (c || (positions.find((p) => p.category === i.category && p.description === i.description) || {}).avg || 0); return; }
+    if (!(Number(i.qty) > 0) || !(c > 0)) { if (m !== 1) v += Number(i.amount || 0) * m - valorInvBRL(i, cotacoes); return; }
+    v += (i.tipo === "venda" ? -1 : 1) * Number(i.qty) * c * m - valorInvBRL(i, cotacoes);
+  });
+  // título de renda fixa que entrou hoje já com saldo maior que o investido
+  Object.keys(rf).forEach((k) => {
+    const p = positions.find((x) => x.key === k); if (!p) return;
+    if (investments.every((i) => (i.category || "Outro") + "|" + i.description !== k || (horaLanc(i) && isoLocal(horaLanc(i)) === dia))) v += p.value - p.cost;
+  });
+  return tem ? Math.round(v * 100) / 100 : null;
+}
+// entre dois retratos da carteira: quanto da diferença já veio pronto (x.g) ou, nos retratos antigos sem essa anotação, a diferença toda do dia
+const prontoEntre = (a, x, dias, custo) => (x.g !== undefined && x.g !== null ? Number(x.g) || 0 : dias && [...dias].some((d) => d > a.d && d <= x.d) ? (x.v - custo(x)) - (a.v - custo(a)) : 0);
+const diasAntigos = (investments) => new Set(investments.map(antigoNoDia).filter(Boolean));
 // Calcula posições da carteira (preço médio, valor atual, rentabilidade) a partir dos lançamentos
 const DOLAR_PADRAO = 5.3;
 const dolarHoje = (cotacoes) => numOf(cotacoes && cotacoes.__USD) || numOf(cotacoes && cotacoes.__USDauto) || DOLAR_PADRAO;
@@ -577,23 +611,34 @@ const fmtUSD = (v) => DISCRETO ? "US$ ••••" : "US$ " + (Number(v) || 0).
 function computePortfolio(investments, cotacoes) {
   const groups = {};
   const fxHoje = dolarHoje(cotacoes);
-  [...investments].sort((a, b) => (a.date || "").localeCompare(b.date || "") || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id))).forEach((i) => {
+  // renda fixa com "quanto rende" ligado: o resgate usa o saldo estimado do dia dele
+  const rendeG = {};
+  investments.forEach((i) => { if (i.tipo !== "ajuste" || i.rende === undefined) return; const k = (i.category || "Outro") + "|" + i.description, o = rendeG[k], em = Number(i.em) || 0; if (!o || (i.date || "") > o.d || ((i.date || "") === o.d && em >= o.em)) rendeG[k] = { d: i.date || "", em, r: i.rende }; });
+  emOrdem(investments).forEach((i) => {
     const cat = i.category || "Outro";
     const key = cat + "|" + i.description;
-    const g = groups[key] = groups[key] || { key, category: cat, description: i.description, assetName: i.assetName || ASSET_NAME[i.description] || "", qty: 0, cost: 0, realized: 0, bought: 0, sold: 0, legacyCost: 0, entries: 0, costBrl: 0, boughtBrl: 0, soldBrl: 0, realizedBrl: 0, semFx: 0 };
+    const g = groups[key] = groups[key] || { key, category: cat, description: i.description, assetName: i.assetName || ASSET_NAME[i.description] || "", qty: 0, cost: 0, realized: 0, bought: 0, sold: 0, legacyCost: 0, entries: 0, costBrl: 0, boughtBrl: 0, soldBrl: 0, realizedBrl: 0, semFx: 0, soValor: 0 };
     g.entries += 1;
     const usdCat = invCatMeta(cat).moeda === "USD";
     const fxI = usdCat ? (numOf(i.fx) || fxHoje) : 1;
     if (usdCat && !numOf(i.fx) && i.tipo !== "ajuste") g.semFx += 1;
     const c0 = g.cost, q0 = g.qty, b0 = g.bought, s0 = g.sold, cb0 = g.costBrl;
     if (i.assetName && !g.assetName) g.assetName = i.assetName;
+    // renda fixa: além do investido (cost), acompanha o saldo do título (sal) a partir do último saldo informado
+    const rfCat = ehRendaFixa(cat);
+    const noSaldo = (v) => { g.lin = (g.lin || 0) + v; if (g.sal !== undefined) g.sal = Math.max(0, g.sal + v); (g.mov = g.mov || []).push({ h: horaLanc(i), v }); (g.ev = g.ev || []).push({ d: i.date, dc: v }); };
     // ajuste manual do preço médio: muda só o custo da posição, sem compra, venda nem movimento de caixa
     if (i.tipo === "ajuste" && i.saldoRF !== undefined) {
       // renda fixa: saldo de hoje informado (como a corretora mostra), vencimento e quanto rende; de cada um vale o mais novo.
       // Lançamento com saldo zero só carrega o vencimento ou o "quanto rende": não apaga o saldo informado antes.
       const novo = (r) => !r || (i.date || "") > r.d || ((i.date || "") === r.d && (Number(i.em) || 0) >= (r.em || 0));
       const marca = { d: i.date || "", em: Number(i.em) || 0 };
-      if (Number(i.saldoRF) > 0 && novo(g.saldoReg)) { g.saldoReg = { v: Number(i.saldoRF), c: Number(i.base) || 0, ...marca }; (g.ev = g.ev || []).push({ d: i.date, v: Number(i.saldoRF), dc: g.cost - (Number(i.base) || 0) }); }
+      if (Number(i.saldoRF) > 0 && novo(g.saldoReg)) {
+        const v = Number(i.saldoRF), base = Number(i.base) || 0, h = horaLanc(i), mov = g.mov || [];
+        // aporte ou resgate com data de antes, mas lançado depois de informar o saldo, ainda entra por cima dele
+        const dif = h && mov.every((m) => m.h) ? mov.reduce((a, m) => a + (m.h > h ? m.v : 0), 0) : Math.abs(g.cost - base) < 0.01 ? 0 : (g.lin || 0) - base;
+        g.saldoReg = { v, c: base, ...marca }; g.sal = Math.max(0, v + dif); (g.ev = g.ev || []).push({ d: i.date, v, dc: dif });
+      }
       if (i.venc && novo(g.vencReg)) g.vencReg = { venc: i.venc, ...marca };
       if (i.rende !== undefined && novo(g.rendeReg)) g.rendeReg = { r: i.rende, ...marca };
       return;
@@ -605,45 +650,60 @@ function computePortfolio(investments, cotacoes) {
       return;
     }
     if (i.tipo === "ajuste") {
-      if (g.qty > 0) { const antes = g.cost; g.cost = Math.max(0, g.cost + Number(i.ajuste || 0)); if (usdCat) g.costBrl = Math.max(0, g.costBrl + (g.cost - antes) * fxI); }
+      if (g.qty > 0) { const antes = g.cost; g.cost = Math.max(0, g.cost + Number(i.ajuste || 0)); if (!rfCat && g.soValor > 0) { g.legacyCost -= g.soValor; g.soValor = 0; } /* o preço médio que a pessoa escreveu já vale para tudo */ if (usdCat) g.costBrl = Math.max(0, g.costBrl + (g.cost - antes) * (numOf(i.fx) || (antes > 0 ? g.costBrl / antes : fxI))); }
       // renda fixa: corrige o valor investido (conta como carteira inicial, não como aporte nem como ganho)
-      else if (ehRendaFixa(cat)) { const d = Math.max(-g.cost, Number(i.ajuste || 0)); g.cost += d; g.legacyCost += d; if (d > 0) g.bought += d; else g.sold -= d; (g.ev = g.ev || []).push({ d: i.date, dc: d }); }
+      // (depois de um resgate, vale o total que a pessoa escreveu, guardado em price)
+      else if (rfCat) { const d = g.resg && Number(i.price) >= 0 ? Number(i.price) - g.cost : Math.max(-g.cost, Number(i.ajuste || 0)); g.cost += d; g.legacyCost += d; if (d > 0) g.bought += d; else g.sold -= d; noSaldo(d); }
       return;
     }
     const amt = Number(i.amount || 0);
     const q = Number(i.qty || 0);
     if (q > 0) {
       if (i.tipo === "venda") {
-        const avg = g.qty > 0 ? g.cost / g.qty : 0;
-        const sellQty = Math.min(q, g.qty);
-        g.realized += Math.abs(amt) - avg * sellQty;
-        g.cost -= avg * sellQty; g.qty -= sellQty; g.sold += Math.abs(amt);
-      } else { g.qty += q; g.cost += Math.abs(amt); g.bought += Math.abs(amt); }
-    } else if (amt >= 0) { g.cost += amt; g.legacyCost += amt; g.bought += amt; }
-    else { g.cost += amt; g.legacyCost += amt; g.sold += Math.abs(amt); }
+        // comprou e vendeu no mesmo dia: sai pelo preço da compra do dia (igual à aba Vendas, resultadoVendas); o resto, pelo preço médio
+        const sellQty = Math.min(q, g.qty), dc = g.dia && g.dia.d === i.date ? g.dia : null;
+        const qDay = dc ? Math.min(sellQty, dc.q) : 0, cDay = qDay > 0 ? (dc.v / dc.q) * qDay : 0;
+        const cSw = g.qty - qDay > 0 ? (Math.max(0, g.cost - g.soValor - cDay) / (g.qty - qDay)) * (sellQty - qDay) : 0;
+        if (qDay > 0) { dc.q -= qDay; dc.v -= cDay; }
+        const custoV = cDay + cSw, tiraBrl = cDay * fxI + (c0 - cDay > 0 ? Math.max(0, cb0 - cDay * fxI) * (cSw / (c0 - cDay)) : 0);
+        g.vendaBrl = tiraBrl;
+        g.realized += Math.abs(amt) * (sellQty / q) - custoV; // o que foi vendido sem ter compra lançada não é lucro: falta o preço de compra
+        g.cost = Math.max(0, g.cost - custoV); g.qty -= sellQty; g.sold += Math.abs(amt);
+      } else { g.qty += q; g.cost += Math.abs(amt); g.bought += Math.abs(amt); if (!i.posicaoInicial) { if (!g.dia || g.dia.d !== i.date) g.dia = { d: i.date, q: 0, v: 0 }; g.dia.q += q; g.dia.v += Math.abs(amt); } }
+    // lançado só pelo valor, sem quantidade: fica à parte (soValor) e não entra na conta do preço médio (26/12/2026)
+    } else if (amt >= 0) { g.cost += amt; g.legacyCost += amt; g.bought += amt; if (!rfCat) g.soValor += amt; }
+    else {
+      // resgate ou venda só pelo valor: na renda fixa, sai do investido a parte que o resgate representa do saldo; o investido nunca fica negativo
+      const r = Math.abs(amt); let saldo = g.cost;
+      if (rfCat) { const e = rendeG[key] && cat !== "Fundos" && rendeOk(rendeG[key].r) && g.ev ? rfEstimar(g.ev, rendeG[key].r, i.date || todayStr()) : null; saldo = e && e.valor > 0 ? e.valor : g.sal !== undefined ? g.sal : g.cost; g.resg = true; }
+      const tira = saldo > 0 ? g.cost * Math.min(1, r / saldo) : g.cost;
+      if (g.cost > 0) g.soValor *= 1 - tira / g.cost;
+      g.cost -= tira; g.legacyCost += g.qty > 0 ? amt : -tira; g.realized += r - tira; g.sold += r;
+    }
+    if (rfCat) noSaldo(q > 0 ? g.cost - c0 : amt);
     if (usdCat) {
       // em reais: compra soma pelo dólar da data; venda tira a parte proporcional do custo em reais
       g.boughtBrl += (g.bought - b0) * fxI; g.soldBrl += (g.sold - s0) * fxI;
-      if (q > 0 && i.tipo === "venda" && q0 > 0) { const parte = (q0 - g.qty) / q0; const tira = cb0 * parte; g.costBrl -= tira; g.realizedBrl += Math.abs(amt) * fxI - tira; }
+      if (q > 0 && i.tipo === "venda" && q0 > 0) { const tira = Math.min(cb0, g.vendaBrl); g.costBrl -= tira; g.realizedBrl += Math.abs(amt) * ((q0 - g.qty) / q) * fxI - tira; }
+      else if (amt < 0) { const fica = c0 > 0 ? cb0 * (g.cost / c0) : 0; g.costBrl = fica; g.realizedBrl += Math.abs(amt) * fxI - (cb0 - fica); }
       else g.costBrl += (g.cost - c0) * fxI;
     }
-    if (ehRendaFixa(cat)) (g.ev = g.ev || []).push({ d: i.date, dc: g.cost - c0 });
   });
   const hojeRF = todayStr();
-  const positions = Object.values(groups).filter((g) => g.qty > 0.0000001 || g.cost > 0.005).map((g) => {
+  const positions = Object.values(groups).filter((g) => g.qty > 0.0000001 || g.cost > 0.005 || g.sal > 0.005).map((g) => {
     const meta = invCatMeta(g.category);
     const rf = ehRendaFixa(g.category); // renda fixa: só o valor investido (sem valor atual nem cotação)
     const isQty = !rf && g.qty > 0.0000001;
     const cot = !rf && cotacoes ? numOf(cotacoes[g.description]) : 0;
     // renda fixa: saldo de hoje digitado pela pessoa (ou lido do print da corretora); aportes e resgates depois dele entram pela diferença do investido
     const sRF = rf ? g.saldoReg || (cotacoes && cotacoes.__RF ? cotacoes.__RF[g.description] : null) : null;
-    const saldoInf = sRF && Number(sRF.v) > 0 ? Math.max(0, Number(sRF.v) + (g.cost - (Number(sRF.c) || 0))) : 0;
+    const saldoInf = g.saldoReg ? g.sal : sRF && Number(sRF.v) > 0 ? Math.max(0, Number(sRF.v) + (g.cost - (Number(sRF.c) || 0))) : 0;
     // estimativa ligada pela pessoa neste título (fundos não têm taxa combinada): o valor de hoje cresce todo dia a partir do investido ou do último saldo informado
     const rende = rf && g.category !== "Fundos" && g.rendeReg && rendeOk(g.rendeReg.r) ? g.rendeReg.r : null;
     const est = rende && g.ev ? rfEstimar(g.ev, rende, hojeRF) : null;
     const saldoRF = est ? est.valor : saldoInf;
     const value = rf ? (saldoRF > 0 ? saldoRF : g.cost) : isQty ? (cot > 0 ? g.qty * cot + g.legacyCost : g.cost) : (cot > 0 ? cot : g.cost);
-    const base = { ...g, meta, isQty, cotacao: cot, ...(rf ? { saldoRF: saldoRF > 0, saldoInf: saldoInf > 0, saldoEm: sRF && sRF.d, venc: (g.vencReg && g.vencReg.venc) || (sRF && sRF.venc) || "", rende, estimado: !!est && saldoRF > 0, estAte: est ? est.ate : "", ev: undefined } : {}), avg: isQty ? g.cost / g.qty : 0, value, profit: value - g.cost, profitPct: g.cost > 0 ? ((value - g.cost) / g.cost) * 100 : 0 };
+    const base = { ...g, meta, isQty, cotacao: cot, ...(rf ? { saldoRF: saldoRF > 0, saldoInf: saldoInf > 0, saldoEm: sRF && sRF.d, venc: (g.vencReg && g.vencReg.venc) || (sRF && sRF.venc) || "", rende, resg: undefined, mov: undefined, lin: undefined, sal: undefined, estimado: !!est && saldoRF > 0, estAte: est ? est.ate : "", ev: undefined } : {}), avg: isQty ? Math.max(0, g.cost - g.soValor) / g.qty : 0, value, profit: value - g.cost, profitPct: g.cost > 0 ? ((value - g.cost) / g.cost) * 100 : 0 };
     if (meta.moeda !== "USD") return base;
     // exterior: rentabilidade em dólar (como na corretora); em reais, custo pelo dólar de cada compra e valor pelo de hoje
     const fx = fxHoje, valorBrl = value * fx, custoBrl = g.costBrl;
@@ -662,6 +722,12 @@ function computePortfolio(investments, cotacoes) {
 const ASSET_DB = [];
 Object.keys(ASSET_RAW).forEach((ty) => ASSET_RAW[ty].split(";").forEach((row) => { const [t, n] = row.split("|"); if (t) ASSET_DB.push({ t, n, ty }); }));
 const ASSET_NAME = Object.fromEntries(ASSET_DB.map((a) => [a.t, a.n]));
+// 26/12/2026: código de papel da B3. Quase todos são 4 letras e o número; alguns têm número no meio (B3SA3, B5P211):
+// esses só valem se estão na lista
+const naLista = (t) => Object.prototype.hasOwnProperty.call(ASSET_NAME, t);
+const ehCodigo = (t) => { t = String(t || "").toUpperCase(); return /^[A-Z]{4}\d{1,2}$/.test(t) || (/^[A-Z0-9]{4}\d{1,2}$/.test(t) && naLista(t)); };
+// tira os códigos de papel de uma linha (para sobrarem só as quantidades e os valores)
+const semCodigos = (l) => String(l).replace(/\b([A-Z0-9]{4}\d{1,2})F?\b/g, (x, t) => (ehCodigo(t) ? " " : x));
 
 // IMPORT-PARSERS-START
 // leitores do Importar guardados no próprio app (pasta libs/): funcionam sem internet depois de baixados uma vez
@@ -770,15 +836,17 @@ function parseCSV(text, refYear, today) {
     const ai = ais.find((i) => /r\$|reais|brl/.test(hdr[i])) ?? ais.find((i) => !/us\$|usd|dolar|cotac/.test(hdr[i])) ?? (ais.length ? ais[0] : -1);
     const ci = hdr.findIndex((c) => H.credit.test(c) && !H.saldo.test(c));
     const bi = hdr.findIndex((c) => H.debit.test(c) && !H.saldo.test(c));
+    const pi = hdr.findIndex((c) => /^parcela/.test(c)); // o C6 manda a parcela numa coluna própria ("2/10") e repete a data da compra em todos os meses
     const ti = hdr.findIndex((c) => H.cat.test(c)); // categoria que o banco manda (C6, Inter e outros)
-    const dIdx = hdr.map((c, i) => (H.desc.test(c) && i !== di && i !== ti && !/nome no cart|titular|portador|final do cart|nome do cliente/.test(c) ? i : -1)).filter((i) => i >= 0);
+    const dIdx = hdr.map((c, i) => (H.desc.test(c) && i !== di && i !== ti && i !== pi && !/nome no cart|titular|portador|final do cart|nome do cliente/.test(c) ? i : -1)).filter((i) => i >= 0);
     rows.slice(hi + 1).forEach((r) => {
       const dt = fixYear(parseDateAny(r[di] || "", refYear), today);
       let amount;
       if (ai >= 0) amount = parseAmountBR(r[ai]);
       else { const cr = parseAmountBR(r[ci]), db = parseAmountBR(r[bi]); amount = (isNaN(cr) ? 0 : Math.abs(cr)) - (isNaN(db) ? 0 : Math.abs(db)); }
       const desc = (dIdx.length ? dIdx.map((i) => r[i]).filter(Boolean).join(" · ") : r.filter((c, i) => i !== di && i !== ai).join(" ")).replace(/\s+/g, " ").trim();
-      if (dt && !isNaN(amount) && amount !== 0) out.push({ date: dt, desc: desc || "Lançamento", amount, fmt: "csv", banco: ti >= 0 ? String(r[ti] || "").trim() : "" });
+      const mp = pi >= 0 ? String(r[pi] || "").match(/(\d{1,3})\s*(?:\/|de)\s*(\d{1,3})/) : null;
+      if (dt && !isNaN(amount) && amount !== 0) out.push({ date: dt, desc: desc || "Lançamento", amount, fmt: "csv", ...(mp && Number(mp[2]) > 1 ? { parc: Number(mp[1]) + "/" + Number(mp[2]) } : {}), banco: ti >= 0 ? String(r[ti] || "").trim() : "" });
     });
   } else {
     rows.forEach((r) => {
@@ -927,8 +995,8 @@ const excelDate = (v) => {
   const p = parseDateAny(String(v || "").trim()); return p ? p.iso : null;
 };
 const numB3 = (v) => { if (typeof v === "number") return v; const t = String(v === undefined || v === null ? "" : v).trim(); if (!t || t === "-") return NaN; return parseAmountBR(t); };
-const tickerFrom = (prod) => { const m = String(prod || "").trim().toUpperCase().match(/^([A-Z]{4}\d{1,2}[A-Z]?)\b/); return m ? m[1] : null; };
-const cleanTicker = (t) => { t = String(t || "").trim().toUpperCase(); if (/^[A-Z]{4}\d{1,2}F$/.test(t)) t = t.slice(0, -1); return t; };
+const tickerFrom = (prod) => { const m = String(prod || "").trim().toUpperCase().match(/^([A-Z0-9]{4}\d{1,2})([A-Z]?)\b/); return m && ehCodigo(m[1]) ? m[1] + m[2] : null; };
+const cleanTicker = (t) => { t = String(t || "").trim().toUpperCase(); if (/\dF$/.test(t) && ehCodigo(t.slice(0, -1))) t = t.slice(0, -1); return t; };
 const B3_DB = typeof ASSET_DB !== "undefined" ? ASSET_DB : [];
 const b3Category = (ticker, sheet, prod) => {
   const sh = normH(sheet), pr = normH(prod);
@@ -974,6 +1042,13 @@ const monthKeyOf = (y, m) => `${y}-${pad(m + 1)}`;
 // 10/12/2026: preço de cada papel ao longo do pregão (gráfico do dia na janela "Ver o dia de cada papel").
 // O aparelho guarda os preços que leu hoje (mediplan-intradia: { d: AAAA-MM-DD, t: { TICKER: [[minuto de Brasília, preço]] } });
 // a central também guarda (tabela cotacoes_dia), e a janela junta os dois.
+// 26/12/2026: de qual pregão é um preço lido agora. No fim de semana, em feriado e antes das 10h, o preço ainda é o do último pregão
+// (sem isso, "Hoje" mostrava no sábado a variação de sexta)
+function diaPregao(iso) {
+  let d = diaBahia(iso); if (minBRT(iso) < 600) d = addDaysIso(d, -1);
+  for (let k = 0; k < 12; k++) { const w = new Date(d + "T12:00").getDay(); if (w !== 0 && w !== 6 && !feriadosBR(Number(d.slice(0, 4))).has(d) && d.slice(5) !== "12-24") break; d = addDaysIso(d, -1); }
+  return d;
+}
 const minBRT = (iso) => { const d = new Date(new Date(iso).getTime() - 3 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 function intradiaGuardar(rows) {
   try {
@@ -1027,59 +1102,55 @@ const IconLogo = (p) => (<svg width={p.size||22} height={p.size||22} viewBox="0 
 
 // ---- self-contained SVG charts (no external charting library) ----
 
-// dia fixo: o dia em que paga e em que dia o hospital fecha o mês (17/12/2026: há hospital que conta de 16 a 15)
-function PrazoFixo({ v, onChange }) {
-  const { dia, corte, mesmo } = prazoFixo(v);
-  const muda = (o) => { const n = { dia, corte, mesmo, ...o }; onChange(prazoFixoNum(n.dia, n.corte, n.corte && n.dia > n.corte ? n.mesmo : false)); };
-  const hj = new Date(), y = hj.getFullYear(), m = hj.getMonth();
-  const ex = corte ? [dateStr(y, m, corte), dateStr(y, m, corte + 1)] : null;
-  const curto = (iso) => fmtDatePt(iso).slice(0, 5);
-  // 17/12/2026: botões com os dias mais comuns; "Outro" abre a lista inteira (antes eram duas listas de 31 e 29 opções)
-  const DIAS = [5, 10, 15, 20, 25, 30], CORTES = [[0, "Mês inteiro", "de 1 a 31"], [15, "De 16 a 15", "do mês seguinte"], [20, "De 21 a 20", "do mês seguinte"]];
-  const [diaOutro, setDiaOutro] = useState(!DIAS.includes(dia));
-  const [corteOutro, setCorteOutro] = useState(!CORTES.some((c) => c[0] === corte));
+// 26/12/2026 (pedido do João): o hospital paga num dia certo do mês, não "30 dias depois". A pessoa escreve, sem botões para escolher:
+// "Paga todo dia" 10, "Do mês" seguinte (ou tantos meses depois, para quem atrasa sempre) e "Plantões até o dia" 25 (vazio = fim do mês).
+// Plantão até o dia 25 cai no mês seguinte; do dia 26 em diante já é do mês que vem e cai um mês depois.
+// "Paga de outro jeito" = dias depois do plantão (0 = no próprio dia). Prazo antigo continua valendo até a pessoa escrever o dia.
+function PrazoHospital({ value, onChange, refIso }) {
+  const sem = value === null || value === undefined, v = Number(value || 0), fixo = !sem && v < 0 && prazoFim(v) === null, f = fixo ? prazoFixo(v) : null;
+  const [dia, setDia] = useState(f ? String(f.dia) : ""), [corte, setCorte] = useState(f && f.corte ? String(f.corte) : ""), [mes, setMes] = useState(f ? (f.mesmo ? -1 : f.extra) : 0);
+  const [outro, setOutro] = useState(false), [dias, setDias] = useState(!sem && v >= 0 ? String(v) : "");
+  const [antigo] = useState(sem || fixo ? "" : v === 0 ? "no dia do plantão" : v > 0 ? `${v} dias depois do plantão` : fixoTxt(v));
+  const ref = refIso || todayStr(), so2 = (t) => t.replace(/\D/g, "").slice(0, 2);
+  const nCorte = (t) => { const n = Number(t) || 0; return n > 30 ? 0 : n; }; // 31 = mês inteiro
+  const poe = (d, c, m) => { const n = Number(d) || 0, k = nCorte(c); if (n < 1 || n > 31) return; onChange(prazoFixoNum(n, k, m < 0 && n > k, Math.max(0, m))); };
+  const n = Number(dia) || 0, nc = nCorte(corte), mesmo = nc > 0 && n > nc;
+  const curto = (iso) => fmtDatePt(iso).slice(0, 5), atr = sem ? 0 : prazoAtraso(v);
+  const entra = (() => { if (!f || !f.corte) return null; const [y, m, d] = ref.split("-").map(Number), k = d > f.corte ? 0 : -1; const em = (q) => { const t = new Date(y, m - 1 + q, 1); return dateStr(t.getFullYear(), t.getMonth(), clampDay(t.getFullYear(), t.getMonth(), f.corte)); }; return [addDaysIso(em(k), 1), em(k + 1)].map(curto); })();
   return (
-    <div className="prazo-fixo" data-prazo-fixo-caixa>
-      <div className="pf-l">Que dia o dinheiro cai?</div>
-      <div className="pf-g dias" role="group" aria-label="Dia do pagamento" data-prazo-dia>
-        {DIAS.map((d) => { const on = !diaOutro && dia === d; return <button key={d} type="button" className={`plf-t pf-b ${on ? "on" : ""}`} aria-pressed={on} data-v={d} onClick={() => { setDiaOutro(false); muda({ dia: d }); }}><b>{d}</b></button>; })}
-        <button type="button" className={`plf-t pf-b ${diaOutro ? "on" : ""}`} aria-pressed={diaOutro} data-v="outro" onClick={() => setDiaOutro(true)}><b>Outro</b></button>
+    <div className="ph" data-prazo-fixo-caixa>
+      <div className="ph-t">Quando esse hospital paga?</div>
+      <div className="ph-lin">
+        {!outro ? <>
+          <label><span>Paga todo dia</span><input inputMode="numeric" value={dia} placeholder="10" aria-label="Dia do mês em que o hospital paga" data-prazo-dia onChange={(e) => { const t = so2(e.target.value); setDia(t); poe(t, corte, mes); }} onBlur={() => { if (n < 1 || n > 31) setDia(f ? String(f.dia) : ""); }} /></label>
+          <label><span>Do mês</span><select value={mes < 0 && !mesmo ? 0 : mes} aria-label="Em que mês o dinheiro cai" data-prazo-mes onChange={(e) => { const m = Number(e.target.value); setMes(m); poe(dia, corte, m); }}>{mesmo && <option value={-1}>mesmo mês</option>}<option value={0}>seguinte</option>{Array.from({ length: 11 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 2} meses depois</option>)}</select></label>
+          <label><span>Plantões até o dia</span><input className="lg" inputMode="numeric" value={corte} placeholder="fim do mês" aria-label="Até que dia os plantões contam no mês do hospital (vazio: fim do mês)" data-prazo-corte onChange={(e) => { const t = so2(e.target.value); setCorte(t); poe(dia, t, mes); }} onBlur={() => { if (corte && !nc) setCorte(""); }} /></label>
+        </> : <label><span>Dias depois do plantão</span><input inputMode="numeric" value={dias} placeholder="0" aria-label="Dias depois do plantão" data-prazo-num onChange={(e) => { const t = e.target.value.replace(/\D/g, "").slice(0, 3); setDias(t); if (t) onChange(Number(t)); }} /></label>}
       </div>
-      {diaOutro && <label className="pf-sel">Dia <select value={dia} onChange={(e) => muda({ dia: Number(e.target.value) })} aria-label="Dia do pagamento" data-prazo-dia-lista>{Array.from({ length: 31 }, (_, k) => <option key={k + 1} value={k + 1}>{k + 1}</option>)}</select></label>}
-      <div className="pf-l">Quais plantões entram em cada pagamento?</div>
-      <div className="pf-g cortes" role="group" aria-label="Como o hospital conta o mês" data-prazo-corte>
-        {CORTES.map(([c, t, s2]) => { const on = !corteOutro && corte === c; return <button key={c} type="button" className={`plf-t pf-b ${on ? "on" : ""}`} aria-pressed={on} data-v={c} onClick={() => { setCorteOutro(false); muda({ corte: c }); }}><b>{t}</b><small>{c ? "de cada mês" : s2}</small></button>; })}
-        <button type="button" className={`plf-t pf-b ${corteOutro ? "on" : ""}`} aria-pressed={corteOutro} data-v="outro" onClick={() => setCorteOutro(true)}><b>Outro</b><small>intervalo</small></button>
-      </div>
-      {corteOutro && <label className="pf-sel">Conta <select value={corte} onChange={(e) => muda({ corte: Number(e.target.value) })} aria-label="Como o hospital conta o mês" data-prazo-corte-lista>
-        <option value={0}>de 1 a 31</option>
-        {Array.from({ length: 28 }, (_, k) => <option key={k + 1} value={k + 1}>de {k + 2} a {k + 1}</option>)}
-      </select></label>}
-      {corte > 0 && dia > corte && <div className="pf-g mes" role="group" aria-label="Mês do pagamento" data-prazo-mes>
-        {[[0, "No mês seguinte"], [1, "No mesmo mês"]].map(([k, t]) => { const on = (mesmo ? 1 : 0) === k; return <button key={k} type="button" className={`plf-t pf-b ${on ? "on" : ""}`} aria-pressed={on} data-v={k} onClick={() => muda({ mesmo: k === 1 })}><b>{t}</b></button>; })}
-      </div>}
-      <div className="prazo-ex" data-prazo-ex>{ex ? <>Plantão de {curto(ex[0])} cai {curto(pagEm(ex[0], v))} · de {curto(ex[1])} cai {curto(pagEm(ex[1], v))}</> : <>Plantão de qualquer dia de {(MONTHS_PT[m] || "").toLowerCase()} cai {curto(pagEm(dateStr(y, m, 10), v))}</>}</div>
+      {fixo && !outro ? <div className="ph-res" data-prazo-ex><span>Plantão de {curto(ref)} cai em</span><b>{fmtDatePt(pagEm(ref, v))}</b>{entra && <small>entra no mês de {entra[0]} a {entra[1]}</small>}{atr > 0 && <em data-prazo-atraso>Paga {atr} meses depois. Fica marcado em Quem me deve.</em>}</div>
+        : outro && !sem && v >= 0 && dias !== "" ? <div className="ph-res" data-prazo-ex><span>Plantão de {curto(ref)} cai em</span><b>{fmtDatePt(pagEm(ref, v))}</b></div>
+          : antigo && !outro ? <div className="ph-res" data-prazo-hoje><span>Hoje está: <strong>{antigo}</strong></span></div>
+            : outro ? <div className="ph-res" data-prazo-falta><span>{sem ? "Escreva quantos dias." : <>Escreva quantos dias. Até lá vale: <strong>{fixo ? fixoTxt(v) : antigo}</strong></>}</span></div> : null}
+      <button type="button" className="ph-link" data-prazo-outro onClick={() => setOutro(!outro)}>{outro ? "Paga num dia do mês" : "Paga de outro jeito"}</button>
     </div>
   );
 }
-function PrazoPicker({ unit, value, onChange }) {
-  const presets = unit === "dias" ? [0, 30, 60, 90] : [0, 1, 2, 3];
-  // 13/12/2026: value null = ainda sem resposta (hospital novo): nenhum botão vem marcado
-  const sem = value === null || value === undefined;
-  const v = Number(value || 0);
-  const [custom, setCustom] = useState(!sem && v >= 0 && !presets.includes(v));
-  const fixo = unit === "dias" && v < 0;
+function PrazoPicker({ unit, value, onChange, refIso }) {
+  if (unit === "dias") return <PrazoHospital value={value} onChange={onChange} refIso={refIso} />;
+  return <PrazoMeses value={value} onChange={onChange} />;
+}
+// cargo fixo e receita de todo mês: em que mês cai o mês trabalhado
+function PrazoMeses({ value, onChange }) {
+  const presets = [0, 1, 2, 3], v = Number(value || 0);
+  const [custom, setCustom] = useState(!presets.includes(v)), [txt, setTxt] = useState(presets.includes(v) ? "" : String(v)); // em branco não muda o prazo (26/12/2026)
   return (
     <div>
-      {/* 13/12/2026: botões do mesmo tamanho numa grade (antes eram etiquetas soltas que quebravam de linha) */}
-      <div className={`pz ${unit}`} role="group" aria-label={unit === "dias" ? "Prazo de pagamento" : "Mês em que cai"}>
-        {presets.map((p) => { const on = !sem && !custom && !fixo && v === p; const r = unit === "dias" ? (p === 0 ? ["No dia", "do plantão"] : [String(p), "dias"]) : (p === 0 ? ["No", "mês"] : ["+" + p, p === 1 ? "mês" : "meses"]);
-          return <button key={p} type="button" className={`plf-t pz-b ${on ? "on" : ""}`} aria-pressed={on} aria-label={prazoText(unit, p)} onClick={() => { setCustom(false); onChange(p); }}><b>{r[0]}</b><small>{r[1]}</small></button>; })}
-        {unit === "dias" && <button type="button" className={`plf-t pz-b ${fixo ? "on" : ""}`} aria-pressed={fixo} aria-label="Dia fixo do mês" data-prazo-fixo onClick={() => { setCustom(false); onChange(fixo ? v : -15); }}><b>Dia fixo</b><small>do mês</small></button>}
-        <button type="button" className={`plf-t pz-b ${custom ? "on" : ""}`} aria-pressed={custom} aria-label="Outro prazo" onClick={() => { setCustom(true); if (sem) onChange(0); }}><b>Outro</b><small>prazo</small></button>
+      <div className="pz meses" role="group" aria-label="Mês em que cai">
+        {presets.map((p) => { const on = !custom && v === p; return <button key={p} type="button" className={`plf-t pz-b ${on ? "on" : ""}`} aria-pressed={on} aria-label={prazoText("meses", p)} onClick={() => { setCustom(false); onChange(p); }}><b>{p === 0 ? "No" : "+" + p}</b><small>{p < 2 ? "mês" : "meses"}</small></button>; })}
+        <button type="button" className={`plf-t pz-b ${custom ? "on" : ""}`} aria-pressed={custom} aria-label="Outro prazo" data-prazo-outro onClick={() => { if (!custom) setTxt(""); setCustom(true); }}><b>Outro</b><small>prazo</small></button>
       </div>
-      {fixo && <PrazoFixo v={v} onChange={onChange} />}
-      {custom && !fixo && <input type="number" inputMode="numeric" min="0" style={{ marginTop: 8 }} value={v || ""} placeholder={unit === "dias" ? "Número de dias (ex: 45)" : "Número de meses (ex: 4)"} onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} />}
+      {custom && <><input inputMode="numeric" style={{ marginTop: 8 }} value={txt} placeholder="Quantos meses depois? Ex.: 4" aria-label="Número de meses" data-prazo-num autoFocus={!v || presets.includes(v)} onChange={(e) => { const t = e.target.value.replace(/\D/g, "").slice(0, 2); setTxt(t); if (t) onChange(Number(t)); }} />
+        {!txt && <small className="pz-falta" data-prazo-falta>Escreva o número. Até lá vale: {prazoText("meses", v)}.</small>}</>}
     </div>
   );
 }
@@ -1571,15 +1642,17 @@ function Aviso() {
   const fechar = () => { clearTimeout(tm.current); if (prefersReducedMotion()) { setA(null); vis.current = false; return; } setSai(true); clearTimeout(tmSai.current); tmSai.current = setTimeout(() => { setA(null); setSai(false); vis.current = false; }, 200); };
   useEffect(() => {
     // com Desfazer, o aviso fica um pouco mais (6 s); sem botão, 4,2 s; enquanto o dedo ou o mouse estiver em cima, não some
-    const h = (ev) => { clearTimeout(tm.current); clearTimeout(tmSai.current); setSai(false); const d = ev.detail || {}; setA((ant) => ({ ...d, k: vis.current && ant ? ant.k : Date.now(), n: Date.now() })); vis.current = true; if (!d.fixo) tm.current = setTimeout(fechar, d.desfazer ? 6000 : 4200); };
+    const h = (ev) => { clearTimeout(tm.current); clearTimeout(tmSai.current); setSai(false); setPausa(false); const d = ev.detail || {}; setA((ant) => ({ ...d, k: vis.current && ant ? ant.k : Date.now(), n: Date.now() })); vis.current = true; if (!d.fixo) tm.current = setTimeout(fechar, d.desfazer ? 6000 : 4200); };
     window.addEventListener("sallos-aviso", h); return () => { window.removeEventListener("sallos-aviso", h); clearTimeout(tm.current); clearTimeout(tmSai.current); };
   }, []);
   const [pausa, setPausa] = useState(false);
+  const usado = useRef(null); // aviso cujo botão já foi tocado: enquanto ele desce, um segundo toque não desfaz de novo
   if (!a) return null;
+  const umaVez = (f) => () => { if (usado.current === a) return; usado.current = a; f(); };
   const segura = () => { clearTimeout(tm.current); setPausa(true); };
   const solta = () => { if (!a.fixo) { clearTimeout(tm.current); tm.current = setTimeout(fechar, 2500); } };
-  const btOutro = a.outro ? <button type="button" className="aviso-outro" id="aviso-outro" onClick={() => { a.outro(); fechar(); }}>Outro valor?</button> : null;
-  const btDesf = a.desfazer ? <button type="button" onClick={() => { a.desfazer(); vibrar(6); fechar(); }}>{a.acao || "Desfazer"}</button> : null;
+  const btOutro = a.outro ? <button type="button" className="aviso-outro" id="aviso-outro" onClick={umaVez(() => { a.outro(); fechar(); })}>Outro valor?</button> : null;
+  const btDesf = a.desfazer ? <button type="button" onClick={umaVez(() => { a.desfazer(); vibrar(6); fechar(); })}>{a.acao || "Desfazer"}</button> : null;
   // 25/12/2026: com dois botões (Outro valor? e Desfazer) o texto ficava "Recebido: U…" no celular. Agora os botões andam juntos
   // e descem para a linha de baixo quando o texto não cabe ao lado; no computador continua tudo numa linha
   const dois = !!(btOutro && btDesf);
@@ -1928,7 +2001,8 @@ function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
   }
   let acc = 0; semanas.forEach((w) => { acc += w.entra - w.sai; w.sobra = acc; });
   const fim = acc;
-  const ateHoje = (() => { let a = 0; for (let d = 1; d <= Math.min(corte, dias); d++) { const f = fluxoDia[d]; if (f) a += f.entra - f.sai; } return a; })();
+  // 26/12/2026: só o que já caiu e já foi pago; o atrasado não conta como dinheiro na mão
+  const ateHoje = semanas.reduce((a, w) => a + w.itens.reduce((x, it) => x + (it.ok ? (it.in ? it.v : -it.v) : 0), 0), 0), falta = Math.abs(ateHoje - fim) > 0.005;
   const atual = semanas.findIndex((w) => corte >= w.ini && corte <= w.fim);
   const [aberta, setAberta] = useState(null);
   const maior = Math.max(1, ...semanas.map((w) => Math.max(w.entra, w.sai)));
@@ -1936,8 +2010,8 @@ function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
   return (
     <div className="dflx sem">
       <div className="dflx-kpis">
-        {corte > 0 && corte < dias && <div><small>Sobrou até hoje</small><b className="mono" style={{ color: ateHoje >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(ateHoje)}</b></div>}
-        <div><small>{corte >= dias ? "Sobrou no mês" : "Vai sobrar no mês"}</small><b className="mono" style={{ color: fim >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(fim)}</b></div>
+        {corte > 0 && (corte < dias || falta) && <div><small>Sobrou até hoje</small><b className="mono" style={{ color: ateHoje >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(ateHoje)}</b></div>}
+        <div><small>{corte >= dias && !falta ? "Sobrou no mês" : corte >= dias ? "Contando o que falta" : "Vai sobrar no mês"}</small><b className="mono" style={{ color: fim >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(fim)}</b></div>
       </div>
       <div className="sem-tab" role="table" aria-label="O dinheiro do mês por semana">
         <div className="sem-l sem-h" role="row"><span>Semana</span><span>Entrou</span><span>Saiu</span><span>Sobra até aqui</span></div>
@@ -1952,7 +2026,7 @@ function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
             {aberta === k && (
               <div className="sem-det">
                 {w.itens.length === 0 ? <div className="dflx-vazio">Nada entrou nem saiu nesta semana.</div> : w.itens.sort((a, b) => a.dia - b.dia).map((it) => (
-                  <div key={it.k} className="dflx-it"><span><b>{it.nome}</b><small>dia {it.dia} · {it.in ? (it.ok ? "caiu na conta" : "a receber") : (it.ok ? "paga" : "a pagar")}</small></span><b className="mono" style={{ color: it.in ? "#15803D" : "#B91C1C" }}>{it.in ? "+ " : "− "}{fmtBRL(it.v)}</b></div>
+                  <div key={it.k} className="dflx-it"><span><b>{it.nome}</b><small>dia {it.dia} · {it.n > 1 ? it.n + " plantões · " : ""}{it.in ? (it.ok ? "caiu na conta" : "a receber") : (it.ok ? "paga" : "a pagar")}</small></span><b className="mono" style={{ color: it.in ? "#15803D" : "#B91C1C" }}>{it.in ? "+ " : "− "}{fmtBRL(it.v)}</b></div>
                 ))}
               </div>
             )}
@@ -1990,13 +2064,13 @@ function DespesasMeses({ history12 = [], viewYear, viewMonth, onOpen }) {
 }
 function DProximos({ incomeItems = [], expenseItems = [], max = 6, onVer }) {
   const hoje = todayStr();
-  const l = [...incomeItems.filter((i) => !i.recebido).map((i) => ({ k: i.key, nome: i.nome, d: i.dateIso, v: Number(i.net) || 0, in: true, ok: i.toggle })),
+  const l = [...juntarPag(incomeItems.filter((i) => !i.recebido), { porDia: true }).map((i) => ({ k: i.key, n: i.n || 1, nome: i.nome, d: i.dateIso, v: Number(i.net) || 0, in: true, ok: i.toggle })),
     ...expenseItems.filter((e) => !e.paid).map((e) => ({ k: e.key, nome: e.description, d: e.dateIso, v: Number(e.amount) || 0, in: false, ok: e.toggle }))].sort((a, b) => String(a.d).localeCompare(String(b.d)));
   if (!l.length) return <div className="empty-state" style={{ padding: "12px 0" }}>Nada pendente neste mês.</div>;
   return (
     <div className="dprox">
       {l.slice(0, max).map((x) => { const atras = x.d < hoje; return (
-        <div key={x.k}><span><b>{x.nome}</b><small>{atras && x.in ? "atrasado desde " + fmtDatePt(x.d).slice(0, 5) : atras ? "venceu em " + fmtDatePt(x.d).slice(0, 5) : x.d === hoje ? "hoje" : fmtDatePt(x.d).slice(0, 5)}</small></span>
+        <div key={x.k}><span><b>{x.nome}</b><small>{atras && x.in ? "atrasado desde " + fmtDatePt(x.d).slice(0, 5) : atras ? "venceu em " + fmtDatePt(x.d).slice(0, 5) : x.d === hoje ? "hoje" : fmtDatePt(x.d).slice(0, 5)}{x.n > 1 ? ` · ${x.n} plantões` : ""}</small></span>
           <b className={`mono dprox-v ${x.in ? (atras ? "atr" : "in") : "out"}`}>{x.in ? "+" : "−"} {fmtBRL(x.v)}</b>
           {x.ok && <button type="button" className={`dprox-ok ${x.in ? "in" : "out"}`} title={x.in ? "Marcar como recebido" : "Marcar como paga"} onClick={() => x.ok()}><IconCheck size={13} />{x.in ? "Recebi" : "Paguei"}</button>}</div>
       ); })}
@@ -2185,8 +2259,8 @@ const AJUDA = [
   { t: 1, q: "Dá para lançar falando?", r: "Dá. Segure o botão + e diga, por exemplo: peguei um plantão sexta na UPA Norte. Você confere antes de salvar.", k: "voz voice microfone perguntar" },
   { t: 1, q: "Qual a diferença entre o modo Simples e o Completo?", r: "O Simples tem plantões, recebimentos, contas e quem te deve. O Completo soma investimentos, metas e impostos. Troque na engrenagem, em Modo do app: nada se perde.", ir: "backup", k: "sumiu tela impostos metas" },
   { q: "Como coloco um cargo fixo, com salário?", r: "Toque no + e em Cargo fixo. Marque os dias, o salário e quando ele cai. Depois entra sozinho todo mês.", ir: "calendario", k: "diarismo coordenação rotina não trabalhei" },
-  { q: "O hospital paga num dia certo do mês. Como coloco?", r: "Ao lançar, em Quando esse hospital paga?, toque em Dia fixo do mês. Se o hospital já existe, toque antes em Mudar.", ir: "calendario", k: "prazo pagamento 30 dias fechamento" },
-  { q: "O valor do plantão ou o salário mudou. E agora?", r: "Abra o plantão ou o cargo, escreva o valor novo e escolha Daqui em diante. O que passou não muda.", ir: "calendario", k: "aumento reajuste imposto" },
+  { q: "O hospital paga num dia certo do mês. Como coloco?", r: "Ao lançar, escreva o dia em que ele paga e até que dia os plantões contam no mês dele. Se ele sempre atrasa, mude o mês para 2 ou 3 meses depois. Se o hospital já existe, toque antes em Mudar.", ir: "calendario", k: "fim do mês fechamento prazo pagamento 30 dias fechamento" },
+  { q: "O valor do plantão ou o salário mudou. E agora?", r: "Abra o plantão, escreva o valor novo e escolha Só este ou todos daquele dia da semana. No cargo, escolha Daqui em diante. O que passou não muda.", ir: "calendario", k: "aumento reajuste imposto" },
   { q: "Passei ou troquei um plantão. Como anoto?", r: "Segure o + e diga: passei o plantão do dia 20, ou troquei com o Fernando. O app pergunta o que faltar e você confirma.", ir: "calendario", k: "colega à vista troca" },
   { q: "Vou tirar férias. O app ajuda?", r: "Sim. Na Agenda, toque em Férias e escolha os dias. Ele mostra os plantões para passar e se as contas continuam pagas.", ir: "calendario" },
   { q: "Como paro uma conta de todo mês?", r: "Vá ao mês em que ela acaba, arraste a conta para a esquerda e toque em Apagar (no computador, lápis e Excluir). Os meses de antes ficam.", ir: "despesas", k: "apagar excluir conta fixa" },
@@ -2234,7 +2308,7 @@ function baixarAgenda(shifts, vinculoMap) {
   const lista = shifts.filter((x) => x.date >= hoje && !x.passado).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   lista.forEach((x) => {
     const v = vinculoMap[x.vinculoId], nome = v ? v.nome : "Plantão", h0 = x.periodo === "SN" ? 19 : 7, dur = Number(x.hours) > 0 ? Number(x.hours) : 12;
-    const fim = new Date(x.date + "T00:00:00"); fim.setHours(h0 + dur); const isoF = isoDe(fim);
+    const fim = new Date(x.date + "T00:00:00"); fim.setMinutes(Math.round((h0 + dur) * 60)); /* em minutos: 6h30 não vira 6h */ const isoF = isoDe(fim);
     l.push("BEGIN:VEVENT", "UID:sallos-" + esc(x.id) + "@sallos.com.br", "DTSTAMP:" + stamp, "DTSTART:" + fmt(x.date, h0, 0), "DTEND:" + fmt(isoF, fim.getHours(), fim.getMinutes()),
       "SUMMARY:" + esc("Plantão" + (x.periodo ? " " + x.periodo : "") + " · " + nome), "END:VEVENT");
   });
@@ -2589,6 +2663,58 @@ function FolgaLinha({ c, onAbrir, desk = false }) {
   );
 }
 // "O hospital pagou certo?" (14/12/2026): depois do Recebi, a pessoa diz quanto caiu de fato; o saldo passa a usar esse valor
+// 26/12/2026 (pedido do João): o hospital paga um valor só. Os plantões do mesmo hospital que caem juntos viram um pagamento, com a soma;
+// cada plantão fica em `partes` e só aparece ao tocar. Só para mostrar: as contas do app continuam plantão por plantão.
+// porDia: junta só o que cai no mesmo dia (agenda, próximos lançamentos, aviso da manhã). Sem ele, junta o mês do pagamento (Recebimentos, Hoje, Quem me deve).
+// Recebido, já era para ter caído e ainda vai cair nunca se misturam; plantão passado à vista fica sozinho.
+function juntarPag(itens, { porDia = false, sempre = false } = {}) {
+  const hoje = todayStr(), m = new Map(), out = [];
+  (itens || []).forEach((it) => {
+    if (it.tipo !== "plantao" || !it.vinculoId || it.passado || !(it.ref && it.ref.t === "shift")) { out.push(it); return; }
+    const d = String(it.dateIso || ""), k = "pg-" + [it.vinculoId, porDia ? d : d.slice(0, 7), it.recebido ? "r" : porDia ? "a" : d <= hoje ? "v" : "f"].join("|");
+    if (!m.has(k)) { const g = { k, l: [] }; m.set(k, g); out.push(g); }
+    m.get(k).l.push(it);
+  });
+  return out.map((g) => {
+    if (!g.l) return g;
+    if (g.l.length === 1 && !sempre) return g.l[0];
+    const l = [...g.l].sort((a, b) => String(a.trab || "").localeCompare(String(b.trab || ""))), b = l[0], datas = l.map((x) => String(x.dateIso || "")).sort();
+    const soma = (f) => Math.round(l.reduce((a, x) => a + (Number(x[f]) || 0), 0) * 100) / 100, feito = !!b.recebido, esperado = soma("esperado");
+    const ini = datas[0], fim = datas[datas.length - 1], dm = (x) => fmtDatePt(x).slice(0, 5);
+    return { ...b, key: g.k, n: l.length, partes: l, gross: soma("gross"), net: soma("net"), esperado, dateIso: ini, ateIso: fim, dateLabel: `${l.length} plantões · ${ini === fim ? dm(ini) : dm(ini) + " a " + dm(fim)}`,
+      marca: null, ref: { t: "pag" }, removable: false, remove: null, volta: null,
+      toggle: comAviso(() => l.forEach((x) => x.toggle(true)), feito, "rec", b.nome, b.abrirOutro ? () => b.abrirOutro({ partes: l.map((x) => ({ id: x.ref.id, esperado: x.esperado })), nome: b.nome, esperado }) : null, feito ? () => l.forEach((x) => (x.volta ? x.volta() : x.toggle(true))) : null) };
+  });
+}
+// "5 plantões · cai 30/01"; um só: "plantão de ter 22/12 · cai 30/01"
+function pagTxt(it) {
+  const dm = (x) => fmtDatePt(x).slice(0, 5), hoje = todayStr(), a = String(it.dateIso || ""), b = String(it.ateIso || a);
+  const quando = a === b ? dm(a) : `${dm(a)} a ${dm(b)}`;
+  const q = it.recebido ? `de ${quando}` : a === hoje && b === hoje ? "cai hoje" : a < hoje ? `atrasado desde ${dm(a)}` : `cai ${quando}`;
+  if (it.partes) return `${it.n} ${it.n === 1 ? "plantão" : "plantões"} · ${q}`;
+  const sem = it.trab ? ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(it.trab + "T12:00:00").getDay()] : "";
+  return `Plantão ${dm(it.trab || a)}${sem ? " " + sem : ""}${it.trab === a && (it.recebido || a > hoje) ? "" : " · " + q}`;
+}
+// os plantões de um pagamento, atrás de um toque: dia, valor e Recebi de cada um (o hospital que paga só uma parte)
+function PagPartes({ it, editor, editKey, setEditKey }) {
+  const dm = (x) => fmtDatePt(x).slice(0, 5), sem = (x) => ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(x + "T12:00:00").getDay()];
+  return (
+    <div className="pg-partes">
+      {it.partes.map((x) => { const ab = editKey === x.key; return (
+        <React.Fragment key={x.key}>
+          <div className={`pg-p ${ab ? "aberta" : ""}`} data-parte={x.key}>
+            <button type="button" className="pg-t" aria-expanded={ab} aria-label={`Editar plantão de ${dm(x.trab)}`} onClick={() => setEditKey(ab ? null : x.key)}>{dm(x.trab)}<small>{sem(x.trab)}</small></button>
+            <span className="mono">{fmtBRL(x.net)}</span>
+            {x.recebido
+              ? <button type="button" className="pl-ok" onClick={x.toggle} aria-label={`Desmarcar plantão de ${dm(x.trab)}`}><IconCheck size={13} color="currentColor" /> recebido</button>
+              : <button type="button" className="pl-rb" onClick={x.toggle} aria-label={`Marcar só o plantão de ${dm(x.trab)} como recebido`}>Recebi</button>}
+          </div>
+          {ab && editor && <div className="fz-ed pl-ed">{editor(x)}</div>}
+        </React.Fragment>
+      ); })}
+    </div>
+  );
+}
 function ValorCaiuSheet({ v, onSalvar, onClose }) {
   useVoltar(true, onClose);
   const [valor, setValor] = useState(v.esperado || 0);
@@ -3179,9 +3305,22 @@ const getCloudCfg = () => {
 // fica o valor deste aparelho quando ele mudou desde a última sincronização; senão, vale o que veio da nuvem
 function juntarConfig(base, remoto, local) {
   const b = base || {}, r = remoto || {}, l = local || {}, igual = (x, y) => stableStr(x) === stableStr(y);
-  const nivel = (bb, rr, ll) => { const out = { ...rr }; Object.keys(ll || {}).forEach((k) => { if (!igual((bb || {})[k], ll[k])) out[k] = ll[k]; }); return out; };
+  const nivel = (bb, rr, ll) => { const out = { ...rr }; Object.keys(ll || {}).forEach((k) => { if (!igual((bb || {})[k], ll[k])) out[k] = rr && rr[k] !== undefined ? juntar3((bb || {})[k], rr[k], ll[k]) : ll[k]; }); return out; };
   const out = nivel(b, r, l);
   ["contab", "cotacoes", "limits", "importedKeys"].forEach((k) => { if (r[k] && l[k] && typeof r[k] === "object" && !Array.isArray(r[k])) out[k] = nivel((b || {})[k], r[k], l[k]); });
+  return out;
+}
+// 26/12/2026: lista mexida nos dois aparelhos (eventos, férias, escala, notas, histórico): entra o que cada um criou, sai o que cada um
+// apagou. Só para listas de itens com código (id), dia (d) ou hora (em); nas outras vale a deste aparelho
+function juntarLista(base, remoto, local) {
+  const ch = (x) => (x && typeof x === "object" ? x.id || x.d || x.em : null), b0 = Array.isArray(base) ? base : [];
+  if (![...remoto, ...local].every(ch)) return local;
+  const mapa = (l) => new Map(l.map((x) => [String(ch(x)), x])), B = mapa(b0), R = mapa(remoto), L = mapa(local), out = [];
+  if (R.size !== remoto.length || L.size !== local.length) return local;
+  remoto.forEach((x) => { const k = String(ch(x)); if (L.has(k)) out.push(juntar3(B.get(k), x, L.get(k))); else if (!B.has(k) || stableStr(B.get(k)) !== stableStr(x)) out.push(x); });
+  local.forEach((x) => { const k = String(ch(x)); if (!R.has(k) && (!B.has(k) || stableStr(B.get(k)) !== stableStr(x))) out.push(x); });
+  const campo = out[0] && ["data", "d", "em"].find((c) => out.every((x) => typeof x[c] === "string")); // continuam na ordem do tempo
+  if (campo) { const v = (x) => x[campo] + (campo === "data" ? x.hora || "" : ""), desce = local.length > 1 && v(local[0]) > v(local[local.length - 1]); out.sort((x, y) => (desce ? -1 : 1) * v(x).localeCompare(v(y))); }
   return out;
 }
 // junta três versões de um item (a última que os dois viram, a da nuvem e a deste aparelho), campo a campo e por dentro
@@ -3190,10 +3329,18 @@ function juntar3(base, remoto, local) {
   const ig = (x, y) => stableStr(x) === stableStr(y);
   if (ig(local, base)) return remoto;
   if (ig(remoto, base) || ig(remoto, local)) return local;
+  if (Array.isArray(remoto) && Array.isArray(local)) return juntarLista(base, remoto, local);
   const obj = (v) => v && typeof v === "object" && !Array.isArray(v);
   if (!obj(local) || !obj(remoto)) return local;
   const b = obj(base) ? base : {}, out = {};
   new Set([...Object.keys(remoto), ...Object.keys(local)]).forEach((k) => { const v = juntar3(b[k], remoto[k], local[k]); if (v !== undefined) out[k] = v; });
+  return out;
+}
+// o mesmo plantão da repetição criado em dois aparelhos (mesmo id, sem versão em comum): vale o da nuvem, e "Recebi" de qualquer um fica
+const daRepeticao = (x) => !!(x && x.serie && String(x.id) === x.serie + "-" + x.date);
+function juntarCriado(remoto, local) {
+  const out = { ...local, ...remoto };
+  if (local.recebido && !remoto.recebido) ["recebido", "recebidoEm", "recebidoValor"].forEach((k) => { if (local[k] !== undefined) out[k] = local[k]; });
   return out;
 }
 // primeira vez que este aparelho entra numa conta que já tem ajustes (25/12/2026): soma os dois. A conta vale onde os dois têm algo;
@@ -3810,6 +3957,7 @@ function App() {
   const [saidaAviso, setSaidaAviso] = useState(""); // aviso mostrado na tela de entrar (ex.: depois de excluir a conta)
   const [recovery, setRecovery] = useState(false);
   const [cloud, setCloud] = useState({ status: getCloudCfg() ? "loading" : "off", msg: "" });
+  const cloudRef = useRef(""); cloudRef.current = cloud.status;
   const syncedRef = useRef(null);
   const pulledRef = useRef(false);
   const pushingRef = useRef(false);
@@ -3899,7 +4047,7 @@ function App() {
             if (r.deleted) { tirar.add(n); if (sj !== null) { trazer.push([c, r.id, sj]); after.push([c, r.id, sj]); } return; }
             if (sj === null) return; // apagado lá e mudado aqui: fica o daqui
             let b = null; try { b = base ? JSON.parse(base) : null; } catch (e) {}
-            const junto = juntar3(b, x.data, r.data), jj = stableStr(junto);
+            const junto = !b && daRepeticao(r.data) ? juntarCriado(x.data, r.data) : juntar3(b, x.data, r.data), jj = stableStr(junto);
             rows[n] = { ...r, data: junto }; trazer.push([c, r.id, jj]);
             const iA = after.findIndex((a) => a[0] === c && a[1] === r.id); if (iA >= 0) after[iA] = [c, r.id, jj];
           });
@@ -3957,9 +4105,11 @@ function App() {
       server[c].forEach((it) => {
         const id = String(it.id);
         if (snap[id] !== undefined) {
-          const mexido = sujosRef.current.has(c + "|" + id);
-          if (!localMap[id] && mexido) return;                                  // apagado neste aparelho sem internet
-          if (localMap[id] && mexido && stableStr(localMap[id]) !== snap[id]) { result.push(localMap[id]); return; } // editado sem internet
+          // 26/12/2026: o que mudou aqui sem internet se junta com o que mudou na nuvem, campo a campo (antes passava por cima);
+          // apagado aqui e mudado lá: volta, como no envio
+          const mexido = sujosRef.current.has(c + "|" + id), mudouLa = synced[c][id] !== snap[id];
+          if (!localMap[id] && mexido) { if (!mudouLa) return; sujosRef.current.delete(c + "|" + id); }
+          else if (localMap[id] && mexido && stableStr(localMap[id]) !== snap[id]) { result.push(mudouLa ? juntar3(JSON.parse(snap[id]), it, localMap[id]) : localMap[id]); return; }
         }
         result.push(it);
       });
@@ -3967,7 +4117,8 @@ function App() {
       settersRef.current[c](result);
     });
     if (settings && mergeLocal && !prev) settersRef.current.settings(juntarPrimeira(settings, local.settings, { taxRateGeral: 15, contab: CONTAB_DEFAULT }));
-    else if (settings && !(mergeLocal && prev && prev.__settings && stableStr(local.settings) !== prev.__settings)) settersRef.current.settings(settings);
+    else if (settings && mergeLocal && prev && prev.__settings && stableStr(local.settings) !== prev.__settings) { let base = null; try { base = JSON.parse(prev.__settings); } catch (e) {} settersRef.current.settings(juntarConfig(base, settings, local.settings)); }
+    else if (settings) settersRef.current.settings(settings);
     pulledRef.current = true;
     lsSet(OWNER_KEY, sessionRef.current.user.id);
     salvarCursor(rows, null, syncedRef.current);
@@ -4016,7 +4167,13 @@ function App() {
       const editadoAqui = antes !== undefined ? j !== antes && sujosRef.current.has(c + "|" + id) : j !== undefined;
       if (r.deleted) { delete snap[c][id]; if (!editadoAqui && it) (muda[c] = muda[c] || []).push([id, null]); return; }
       const sj = stableStr(r.data); snap[c][id] = sj;
-      if (!editadoAqui && j !== sj) (muda[c] = muda[c] || []).push([id, r.data]);
+      if (editadoAqui) {
+        // 26/12/2026: mudou aqui e lá: junta campo a campo e sobe depois (antes a mudança do outro aparelho se perdia)
+        let n = null;
+        if (antes === undefined) { if (daRepeticao(it)) n = juntarCriado(r.data, it); }
+        else if (sj !== antes) { if (it) n = juntar3(JSON.parse(antes), r.data, it); else { n = r.data; sujosRef.current.delete(c + "|" + id); } } // apagado aqui e mudado lá: volta
+        if (n && stableStr(n) !== j) (muda[c] = muda[c] || []).push([id, n]);
+      } else if (j !== sj) (muda[c] = muda[c] || []).push([id, r.data]);
     });
     COLLECTIONS.forEach((c) => {
       const l = muda[c]; if (!l) return;
@@ -4074,13 +4231,17 @@ function App() {
   // tenta de novo quando a internet volta e atualiza ao reabrir o app
   useEffect(() => {
     if (!session) return;
-    const onOnline = () => pushToCloud();
+    // 26/12/2026: aberto sem internet, o app ainda não baixou nada: quando ela volta, primeiro baixa e só depois envia
+    let baixando = false;
+    const baixar = () => { if (baixando || navigator.onLine === false) return; baixando = true; pullChanges().catch(() => {}).finally(() => { baixando = false; }); };
+    const onOnline = () => (pulledRef.current ? pushToCloud() : baixar());
     const onVis = () => {
-      if (document.visibilityState !== "visible" || !pulledRef.current) return;
+      if (document.visibilityState !== "visible") return;
+      if (!pulledRef.current) { if (cloudRef.current === "offline") baixar(); return; }
       if (computeDiff().rows.length) pushToCloud();
       else pullChanges().catch(() => {});
     };
-    const iv = setInterval(() => { if (computeDiff().rows.length) pushToCloud(); }, 30000);
+    const iv = setInterval(() => { if (!pulledRef.current) { if (cloudRef.current === "offline") baixar(); return; } if (computeDiff().rows.length) pushToCloud(); }, 30000);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVis);
     return () => { clearInterval(iv); window.removeEventListener("online", onOnline); document.removeEventListener("visibilitychange", onVis); };
@@ -4117,6 +4278,7 @@ function App() {
   // 13/12/2026: "Sair da conta" e "Excluir conta" tiram deste aparelho tudo o que é da pessoa: dados, cópia de proteção,
   // notas fiscais guardadas, papéis e dividendos, a conta do "menos plantões" e a lista de lembretes do celular
   const limparAparelho = () => {
+    sujosRef.current = new Set(); antesRef.current = null; // 26/12/2026: esvaziar o aparelho não é a pessoa apagando: sem marcas para o próximo login
     [STORAGE_KEY, OWNER_KEY, SYNCED_KEY, CURSOR_KEY, ESTRAGADO_KEY, "mediplan-prov", "mediplan-anl-prov", "mediplan-intradia", "mediplan-menos-plantoes", "mediplan-resumo-visto", "mediplan-retro-visto",
       "mediplan-lembrete-carteira", "mediplan-avisos-fora", "mediplan-dicas-fora", "mediplan-rf-volta", "mediplan-push-em", "mediplan-inv-ordem", "mediplan-org-previstos",
       "mediplan-semana-ia", "mediplan-grafico-linhas", "mediplan-rf-indices", "mediplan-aceite", "mediplan-google-aceite", "mediplan-perfil-ok", "mediplan-perfil-depois", "mediplan-instalar-conta", TRAVA_ERROS].forEach((k) => lsSet(k, null));
@@ -4143,7 +4305,7 @@ function App() {
       try { const sb = await getSupabase(cloudCfg); await sb.auth.signOut(); } catch (e) {}
       pulledRef.current = false; syncedRef.current = null;
       COLLECTIONS.forEach((c) => settersRef.current[c]([]));
-      settersRef.current.settings({});
+      settersRef.current.settings({ taxRateGeral: 15 }); // 26/12/2026: aparelho limpo volta ao padrão de quem começa (era 27,5%)
       limparAparelho();
       setSession(null); setAuthNeeded(true);
       return true;
@@ -4181,7 +4343,7 @@ function App() {
       } catch (e) { setCloud({ status: "offline", msg: "Não deu para terminar a exclusão. Confira a internet e tente de novo." }); avisar("Não deu para excluir agora. Confira a internet e tente de novo."); return; }
       pulledRef.current = false; syncedRef.current = null;
       COLLECTIONS.forEach((c) => settersRef.current[c]([]));
-      settersRef.current.settings({});
+      settersRef.current.settings({ taxRateGeral: 15 }); // 26/12/2026: aparelho limpo volta ao padrão de quem começa (era 27,5%)
       limparAparelho();
       ["mediplan-guia", "mediplan-guia-off", "mediplan-aceite"].forEach((k) => lsSet(k, null));
       setSaidaAviso(loginFicou ? "Seus dados foram apagados, mas o login não. Entre de novo e toque em Excluir outra vez para apagar também a cópia de segurança da nuvem (ela some sozinha em 60 dias)." : "Sua conta e seus dados foram excluídos.");
@@ -4204,6 +4366,8 @@ function App() {
 
   // quanto fica com você: nota da sua empresa (o app calcula), Pix como sócio (imposto que a outra empresa já pagou, se informado) ou carteira
   const liquidoVinc = (v, gross) => liquidoDeVinc(v, gross, netOf);
+  const liqPl = (v, s) => liquidoPlantao(v, s, netOf); // líquido de um plantão (o já recebido guarda a porcentagem da época)
+  const liqMes = (v, ck) => { const b = valorNoMes(v, "valorMensal", ck), t = taxaDoMes(v, ck); return t === null ? liquidoVinc(v, b) : b * (1 - t / 100); };
   // dividendos: busca os proventos da B3 de cada ação/FII/ETF (guardado 12 h no aparelho) e cruza com a quantidade na data com
   const [provDados, setProvDados] = useState(() => { try { const c = JSON.parse(localStorage.getItem("mediplan-prov") || "null"); return c && c.dados ? c.dados : {}; } catch (e) { return {}; } });
   const provTks = useMemo(() => provTickers(investments).sort().join(","), [investments]);
@@ -4261,7 +4425,7 @@ function App() {
   const provNosRecebimentos = contab.provRecebimentos !== false;
 
   // 25/12/2026: desmarcar um plantão recebido e tocar em Desfazer devolve o dia em que caiu e o valor que a pessoa escreveu
-  const voltaRecebido = (s) => () => setShifts((prev) => prev.map((x) => (x.id === s.id ? { ...x, recebido: true, ...(s.recebidoEm ? { recebidoEm: s.recebidoEm } : {}), ...(Number(s.recebidoValor) > 0 ? { recebidoValor: s.recebidoValor } : {}) } : x)));
+  const voltaRecebido = (s) => () => setShifts((prev) => prev.map((x) => (x.id === s.id ? { ...x, recebido: true, ...(s.recebidoEm ? { recebidoEm: s.recebidoEm } : {}), ...(Number(s.recebidoValor) > 0 ? { recebidoValor: s.recebidoValor } : {}), ...(temTaxa(s.taxaRec) ? { taxaRec: s.taxaRec } : {}) } : x)));
   const buildIncomeItems0 = (y, m) => {
     const mk = monthKeyOf(y, m);
     const items = [];
@@ -4270,7 +4434,7 @@ function App() {
       const delayed = payDateOf(s) !== s.date;
       items.push({ key: "shift-" + s.id, vinculoId: s.vinculoId, forma: formaDe(v), nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : GOLD,
         tipo: "plantao", dateIso: payDateOf(s), dateLabel: delayed ? `plantão ${fmtDatePt(s.date).slice(0, 5)} · paga em ${fmtDatePt(payDateOf(s))}` : fmtDatePt(s.date), gross: Number(s.gross || 0),
-        net: s.recebido && Number(s.recebidoValor) > 0 ? Number(s.recebidoValor) : liquidoVinc(v, s.gross), esperado: liquidoVinc(v, s.gross), recebidoEm: s.recebidoEm || "",
+        net: s.recebido && Number(s.recebidoValor) > 0 ? Number(s.recebidoValor) : liqPl(v, s), esperado: liqPl(v, s), recebidoEm: s.recebidoEm || "",
         recebido: !!s.recebido, passado: s.passado || "", toggle: () => toggleShiftReceived(s.id), volta: s.recebido ? voltaRecebido(s) : null, removable: true, remove: () => removeShift(s.id), ref: { t: "shift", id: s.id }, marca: { t: "shift", id: s.id }, trab: s.date });
     });
     const refLabel = (ck) => { const [cy, cm] = ck.split("-").map(Number); return MONTHS_ABBR_PT[cm - 1] + "/" + cy; };
@@ -4279,8 +4443,8 @@ function App() {
       const ck = shiftMonthKey(mk, -d);
       if (v.startMonth > ck || !ativoAte(v, ck)) return;
       items.push({ key: "mensal-" + v.id + "-" + ck, vinculoId: v.id, forma: formaDe(v), nome: v.nome, cor: v.cor, tipo: "mensal", dateIso: dateStr(y, m, clampDay(y, m, v.diaRecebimento || 5)),
-        dateLabel: d > 0 ? `dia ${v.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${v.diaRecebimento || 5} · mensal fixo`, gross: valorNoMes(v, "valorMensal", ck), net: liquidoVinc(v, valorNoMes(v, "valorMensal", ck)),
-        recebido: !!(v.recebidoMonths && v.recebidoMonths[ck]), toggle: () => toggleVinculoMensalRecebido(v.id, ck), removable: false, ref: { t: "vinculo", id: v.id }, marca: { t: "mensal", id: v.id, ck } });
+        dateLabel: d > 0 ? `dia ${v.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${v.diaRecebimento || 5} · mensal fixo`, gross: valorNoMes(v, "valorMensal", ck), net: liqMes(v, ck),
+        recebido: !!(v.recebidoMonths && v.recebidoMonths[ck]), volta: taxaDoMes(v, ck) !== null ? () => setVinculos((prev) => prev.map((x) => (x.id === v.id ? { ...x, recebidoMonths: { ...x.recebidoMonths, [ck]: true }, taxaMes: { ...(x.taxaMes || {}), [ck]: v.taxaMes[ck] } } : x))) : null, toggle: () => toggleVinculoMensalRecebido(v.id, ck), removable: false, ref: { t: "vinculo", id: v.id }, marca: { t: "mensal", id: v.id, ck } });
       if (formaDe(v) === "clt") {
         const sal = valorNoMes(v, "valorMensal", mk);
         const extraClt = (k, nome, valor, dia) => items.push({ key: "clt-" + v.id + "-" + mk + "-" + k, vinculoId: v.id, forma: "clt", nome: v.nome + " · " + nome, cor: v.cor, tipo: "mensal", dateIso: dateStr(y, m, clampDay(y, m, dia)),
@@ -4295,7 +4459,7 @@ function App() {
       const ck = shiftMonthKey(mk, -d);
       if (e.startMonth > ck || !ativoAte(e, ck)) return;
       items.push({ key: "extra-" + e.id + "-" + ck, vinculoId: null, forma: e.tipoReceita === "dividendos" ? "div" : e.tipoReceita === "prolabore" ? "clt" : e.tipoReceita === "aluguel" ? "aluguel" : e.tipoReceita ? "outro" : formaDe(e), nome: e.description, cor: SLATE, tipo: "extra", dateIso: dateStr(y, m, clampDay(y, m, e.diaRecebimento || 5)),
-        dateLabel: d > 0 ? `dia ${e.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${e.diaRecebimento || 5} · recorrente`, gross: valorNoMes(e, "amount", ck), net: e.tipoReceita ? liquidoReceita(e, valorNoMes(e, "amount", ck), netOf) : netOf(valorNoMes(e, "amount", ck), e.taxOverride), tipoReceita: e.tipoReceita,
+        dateLabel: d > 0 ? `dia ${e.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${e.diaRecebimento || 5} · recorrente`, gross: valorNoMes(e, "amount", ck), net: taxaDoMes(e, ck) !== null ? valorNoMes(e, "amount", ck) * (1 - taxaDoMes(e, ck) / 100) : e.tipoReceita ? liquidoReceita(e, valorNoMes(e, "amount", ck), netOf) : netOf(valorNoMes(e, "amount", ck), e.taxOverride), tipoReceita: e.tipoReceita,
         recebido: !!(e.recebidoMonths && e.recebidoMonths[ck]), toggle: () => toggleExtraIncomeRecebido(e.id, ck), removable: true, remove: () => removeExtraRecurringIncome(e.id, ck), ref: { t: "extra", id: e.id }, marca: { t: "extra", id: e.id, ck } });
     });
     oneOffIncomes.filter((o) => inMonth(o.date, y, m)).forEach((o) => {
@@ -4316,7 +4480,7 @@ function App() {
     }
     const suf = { ...FORMA_CURTA, div: "dividendos", aluguel: "aluguel" };
     items.forEach((it) => { if (suf[it.forma] && !it.key.startsWith("clt-") && it.tipo !== "provento") it.dateLabel += " · " + suf[it.forma]; });
-    items.forEach((it) => { if (!it.auto) it.toggle = comAviso(it.toggle, it.recebido, "rec", it.nome, it.ref && it.ref.t === "shift" ? () => setValorCaiu({ id: it.ref.id, nome: it.nome, esperado: it.esperado }) : null, it.volta); });
+    items.forEach((it) => { if (it.ref && it.ref.t === "shift") it.abrirOutro = (o) => setValorCaiu(o); if (!it.auto) it.toggle = comAviso(it.toggle, it.recebido, "rec", it.nome, it.ref && it.ref.t === "shift" ? () => setValorCaiu({ id: it.ref.id, nome: it.nome, esperado: it.esperado }) : null, it.volta); });
     return items;
   };
 
@@ -4395,7 +4559,7 @@ function App() {
       // 16/12/2026: a guia do imposto também entra no lembrete (não é conta: pagar não mexe no saldo)
       if (k >= 0 && k < 2 && (contab.modoApp || "completo") !== "simples") { const pv = buildIncomeItems(...(m === 0 ? [y - 1, 11] : [y, m - 1])).filter((i) => i.forma === "pj"); const mkG = monthKeyOf(y, m); contabGuias(contab, y, m, pv.reduce((a, i) => a + (Number(i.gross) || 0), 0), pv.reduce((a, i) => a + Math.max(0, (Number(i.gross) || 0) - (Number(i.net) || 0)), 0)).filter((g) => g.id === "impostos" && !((contab.pagos || {})[mkG] || {})[g.id] && g.data >= ini && g.data <= fim).forEach((g) => out.push({ key: "guia|" + mkG + "|" + g.id, date: g.data, tipo: "despesa", nome: "Imposto da empresa", valor: g.valor })); }
       buildExpenseItems(y, m).forEach((e) => { if (!e.paid && e.amount > 0 && e.dateIso >= ini && e.dateIso <= fim) out.push({ key: e.key, date: e.dateIso, tipo: "despesa", nome: e.description, valor: e.amount }); });
-      buildIncomeItems(y, m).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso >= ini && i.dateIso <= fimRec) out.push({ key: i.key, date: i.dateIso, tipo: "receita", nome: i.nome, valor: i.net }); });
+      juntarPag(buildIncomeItems(y, m), { porDia: true, sempre: true }).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso >= ini && i.dateIso <= fimRec) out.push({ key: i.key, date: i.dateIso, tipo: "receita", nome: i.nome, valor: i.net }); });
       if (k >= 0) vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).forEach((e) => { if (!e.off && e.date >= hoje && e.date <= fim) out.push({ key: "esc-" + e.id, date: e.date, tipo: "escala", nome: v.nome, turno: TURNOS[e.turno] || "", t0: "Escala hoje · " + v.nome, t1: "Escala amanhã · " + v.nome, body: TURNOS[e.turno] || "" }); }));
     }
     shifts.forEach((x) => { if (x.date >= hoje && x.date <= fim && !x.passado) { const v = vinculoMap[x.vinculoId]; const nm = v ? v.nome : "Plantão", hr = x.periodo && PERIODO_HORA[x.periodo] ? PERIODO_HORA[x.periodo].ini : "", tt = [x.periodo, hr && "às " + hr].filter(Boolean).join(" "); out.push({ key: "pl-" + x.id, date: x.date, tipo: "plantao", nome: nm, periodo: x.periodo || "", hora: hr, t0: ["Plantão hoje", tt].filter(Boolean).join(" ") + " · " + nm, t1: ["Plantão amanhã", tt].filter(Boolean).join(" ") + " · " + nm, body: "" }); } });
@@ -4427,7 +4591,7 @@ function App() {
   acaoAvisoRef.current = (it) => {
     const [y, m] = [Number(String(it.date).slice(0, 4)), Number(String(it.date).slice(5, 7)) - 1];
     if (!(y > 2000) || !(m >= 0)) return null;
-    if (it.tipo === "receita") { const i = buildIncomeItems(y, m).find((x) => x.key === it.key); if (!i || typeof i.toggle !== "function") return null; if (!i.recebido) i.toggle(); return { nome: i.nome, desfazer: i.recebido ? null : i.toggle, rec: true }; }
+    if (it.tipo === "receita") { const todosI = buildIncomeItems(y, m), i = juntarPag(todosI, { porDia: true, sempre: true }).find((x) => x.key === it.key) || todosI.find((x) => x.key === it.key); if (!i || typeof i.toggle !== "function") return null; if (!i.recebido) i.toggle(); return { nome: i.nome, desfazer: i.recebido ? null : i.toggle, rec: true }; }
     if (it.tipo === "despesa" && String(it.key).startsWith("guia|")) { const [, mkG, gid] = String(it.key).split("|"); if (((contab.pagos || {})[mkG] || {})[gid]) return null; setContab((p) => ({ ...p, pagos: { ...(p.pagos || {}), [mkG]: { ...((p.pagos || {})[mkG] || {}), [gid]: "pago" } } })); return { nome: "Imposto da empresa", desfazer: () => desfazerGuia(mkG, gid), rec: false }; }
     if (it.tipo === "despesa") { const e = buildExpenseItems(y, m).find((x) => x.key === it.key); if (!e || typeof e.toggle !== "function") return null; if (!e.paid) e.toggle(); return { nome: e.description, desfazer: e.paid ? null : e.toggle, rec: false }; }
     return null;
@@ -4463,7 +4627,7 @@ function App() {
   // dinheiro por dia do mês em tela: o que entra (líquido) e o que sai, para colorir o calendário
   const fluxoDia = {};
   const fluxoAdd = (iso, item) => { const d = Number(String(iso).slice(8, 10)); if (!d) return; const f = (fluxoDia[d] = fluxoDia[d] || { entra: 0, sai: 0, itens: [] }); if (item.in) f.entra += item.v; else f.sai += item.v; f.itens.push(item); };
-  monthIncomeItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.nome, v: Number(it.net) || 0, in: true, ok: !!it.recebido, tipo: it.tipo, fazer: it.toggle }));
+  juntarPag(monthIncomeItems, { porDia: true }).forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.nome, v: Number(it.net) || 0, in: true, ok: !!it.recebido, tipo: it.tipo, fazer: it.toggle, n: it.n || 1, ids: it.partes ? it.partes.map((x) => x.ref.id) : null }));
   monthExpenseItems.forEach((it) => fluxoAdd(it.dateIso, { k: it.key, nome: it.description, v: Number(it.amount) || 0, in: false, ok: !!it.paid, fazer: it.toggle }));
   const monthInvestments = investments.filter((i) => !i.posicaoInicial && inMonth(i.date, viewYear, viewMonth));
   // o que aparece no calendário (Configurações › Calendário): "tudo" (plantões, pagamentos e contas) ou "plantoes" (só plantões)
@@ -4542,6 +4706,32 @@ function App() {
   };
 
   // 16/12/2026: porcentagem igual à da empresa não fica guardada no hospital (assim ele acompanha quando a da empresa mudar)
+  // 26/12/2026 (pedido do João): o imposto que a pessoa põe num hospital fica salvo e já vem escrito no próximo hospital novo (`contab.impostoPadrao`).
+  // É separado do `taxRateGeral`, que continua valendo para os hospitais antigos sem porcentagem própria: guardar o padrão não muda o imposto de ninguém.
+  const impostoGeral = contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0;
+  const impostoPadrao = (() => {
+    const g = contab.impostoPadrao; if (g !== undefined && g !== null && g !== "" && isFinite(Number(g))) return Number(g);
+    // quem já usava: se todos os hospitais com nota têm a mesma porcentagem, é a dela
+    const l = vinculos.filter((v) => formaDe(v) === "pj" && !v.arquivado).map((v) => (v.taxOverride === null || v.taxOverride === undefined || v.taxOverride === "" ? impostoGeral : Number(v.taxOverride)));
+    return l.length && l[0] > 0 && l.every((x) => Math.abs(x - l[0]) < 0.005) ? l[0] : impostoGeral;
+  })();
+  // devolve quem desfaz: o Desfazer do lançamento volta também a porcentagem salva (26/12/2026)
+  const guardarImposto = (n, forma) => {
+    const x = Number(n), antes = contab.impostoPadrao; if (!((forma || "pj") === "pj" && x > 0 && Math.abs(x - impostoPadrao) > 0.004)) return () => {};
+    setContab((c) => ({ ...c, impostoPadrao: x }));
+    return () => setContab((c) => { if (Number(c.impostoPadrao) !== x) return c; const { impostoPadrao: _x, ...resto } = c; return antes === undefined ? resto : { ...resto, impostoPadrao: antes }; });
+  };
+  // Configurações › Hospitais e Impostos › "Hospital novo começa com"
+  // (26/12/2026: só isso mesmo: não mexe nos hospitais que já existem)
+  const mudarImpostoPadrao = (v) => setContab((c) => ({ ...c, impostoPadrao: v }));
+  // a porcentagem nova de um hospital vale daí em diante: o que já caiu guarda a de antes
+  const taxaDeAgora = (v) => Math.round((100 - liquidoVinc(v, 100)) * 1e6) / 1e6;
+  const congelarRecebidos = (v0, novo) => {
+    if (!v0) return; const taxa = taxaDeAgora(v0); if (Math.abs(taxaDeAgora({ ...v0, ...novo }) - taxa) < 0.004) return;
+    setShifts((prev) => prev.some((s) => s.vinculoId === v0.id && s.recebido && !temTaxa(s.taxaRec)) ? prev.map((s) => (s.vinculoId === v0.id && s.recebido && !temTaxa(s.taxaRec) ? { ...s, taxaRec: taxa } : s)) : prev);
+    if (v0.tipo === "mensal") setVinculos((prev) => prev.map((v) => (v.id === v0.id ? guardaTaxaMes(v, taxa) : v)));
+  };
+  const comImposto = (l) => l.map((v) => (formaDe(v) === "pj" && (v.taxOverride === null || v.taxOverride === undefined || v.taxOverride === "") ? { ...v, taxOverride: impostoGeral } : v)); // a tela de lançar mostra o imposto que vale de verdade em cada um
   const taxaPropria = (t) => { if (t === "" || t === null || t === undefined) return null; const n = Number(String(t).replace(",", ".")); if (!isFinite(n)) return null; const emp = contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0; return Math.abs(n - emp) < 0.005 ? null : n; };
   const addVinculo = (data) => {
     const v = { id: uid(), nome: data.nome, cor: data.cor, tipo: data.tipo, forma: data.forma || "pj", clt13: !!data.clt13, feriasMes: data.feriasMes === undefined ? null : data.feriasMes, taxOverride: taxaPropria(data.taxOverride), taxSocio: Number(data.taxSocio) || 0 };
@@ -4581,6 +4771,7 @@ function App() {
   };
   const updateVinculo = (id, data) => { const v0 = vinculos.find((v) => v.id === id);
     if (v0 && v0.tipo === "plantao" && data.prazoPadrao !== undefined && Number(data.prazoPadrao || 0) !== Number(v0.prazoPadrao || 0)) setShifts((prev) => prev.map((s) => s.vinculoId === id && !s.recebido ? { ...s, prazoDias: Number(data.prazoPadrao) || 0, payDate: pagEm(s.date, Number(data.prazoPadrao) || 0) } : s));
+    if (v0) congelarRecebidos(v0, { forma: data.forma || v0.forma || "pj", taxOverride: taxaPropria(data.taxOverride), taxSocio: data.taxSocio === undefined ? v0.taxSocio || 0 : Number(data.taxSocio) || 0 });
     updateVinculo0(id, data); };
   const updateVinculo0 = (id, data) => setVinculos((prev) => prev.map((v) => {
     if (v.id !== id) return v;
@@ -4591,7 +4782,9 @@ function App() {
   }));
   // valor de receita de todo mês: valorDesde "AAAA-MM" (a partir do mês), "" (todos os meses) ou ausente (valor não mudou)
   const comValorExtra = (e, data, n) => { if (data.valorDesde === undefined) return n; const c = comValorDesde(n, "amount", data.amount, data.valorDesde, e); const o = { ...n }; delete o.valores; delete o.valorMes; return { ...o, ...c }; };
-  const updateExtra = (id, data) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? comValorExtra(e, data, { ...e, forma: data.forma || e.forma || "pj", tipoReceita: data.tipoReceita || e.tipoReceita, description: data.description, diaRecebimento: Number(data.diaRecebimento) || 5, prazoMeses: Number(data.prazoMeses) || 0, taxOverride: data.taxOverride === "" || data.taxOverride === null || data.taxOverride === undefined ? null : Number(data.taxOverride) }) : e));
+  const taxaExtra = (e) => (e.tipoReceita === "aluguel" ? null : Math.round((100 - (e.tipoReceita ? liquidoReceita(e, 100, netOf) : netOf(100, e.taxOverride))) * 1e6) / 1e6);
+  const taxaExtraMuda = (e, data) => { const a = taxaExtra(e), b = taxaExtra({ ...e, tipoReceita: data.tipoReceita || e.tipoReceita, taxOverride: data.taxOverride === "" || data.taxOverride === undefined ? null : data.taxOverride }); return a !== null && b !== null && Math.abs(a - b) > 0.004; };
+  const updateExtra = (id, data) => setExtraRecurringIncomes((prev) => prev.map((e0) => { if (e0.id !== id) return e0; const e = taxaExtraMuda(e0, data) ? guardaTaxaMes(e0, taxaExtra(e0)) : e0; return comValorExtra(e, data, { ...e, forma: data.forma || e.forma || "pj", tipoReceita: data.tipoReceita || e.tipoReceita, description: data.description, diaRecebimento: Number(data.diaRecebimento) || 5, prazoMeses: Number(data.prazoMeses) || 0, taxOverride: data.taxOverride === "" || data.taxOverride === null || data.taxOverride === undefined ? null : Number(data.taxOverride) }); }));
   const updateShift = (id, data) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, gross: Number(data.gross) || 0, hours: Number(data.hours) || 0, date: data.date, prazoDias: Number(data.prazoDias) || 0, payDate: pagEm(data.date, Number(data.prazoDias) || 0) } : s));
   const updateOneOff = (id, data) => setOneOffIncomes((prev) => prev.map((o) => o.id === id ? { ...o, description: data.description, amount: Number(data.amount) || 0, date: data.date, taxOverride: Number(data.taxOverride) || 0, recebido: !!data.recebido, forma: data.forma || o.forma || "pf", tipoReceita: data.tipoReceita || o.tipoReceita } : o));
   const addOneOff = (data) => setOneOffIncomes((prev) => [...prev, { id: uid(), description: data.description, amount: Number(data.amount) || 0, date: data.date, taxOverride: Number(data.taxOverride) || 0, recebido: !!data.recebido, forma: data.forma || "pf", tipoReceita: data.tipoReceita || "outro", source: "manual" }]);
@@ -4616,23 +4809,31 @@ function App() {
     if (modo === "mes") return prev.map((x) => x.id === id ? { ...x, ajustes: { ...(x.ajustes || {}), [mk]: novo } } : x);
     if (mk <= r.startMonth) return prev.map((x) => x.id === id ? { ...x, ...novo, ajustes: {} } : x);
     const pick = (o, f) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => f(k)));
-    const velho = { ...r, endMonth: shiftMonthKey(mk, -1), paidMonths: pick(r.paidMonths, (k) => k < mk), ajustes: pick(r.ajustes, (k) => k < mk) };
-    const nova = { ...r, ...novo, id: uid(), startMonth: mk, paidMonths: pick(r.paidMonths, (k) => k >= mk), ajustes: {} };
+    const velho = { ...r, endMonth: shiftMonthKey(mk, -1), paidMonths: pick(r.paidMonths, (k) => k < mk), ajustes: pick(r.ajustes, (k) => k < mk), ...(r.anexosMes ? { anexosMes: pick(r.anexosMes, (k) => k < mk) } : {}) };
+    const nova = { ...r, ...novo, id: uid(), startMonth: mk, paidMonths: pick(r.paidMonths, (k) => k >= mk), ajustes: {}, ...(r.anexosMes ? { anexosMes: pick(r.anexosMes, (k) => k >= mk) } : {}) }; // cada nota fica com a conta do mês dela
     if (!r.endMonth) delete nova.endMonth;
     return prev.map((x) => x.id === id ? velho : x).concat(nova);
   });
   const updateExtraPrazo = (id, val) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, prazoMeses: Number(val) || 0 } : e));
   const ajustarPlantao = (id, patch) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, ...patch } : s));
-  // edição de plantão (29/11/2026): leva valor, turno, horas e prazo deste plantão para os outros do mesmo hospital que ainda não caíram
-  const aplicarATodos = (id) => {
-    const s0 = shifts.find((x) => x.id === id); if (!s0) return;
-    const alvo = shifts.filter((x) => x.vinculoId === s0.vinculoId && x.id !== id && !x.recebido && x.date >= s0.date); // só deste plantão em diante
-    if (!alvo.length) return;
-    const antes = alvo.map((x) => ({ ...x })), vAntes = vinculos.find((v) => v.id === s0.vinculoId);
-    const prazo = Number(s0.prazoDias) || 0;
-    setShifts((prev) => prev.map((x) => x.vinculoId === s0.vinculoId && x.id !== id && !x.recebido && x.date >= s0.date ? { ...x, gross: s0.gross, hours: s0.hours, ...(s0.periodo ? { periodo: s0.periodo } : { periodo: undefined }), prazoDias: prazo, payDate: pagEm(x.date, prazo) } : x));
-    setVinculos((prev) => prev.map((v) => v.id === s0.vinculoId ? { ...v, prazoPadrao: prazo, fixos: (v.fixos || []).map((f) => (f.fim ? f : { ...f, gross: s0.gross, hours: s0.hours, prazo, ...(s0.periodo ? { periodo: s0.periodo } : {}) })) } : v));
-    avisar(`${alvo.length} ${alvo.length === 1 ? "plantão atualizado" : "plantões atualizados"}`, () => { const m = Object.fromEntries(antes.map((x) => [x.id, x])); setShifts((prev) => prev.map((x) => m[x.id] || x)); if (vAntes) setVinculos((prev) => prev.map((v) => v.id === vAntes.id ? vAntes : v)); });
+  // Edição de plantão: "todas as quartas, deste em diante" (26/12/2026, pedido do João; antes levava para o hospital inteiro).
+  // Só os plantões lançados juntos com este, no mesmo dia da semana: a quarta e a sexta do mesmo hospital são coisas separadas.
+  // antes = o plantão como estava ao abrir (o turno já pode ter mudado). Lançado avulso: os avulsos do mesmo dia da semana e turno.
+  const irmaosDoPlantao = (id, antes) => {
+    const s0 = shifts.find((x) => x.id === id); if (!s0 || s0.passado) return [];
+    const wd = semanaDe(s0.date), tk = turnoChave(antes && antes.id === id ? antes : s0);
+    return shifts.filter((x) => x.vinculoId === s0.vinculoId && x.id !== id && !x.recebido && !x.passado && x.date > s0.date && semanaDe(x.date) === wd && (s0.serie ? x.serie === s0.serie : !x.serie && turnoChave(x) === tk) && !shiftRepete(shifts, x, { hours: s0.hours, periodo: s0.periodo }));
+  };
+  const aplicarATodos = (id, orig) => {
+    const s0 = shifts.find((x) => x.id === id), alvo = irmaosDoPlantao(id, orig); if (!alvo.length) return;
+    const wd = semanaDe(s0.date), ids = new Set(alvo.map((x) => x.id)), v0 = vinculos.find((v) => v.id === s0.vinculoId), f0 = v0 && s0.serie ? (v0.fixos || []).find((f) => f.id === s0.serie && !f.fim && (f.dias || []).includes(wd)) : null;
+    const prazo = Number(s0.prazoDias) || 0, novoF = { gross: s0.gross, hours: s0.hours, prazo, periodo: s0.periodo || undefined };
+    // a repetição tinha outros dias da semana: este dia vira uma repetição só dele, e os outros seguem como estavam
+    const separa = !!(f0 && (f0.dias || []).some((d) => d !== wd)), nId = separa ? uid() : s0.serie, daSerie = (x) => separa && x.serie === s0.serie && semanaDe(x.date) === wd;
+    const mudados = Object.fromEntries(shifts.filter((x) => ids.has(x.id) || daSerie(x)).map((x) => [x.id, x]));
+    setShifts((prev) => prev.map((x) => { const y = daSerie(x) ? { ...x, serie: nId } : x; return ids.has(x.id) ? { ...y, gross: s0.gross, hours: s0.hours, periodo: s0.periodo || undefined, prazoDias: prazo, payDate: pagEm(x.date, prazo) } : y; }));
+    if (f0) setVinculos((prev) => prev.map((v) => (v.id !== v0.id ? v : { ...v, fixos: (v.fixos || []).flatMap((f) => (f.id !== f0.id ? [f] : separa ? [{ ...f, dias: f.dias.filter((d) => d !== wd) }, { ...f, ...novoF, id: nId, dias: [wd] }] : [{ ...f, ...novoF }])) })));
+    avisar(`${DIAS_TODOS[wd]}: ${alvo.length + 1} plantões atualizados`, () => { setShifts((prev) => prev.map((x) => (ids.has(x.id) ? mudados[x.id] : mudados[x.id] ? { ...x, serie: s0.serie } : x))); if (f0) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, fixos: v0.fixos } : v))); });
   };
   const corDoVinculo = (id, cor) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cor } : v));
   const siglaDoVinculo = (id, sigla) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, sigla: siglaLimpa(sigla) } : v));
@@ -4657,11 +4858,18 @@ function App() {
     if (patch === null) delete aj[k]; else { aj[k] = { ...(aj[k] || {}), ...patch }; if (!(Number(aj[k].horas) > 0)) delete aj[k].horas; if (!Object.keys(aj[k]).length) delete aj[k]; }
     return { ...v, escalaAjuste: aj };
   }));
-  const toggleEscalaOff = (id, date) => setVinculos((prev) => prev.map((v) => {
+  // "não trabalhei" (26/12/2026): vale só para o horário tocado ("horário|dia"); a data sozinha é o dia inteiro (Falar, lançar cargo e o que já existia)
+  const offDoSlot = (v, slotId, date, desliga) => {
+    const off = { ...(v.escalaOff || {}) }, k = slotId ? slotId + "|" + date : date;
+    if (desliga) { off[k] = true; return off; }
+    if (off[date]) { delete off[date]; if (slotId) escalaDoMes(v, Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1).forEach((e) => { if (e.date === date && e.slotId !== slotId) off[e.slotId + "|" + date] = true; }); }
+    delete off[k]; if (!slotId) limpaOff(off, date);
+    return off;
+  };
+  const toggleEscalaOff = (id, date, slotId) => setVinculos((prev) => prev.map((v) => {
     if (v.id !== id) return v;
-    const off = { ...(v.escalaOff || {}) };
-    if (off[date]) delete off[date]; else off[date] = true;
-    return { ...v, escalaOff: off };
+    const off = v.escalaOff || {};
+    return { ...v, escalaOff: offDoSlot(v, slotId, date, !(off[date] || (slotId && off[slotId + "|" + date]))) };
   }));
   const toggleEscalaFeito = (id, date) => { vibrar(); setVinculos((prev) => prev.map((v) => {
     if (v.id !== id) return v;
@@ -4677,8 +4885,9 @@ function App() {
     if (Math.abs((Number(taxRateGeral) || 0) - taxa) > 0.005) setTaxRateGeral(taxa); // no Simples/Presumido, a conta da tela vira a porcentagem de todos
     avisar(`Todos os hospitais com ${String(taxa).replace(".", ",")}%`, () => { setTaxRateGeral(geralAntes); setVinculos((prev) => prev.map((v) => { const a = antes.find((x) => x[0] === v.id); return a ? { ...v, taxOverride: a[1] } : v; })); });
   };
-  const updateVinculoTax = (id, val) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, taxOverride: val === "" ? null : Number(val) } : v));
-  const toggleVinculoMensalRecebido = (id, mk) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, recebidoMonths: { ...v.recebidoMonths, [mk]: !(v.recebidoMonths && v.recebidoMonths[mk]) } } : v));
+  const updateVinculoTax = (id, val) => { const t = val === "" ? null : Number(val); congelarRecebidos(vinculos.find((v) => v.id === id), { taxOverride: t }); setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, taxOverride: t } : v)); };
+  const viraMes = (o, mk) => { const n = { ...o, recebidoMonths: { ...o.recebidoMonths, [mk]: !(o.recebidoMonths && o.recebidoMonths[mk]) } }; if (n.taxaMes && mk in n.taxaMes) { n.taxaMes = { ...n.taxaMes }; delete n.taxaMes[mk]; } return n; };
+  const toggleVinculoMensalRecebido = (id, mk) => setVinculos((prev) => prev.map((v) => v.id === id ? viraMes(v, mk) : v));
 
   const addShift = (day, vinculoId, gross, hours, prazoDias) => {
     const date = dateStr(viewYear, viewMonth, day);
@@ -4691,7 +4900,7 @@ function App() {
   // 25/12/2026: o mesmo plantão (hospital, dia e turno) não entra duas vezes: o que já está na agenda é pulado (a tela Lançar
   // diz quantos, antes de lançar). Devolve null quando nada entrou. refazPrazo: a pessoa mudou "Quando esse hospital paga?", então o prazo novo vale também
   // para os plantões ainda não recebidos e para a repetição. O Desfazer devolve tudo como estava.
-  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, fixos, periodo, base: baseDado, vidNovo, refazPrazo }) => {
+  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, fixos, periodo, base: baseDado, vidNovo, refazPrazo, noLote, aoDesfazer }) => {
     const tx = taxa === undefined || taxa === null || String(taxa).trim() === "" ? undefined : Number(taxa);
     const nome = String(local || "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (!nome || !datas || !datas.length) return null;
@@ -4703,21 +4912,22 @@ function App() {
     const socio = (forma || (ja && formaDe(ja))) === "socio";
     const txCampo = tx === undefined ? {} : socio ? { taxSocio: tx } : { taxOverride: taxaPropria(tx) };
     const avulsa = datas.length > 1 && !lf.length ? uid() : null, base = baseDado || uid();
-    const tk = turnoChave({ periodo, hours }), tem = new Set(shifts.filter((x) => x.vinculoId === vid).map((x) => x.date + "|" + turnoChave(x)));
+    const tk = turnoChave({ periodo, hours }), tem = new Set([...shifts.filter((x) => x.vinculoId === vid).map((x) => x.date + "|" + turnoChave(x)), ...((noLote || {})[vid] || [])]);
     const todos = lf.length > 1 ? fixos.flatMap((x) => x.datas.map((date) => [date, x.f.id])) : datas.map((date) => [date, lf.length ? lf[0].id : avulsa]);
-    const itens = todos.filter(([date]) => { const k = date + "|" + tk; if (tem.has(k)) return false; tem.add(k); return true; });
+    const itens = todos.filter(([date]) => { const k = date + "|" + tk; if (tem.has(k)) return false; tem.add(k); if (noLote) (noLote[vid] = noLote[vid] || []).push(k); return true; });
     if (!itens.length) { if (!baseDado) avisar(todos.length > 1 ? "Esses plantões já estão na agenda" : "Esse plantão já está na agenda"); return null; }
     const mudaPrazo = !!(ja && refazPrazo && prazo !== Number(ja.prazoPadrao || 0));
     const antigos = mudaPrazo ? shifts.filter((x) => x.vinculoId === vid && !x.recebido && Number(x.prazoDias || 0) !== prazo) : []; // voltam ao prazo de antes no Desfazer
+    if (ja) congelarRecebidos(ja, { ...extra, ...txCampo });
     if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(lf.length || (mudaPrazo && v.fixos) ? { fixos: [...(mudaPrazo ? fixosComPrazo(v.fixos, prazo) : v.fixos || []), ...lf] } : {}) } : v)));
-    else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: tx !== undefined && !socio ? taxaPropria(tx) : null, ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(lf.length ? { fixos: lf } : {}) }]);
+    else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: socio ? null : taxaPropria(tx !== undefined ? tx : impostoPadrao), ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(lf.length ? { fixos: lf } : {}) }]);
     setShifts((prev) => [...(mudaPrazo ? prev.map((x) => (x.vinculoId === vid && !x.recebido ? { ...x, prazoDias: prazo, payDate: pagEm(x.date, prazo) } : x)) : prev),
       ...itens.map(([date, serie], n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
     // 13/12/2026: um plantão só: o aviso já diz o dia em que o dinheiro cai
     const n = itens.length; // quantos entraram de verdade (a tela Lançar já disse, antes, quantos estavam na agenda)
     if (!baseDado) avisar(n > 1 ? `${n} plantões lançados · ${nome}` : `Plantão lançado · cai dia ${fmtDatePt(pagEm(itens[0][0], prazo)).slice(0, 5)}`, () => {
       // tira o que este lançamento criou, inclusive o que a repetição já tenha criado a mais (ids com outro começo)
-      const volta = Object.fromEntries(antigos.map((x) => [x.id, x]));
+      const volta = Object.fromEntries(antigos.map((x) => [x.id, x])); if (aoDesfazer) aoDesfazer();
       setShifts((prev) => prev.filter((x) => !String(x.id).startsWith(base + "-") && !(x.serie && lfIds.has(x.serie))).map((x) => (volta[x.id] && !x.recebido ? { ...x, prazoDias: volta[x.id].prazoDias, payDate: volta[x.id].payDate } : x)));
       if (!ja) setVinculos((prev) => prev.filter((v) => v.id !== vid));
       else setVinculos((prev) => prev.map((v) => { if (v.id !== vid) return v; const { forma: f0, prazoPadrao: p0, taxOverride: t0, taxSocio: ts0 } = ja, f1 = Object.fromEntries((ja.fixos || []).map((f) => [f.id, f]));
@@ -4730,34 +4940,39 @@ function App() {
   // na Agenda, ela vai para o mês do que acabou de ser lançado
   const irAoMes = (iso) => { if (!iso || activeTab !== "calendario") return; setViewYear(Number(iso.slice(0, 4))); setViewMonth(Number(iso.slice(5, 7)) - 1); setSelectedDay(null); };
   const lancarOps = {
-    plantao: (d) => { if (addPlantao({ ...d, fixos: d.fixos.length ? d.fixos : undefined })) irAoMes(d.datas[0]); },
+    plantao: (d) => { let voltaImp = () => {}; const j = vinculos.find((v) => v.tipo === "plantao" && stripAcc(v.nome).replace(/\s+/g, " ").trim() === stripAcc(String(d.local || "")).replace(/\s+/g, " ").trim());
+      if (!j || Math.abs((Number(d.taxa) || 0) - Number(comImposto([j])[0].taxOverride || 0)) > 0.004) voltaImp = guardarImposto(d.taxa, d.forma);
+      if (addPlantao({ ...d, fixos: d.fixos.length ? d.fixos : undefined, aoDesfazer: voltaImp })) irAoMes(d.datas[0]); else voltaImp(); },
     // 25/12/2026: "Mudar" num hospital que já existe e "Pronto", sem marcar dia: antes nada era salvo. Agora o hospital guarda
     // como paga (forma, imposto e prazo); o prazo novo vale para os plantões ainda não recebidos e para a repetição
     hospital: (vid, { prazoDias, forma, taxa }) => {
-      const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
+      let voltaImp = () => {}; const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
+      if (Math.abs((Number(taxa) || 0) - Number(comImposto([v0])[0].taxOverride || 0)) > 0.004) voltaImp = guardarImposto(taxa, forma);
       const prazo = Number(prazoDias) < 0 ? Math.round(Number(prazoDias)) : Math.max(0, Number(prazoDias) || 0), socio = forma === "socio";
       const campos = { forma, prazoPadrao: prazo, ...(socio ? { taxSocio: Number(taxa) || 0 } : { taxOverride: taxaPropria(Number(taxa) || 0) }) };
       const mudaPrazo = prazo !== Number(v0.prazoPadrao || 0), antigos = mudaPrazo ? shifts.filter((x) => x.vinculoId === vid && !x.recebido && Number(x.prazoDias || 0) !== prazo) : [];
+      congelarRecebidos(v0, campos);
       setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...campos, ...(mudaPrazo && v.fixos ? { fixos: fixosComPrazo(v.fixos, prazo) } : {}) } : v)));
       if (mudaPrazo) setShifts((prev) => prev.map((x) => (x.vinculoId === vid && !x.recebido ? { ...x, prazoDias: prazo, payDate: pagEm(x.date, prazo) } : x)));
       const n = antigos.length, volta = Object.fromEntries(antigos.map((x) => [x.id, x]));
       avisar(n ? `Prazo novo em ${n} ${n > 1 ? "plantões" : "plantão"}` : `${v0.nome}: salvo`, () => {
-        setVinculos((prev) => prev.map((v) => (v.id === vid ? v0 : v)));
+        voltaImp(); setVinculos((prev) => prev.map((v) => (v.id === vid ? v0 : v)));
         if (n) setShifts((prev) => prev.map((x) => (volta[x.id] && !x.recebido ? { ...x, prazoDias: volta[x.id].prazoDias, payDate: volta[x.id].payDate } : x)));
       });
     },
     cargoNovo: ({ datas, horas, primeiro, ...d }) => {
+      const voltaImp = guardarImposto(d.taxOverride, d.forma);
       const id = addVinculo({ ...d, cor: PALETTE[vinculos.length % PALETTE.length], tipo: "mensal" }), pres = datas.map((date) => ({ id: uid(), date, vinculoId: id, hours: Number(horas) || 0 }));
       if (pres.length) setPresencas((prev) => [...prev, ...pres]);
       // a escala vale do primeiro dia marcado em diante: os dias de antes, no mesmo mês, ficam de fora
       if (d.escala.length && primeiro) { const off = {}; escalaDoMes({ id, tipo: "mensal", escala: d.escala }, Number(primeiro.slice(0, 4)), Number(primeiro.slice(5, 7)) - 1).forEach((e) => { if (e.date < primeiro) off[e.date] = true; }); if (Object.keys(off).length) setVinculos((prev) => prev.map((v) => (v.id === id ? { ...v, escalaOff: off } : v))); }
       irAoMes(primeiro);
-      avisar(`Cargo fixo salvo · ${d.nome}`, () => { setVinculos((prev) => prev.filter((v) => v.id !== id)); setPresencas((prev) => prev.filter((p) => p.vinculoId !== id)); });
+      avisar(`Cargo fixo salvo · ${d.nome}`, () => { voltaImp(); setVinculos((prev) => prev.filter((v) => v.id !== id)); setPresencas((prev) => prev.filter((p) => p.vinculoId !== id)); });
     },
     cargoDias: (vid, muda, horas) => {
       const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
       const off0 = v0.escalaOff || {}, off = { ...off0 }, tirar = new Set(), novas = [], naEscala = (d) => escalaDoMes(v0, Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1).some((e) => e.date === d);
-      Object.entries(muda).forEach(([d, liga]) => { if (liga) { if (naEscala(d)) delete off[d]; else novas.push({ id: uid(), date: d, vinculoId: vid, hours: Number(horas) || 0 }); } else { if (naEscala(d)) off[d] = true; tirar.add(d); } });
+      Object.entries(muda).forEach(([d, liga]) => { if (liga) { if (naEscala(d)) limpaOff(off, d); else novas.push({ id: uid(), date: d, vinculoId: vid, hours: Number(horas) || 0 }); } else { if (naEscala(d)) off[d] = true; tirar.add(d); } });
       const sai = presencas.filter((p) => p.vinculoId === vid && tirar.has(p.date)), sId = new Set(sai.map((p) => p.id)), nId = new Set(novas.map((p) => p.id));
       setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, escalaOff: off } : v)));
       setPresencas((prev) => [...prev.filter((p) => !sId.has(p.id)), ...novas]);
@@ -4778,7 +4993,7 @@ function App() {
     const v0 = vinculos.find((v) => v.id === e.vinculoId), nome = v0 ? v0.nome : "Plantão", wd = semanaDe(e.date);
     vibrar(12);
     if (e._kind === "escala") {
-      const campos = todos ? { escala: (v0.escala || []).map((s) => (s.id === e.slotId ? { ...s, fimDias: { ...(s.fimDias || {}), [wd]: e.date } } : s)) } : { escalaOff: { ...(v0.escalaOff || {}), [e.date]: true } };
+      const campos = todos ? { escala: (v0.escala || []).map((s) => (s.id === e.slotId ? { ...s, fimDias: { ...(s.fimDias || {}), [wd]: e.date } } : s)) } : { escalaOff: offDoSlot(v0, e.slotId, e.date, true) };
       setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, ...campos } : v)));
       avisar(todos ? `${nome}: ${DIAS_TODOS[wd].toLowerCase()} apagad${wd % 6 ? "as" : "os"}` : `${nome}: dia apagado`, () => setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, ...(todos ? { escala: v0.escala } : { escalaOff: v0.escalaOff || {} }) } : v))));
       return;
@@ -4794,13 +5009,14 @@ function App() {
       if (muda) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, fixos: fixos0 } : v)));
     });
   };
-  // plantão fixo: mantém os próximos 6 meses criados no Calendário
+  // plantão fixo: mantém criado no Calendário até o fim do ano (fimRepeticao)
   useEffect(() => {
     if (!vinculos.some((v) => (v.fixos || []).length)) return;
-    const hoje = todayStr(), alvo = isoDe(new Date(Date.now() + 180 * 864e5)), limite = isoDe(new Date(Date.now() + 120 * 864e5));
+    if (cloudCfg && !cloudSkip && !pulledRef.current) return; // com conta, espera baixar da nuvem: outro aparelho pode já ter criado (ou encerrado) a repetição
+    const hoje = todayStr(), alvo = fimRepeticao(hoje);
     const novos = [], ates = {};
     vinculos.forEach((v) => (v.fixos || []).forEach((f) => {
-      if (f.fim || !f.ate || f.ate >= limite) return;
+      if (f.fim || !f.ate || f.ate >= alvo) return;
       const desde = isoDe(new Date(new Date(f.ate + "T12:00:00").getTime() + 864e5));
       const ds = fixoDatas(f, desde > hoje ? desde : hoje, alvo);
       ds.forEach((date, n) => novos.push({ id: f.id + "-" + date, date, vinculoId: v.id, gross: Number(f.gross) || 0, hours: Number(f.hours) || 0, recebido: false, prazoDias: Number(f.prazo) || 0, payDate: pagEm(date, Number(f.prazo) || 0), serie: f.id, ...(f.periodo ? { periodo: f.periodo } : {}) }));
@@ -4810,12 +5026,12 @@ function App() {
     setShifts((prev) => { const ja = new Set(prev.flatMap((s) => [s.serie + "|" + s.date, s.vinculoId + "|" + s.date + "|" + turnoChave(s)]));
       return [...prev, ...novos.filter((s) => { const k = s.vinculoId + "|" + s.date + "|" + turnoChave(s); if (ja.has(s.serie + "|" + s.date) || ja.has(k)) return false; ja.add(k); return true; })]; });
     setVinculos((prev) => prev.map((v) => (v.fixos || []).some((f) => ates[f.id]) ? { ...v, fixos: v.fixos.map((f) => ates[f.id] ? { ...f, ate: ates[f.id] } : f) } : v));
-  }, [vinculos.length, loaded]);
+  }, [vinculos.length, loaded, cloud.status === "synced"]);
   // 14/12/2026: guarda quando caiu (prazo real de cada hospital) e, se a pessoa disser, quanto caiu de fato (recebidoValor)
-  const toggleShiftReceived = (id) => setShifts((prev) => prev.map((s) => { if (s.id !== id) return s; if (s.recebido) { const { recebidoEm, recebidoValor, ...r } = s; return { ...r, recebido: false }; } return { ...s, recebido: true, recebidoEm: todayStr() }; }));
+  const toggleShiftReceived = (id) => setShifts((prev) => prev.map((s) => { if (s.id !== id) return s; if (s.recebido) { const { recebidoEm, recebidoValor, taxaRec, ...r } = s; return { ...r, recebido: false }; } return { ...s, recebido: true, recebidoEm: todayStr() }; }));
   // "Recebi" no dia aberto da Agenda: o mesmo aviso dos outros lugares, com Desfazer e "Outro valor?"
   const receberPlantao = (id) => { const s = shifts.find((x) => x.id === id); if (!s) return; const v = vinculoMap[s.vinculoId], nome = v ? v.nome : "Plantão";
-    comAviso(() => toggleShiftReceived(id), !!s.recebido, "rec", nome, () => setValorCaiu({ id, nome, esperado: liquidoVinc(v, s.gross) }), s.recebido ? voltaRecebido(s) : null)(); };
+    comAviso(() => toggleShiftReceived(id), !!s.recebido, "rec", nome, () => setValorCaiu({ id, nome, esperado: liqPl(v, s) }), s.recebido ? voltaRecebido(s) : null)(); };
   const [valorCaiu, setValorCaiu] = useState(null);
   const [semanaAb, setSemanaAb] = useState(false);
   const salvarValorCaiu = (id, valor) => setShifts((prev) => prev.map((s) => { if (s.id !== id) return s; const { recebidoValor, ...r } = s; return valor > 0 ? { ...r, recebido: true, recebidoEm: s.recebidoEm || todayStr(), recebidoValor: valor } : { ...r, recebido: true, recebidoEm: s.recebidoEm || todayStr() }; }));
@@ -4837,7 +5053,7 @@ function App() {
     else setExtraRecurringIncomes((prev) => prev.filter((e) => e.id !== id));
     avisar(mk && e0.startMonth && mk > e0.startMonth ? `Encerrada a partir de ${mesRotulo(mk)}` : `${e0.description} excluída`, () => setExtraRecurringIncomes((prev) => [...prev.filter((e) => e.id !== id), e0]));
   };
-  const toggleExtraIncomeRecebido = (id, mk) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, recebidoMonths: { ...e.recebidoMonths, [mk]: !(e.recebidoMonths && e.recebidoMonths[mk]) } } : e));
+  const toggleExtraIncomeRecebido = (id, mk) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? viraMes(e, mk) : e));
 
   // 25/12/2026: salvar a despesa confirma com o nome, o valor e Desfazer (antes o formulário só fechava, sem dizer nada)
   const addExpense = (description, amount, dueDate, category, extra) => { const id = uid();
@@ -4850,10 +5066,10 @@ function App() {
       const v = vid ? vinculos.find((x) => x.id === vid) : null, local = v ? v.nome : nome, chave = stripAcc(local).replace(/\s+/g, " ").trim();
       const ja = vinculos.find((x) => x.tipo === "plantao" && stripAcc(x.nome).replace(/\s+/g, " ").trim() === chave);
       const ult = v ? shifts.filter((x) => x.vinculoId === v.id).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] : null;
-      const pz = v ? (ult ? Number(ult.prazoDias) || 0 : Number(v.prazoPadrao) || 0) : prazo; // igual ao último plantão do hospital
+      const pz = v ? Number(v.prazoPadrao) || Number((ult || {}).prazoDias) || 0 : prazo; // o prazo de agora do hospital (o último plantão pode ter o antigo)
       // dois plantões no mesmo hospital novo, na mesma frase: o hospital é criado uma vez só
       const base = uid(), vidNovo = ja ? undefined : (lote.novos[chave] = lote.novos[chave] || uid()), criou = !ja && !lote.criados[chave]; lote.criados[chave] = 1;
-      const id = addPlantao({ local, gross: valor, hours: horas || 12, prazoDias: pz, datas: [data], periodo: periodo || undefined, base, vidNovo });
+      const id = addPlantao({ local, gross: valor, hours: horas || 12, prazoDias: pz, datas: [data], periodo: periodo || undefined, base, vidNovo, noLote: lote.dias });
       if (!id) return null; // já estava na agenda (mesmo hospital, dia e turno)
       if (apelido && v) setVinculos((prev) => prev.map((x) => (x.id === v.id ? { ...x, apelidos: [...new Set([...(x.apelidos || []), apelido])].slice(0, 8) } : x)));
       return { feito: `Plantão lançado · ${local} · ${fmtDatePt(data).slice(0, 5)}`, aviso: `Plantão lançado · cai dia ${fmtDatePt(pagEm(data, Number(pz) || 0)).slice(0, 5)}`,
@@ -4881,6 +5097,7 @@ function App() {
       if (muda.hours) p.hours = Number(muda.hours);
       if (muda.periodo !== undefined) p.periodo = muda.periodo || undefined;
       if (muda.gross) p.gross = Number(muda.gross);
+      if (shiftRepete(shifts, s0, p)) return { feito: "", erro: `Já tem um plantão de ${nome} igual em ${fmtDatePt(p.date || s0.date).slice(0, 5)}` };
       ajustarPlantao(id, p);
       return { feito: `Plantão mudado · ${nome} · ${fmtDatePt(p.date || s0.date).slice(0, 5)}`, aviso: `Plantão mudado · ${nome}`, desfazer: () => setShifts((prev) => prev.map((x) => (x.id === id ? s0 : x))) };
     },
@@ -4893,10 +5110,11 @@ function App() {
     receber: ({ marcas, nomes }) => {
       const l = (marcas || []).filter(Boolean); if (!l.length) return null;
       const por = (t) => l.filter((m) => m.t === t);
+      const s0 = Object.fromEntries(shifts.map((x) => [x.id, x])); // o Desfazer devolve o plantão como estava
       const marcar = (val) => {
         const sh = new Set(por("shift").map((m) => m.id)), av = new Set(por("avulsa").map((m) => m.id)), me = por("mensal"), ex = por("extra");
         const meses = (o, lista) => { const rm = { ...(o.recebidoMonths || {}) }; lista.forEach((m) => { rm[m.ck] = val; }); return { ...o, recebidoMonths: rm }; };
-        if (sh.size) setShifts((prev) => prev.map((s) => (sh.has(s.id) ? { ...s, recebido: val } : s)));
+        if (sh.size) setShifts((prev) => prev.map((s) => (!sh.has(s.id) ? s : val ? (s.recebido ? s : { ...s, recebido: true, recebidoEm: todayStr() }) : s0[s.id] || s)));
         if (me.length) setVinculos((prev) => prev.map((v) => { const q = me.filter((m) => m.id === v.id); return q.length ? meses(v, q) : v; }));
         if (ex.length) setExtraRecurringIncomes((prev) => prev.map((e) => { const q = ex.filter((m) => m.id === e.id); return q.length ? meses(e, q) : e; }));
         if (av.size) setOneOffIncomes((prev) => prev.map((o) => (av.has(o.id) ? { ...o, recebido: val } : o)));
@@ -4950,8 +5168,8 @@ function App() {
   const vozOps = {
     // lista: [{ op, arg }]. Devolve os textos do histórico
     fazer: (lista) => {
-      const lote = { novos: {}, criados: {} }, res = (lista || []).map(({ op, arg }) => (vozNucleo[op] ? vozNucleo[op](arg, lote) : null)).filter((x) => x && x.feito);
-      if (!res.length) return [];
+      let erroV = ""; const lote = { novos: {}, criados: {}, dias: {} }, res = (lista || []).map(({ op, arg }) => (vozNucleo[op] ? vozNucleo[op](arg, lote) : null)).filter((x) => { if (x && x.erro) erroV = x.erro; return x && x.feito; });
+      if (!res.length) { if (erroV) avisar(erroV); return []; }
       avisar(res.length === 1 ? res[0].aviso : `${res.length} lançamentos feitos`, () => res.slice().reverse().forEach((x) => x.desfazer()));
       return res.map((x) => x.feito);
     },
@@ -4979,7 +5197,7 @@ function App() {
     meses.forEach(([y, m]) => vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).forEach((e) => { if (e.off || !por[e.date]) return;
       por[e.date].itens.push({ k: e.id, tipo: "trabalho", nome: v.nome, sub: [TURNOS[e.turno], fmtHoras(e.hours)].filter(Boolean).join(" · "), cor: v.cor, h: Number(e.hours) || 0 }); })));
     (contab.eventos || []).forEach((ev) => { if (ev && por[ev.data]) por[ev.data].itens.push({ k: "ev" + ev.id, tipo: "evento", nome: ev.titulo || "Evento", sub: ev.hora || "", hora: ev.hora || "" }); });
-    um(meses.flatMap((m) => buildIncomeItems(...m))).forEach((i) => { if (!i.recebido && Number(i.net) > 0 && por[i.dateIso]) por[i.dateIso].itens.push({ k: "r" + i.key, tipo: "receber", nome: i.nome, v: Number(i.net) }); });
+    juntarPag(um(meses.flatMap((m) => buildIncomeItems(...m))), { porDia: true }).forEach((i) => { if (!i.recebido && Number(i.net) > 0 && por[i.dateIso]) por[i.dateIso].itens.push({ k: "r" + i.key, tipo: "receber", nome: i.nome, v: Number(i.net) }); });
     um([...buildExpenseItems(...(t.getMonth() === 0 ? [t.getFullYear() - 1, 11] : [t.getFullYear(), t.getMonth() - 1])), ...meses.flatMap((m) => buildExpenseItems(...m))]).forEach((e) => {
       if (e.paid || !(Number(e.amount) > 0) || !e.dateIso || e.dateIso > fim || e.dateIso < addDaysIso(hoje, -31)) return; const atr = e.dateIso < hoje;
       por[atr ? hoje : e.dateIso].itens.push({ k: "c" + e.key, tipo: "pagar", nome: e.description, sub: atr ? "atrasada" : "", v: Number(e.amount) }); });
@@ -5070,7 +5288,9 @@ function App() {
   // (se a conta voltou, a nota fica)
   const apagarNotasDepois = (anexos, colecao, id) => {
     const l = (anexos || []).filter((a) => a && (a.path || a.id)); if (!l.length) return;
-    setTimeout(() => { const d = latestRef.current || {}; if ((d[colecao] || []).some((x) => x && x.id === id)) return; l.forEach((a) => apagarAnexo(a)); }, 20000);
+    setTimeout(() => { const d = latestRef.current || {}; if ((d[colecao] || []).some((x) => x && x.id === id)) return;
+      const emUso = new Set([...(d.expenses || []), ...(d.recurringExpenses || [])].flatMap((x) => (x ? [...(x.anexos || []), ...Object.values(x.anexosMes || {}).flat()] : [])).filter(Boolean).flatMap((a) => [a.path, a.id]).filter(Boolean));
+      l.forEach((a) => { if (!emUso.has(a.path) && !emUso.has(a.id)) apagarAnexo(a); }); }, 20000);
   };
   const removeExpense = (id, comDesfazer = false) => {
     const e0 = expenses.find((e) => e.id === id);
@@ -5241,17 +5461,17 @@ function App() {
     if (!p || !(p.qty > 0) || !(n > 0)) return false;
     const delta = Math.round((n * p.qty - (p.usd ? p.costUsd : p.cost)) * 100) / 100;
     if (Math.abs(delta) < 0.005) return true;
-    setInvestments((prev) => [...prev, { id: uid(), description: p.description, assetName: p.assetName || "", category: p.category, date: todayStr(), tipo: "ajuste", qty: 0, price: n, amount: 0, ajuste: delta }]);
+    setInvestments((prev) => [...prev, { id: uid(), description: p.description, assetName: p.assetName || "", category: p.category, date: todayStr(), tipo: "ajuste", qty: 0, price: n, amount: 0, ajuste: delta, ...(p.usd ? { moeda: "USD", fx: p.fxMedio } : {}) }]);
     return true;
   };
   // Ajusta a quantidade de um ativo (igualar à corretora), mantendo o preço médio; não é compra nem venda e não mexe no caixa
   const ajustarQtd = (p, novo) => {
-    const n = numQtd(novo, p && p.category === "Cripto");
+    const n = numQtd(novo, p && (p.usd || p.category === "Cripto"));
     if (!p || !(p.qty > 0) || !(n >= 0)) return false;
     const dq = Math.round((n - p.qty) * 1e8) / 1e8;
     if (Math.abs(dq) < 1e-9) return true;
     const avg = p.usd ? p.avgUsd : p.avg;
-    const it = { id: uid() + "q", description: p.description, assetName: p.assetName || "", category: p.category, date: todayStr(), tipo: "ajuste", qty: 0, price: Math.round(avg * 100) / 100, amount: 0, ajuste: Math.round(dq * avg * 100) / 100, qtyAj: dq };
+    const it = { id: uid() + "q", description: p.description, assetName: p.assetName || "", category: p.category, date: todayStr(), tipo: "ajuste", qty: 0, price: Math.round(avg * 100) / 100, amount: 0, ajuste: Math.round(dq * avg * 100) / 100, qtyAj: dq, ...(p.usd ? { moeda: "USD" } : {}) };
     setInvestments((prev) => [...prev, it]);
     avisar("Quantidade de " + p.description + " atualizada", () => setInvestments((prev) => prev.filter((x) => x.id !== it.id)));
     return true;
@@ -5267,7 +5487,7 @@ function App() {
   // renda fixa: o saldo de hoje vira um lançamento próprio (ajuste de valor zero), para não se perder na sincronização
   // (antes ficava em cotacoes.__RF, que os outros aparelhos regravavam a cada atualização de cotações)
   const saldoRFItem = (desc, cat, assetName, saldo, base, venc, extra = {}) => ({ id: uid() + "s", description: desc, assetName: assetName || "", category: cat, date: todayStr(), tipo: "ajuste", qty: 0, price: 0, amount: 0, ajuste: 0, saldoRF: Math.round((Number(saldo) || 0) * 100) / 100, base: Math.round((Number(base) || 0) * 100) / 100, em: Date.now(), ...(venc ? { venc } : {}), ...extra });
-  const saldoDeHoje = (p) => (i) => i.description === p.description && i.saldoRF !== undefined && i.date === todayStr() && !i.batch;
+  const saldoDeHoje = (p) => (i) => i.description === p.description && (i.category || "Outro") === p.category && i.saldoRF !== undefined && i.date === todayStr() && !i.batch;
   // o do mesmo dia é substituído (o "quanto rende" que estava nele vai junto para o novo)
   const registrarSaldoRF = (p, saldo, base, venc) => setInvestments((prev) => { const eh = saldoDeHoje(p), ant = prev.filter(eh).filter((i) => i.rende !== undefined).sort((a, b) => (Number(a.em) || 0) - (Number(b.em) || 0)).pop();
     return [...prev.filter((i) => !eh(i)), saldoRFItem(p.description, p.category, p.assetName, saldo, base, venc, ant ? { rende: ant.rende } : {})]; });
@@ -5299,7 +5519,7 @@ function App() {
     if (error) throw error;
     const novo = {}, ant = {}, em = {}; let ultima = "";
     intradiaGuardar(data);
-    (data || []).forEach((r) => { if (Number(r.preco) > 0) { novo[r.ticker] = Number(r.preco); em[r.ticker] = r.atualizado; if (Number(r.anterior) > 0) ant[r.ticker] = { a: Number(r.anterior), d: diaBahia(r.atualizado) }; if (r.atualizado > ultima) ultima = r.atualizado; } });
+    (data || []).forEach((r) => { if (Number(r.preco) > 0) { novo[r.ticker] = Number(r.preco); em[r.ticker] = r.atualizado; if (Number(r.anterior) > 0) ant[r.ticker] = { a: Number(r.anterior), d: diaPregao(r.atualizado) }; if (r.atualizado > ultima) ultima = r.atualizado; } });
     // 14/12/2026: papel que a central não atualiza há mais de 1 dia (ex.: RDOR3 parada em 04/12) pega o preço
     // da lista pública da brapi (a mesma da busca, sem chave); cada papel no máximo a cada 15 min
     const parados = tickers.filter((t) => (!em[t] || Date.now() - new Date(em[t]).getTime() > 26 * 3600e3) && !(Date.now() - (COT_RESERVA[t] || 0) < 15 * 60e3)).slice(0, 30);
@@ -5309,7 +5529,7 @@ function App() {
         const r = await fetch("https://brapi.dev/api/v2/tickers?search=" + encodeURIComponent(t), { signal: AbortSignal.timeout(8000) });
         const x = ((await r.json()).results || []).find((y) => y.symbol === t);
         const v = Number(x && x.quote && x.quote.lastPrice), cp = Number(x && x.quote && x.quote.changePercent);
-        if (v > 0) { const agora = new Date().toISOString(); novo[t] = Math.round(v * 100) / 100; em[t] = agora; if (Number.isFinite(cp) && cp > -100) ant[t] = { a: Math.round((v / (1 + cp / 100)) * 100) / 100, d: diaBahia(agora) }; }
+        if (v > 0) { const agora = new Date().toISOString(); novo[t] = Math.round(v * 100) / 100; em[t] = agora; if (Number.isFinite(cp) && cp > -100) ant[t] = { a: Math.round((v / (1 + cp / 100)) * 100) / 100, d: diaPregao(agora) }; }
       } catch (e) { /* sem internet: fica o que tinha */ }
     };
     for (let i = 0; i < parados.length; i += 6) await Promise.all(parados.slice(i, i + 6).map(buscarUm)); // de 6 em 6
@@ -5362,7 +5582,7 @@ function App() {
           try { j = await r.json(); } catch (e) { j = null; }
           const price = Number(j && j.results && j.results[0] && j.results[0].regularMarketPrice);
           const prev = Number(j && j.results && j.results[0] && j.results[0].regularMarketPreviousClose);
-          if (r.ok && price > 0) { next[t] = Math.round(price * 100) / 100; if (prev > 0) antD[t] = { a: prev, d: todayStr() }; marks[t] = "ok"; okList.push(t); netFails = 0; }
+          if (r.ok && price > 0) { next[t] = Math.round(price * 100) / 100; if (prev > 0) antD[t] = { a: prev, d: diaPregao(new Date().toISOString()) }; marks[t] = "ok"; okList.push(t); netFails = 0; }
           else if (r.status === 401 || (r.status === 403 && !token)) {
             if (token) { stop = "token"; other.push(t); marks[t] = "fail"; }
             else { stop = "notoken"; needToken.push(t); marks[t] = "token"; }
@@ -5442,7 +5662,7 @@ function App() {
     shifts.forEach((s) => {
       if (!inMonth(s.date, y, m)) return;
       if (s.passado) return; // passado à vista (Voice): não foi trabalhado
-      const v = vinculoMap[s.vinculoId], h = Number(s.hours || 0), net = liquidoVinc(v, s.gross);
+      const v = vinculoMap[s.vinculoId], h = Number(s.hours || 0), net = liqPl(v, s);
       if (h <= 0) { semHoras += 1; semHorasNet += net; return; }
       const o = slot(s.vinculoId || "?", v); o.net += net; o.hours += h; o.turnos += 1; dias.add(s.date);
     });
@@ -5460,7 +5680,7 @@ function App() {
         const s = slot(v.id, v); s.hours += e.hours; s.turnos += 1; dias.add(e.date);
       });
       const o = by[v.id];
-      if (o && o.hours > 0) o.net += liquidoVinc(v, valorNoMes(v, "valorMensal", mk));
+      if (o && o.hours > 0) o.net += liqMes(v, mk);
       else if (v.startMonth <= mk && ativoAte(v, mk)) mensalSemHoras.push(v.nome);
     });
     const byVinculo = Object.values(by).filter((o) => o.hours > 0).map((o) => ({ ...o, hourly: o.net / o.hours })).sort((a, b) => b.hourly - a.hourly);
@@ -5473,7 +5693,7 @@ function App() {
     const slot = (id, v) => (by[id] = by[id] || { id, nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : SLATE, cargo: false, n: 0, horas: 0, sd: 0, sn: 0, fds: 0, bruto: 0, liq: 0, rec: 0 });
     shifts.forEach((s) => {
       if (!inMonth(s.date, y, m)) return;
-      const v = vinculoMap[s.vinculoId], o = slot(s.vinculoId || "?", v), net = liquidoVinc(v, s.gross), d = new Date(s.date + "T12:00:00").getDay();
+      const v = vinculoMap[s.vinculoId], o = slot(s.vinculoId || "?", v), net = s.recebido && Number(s.recebidoValor) > 0 ? Number(s.recebidoValor) : liqPl(v, s), d = new Date(s.date + "T12:00:00").getDay();
       o.n += 1; o.horas += Number(s.hours || 0); if (s.periodo === "SD") o.sd += 1; if (s.periodo === "SN") o.sn += 1; if (d === 0 || d === 6) o.fds += 1; o.bruto += Number(s.gross || 0); o.liq += net; if (s.recebido) o.rec += net;
     });
     workStats(y, m).byVinculo.forEach((w) => { const v = vinculoMap[w.id]; if (!v || v.tipo !== "mensal") return; by["c" + w.id] = { id: "c" + w.id, nome: v.nome, cor: v.cor, cargo: true, n: w.turnos, horas: w.hours, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", mk), liq: w.net, rec: v.recebidoMonths && v.recebidoMonths[mk] ? w.net : 0 }; });
@@ -5491,7 +5711,7 @@ function App() {
   // férias: o que muda no período escolhido
   const feriasLista = contab.ferias || [];
   const resumoFerias = (ini, fim) => {
-    const pl = shifts.filter((s) => s.date >= ini && s.date <= fim).sort((a, b) => a.date.localeCompare(b.date)).map((s) => {
+    const pl = shifts.filter((s) => s.date >= ini && s.date <= fim && !s.passado && !s.recebido).sort((a, b) => a.date.localeCompare(b.date)).map((s) => {
       const v = vinculos.find((x) => x.id === s.vinculoId);
       return { id: s.id, date: s.date, nome: v ? v.nome : "Plantão", cor: v ? v.cor : GOLD, horas: Number(s.hours) || 0, liq: liquidoVinc(v, s.gross), pay: payDateOf(s) };
     });
@@ -5513,7 +5733,7 @@ function App() {
   };
   const salvarFerias = (f) => { setContab((p) => ({ ...p, ferias: [...(p.ferias || []).filter((x) => x.id !== f.id), f].sort((a, b) => a.ini.localeCompare(b.ini)) })); avisar("Férias marcadas no calendário"); };
   const apagarFerias = (id) => { const antes = contab.ferias || []; setContab((p) => ({ ...p, ferias: (p.ferias || []).filter((x) => x.id !== id) })); avisar("Férias apagadas", () => setContab((p) => ({ ...p, ferias: antes }))); };
-  const tirarPlantoes = (ids) => { const tirados = shifts.filter((s) => ids.includes(s.id)); setShifts((p) => p.filter((s) => !ids.includes(s.id))); avisar(tirados.length === 1 ? "Plantão tirado da agenda" : `${tirados.length} plantões tirados da agenda`, () => setShifts((p) => [...p, ...tirados])); };
+  const tirarPlantoes = (ids) => { const tirados = shifts.filter((s) => ids.includes(s.id) && !s.recebido && !s.passado), sai = new Set(tirados.map((s) => s.id)); if (!tirados.length) return; setShifts((p) => p.filter((s) => !sai.has(s.id))); avisar(tirados.length === 1 ? "Plantão tirado da agenda" : `${tirados.length} plantões tirados da agenda`, () => setShifts((p) => { const ja = new Set(p.map((x) => x.id)); return [...p, ...tirados.filter((x) => !ja.has(x.id))]; })); };
   // eventos do calendário (fora dos plantões): { id, data: AAAA-MM-DD, titulo, hora, nota }
   const eventosLista = contab.eventos || [];
   const salvarEvento = (ev) => { const novo = !eventosLista.some((x) => x.id === ev.id); setContab((p) => ({ ...p, eventos: [...(p.eventos || []).filter((x) => x.id !== ev.id), ev].sort((a, b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || ""))) })); avisar(novo ? "Evento salvo no calendário" : "Evento atualizado"); };
@@ -5608,7 +5828,8 @@ function App() {
     const hist = (cotacoes && Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []).filter((x) => x && String(x.d || "").startsWith(ano + "-"));
     const patIni = hist.length ? Number(hist[0].v) || 0 : 0, patFim = hist.length ? Number(hist[hist.length - 1].v) || 0 : 0;
     return { ano, ate, plantoes, horas, dias: diasSet.size, entrou, contas, nContas, investiu, sobra: entrou - contas - (simples ? 0 : investiu), meses, hosp, topHora,
-      nLocais: hosp.length, mesPl: mesPl && mesPl.plantoes > 0 ? mesPl : null, mesNet: mesNet && mesNet.net > 0 ? mesNet : null, mediaMes: entrou / (ate + 1), patFim, cresceu: patIni > 0 && patFim > 0 ? patFim - patIni : null };
+      nLocais: hosp.length, mesPl: mesPl && mesPl.plantoes > 0 ? mesPl : null, mesNet: mesNet && mesNet.net > 0 ? mesNet : null, mediaMes: entrou / Math.max(1, ate + 1 - Math.max(0, meses.findIndex((x) => x.net > 0))), // do primeiro mês com ganho em diante (quem começou em outubro não divide por 12)
+      patFim, cresceu: patIni > 0 && patFim > 0 ? patFim - patIni : null };
   })();
   const fecharRetro = () => { if (retro) { lsSet("mediplan-retro-visto", String(retro.ano)); setRetroVisto(String(retro.ano)); } };
   // recebimentos de meses anteriores que ainda não caíram (até 6 meses para trás): não podem sumir quando o mês vira
@@ -5618,16 +5839,27 @@ function App() {
     return out;
   })();
   // computador: o que cada hospital ainda deve (trabalho já feito e não recebido), de 6 meses atrás até 3 à frente
+  // 26/12/2026: hospital que paga vários meses depois: olha até o mês do pagamento mais distante (no mínimo 3)
+  const mesesAFrente = (() => { const t = new Date(), n = t.getFullYear() * 12 + t.getMonth(); return shifts.reduce((a, x) => { const p = String(payDateOf(x) || ""); return x.recebido ? a : Math.max(a, Math.min(15, Number(p.slice(0, 4)) * 12 + Number(p.slice(5, 7)) - 1 - n) || 0); }, 3); })();
+  // hospitais que sempre pagam mais de um mês depois (pedido do João): ficam marcados em Quem me deve, com quantos meses
+  const pagamTarde = () => vinculos.map((v) => {
+    const l = v.tipo === "plantao" ? shifts.filter((x) => x.vinculoId === v.id && !x.passado).sort((a, b) => String(b.date).localeCompare(String(a.date))) : [];
+    const meses = v.tipo === "mensal" ? (Number(v.prazoMeses) >= 2 ? Number(v.prazoMeses) : 0) : prazoAtraso(Number(v.prazoPadrao) || (l[0] || {}).prazoDias);
+    if (!meses || (v.endMonth && v.endMonth < todayStr().slice(0, 7))) return null;
+    const p = Number(v.prazoPadrao) || (l[0] || {}).prazoDias, dia = v.tipo === "mensal" ? Number(v.diaRecebimento) || 0 : Number(p) < 0 && prazoFim(p) === null ? prazoFixo(p).dia : 0;
+    const fut = l.filter((x) => !x.recebido && x.date > todayStr()).map((x) => payDateOf(x)).sort();
+    return { vid: v.id, nome: v.nome, cor: v.cor, meses, dia, prox: fut[0] || "" };
+  }).filter(Boolean);
   const quemDeve = () => {
     const t = new Date(), hoje = todayStr(), out = [], visto = new Set(), feito = {};
     shifts.forEach((x) => { feito["shift-" + x.id] = x.date <= hoje; });
-    for (let k = -12; k <= 3; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (i.recebido || !i.vinculoId || !(i.net > 0) || visto.has(i.key)) return; if (i.tipo === "plantao" ? !feito[i.key] : k > 0) return; visto.add(i.key); out.push(i); }); }
+    for (let k = -12; k <= mesesAFrente; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (i.recebido || !i.vinculoId || !(i.net > 0) || visto.has(i.key)) return; if (i.tipo === "plantao" ? !feito[i.key] : k > 0) return; visto.add(i.key); out.push(i); }); }
     return out;
   };
   // o próximo dinheiro a cair, de qualquer mês (25/12/2026): quem lança um plantão que só cai no mês seguinte não pode ver a Hoje zerada
   const proxReceber = (() => {
     const t = new Date(), hoje = todayStr(), fut = [];
-    for (let k = 0; k <= 6 && !fut.length; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (!i.recebido && i.vinculoId && i.net > 0 && i.dateIso && i.dateIso >= hoje) fut.push(i); }); }
+    for (let k = 0; k <= Math.max(6, mesesAFrente) && !fut.length; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (!i.recebido && i.vinculoId && i.net > 0 && i.dateIso && i.dateIso >= hoje) fut.push(i); }); }
     if (!fut.length) return null;
     fut.sort((a, b) => a.dateIso.localeCompare(b.dateIso));
     const iso = fut[0].dateIso, nomes = [...new Set(fut.map((i) => i.nome))], datas = new Set(fut.map((i) => i.dateIso));
@@ -5653,9 +5885,9 @@ function App() {
     vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, ty, tm).filter((e) => e.date === hoje && !e.off).forEach((e) => {
       itens.push({ key: "esc-" + e.id, tipo: "escala", ordem: 1, titulo: v.nome, sub: `Hoje · ${TURNOS[e.turno] || "Escala"} · ${fmtHoras(e.hours)}`, cor: v.cor });
     }));
-    inc.filter((i) => !i.recebido && i.dateIso && i.dateIso <= hoje && i.net > 0).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).forEach((i) => {
+    juntarPag(inc.filter((i) => !i.recebido && i.dateIso && i.dateIso <= hoje && i.net > 0)).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).forEach((i) => {
       const d = dias(i.dateIso);
-      itens.push({ key: "rec-" + i.key, tipo: "receber", ordem: 2, cor: (vinculoMap[i.vinculoId] || {}).cor, titulo: i.nome, sub: d === 0 ? "cai hoje" : `devia ter caído em ${dm(i.dateIso)}`, late: d > 0, valor: i.net, acao: typeof i.toggle === "function" ? "Recebi" : null, fazer: i.toggle, vinculoId: i.vinculoId });
+      itens.push({ key: "rec-" + i.key, tipo: "receber", ordem: 2, cor: (vinculoMap[i.vinculoId] || {}).cor, titulo: i.nome, n: i.n || 1, sub: d === 0 ? "cai hoje" : `devia ter caído em ${dm(i.dateIso)}`, late: d > 0, valor: i.net, acao: typeof i.toggle === "function" ? "Recebi" : null, fazer: i.toggle, vinculoId: i.vinculoId });
     });
     exp.filter((e) => !e.paid && e.amount > 0 && e.dateIso <= amanha).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).forEach((e) => {
       const d = dias(e.dateIso);
@@ -5724,7 +5956,8 @@ function App() {
     const mes = (d) => { const t = String(d || "").slice(0, 7); if (/^\d{4}-\d{2}$/.test(t)) ks.push(t); };
     shifts.forEach((x) => { mes(x.date); mes(payDateOf(x)); });
     oneOffIncomes.forEach((x) => mes(x.date)); expenses.forEach((x) => mes(x.dueDate));
-    [...vinculos, ...extraRecurringIncomes].forEach((x) => { mes(x.startMonth); Object.keys(x.recebidoMonths || {}).forEach(mes); });
+    // o cargo que paga no mês seguinte e foi marcado antes da hora: vale o mês em que o dinheiro cai (26/12/2026)
+    [...vinculos, ...extraRecurringIncomes].forEach((x) => { const d = Number(x.prazoMeses) || 0; mes(x.startMonth); Object.keys(x.recebidoMonths || {}).forEach((k) => { mes(k); if (d > 0 && /^\d{4}-\d{2}$/.test(k) && x.recebidoMonths[k]) mes(shiftMonthKey(k, d)); }); });
     recurringExpenses.forEach((x) => { mes(x.startMonth); Object.keys(x.paidMonths || {}).forEach(mes); });
     if (provNosRecebimentos) proventosLista.forEach((x) => mes(x.pag));
     if (!ks.length) return { rec: 0, pag: 0, por: { antes: {}, mes: {} } };
@@ -5745,8 +5978,6 @@ function App() {
   const totalPagoAllTime = caixaTodos.pag;
 
   const totalInvestedAllTime = investments.filter((i) => !i.posicaoInicial).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0);
-  // os ajustes de preço médio entram aqui para o patrimônio não mudar quando o custo da posição é corrigido
-  const posicaoInicialTotal = investments.filter((i) => i.posicaoInicial).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) + ajustesPM(investments);
   // dólar do dia para a carteira no exterior (uma vez por dia, só se houver investimento em dólar)
   useEffect(() => {
     if (!investments.some((i) => i.moeda === "USD" || invCatMeta(i.category).moeda === "USD")) return;
@@ -5819,18 +6050,23 @@ function App() {
     if (!loaded || !portfolio.positions.length) return;
     const d = todayStr();
     const novo = { d, v: Math.round(portfolio.totalValue * 100) / 100, b: Math.round(portfolio.totalBought * 100) / 100, s: Math.round(portfolio.totalSold * 100) / 100 };
+    const g = veioPronto(investments, portfolio.positions, cotacoes, d); if (g !== null) novo.g = g;
     const hist = Array.isArray(cotacoes.__hist) ? cotacoes.__hist : [];
     const ult = hist[hist.length - 1];
-    if (ult && ult.d === d && ult.v === novo.v && ult.b === novo.b && ult.s === novo.s) return;
+    if (ult && ult.d === d && ult.v === novo.v && ult.b === novo.b && ult.s === novo.s && ult.g === novo.g) return;
     let h = [...hist.filter((x) => x.d !== d), novo].sort((a, b) => a.d.localeCompare(b.d));
     // mais de um ano atrás: guarda um ponto por semana
     const corte = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10), vistos = new Set();
-    h = h.filter((x) => { if (x.d >= corte) return true; const t = new Date(x.d + "T12:00:00"); const k = t.getFullYear() + "-" + Math.floor((t - new Date(t.getFullYear(), 0, 1)) / (7 * 864e5)); if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(-900);
+    h = h.filter((x) => { if (x.d >= corte || x.g) return true; const t = new Date(x.d + "T12:00:00"); const k = t.getFullYear() + "-" + Math.floor((t - new Date(t.getFullYear(), 0, 1)) / (7 * 864e5)); if (vistos.has(k)) return false; vistos.add(k); return true; }).slice(-900);
     setCotacoes((p) => ({ ...p, __hist: h }));
   }, [loaded, portfolio.totalValue, portfolio.totalBought, portfolio.totalSold]);
   // meta: valor informado à mão, o valor atual dos investimentos ou o patrimônio total (os dois últimos mudam sozinhos)
   // ---- patrimônio total (recebido - pago, independente de estar em caixa ou investido) ----
-  const patrimonioTotal = totalRecebidoAllTime - totalPagoAllTime + posicaoInicialTotal + portfolio.unrealized + (inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0);
+  // investimento com data antes do primeiro mês de uso já era carteira: não saiu do caixa do app
+  const invAntesDoUso = inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0;
+  const saldoRealizado = totalRecebidoAllTime - totalPagoAllTime - (totalInvestedAllTime - invAntesDoUso);
+  // patrimônio = o que está em caixa + o que a carteira vale hoje (26/12/2026: antes o lucro de cada venda ficava de fora)
+  const patrimonioTotal = saldoRealizado + portfolio.totalValue;
   const valorDaMeta = (g) => (g.fonte === "carteira" ? (portfolio.totalValue || 0) : g.fonte === "patrimonio" ? Math.max(0, patrimonioTotal) : Number(g.valorAtual) || 0);
   // ---- "Vale a pena esse plantão?": média por hora dos últimos 3 meses e o hospital que paga melhor ----
   const valeInfo = (() => {
@@ -5879,22 +6115,21 @@ function App() {
     const dias = Math.round((new Date(hoje + "T12:00:00") - new Date(base.d + "T12:00:00")) / 864e5);
     if (dias < 60) return { pouco: true, dias };
     const custo = (x) => x.b - (x.s || 0);
-    const valorizacao = (atual.v - base.v) - (custo(atual) - custo(base));
+    const seq = [...hist.filter((h) => h.d >= base.d), { ...atual, g: ((cotacoes.__hist || []).find((h) => h && h.d === hoje) || {}).g }], velhos = diasAntigos(investments);
+    const pronto = seq.reduce((s, x, k) => (k ? s + prontoEntre(seq[k - 1], x, velhos, custo) : 0), 0);
+    const valorizacao = (atual.v - base.v) - (custo(atual) - custo(base)) - pronto; // sem o que a pessoa já tinha e só lançou depois
     const dividendos = proventosLista.filter((x) => x.pag > base.d && x.pag <= hoje).reduce((s, x) => s + (Number(x.liquido) || 0), 0);
     const ganho = valorizacao + dividendos, meses = dias / 30.44;
     const pts = [...hist.filter((h) => h.d >= base.d), atual], media = pts.reduce((s, h) => s + h.v, 0) / pts.length;
     const taxaAno = media > 0 && ganho > -media ? (Math.pow(1 + ganho / media, 365 / dias) - 1) * 100 : 0;
     return { desde: base.d, dias, meses, valorizacao, dividendos, ganho, porMes: ganho / meses, taxaAno };
-  }, [cotacoes.__hist, portfolio.totalValue, portfolio.totalBought, portfolio.totalSold, proventosLista]);
+  }, [cotacoes.__hist, portfolio.totalValue, portfolio.totalBought, portfolio.totalSold, proventosLista, investments]);
   // "Quando posso dar menos plantões?" (Metas): média das contas dos últimos 6 meses fechados que tiveram contas
   const gastoMedio = useMemo(() => {
     const h = new Date(); const vals = [];
     for (let i = 1; i <= 6; i++) { const d = new Date(h.getFullYear(), h.getMonth() - i, 1); const v = monthStats(d.getFullYear(), d.getMonth()).expTotal; if (v > 0) vals.push(v); }
     return vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : 0;
   }, [recurringExpenses, expenses]);
-  // investimento com data antes do primeiro mês de uso já era carteira: não saiu do caixa do app
-  const invAntesDoUso = inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0;
-  const saldoRealizado = totalRecebidoAllTime - totalPagoAllTime - (totalInvestedAllTime - invAntesDoUso);
   // Caixa dos próximos 30 dias (14/12/2026): saldo de hoje + o que está marcado para cair − as contas em aberto, dia a dia.
   // "Folga" = o que sobra do saldo depois das contas que vencem antes da próxima entrada. Dinheiro que já devia ter caído
   // e ainda não foi marcado fica de fora (a conta só confia no que caiu).
@@ -5905,7 +6140,7 @@ function App() {
     const dd = (a, b) => Math.round((new Date(a + "T12:00") - new Date(b + "T12:00")) / 864e5), por = {};
     shifts.filter((x) => x.recebido && x.recebidoEm && !x.passado && vinculoMap[x.vinculoId]).sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach((x) => {
       const l = (por[x.vinculoId] = por[x.vinculoId] || []); if (l.length >= 8) return;
-      const pr = payDateOf(x), esp = liquidoVinc(vinculoMap[x.vinculoId], x.gross);
+      const pr = payDateOf(x), esp = liqPl(vinculoMap[x.vinculoId], x);
       // marcado como recebido muito depois (pondo o app em dia) ou antes do plantão: não diz nada sobre o hospital
       const at0 = dd(x.recebidoEm, pr); if (at0 > 60 || dd(x.recebidoEm, x.date) < 0) return;
       l.push({ real: dd(x.recebidoEm, x.date), dito: dd(pr, x.date), atraso: dd(x.recebidoEm, pr), dif: Number(x.recebidoValor) > 0 ? Number(x.recebidoValor) - esp : 0 });
@@ -5943,7 +6178,7 @@ function App() {
     const antes = sai.filter((x) => x.dateIso < ate || x.dateIso <= hoje);
     const aperto = dias.reduce((m, x) => (x.saldo < m.saldo - 0.005 ? x : m), dias[0]);
     const itens = [...vem.map((i) => ({ k: "e" + i.key, iso: i.dateIso, nome: i.nome, v: Number(i.net), in: true, atr: i.atrasoReal || 0, tp: i.tipo, feito: i.tipo === "plantao" ? String(i.trab || "") <= hoje : false })), ...sai.map((x) => ({ k: "s" + x.key, iso: x.dateIso < hoje ? hoje : x.dateIso, nome: x.description, v: Number(x.amount), atras: x.dateIso < hoje, cat: x.category || "" }))].sort((a, b) => a.iso.localeCompare(b.iso) || (a.in ? -1 : 1));
-    return { hoje, saldo: saldoRealizado, folga: saldoRealizado - antes.reduce((a, x) => a + Number(x.amount), 0), ate, prox: p1 ? { nome: p1.nome, v: Number(p1.net), iso: p1.dateIso } : null, nContas: antes.length, dias, aperto, itens, naoCaiu: naoCaiu.reduce((a, i) => a + Number(i.net), 0), nNaoCaiu: naoCaiu.length, naoCaiuDias: naoCaiu.reduce((m, i) => Math.max(m, Math.round((new Date(hoje + "T12:00") - new Date(i.dateIso + "T12:00")) / 864e5)), 0), temAlgo: itens.length > 0 };
+    return { hoje, saldo: saldoRealizado, folga: saldoRealizado - antes.reduce((a, x) => a + Number(x.amount), 0), ate, prox: p1 ? { nome: p1.nome, v: Number(p1.net), iso: p1.dateIso } : null, nContas: antes.length, dias, aperto, itens, naoCaiu: naoCaiu.reduce((a, i) => a + Number(i.net), 0), nNaoCaiu: juntarPag(naoCaiu).length, naoCaiuDias: naoCaiu.reduce((m, i) => Math.max(m, Math.round((new Date(hoje + "T12:00") - new Date(i.dateIso + "T12:00")) / 864e5)), 0), temAlgo: itens.length > 0 };
   })();
   // número no ícone do app (onde o aparelho aceita): quantos recebimentos e contas esperam o "caiu?"/"paguei?" até hoje
   const nConfirmar = caixaPrev.nNaoCaiu + caixaPrev.itens.filter((x) => !x.in && x.iso === caixaPrev.hoje).length;
@@ -6056,12 +6291,12 @@ function App() {
         const [y, m] = mAgo(k);
         shifts.filter((x) => inMonth(x.date, y, m) && Number(x.hours) > 0).forEach((x) => {
           const v = vinculoMap[x.vinculoId]; if (!v) return;
-          const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liquidoVinc(v, x.gross); o.h += Number(x.hours);
+          const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liqPl(v, x); o.h += Number(x.hours);
         });
         vinculos.filter((v) => v.tipo === "mensal" && v.startMonth <= monthKeyOf(y, m) && ativoAte(v, monthKeyOf(y, m))).forEach((v) => {
           const h = (workStats(y, m).byVinculo.find((o) => o.id === v.id) || { hours: 0 }).hours;
           if (h <= 0) return;
-          const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liquidoVinc(v, valorNoMes(v, "valorMensal", monthKeyOf(y, m))); o.h += h;
+          const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liqMes(v, monthKeyOf(y, m)); o.h += h;
         });
       });
       return Object.values(hv).filter((o) => o.h > 0);
@@ -6103,7 +6338,7 @@ function App() {
     }
 
     // 4. ganho por hora por vínculo (últimos 3 meses trabalhados)
-    const rates = workRate([0, 1, 2]).filter((o) => o.h >= 6).map((o) => ({ ...o, r: o.net / o.h })).sort((a, b) => b.r - a.r);
+    const rates = workRate([0, 1, 2]).filter((o) => o.h >= 6 && o.net > 0).map((o) => ({ ...o, r: o.net / o.h })).sort((a, b) => b.r - a.r);
     if (rates.length >= 2) {
       const best = rates[0], worst = rates[rates.length - 1];
       const diff = best.r / worst.r - 1;
@@ -6124,7 +6359,7 @@ function App() {
 
     // 7. recebimentos atrasados de meses anteriores
     const late = [];
-    [1, 2, 3].forEach((k) => { const [y, m] = mAgo(k); buildIncomeItems(y, m).filter((i) => !i.recebido).forEach((i) => late.push({ ...i, mon: MONTHS_ABBR_PT[m].toLowerCase() })); });
+    [1, 2, 3].forEach((k) => { const [y, m] = mAgo(k); buildIncomeItems(y, m).filter((i) => !i.recebido && i.dateIso && i.dateIso < todayStr()).forEach((i) => late.push({ ...i, mon: MONTHS_ABBR_PT[m].toLowerCase() })); });
     if (late.length) {
       const tot = late.reduce((a, i) => a + i.net, 0);
       const names = [...new Set(late.map((i) => `${i.nome} (${i.mon})`))].slice(0, 3).join(", ");
@@ -6190,6 +6425,7 @@ function App() {
 
   // ---- importação de extratos ----
   const importVoltasRef = useRef({});
+  const lancadosImp = useMemo(() => [...expenses, ...oneOffIncomes].filter((x) => x && x.batch), [expenses, oneOffIncomes]);
   const commitImport = (rows, label, fat) => {
     const bid = uid();
     const newExp = [], newInc = [], keys = [], fatItens = [], voltas = [];
@@ -6197,17 +6433,18 @@ function App() {
     rows.forEach((r) => {
       if (r.action === "ignorar") return;
       keys.push(r.key);
-      if (r.action === "novo" && fat) fatItens.push({ d: cleanDesc(r.desc), v: Math.abs(r.amount), dt: r.date, c: r.category });
-      else if (r.action === "novo") newExp.push({ id: uid() + newExp.length, description: cleanDesc(r.desc), category: r.category, amount: Math.abs(r.amount), dueDate: r.date, paid: true, paidDate: r.date, imported: true, batch: bid });
-      else if (r.action === "receita") newInc.push({ id: uid() + newInc.length, description: cleanDesc(r.desc), amount: Math.abs(r.amount), date: r.date, recebido: true, batch: bid });
-      else if (r.action === "baixar" && r.matchItem) { if (!r.matchItem.paid) { r.matchItem.toggle(); voltas.push(r.matchItem.toggle); } baixas++; }
-      else if (r.action === "receber" && r.matchItem) { if (!r.matchItem.recebido) { r.matchItem.toggle(); voltas.push(r.matchItem.toggle); } baixas++; }
+      if (r.action === "novo" && fat) fatItens.push({ d: cleanDesc(r.desc) + (r.parc ? " " + r.parc : ""), v: Math.abs(r.amount), dt: r.date, c: r.category });
+      else if (r.action === "abater" && fat) fatItens.push({ d: cleanDesc(r.desc), v: -Math.abs(r.amount), dt: r.date, c: r.category }); // estorno
+      else if (r.action === "novo") newExp.push({ id: uid() + newExp.length, ik: r.key, description: cleanDesc(r.desc) + (r.parc ? " " + r.parc : ""), category: r.category, amount: Math.abs(r.amount), dueDate: r.date, paid: true, paidDate: r.date, imported: true, batch: bid });
+      else if (r.action === "receita" || r.action === "abater") newInc.push({ id: uid() + newInc.length, ik: r.key, description: cleanDesc(r.desc), amount: Math.abs(r.amount), date: r.date, recebido: true, batch: bid });
+      else if (r.action === "baixar" && r.matchItem) { if (!r.matchItem.paid) { r.matchItem.toggle(); voltas.push(r.matchItem.toggle); } keys.push("bx:" + r.key); baixas++; }
+      else if (r.action === "receber" && r.matchItem) { if (!r.matchItem.recebido) { r.matchItem.toggle(); voltas.push(r.matchItem.toggle); } keys.push("bx:" + r.key); baixas++; }
     });
     // 08/12/2026: guarda como desmarcar as contas que a importação deu como pagas/recebidas, para o "Desfazer importação"
     if (voltas.length) importVoltasRef.current[bid] = voltas;
     // fatura do cartão: uma despesa só, com cada compra guardada dentro dela
     if (fat && fatItens.length) {
-      const soma = Math.round(fatItens.reduce((a, i) => a + i.v, 0) * 100) / 100;
+      const soma = Math.max(0, Math.round(fatItens.reduce((a, i) => a + i.v, 0) * 100) / 100);
       const tot = Number(fat.total) > 0 ? Math.round(Number(fat.total) * 100) / 100 : soma;
       const ajuste = Math.round((tot - soma) * 100) / 100;
       newExp.push({ id: uid() + "f", description: cleanDesc(fat.nome) || "Cartão de crédito", category: "cartao", amount: tot, ...(Math.abs(ajuste) >= 0.01 ? { ajuste } : {}), dueDate: fat.dueDate, paid: !!fat.paid, ...(fat.paid ? { paidDate: fat.dueDate } : {}), imported: true, batch: bid, itens: fatItens });
@@ -6215,13 +6452,13 @@ function App() {
     setExpenses((p) => [...p, ...newExp]);
     setOneOffIncomes((p) => [...p, ...newInc]);
     setImportedKeys((p) => { const n = { ...p }; keys.forEach((k) => { n[k] = bid; }); return n; });
-    const entry = { id: bid, date: todayStr(), label, ...(fat && fatItens.length ? { fatura: fatItens.length } : {}), despesas: newExp.length, entradas: newInc.length, baixas, total: newExp.reduce((a, e) => a + e.amount, 0) };
+    const entry = { id: bid, date: todayStr(), label, ...(fat && fatItens.length ? { fatura: fatItens.filter((i) => i.v > 0).length } : {}), despesas: newExp.length, entradas: newInc.length, baixas, total: newExp.reduce((a, e) => a + e.amount, 0) };
     setImportLog((p) => [entry, ...p].slice(0, 30));
     return entry;
   };
-  const commitB3 = (rows, label) => {
-    const bid = uid(); const newInv = []; const cot = {}; const keys = []; let nC = 0;
-    const today = todayStr();
+  const commitB3 = (rows, label, jaTinha = false) => {
+    const bid = uid(); const newInv = [], saldos = []; const cot = {}; const keys = []; let nC = 0;
+    const today = todayStr(), ini = jaTinha ? { posicaoInicial: true } : {};
     const mk = (o) => ({ id: uid() + newInv.length, assetName: "", batch: bid, ...o });
     rows.forEach((r) => {
       if (r.action === "ignorar") return;
@@ -6231,12 +6468,20 @@ function App() {
         return;
       }
       if (r.category === "Renda Fixa") {
-        if (r.action === "valor" && r.target) { cot[r.target] = r.value; nC++; }
-        else if (r.action === "criar") { newInv.push(mk({ description: r.ticker, category: "Renda Fixa", date: today, tipo: "compra", qty: 0, price: 0, amount: r.applied || r.value, source: "b3pos" })); cot[r.ticker] = r.value; nC++; }
+        // 26/12/2026: o valor da planilha vira o "Saldo hoje" do título (antes ia para as cotações, que a renda fixa não usa)
+        if (r.action === "valor" && r.target) {
+          const pos = portfolio.positions.find((x) => x.category === "Renda Fixa" && x.description === r.target);
+          const junto = rows.filter((x) => x.kind === "trade" && x.action === "importar" && x.category === "Renda Fixa" && x.ticker === r.target).reduce((a, x) => a + (x.side === "venda" ? -1 : 1) * (Number(x.amount) || 0), 0);
+          saldos.push({ d: r.target, v: r.value, base: (pos ? pos.cost : 0) + junto }); nC++;
+        } else if (r.action === "criar") {
+          const inv = r.applied || r.value;
+          newInv.push(mk({ description: r.ticker, category: "Renda Fixa", date: today, tipo: "compra", qty: 0, price: 0, amount: inv, source: "b3pos", ...ini }));
+          if (Math.abs(r.value - inv) >= 0.01) saldos.push({ d: r.ticker, v: r.value, base: inv });
+        }
         return;
       }
       if (r.price > 0) { cot[r.ticker] = r.price; nC++; }
-      if (r.action === "criar") newInv.push(mk({ description: r.ticker, assetName: r.name || ASSET_NAME[r.ticker] || "", category: r.category, date: today, tipo: "compra", qty: r.qty, price: r.price, amount: r.qty * r.price, source: "b3pos" }));
+      if (r.action === "criar") newInv.push(mk({ description: r.ticker, assetName: r.name || ASSET_NAME[r.ticker] || "", category: r.category, date: today, tipo: "compra", qty: r.qty, price: r.price, amount: r.qty * r.price, source: "b3pos", ...ini }));
       else if (r.action === "ajustar" && r.diff) {
         // 09/12/2026: acerto de quantidade, não compra nem venda (não entra em Vendas, no imposto nem no caixa)
         const pos = portfolio.positions.find((x) => x.isQty && x.description === r.ticker);
@@ -6245,7 +6490,8 @@ function App() {
         newInv.push(mk({ description: r.ticker, assetName: r.name || ASSET_NAME[r.ticker] || "", category: r.category, date: today, tipo: "ajuste", qty: 0, price: Math.round(avg * 100) / 100, amount: 0, ajuste: Math.round(dq * avg * 100) / 100, qtyAj: dq, source: "b3pos" }));
       }
     });
-    setInvestments((p) => [...p, ...newInv]);
+    const itSaldo = saldos.filter((s) => s.v > 0).map((s) => saldoRFItem(s.d, "Renda Fixa", "", s.v, s.base, "", { batch: bid, source: "b3pos" }));
+    setInvestments((p) => [...p, ...newInv, ...itSaldo]);
     setCotacoes((p) => ({ ...p, ...cot }));
     setImportedKeys((p) => { const n = { ...p }; keys.forEach((k) => { n[k] = bid; }); return n; });
     const entry = { id: bid, date: today, label, despesas: 0, entradas: 0, baixas: 0, investimentos: newInv.length, cotacoes: nC, total: 0 };
@@ -6352,7 +6598,7 @@ function App() {
       if (sp >= lim) list.unshift({ id: "lim-" + c, level: "danger", text: `${name}: passou ${fmtBRL(sp - lim)} do limite` });
       else if (sp >= lim * 0.8) list.push({ id: "lim-" + c, level: "warning", text: `${name}: ${Math.round((sp / lim) * 100)}% usado` });
     });
-    monthIncomeItems.forEach((it) => {
+    juntarPag(monthIncomeItems).forEach((it) => {
       if (it.tipo === "plantao" && !it.recebido && it.dateIso < todayIso) list.push({ id: "atraso-" + it.key, level: "danger", text: `${it.nome}: pagamento previsto para ${fmtDatePt(it.dateIso)} ainda não foi marcado como recebido` });
     });
     goals.forEach((g) => {
@@ -6410,7 +6656,7 @@ function App() {
   useEffect(() => { if (temVersaoNova && naTelaDoApp) avisar("Nova versão do Sallos pronta", () => window.location.reload(), { acao: "Atualizar", fixo: true }); }, [temVersaoNova, naTelaDoApp]);
   if (pinHash && locked) {
     return <PinGate versaoNova={temVersaoNova} hash={pinHash} bioId={bioId} onOk={() => setLocked(false)} conta={session && session.user ? { email: session.user.email || "", google: pelaGoogle(session.user) } : lsGet(OWNER_KEY) ? { espera: true } : null}
-      onSenha={async (senha) => { try { const sb = await getSupabase(cloudCfg); const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password: senha }); if (error) return false; setPinHash(""); return true; } catch (e) { return null; } }}
+      onSenha={async (senha) => { try { const sb = await getSupabase(cloudCfg); const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password: senha }); if (error) return /invalid (login|credentials)/i.test(error.message || "") || error.code === "invalid_credentials" ? false : authMsg(error); setPinHash(""); return true; } catch (e) { return null; } }}
       onSair={async () => { if (await cloudActions.logout()) setPinHash(""); }}
       onForget={() => setPinHash("")} />;
   }
@@ -8175,7 +8421,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .dv-meta { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-dim); } .dv-meta b { color: var(--text); }
         .dv-bar { height: 8px; border-radius: 5px; background: var(--surface-3, #E7ECEA); overflow: hidden; margin: 6px 0 4px; } .dv-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #0E5640, #16A34A); }
         .dv-link { border: 0; background: none; padding: 6px 0; color: #15803D; font: 600 14px Inter, sans-serif; cursor: pointer; }
-        .dv-meta-ed { display: flex; gap: 8px; align-items: flex-end; margin: 6px 0; } .dv-meta-ed label { flex: 1; font-size: 12px; color: var(--text-dim); } .dv-meta-ed input { display: block; width: 100%; margin-top: 4px; }
+        .dv-meta-ed { display: flex; gap: 8px; align-items: flex-end; margin: 6px 0; } .dv-meta-ed label { flex: 1; font-size: 12px; color: var(--text-dim); } .app .dv-meta-ed input { display: block; width: 100%; margin-top: 4px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: 600 16px Manrope, sans-serif; outline: 0; } .app .dv-meta-ed input:focus { border-color: #15803D; }
         .dv-orig-f { display: flex; gap: 4px; padding: 3px; margin: 0 0 12px; background: var(--surface-3, #EEF3EE); border-radius: 12px; }
         .dv-orig-f button { flex: 1 1 0; min-width: 0; min-height: 36px; border: 0; background: transparent; border-radius: 9px; font: 600 13px Inter, sans-serif; color: var(--text-dim); cursor: pointer; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .dv-orig-f button.on { background: var(--surface, #fff); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -9671,7 +9917,6 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
           .cal-desk .cal-lines .cl-plt { display: -webkit-box; }
         }
         .sem-op { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 14px; font-size: 14px; }
-        .prazo-fixo { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 12px; font-size: 14px; color: var(--text-dim); } .prazo-fixo .pf-l { font-size: 13px; font-weight: 600; color: var(--text); margin-top: 4px; } .pf-g { display: grid; gap: 6px; } .pf-g.dias { grid-template-columns: repeat(7, minmax(0, 1fr)); } .pf-g.cortes { grid-template-columns: 1fr 1fr; } .pf-g.mes { grid-template-columns: 1fr 1fr; } .app .pf-b { min-height: 44px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; } .pf-b b { font-size: 14px; line-height: 1.2; } .pf-b small { font-size: 11px; line-height: 1.2; } .pf-sel { display: flex; align-items: center; gap: 8px; } @media (max-width: 380px) { .pf-g.dias { grid-template-columns: repeat(4, minmax(0, 1fr)); } } .prazo-fixo label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .prazo-fixo .prazo-ex { font-size: 13px; color: var(--text-dim); } .prazo-fixo select { height: 40px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; padding: 0 10px; }
         .cal-cfg-prev { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; } .cal-cfg-prev i { font-style: normal; text-align: center; font-size: 12px; font-weight: 700; padding: 8px 0; border-radius: 10px; background: var(--surface-2); color: var(--text-dim); } .cal-cfg-prev i.fds { background: rgba(22,163,74,0.1); color: #15803D; }
         /* ocultar valores (29/11/2026): no computador, olho na barra de cima para todas as telas; no celular, o botão no topo de cada tela */
         .tb-olho { display: none; width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text); align-items: center; justify-content: center; cursor: pointer; padding: 0; }
@@ -9941,6 +10186,10 @@ button.hj-lin{cursor:pointer}
 .vd-ir-tot > span{display:flex;flex-direction:column;gap:2px;font-weight:700}.vd-ir-tot small{font-size:12px;color:var(--text-dim);font-weight:500}
 .vd-ir-tot > b{font:700 20px Manrope,system-ui,sans-serif}.vd-ir-tot.pagar > b{color:#B91C1C}
 .vd-ir-obs{display:block;margin-top:10px;font-size:12px;color:var(--text-dim)}
+.vd-falta{display:block;margin:8px 0;padding:9px 12px;border-radius:12px;background:#FFFBEB;color:#92400E;font-size:13px;line-height:1.4}
+:root[data-theme="dark"] .vd-falta{background:rgba(245,158,11,.14);color:#FCD34D}
+.vd-sem em{font-style:normal;font-size:12px;font-weight:600;color:#92400E;text-align:right;max-width:92px;line-height:1.3}
+:root[data-theme="dark"] .vd-sem em{color:#FCD34D}
 @media (min-width:1000px){.vd-res{grid-column:1;grid-row:1}.vd-ir{grid-column:1;grid-row:2}.vd-lista{grid-column:2;grid-row:1 / span 3}}
 /* movimento (dez/2026): saída das janelas, alça de arrastar, aviso com tempo, gaveta abrindo, esqueleto das telas */
 .saindo{pointer-events:none!important;animation:fadeSai .24s ease forwards!important}.saindo .sheet{animation:sheetSai .24s cubic-bezier(.4,0,1,1) forwards!important}
@@ -10152,7 +10401,7 @@ button.hj-lin{cursor:pointer}
 :root .app .pl-it{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px;row-gap:5px;align-items:center;padding:11px 0}
 :root .app .pl-it>.legend-dot{grid-column:1;grid-row:1 / span 2}
 :root .app .pl-it .pl-t{grid-column:2;grid-row:1 / span 2;align-self:center}
-:root .app .pl-it .pl-t b{white-space:normal;line-height:1.25}
+:root .app .pl-it .pl-t b{white-space:normal;line-height:1.25}:root .app .pl-it .pl-t small.quebra{white-space:normal;line-height:1.35}
 :root .app .pl-it .pl-v{grid-column:3 / span 2;grid-row:1;justify-self:end;font-size:14px;line-height:22px}
 :root .app .pl-it .pl-cob{grid-column:3;grid-row:2;justify-self:end;margin:0;min-height:32px;padding:4px 11px}
 :root .app .pl-it .pl-rb,:root .app .pl-it .pl-ok{grid-column:4;grid-row:2;justify-self:end;min-width:76px;min-height:32px;padding:4px 12px}
@@ -10444,9 +10693,18 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root .app.app .dsb .dsb-pe .dsb-conta{grid-column:1 / -1;margin-bottom:2px}
 :root .app.app .dsb .dsb-pe .dsb-i{padding-left:8px;padding-right:6px;gap:7px;font-size:13px}
 }
+/* 26/12/2026: pagamento do hospital num valor só; os plantões atrás de um toque */
+.pg-partes{margin:0 0 10px 18px;border-left:2px solid var(--border);padding-left:12px}.pg-p{display:flex;align-items:center;gap:10px;min-height:46px;font-size:14px;color:var(--text)}.pg-p+.pg-p,.pg-partes .fz-ed+.pg-p{border-top:1px solid var(--hair,var(--border))}
+.pg-t{flex:1;min-width:0;text-align:left;background:none;border:0;padding:10px 0;font:inherit;font-weight:600;color:var(--text);cursor:pointer}.pg-t small{margin-left:6px;font-size:12px;font-weight:400;color:var(--text-dim)}
+:root[data-theme="dark"] .conf-atr{color:#FBBF24}.pl-prev{font-size:12px;color:var(--text-dim);white-space:nowrap}.dia-junto small{font-size:12px;color:var(--text-dim);white-space:nowrap}
 /* 13/12/2026: prazo e repetição em botões iguais; escala do cargo com o dia em cima e o resto embaixo; edição do cargo sem caixa dentro de caixa */
-.pz{display:grid;gap:6px}.pz.meses{grid-template-columns:repeat(5,minmax(0,1fr))}.pz.dias{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pz{display:grid;gap:6px}.pz.meses{grid-template-columns:repeat(5,minmax(0,1fr))}.pz.dias{grid-template-columns:repeat(3,minmax(0,1fr))}:root .app .pz.dias .pz-b{min-height:58px;padding:8px 3px}:root .app .pz.dias .pz-b small{white-space:normal;text-align:center;line-height:1.2}.prazo-ex.so{margin-top:10px}
 :root .app .pz .pz-b{padding:9px 2px;min-height:52px;justify-content:center}:root .app .pz .pz-b b{font-size:14px;font-weight:700;white-space:nowrap}:root .app .pz .pz-b small{font-size:11px;white-space:nowrap}
+.ph{margin-top:4px;font-size:15px;color:var(--text)}.app .lz .ph{margin-top:20px}.ph-t{font-size:14px;font-weight:600;margin-bottom:8px}
+.ph-lin{border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden}.app .ph-lin label{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:0 14px;min-height:56px;font:500 15px Inter,sans-serif;color:var(--text);letter-spacing:0;text-transform:none;cursor:text}.app .ph-lin label+label{border-top:1px solid var(--hair,var(--border))}.app .ph-lin label:focus-within{background:var(--surface-2)}
+.app .ph-lin input,.app .ph-lin select{width:auto;height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:0;color:var(--verde-t);font:600 18px Manrope,sans-serif;text-align:right}.app .ph-lin input{width:64px}.app .ph-lin input.lg{width:112px}.app .ph-lin input::placeholder{color:var(--text-dim);opacity:1;font-weight:500;font-size:16px}.app .ph-lin input:not(.lg)::placeholder{opacity:.55}.app .ph-lin select{max-width:170px;font-size:16px;text-align-last:right;cursor:pointer;padding-right:20px}
+.ph-res{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:10px;font-size:14px;color:var(--text-dim)}.ph-res b{font:700 18px Manrope,sans-serif;color:var(--text)}.ph-res strong{font-weight:600;color:var(--text)}.ph-res small{flex-basis:100%;font-size:13px}.ph-res em{flex-basis:100%;font-style:normal;font-size:13px;font-weight:600;color:#92400E;margin-top:4px}:root[data-theme="dark"] .ph-res em{color:#FCD34D}
+.app .ph-link{min-height:40px;padding:0;border:0;background:none;color:var(--text-dim);font:500 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .esc-sum{position:relative;display:block;padding:10px 12px}.esc-sum .esc-sum-b{display:block;width:100%;padding:0}.esc-sum .esc-sum-b b{padding-right:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.esc-sum .esc-sum-b small{margin-top:3px}
 .esc-sum>.btn-icon{position:absolute;top:4px;right:40px}.esc-sum>.btn-icon+.btn-icon{right:4px}
 .vf-liq{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.vf-liq b small{font-size:12px;font-weight:500;color:var(--text-dim)}
@@ -10462,7 +10720,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .sheet.fala{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));max-height:92dvh;overflow-y:auto}
 @media (min-width:721px){.sheet.fala{width:min(480px,92vw)}}
 .fala-cx{display:flex;gap:8px;align-items:stretch;padding:0 4px}
-.app .fala-cx textarea{flex:1;min-width:0;resize:none;font:inherit;font-size:16px;line-height:1.35;padding:12px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface,#fff);color:var(--text)}
+.app .fala-cx textarea{field-sizing:content;max-height:150px;flex:1;min-width:0;resize:none;font:inherit;font-size:16px;line-height:1.35;padding:12px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface,#fff);color:var(--text)}
 .app .fala-cx textarea:focus{outline:none;border-color:#15803D}
 .fala-mic{width:52px;flex-shrink:0;border:0;border-radius:14px;background:#15803D;color:#fff;display:grid;place-items:center;cursor:pointer}
 .fala-mic.on{background:#B91C1C;animation:falaPulsa 1.1s ease-in-out infinite}
@@ -10537,6 +10795,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .qdt-cab>.legend-dot{margin:0}.qdt-cab .qdt-nm{min-width:0}.qdt-cab .qdt-nm b{display:block;font-size:15px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .qdt-cab .qdt-nm small{display:block;font-size:13px;color:var(--text-dim);margin-top:1px}.qdt-cab .qdt-nm small em{font-style:normal;font-weight:600}
 .qdt-cab .qdt-v{font:600 15px Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.qdt-cab .qdt-seta{color:var(--text-dim);display:inline-flex;transition:transform .2s}.qdt-cab[aria-expanded="true"] .qdt-seta{transform:rotate(180deg)}
+.qdt-tarde{display:inline-block;margin-top:5px;padding:3px 9px;border-radius:10px;background:#FEF9C3;color:#713F12;font-size:12px;font-weight:600;line-height:1.3}:root[data-theme="dark"] .qdt-tarde{background:rgba(250,204,21,.16);color:#FDE68A}.app .qdt-cab.parado{cursor:default}
 .qdt-a1{color:#A16207}.qdt-a2{color:#C2410C}.qdt-a3{color:#DC2626}
 .qdt-mini{grid-column:2 / -1;display:flex;height:5px;border-radius:999px;overflow:hidden;gap:2px;margin-top:6px}.qdt-mini i{display:block;min-width:3px}
 .qdt-det{padding:0 18px 14px 18px}
@@ -10745,7 +11004,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .lz-passo{display:inline-flex;align-items:center;gap:2px}.lz-passo b{min-width:46px;text-align:center;font:600 15px Manrope,sans-serif}.lz-passo button{width:40px;height:40px;border:0;border-radius:50%;background:var(--surface-3);font-size:19px}
 .lz-pag{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:14px;border:0;border-radius:18px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair);padding:11px 16px;text-align:left}.lz-pag span{min-width:0}.lz-pag b{display:block;font:600 16px/1.3 Manrope,sans-serif}.lz-pag small{font:400 13px/1.35 Inter,sans-serif;color:var(--text-dim)}.lz-pag em{font-style:normal;font-size:14px;font-weight:600;color:var(--verde-t)}
 .lz-pe{display:flex;align-items:center;gap:14px;padding:12px 18px calc(14px + env(safe-area-inset-bottom) + var(--fundo-vv,0px));border-top:1px solid var(--hair);background:var(--surface);box-shadow:0 -10px 30px -22px rgba(15,30,24,.4);flex-shrink:0}
-.lz-pe>div{flex:1;min-width:0}.lz-pe b{display:block;font:700 19px/1.2 Manrope,sans-serif;letter-spacing:-.01em}.lz-pe small{display:block;font-size:13px;line-height:1.3;color:var(--text-dim);margin-top:2px}
+.lz-pe>div{flex:1;min-width:0}.lz-pe b .lz-t-mes{display:inline;font:500 14px Inter,sans-serif;color:var(--text-dim)}.lz-pe b{display:block;font:700 19px/1.2 Manrope,sans-serif;letter-spacing:-.01em}.lz-pe small{display:block;font-size:13px;line-height:1.3;color:var(--text-dim);margin-top:2px}
 .app .lz-pe .btn{min-width:136px;min-height:52px;border-radius:17px;font-size:16px;font-weight:600;justify-content:center;flex-shrink:0}.app .lz-pe .btn[disabled]{background:var(--surface-3);color:var(--text-dim);opacity:1;border-color:transparent}
 .lz-valor{display:block;text-align:center;padding:10px 0 4px}.lz-valor>span{font-size:14px;color:var(--text-dim)}.lz-valor div{display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:2px}.lz-valor i{font:600 20px Manrope,sans-serif;color:var(--text-dim)}
 .app .lz-valor input{border:0;background:none;outline:0;box-shadow:none;padding:0;height:52px;width:auto;field-sizing:content;min-width:112px;max-width:250px;font:700 40px/1 Manrope,sans-serif;letter-spacing:-.02em;color:var(--text);caret-color:#15803D}
@@ -10893,7 +11152,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           />
         )}
         {activeTab === "faturamento" && (
-          <FaturamentoTab prox={proxReceber && (proxReceber.y > viewYear || (proxReceber.y === viewYear && proxReceber.m > viewMonth)) && viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? proxReceber : null} onVerProx={() => goMonth(proxReceber.y, proxReceber.m)} comoPaga={comoPaga} quemDeve={desk && !simples ? quemDeve : null} atrasadosAnt={viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? atrasadosAnt : []} onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} onApagarPlantoes={setApagarPlId} onAdd={() => setQuickOpen(true)} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
+          <FaturamentoTab prox={proxReceber && (proxReceber.y > viewYear || (proxReceber.y === viewYear && proxReceber.m > viewMonth)) && viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? proxReceber : null} onVerProx={() => goMonth(proxReceber.y, proxReceber.m)} comoPaga={comoPaga} quemDeve={desk && !simples ? quemDeve : null} pagamTarde={pagamTarde} atrasadosAnt={viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() ? atrasadosAnt : []} onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} onApagarPlantoes={setApagarPlId} onAdd={() => setQuickOpen(true)} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0}
             expanded={expanded} toggleSection={toggleSection} viewMonth={viewMonth} monthKey={monthKey}
             monthIncomeItems={monthIncomeItems}
             totalGross={totalGross} totalNet={totalNet}
@@ -10910,7 +11169,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           <CalendarTab onFalar={() => setVozAberta(true)} onLancarDia={(iso) => setQuickOpen({ k: "plantao", dia: iso })}
             cells={cells} entriesByDay={treinoDias || entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={treinoDias && treinoUpa === TREINO_VINC[1] ? [...vinculos, treinoUpa] : vinculos}
-            aplicarATodos={aplicarATodos} addPlantao={addPlantao} apagarDoDia={apagarDoDia} iguaisDoDia={iguaisDoDia} shifts={shifts} removeShift={removeShift} toggleShiftReceived={receberPlantao} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
+            aplicarATodos={aplicarATodos} irmaosDoPlantao={irmaosDoPlantao} addPlantao={addPlantao} apagarDoDia={apagarDoDia} iguaisDoDia={iguaisDoDia} shifts={shifts} removeShift={removeShift} toggleShiftReceived={receberPlantao} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} updateVinculo={updateVinculo} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
             vinculoMap={treinoDias ? { ...vinculoMap, [treinoUpa.id]: treinoUpa } : vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
@@ -10939,7 +11198,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
         )}
         {activeTab === "deve" && (
-          <QuemDeveTela itens={quemDeve()} hojeIso={todayStr()} desk={desk} viaDe={(id) => viaCobranca(vinculos.find((x) => x.id === id))}
+          <QuemDeveTela tarde={pagamTarde()} itens={quemDeve()} hojeIso={todayStr()} desk={desk} viaDe={(id) => viaCobranca(vinculos.find((x) => x.id === id))}
             onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} />
         )}
         {activeTab === "metas" && (
@@ -10950,7 +11209,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             hourlyRate={hourlyRate} leftover={leftover} scopedHours={scopedHours} history12={history12} insights={insights} />
         )}
         {activeTab === "contabilidade" && (
-          <ContabTab contab={contab} setContab={setContab} app={contabApp} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaHosp={updateVinculoTax}
+          <ContabTab contab={contab} setContab={setContab} app={contabApp} taxRateGeral={taxRateGeral} impostoPadrao={contab.impostoPadrao ?? impostoPadrao} setTaxRateGeral={mudarImpostoPadrao} vinculos={vinculos} onTaxaHosp={updateVinculoTax}
             desk={desk} viewYear={viewYear} viewMonth={viewMonth} monthIncomeItems={monthIncomeItems}
             prevIncomeItems={buildIncomeItems(...(viewMonth === 0 ? [viewYear - 1, 11] : [viewYear, viewMonth - 1]))}
             dadosAno={(y) => ({ inc: Array.from({ length: 12 }, (_, m) => buildIncomeItems(y, m)).flat(), exp: Array.from({ length: 12 }, (_, m) => buildExpenseItems(y, m)).flat(),
@@ -10958,13 +11217,13 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             pagarGuia={pagarGuia} desfazerGuia={desfazerGuia} onAddDed={() => { setSignals((x) => ({ ...x, dedutivel: x.dedutivel + 1 })); goTab("despesas"); }} />
         )}
         {activeTab === "importar" && (
-          <ImportTab buildExpenseItems={buildExpenseItems} buildIncomeItems={buildIncomeItems} importedKeys={importedKeys}
+          <ImportTab lancados={lancadosImp} buildExpenseItems={buildExpenseItems} buildIncomeItems={buildIncomeItems} importedKeys={importedKeys}
             commitImport={commitImport} importLog={importLog} undoImport={undoImport} goTab={goTab}
             commitB3={commitB3} portfolio={portfolio} investments={investments} commitPrint={commitPrint} fonteInicial={importSrc} limparFonte={() => setImportSrc(null)}
             catAprendida={contab.catAprendida || {}} aprenderCat={(desc, cat) => { const k = chaveLoja(desc); if (k) setContab((p) => ({ ...p, catAprendida: { ...(p.catAprendida || {}), [k]: cat } })); }} />
         )}
         {activeTab === "backup" && (
-          <BackupTab onInstalar={desk || appInstalado() ? null : abrirInstalar} cobrancaCard={<CobrancaCard vinculos={vinculos} onSalvar={salvarNumeroCobranca} onContato={salvarContatoCobranca} />} nCobranca={vinculos.filter((v) => !v.arquivado && (v.cobrarWhats || v.cobrarEmail)).length} modo={modoApp} onModo={trocarModo} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} downloadBackup={downloadBackup} fileInputRef={fileInputRef} handleImportFile={handleImportFile} saveError={saveError}
+          <BackupTab onInstalar={desk || appInstalado() ? null : abrirInstalar} cobrancaCard={<CobrancaCard vinculos={vinculos} onSalvar={salvarNumeroCobranca} onContato={salvarContatoCobranca} />} nCobranca={vinculos.filter((v) => !v.arquivado && (v.cobrarWhats || v.cobrarEmail)).length} modo={modoApp} onModo={trocarModo} taxRateGeral={contab.impostoPadrao ?? impostoPadrao} setTaxRateGeral={mudarImpostoPadrao} downloadBackup={downloadBackup} fileInputRef={fileInputRef} handleImportFile={handleImportFile} saveError={saveError}
             notifCard={<LembretesCard on={notifOn} setOn={setNotifOn} itens={lembretes} tipos={notifTipos} setTipo={setNotifTipo} carteira={!simples} />}
             themeCard={<ThemeCard tema={tema} setTema={setTema} />} calendarioCard={<CalendarioCfgCard onAgenda={() => { const n = baixarAgenda(shifts, vinculoMap); avisar(n ? "Abra o arquivo baixado para pôr os plantões na agenda" : "Nenhum plantão de hoje em diante"); registrarUso("agenda-ics"); }} nAgenda={shifts.filter((x) => x.date >= todayStr() && !x.passado).length} semanaSeg={!!contab.semanaSegunda} setSemanaSeg={(v) => setContab((c) => ({ ...c, semanaSegunda: v }))} mostra={contab.calMostra || "tudo"} setMostra={(v) => setContab((c) => ({ ...c, calMostra: v }))} />} semanaSeg={!!contab.semanaSegunda} calMostra={contab.calMostra || "tudo"} goTab={goTab} conta={session && session.user ? session.user.email : ""} cloudLabel={cloudLabel} resumo={{ tema, discreto, pinOn: !!pinHash, notifOn }}
             privacyCard={<PrivacyCard discreto={discreto} setDiscreto={setDiscreto} pinOn={!!pinHash} onSetPin={setPinHash} bioId={bioId} onSetBio={setBioId} onRemovePin={() => { if (window.confirm("Remover a trava deste aparelho?")) setPinHash(""); }} />}
@@ -10985,7 +11244,12 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {backupPend && <BackupConfirma p={backupPend} atual={{ plantoes: shifts.length, contas: expenses.length + recurringExpenses.length, inv: investments.length }} onOk={confirmarBackup} onCancel={() => setBackupPend(null)} />}
       {feriasAberto && <FeriasSheet lista={contab.ferias || []} calcular={resumoFerias} onSalvar={salvarFerias} onApagar={apagarFerias} onTirar={tirarPlantoes} onClose={() => setFeriasAberto(false)} />}
       {perfilAb && session && <PerfilSheet obrigatorio={perfilGoogle} inicial={(session.user && session.user.user_metadata) || {}} onSalvar={salvarPerfil} onDepois={() => { lsSet("mediplan-perfil-depois", String(Date.now())); setPerfilAb(false); }} />}
-      {valorCaiu && <ValorCaiuSheet v={valorCaiu} onSalvar={(n) => { const id = valorCaiu.id, antes = Number((shifts.find((x) => x.id === id) || {}).recebidoValor) || 0; salvarValorCaiu(id, n); avisar("Valor guardado: " + fmtBRL(n), () => salvarValorCaiu(id, antes)); }} onClose={() => setValorCaiu(null)} />}
+      {valorCaiu && <ValorCaiuSheet v={valorCaiu} onSalvar={(n) => {
+        // pagamento de vários plantões: o valor que caiu é dividido pelos plantões na proporção do esperado (o último leva os centavos)
+        if (valorCaiu.partes) { const ps = valorCaiu.partes, tot = ps.reduce((a, x) => a + (Number(x.esperado) || 0), 0), antes = ps.map((x) => [x.id, Number((shifts.find((y) => y.id === x.id) || {}).recebidoValor) || 0]); let resto = n;
+          ps.forEach((x, i) => { const q = i === ps.length - 1 ? Math.round(resto * 100) / 100 : Math.round((tot > 0 ? n * (Number(x.esperado) || 0) / tot : n / ps.length) * 100) / 100; resto -= q; salvarValorCaiu(x.id, q); });
+          avisar("Valor guardado: " + fmtBRL(n), () => antes.forEach(([id, v]) => salvarValorCaiu(id, v))); return; }
+        const id = valorCaiu.id, antes = Number((shifts.find((x) => x.id === id) || {}).recebidoValor) || 0; salvarValorCaiu(id, n); avisar("Valor guardado: " + fmtBRL(n), () => salvarValorCaiu(id, antes)); }} onClose={() => setValorCaiu(null)} />}
       {semanaAb && <SemanaSheet numeros={semanaNumeros} logado={!!(session && session.user)} onClose={() => setSemanaAb(false)} />}
       {caixaAb && <CaixaSheet c={caixaPrev} onClose={() => setCaixaAb(false)} />}
       {instalar.ab && <InstalarSheet avisoConta={!session && shifts.length + expenses.length + recurringExpenses.length + investments.length > 0} onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={() => setInstalar((p) => ({ ...p, ab: false }))} />}
@@ -10995,7 +11259,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
         <AddSheet comeco={comeco} inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
-          vinculos={treino ? TREINO_VINC : vinculos} shifts={treino ? TREINO_SHIFTS : shifts} taxaPadrao={contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0} monthKey={monthKey}
+          vinculos={treino ? TREINO_VINC : comImposto(vinculos)} shifts={treino ? TREINO_SHIFTS : shifts} taxaPadrao={impostoPadrao} monthKey={monthKey}
           lancarOps={treino ? { plantao: (d) => mudaTreino({ ...treinoRef.current, datas: d.datas }), cargoNovo() {}, cargoDias() {}, cargoEditar() {}, hospital() {} } : lancarOps} presencas={treino ? [] : presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
 
@@ -11047,9 +11311,14 @@ const mesmoHorarioTxt = (l) => {
   return `Em ${dias.length} dias você já tem trabalho nesse horário: ${dias.slice(0, 3).map(dm).join(", ")}${dias.length > 3 ? "…" : ""}`;
 };
 const turnoChave = (s) => (s && s.periodo) || "h" + (Number(s && (s.passado ? s.horasAntes : s.hours)) || 0);
+// o plantão s, com a mudança m, fica igual a outro que já está na agenda? (mesmo hospital, dia e turno; só quando muda o dia ou o turno)
+const shiftRepete = (lista, s, m) => { const n = { ...s, ...m }, k = turnoChave(n); return (n.date !== s.date || k !== turnoChave(s)) && lista.some((x) => x.id !== s.id && x.vinculoId === s.vinculoId && x.date === n.date && turnoChave(x) === k); };
 const isoDe = (d) => dateStr(d.getFullYear(), d.getMonth(), d.getDate());
 const segundaDe = (iso) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
 // datas de um plantão fixo entre "desde" e "ate"
+// até quando a repetição fica lançada (26/12/2026, pedido do João): 31 de dezembro. Em novembro e dezembro já vale o fim do ano
+// seguinte (senão restariam poucas semanas), e assim a repetição se renova sozinha a cada ano. Antes eram 6 meses.
+const fimRepeticao = (iso) => { const a = Number(String(iso).slice(0, 4)), m = Number(String(iso).slice(5, 7)); return `${m >= 11 ? a + 1 : a}-12-31`; };
 function fixoDatas(f, desde, ate) {
   const out = []; if (!f || !(f.dias || []).length) return out;
   const d = new Date((desde > f.inicio ? desde : f.inicio) + "T12:00:00"), fim = new Date(ate + "T12:00:00"), m0 = segundaDe(f.inicio);
@@ -11123,8 +11392,8 @@ function useVoltar(aberto, fechar) {
   }, [aberto]);
 }
 // hospitais de exemplo do treino (nunca entram nos dados da pessoa)
-const TREINO_VINC = [["tr-hc", "Hospital Central", "#F59E0B"], ["tr-upa", "UPA Norte", "#0EA5E9"]].map(([id, nome, cor]) => ({ id, nome, cor, tipo: "plantao", forma: "pj", taxOverride: 15, prazoPadrao: 30 }));
-const TREINO_SHIFTS = [["2026-01-05", 0, 1500], ["2026-01-07", 0, 1500], ["2026-01-06", 1, 1200]].map(([date, k, gross]) => ({ id: "tr" + date, date, vinculoId: TREINO_VINC[k].id, gross, hours: 12, periodo: "SD", recebido: true, prazoDias: 30 }));
+const TREINO_VINC = [["tr-hc", "Hospital Central", "#F59E0B"], ["tr-upa", "UPA Norte", "#0EA5E9"]].map(([id, nome, cor]) => ({ id, nome, cor, tipo: "plantao", forma: "pj", taxOverride: 15, prazoPadrao: -100030 }));
+const TREINO_SHIFTS = [["2026-01-05", 0, 1500], ["2026-01-07", 0, 1500], ["2026-01-06", 1, 1200]].map(([date, k, gross]) => ({ id: "tr" + date, date, vinculoId: TREINO_VINC[k].id, gross, hours: 12, periodo: "SD", recebido: true, prazoDias: -100030 }));
 function AddSheet({ comeco = false, dia = "", inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
@@ -11159,6 +11428,24 @@ function AddSheet({ comeco = false, dia = "", inicial, onClose, onDespesa, onOut
 }
 
 // valor em reais com ponto de milhar enquanto digita: os números entram pela direita (12480 vira 124,80; 1248000 vira 12.480,00)
+// 25/12/2026: campo de número que deixa apagar e digitar de novo. Antes, tocar no "15" e digitar 6 virava "156" e gravava 100% sem aviso;
+// apagando tudo, o número antigo voltava sozinho e não dava para escrever outro. Agora o campo mostra o que a pessoa digita, seleciona o número ao tocar,
+// só grava número dentro do limite e, ao sair, volta ao que ficou guardado. aoSair(antes) deixa quem usa avisar com Desfazer.
+function CampoNum({ value, onGrava, min = 0, max = 100, aoSair = null, ...resto }) {
+  const [txt, setTxt] = useState(null); const ini = useRef(null);
+  const guardado = value === null || value === undefined ? "" : String(value);
+  const mostra = txt !== null ? txt : guardado;
+  const n = Number(mostra), fora = txt !== null && txt !== "" && (!isFinite(n) || n < min || n > max);
+  return (
+    <input {...resto} type="number" min={min} max={max} value={mostra} aria-invalid={fora || undefined} className={fora ? "erro" : undefined}
+      onFocus={(e) => { ini.current = value; setTxt(guardado); const el = e.target; setTimeout(() => { try { el.select(); } catch (x) {} }, 0); }}
+      onChange={(e) => { const t = e.target.value; setTxt(t); const v = Number(t);
+        if (t !== "" && isFinite(v) && v >= min && v <= max) onGrava(v);
+        else if (ini.current !== null && ini.current !== undefined && ini.current !== "") onGrava(Number(ini.current)); }} // vazio ou fora do limite: fica valendo o que estava antes (digitar 250 não deixa 25 guardado)
+      onBlur={() => { setTxt(null); if (aoSair) aoSair(ini.current); }}
+      onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }} />
+  );
+}
 function MoneyInput({ value, onChange, id, placeholder = "0,00", ...rest }) {
   const txt = value === "" || value === null || value === undefined ? "" : (Number(value) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   // valor colado ("1500", "1.500,00", "R$ 1500,5") é lido como reais; digitado, os números continuam entrando pela direita (centavos primeiro)
@@ -11219,6 +11506,12 @@ const FORMAS = [
 const formaDe = (x) => { const f = x && x.forma === "pf" ? "socio" : x && x.forma; return FORMAS.some((y) => y[0] === f) ? f : "pj"; };
 // quanto fica com você: nota da sua empresa (o app calcula), Pix como sócio (imposto que a outra empresa já pagou, se informado) ou carteira
 const liquidoDeVinc = (v, gross, netOf) => { const f = formaDe(v), g = Number(gross || 0); if (f === "pj") return netOf(g, v ? v.taxOverride : null); if (f === "socio") return g * (1 - Math.min(99, Math.max(0, Number(v && v.taxSocio) || 0)) / 100); return g; };
+// 26/12/2026: o que já caiu não muda quando a porcentagem do hospital muda. Ao mudar, os já recebidos guardam a porcentagem que
+// valia: taxaRec no plantão e taxaMes { "AAAA-MM": % } no cargo e na receita de todo mês
+const temTaxa = (t) => t !== undefined && t !== null && isFinite(Number(t));
+const liquidoPlantao = (v, s, netOf) => (s.recebido && temTaxa(s.taxaRec) ? Number(s.gross || 0) * (1 - Number(s.taxaRec) / 100) : liquidoDeVinc(v, s.gross, netOf));
+const taxaDoMes = (o, ck) => (o.recebidoMonths && o.recebidoMonths[ck] && o.taxaMes && temTaxa(o.taxaMes[ck]) ? Number(o.taxaMes[ck]) : null);
+const guardaTaxaMes = (o, taxa) => { const l = Object.keys(o.recebidoMonths || {}).filter((k) => /^\d{4}-\d{2}$/.test(k) && o.recebidoMonths[k] && !(o.taxaMes && temTaxa(o.taxaMes[k]))); return l.length ? { ...o, taxaMes: { ...(o.taxaMes || {}), ...Object.fromEntries(l.map((k) => [k, taxa])) } } : o; };
 const FORMA_CURTA = { pj: "", socio: "Pix como sócio", clt: "carteira assinada" };
 // "Como o dinheiro chega até você?" (29/11/2026): o mesmo jeito em todo o app, três opções curtas
 const FORMAS_BREVE = { pj: ["Nota da minha empresa", "Você emite a nota e paga o imposto. O app calcula."], socio: ["Pix como sócio", "Outra empresa paga sua parte no CPF, com o imposto já pago."], clt: ["Carteira assinada", "Já cai líquido na conta, com 13º e férias."] };
@@ -11358,20 +11651,23 @@ function ExtraIncomeForm({ inicial, onSubmit, onCancel, onDelete, mesRef }) {
   );
 }
 
-function ShiftEditForm({ shift, onSubmit, onCancel, onDelete }) {
+function ShiftEditForm({ shift, onSubmit, onCancel, onDelete, outros = [] }) {
+  const [erro, setErro] = useState("");
   const [gross, setGross] = useState(Number(shift.gross) || 0);
   const [hours, setHours] = useState(shift.hours || "");
   const [date, setDate] = useState(shift.date);
   const [prazo, setPrazo] = useState(Number(shift.prazoDias) || 0);
-  const submit = () => { if (!date) return; onSubmit({ gross: Number(gross) || 0, hours: Number(hours) || 0, date, prazoDias: Number(prazo) || 0 }); };
+  // 26/12/2026: o mesmo plantão (hospital, dia e turno) não entra duas vezes, nem mudando a data
+  const submit = () => { if (!date) return; if (shiftRepete(outros, shift, { date, hours: Number(hours) || 0 })) { setErro("Esse plantão já está neste dia. Escolha outra data."); return; } onSubmit({ gross: Number(gross) || 0, hours: Number(hours) || 0, date, prazoDias: Number(prazo) || 0 }); };
   return (
-    <div className="mini-form">
+    <div className="mini-form" id="sh-edit">
       <div className="form-grid">
         <div className="field"><label>Valor bruto (R$)</label><MoneyInput value={gross} onChange={setGross} /></div>
         <div className="field"><label>Horas</label><input type="number" inputMode="numeric" min="0" value={hours} onChange={(e) => setHours(e.target.value)} /></div>
-        <div className="field"><label>Data do plantão</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
-        <div className="field" style={{ gridColumn: "1 / -1" }}><label>Paga em quanto tempo?</label><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} /></div>
+        <div className="field"><label>Data do plantão</label><input type="date" value={date} onChange={(e) => { setDate(e.target.value); setErro(""); }} /></div>
+        <div className="field" style={{ gridColumn: "1 / -1" }}><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} refIso={date} /></div>
       </div>
+      {erro && <div className="note-bad" id="sh-repete" role="alert" style={{ marginBottom: 10 }}>{erro}</div>}
       <FormBtns label="Salvar alterações" onSubmit={submit} onCancel={onCancel} onDelete={onDelete} />
     </div>
   );
@@ -11513,7 +11809,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
           </>
         )}
         <div className="field" style={{ gridColumn: "1 / -1" }}>
-          <label>{tipo === "mensal" ? "Esta empresa paga o mês trabalhado quando?" : "Esta empresa paga o plantão em quanto tempo?"}</label>
+          {tipo === "mensal" && <label>Esta empresa paga o mês trabalhado quando?</label>}
           {tipo === "mensal"
             ? <PrazoPicker key="m" unit="meses" value={prazoMeses} onChange={setPrazoMeses} />
             : <PrazoPicker key="p" unit="dias" value={prazoPadrao} onChange={setPrazoPadrao} />}
@@ -11529,7 +11825,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
 }
 
 function FaturamentoTab({
-  atrasadosAnt = [], quemDeve = null, comoPaga = [], prox = null, onVerProx,
+  atrasadosAnt = [], quemDeve = null, pagamTarde = null, comoPaga = [], prox = null, onVerProx,
   expanded, toggleSection, viewMonth, monthKey, monthIncomeItems, totalGross, totalNet,
   vinculos, addVinculo, removeVinculo, updateVinculoTax, updateVinculoPrazo, updateVinculoEscala, extraRecurringIncomes, addExtraRecurringIncome, removeExtraRecurringIncome, updateExtraPrazo,
   shifts = [], oneOffIncomes = [], updateVinculo, updateExtra, updateShift, updateOneOff, addOneOff, onAdd, taxaPadrao,
@@ -11548,7 +11844,7 @@ function FaturamentoTab({
     const r = it.ref || {};
     if (r.t === "vinculo") { const v = vinculos.find((x) => x.id === r.id); return v ? <><div className="fz-tit">Editar {v.nome}</div>{editorVinculo(v)}</> : null; }
     if (r.t === "extra") { const e = extraRecurringIncomes.find((x) => x.id === r.id); return e ? <><div className="fz-tit">Editar {e.description}</div>{editorExtra(e)}</> : null; }
-    if (r.t === "shift") { const s = shifts.find((x) => x.id === r.id); return s ? <><div className="fz-tit">Editar plantão de {fmtDatePt(s.date)} · {it.nome}</div><ShiftEditForm key={s.id} shift={s} onSubmit={(d) => { updateShift(s.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir este plantão?")) { it.remove(); fechar(); } }} /></> : null; }
+    if (r.t === "shift") { const s = shifts.find((x) => x.id === r.id); return s ? <><div className="fz-tit">Editar plantão de {fmtDatePt(s.date)} · {it.nome}</div><ShiftEditForm key={s.id} shift={s} outros={shifts} onSubmit={(d) => { updateShift(s.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir este plantão?")) { it.remove(); fechar(); } }} /></> : null; }
     if (r.t === "avulsa") { const o = oneOffIncomes.find((x) => x.id === r.id); return o ? <><div className="fz-tit">Editar receita extra</div><OneOffEditForm key={o.id} item={o} onSubmit={(d) => { updateOneOff(o.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir esta entrada?")) { it.removeOne(); fechar(); } }} /></> : null; }
     return null;
   };
@@ -11655,7 +11951,11 @@ function FaturamentoTab({
   const grupoPlSel = gruposPl.find((g) => g.key === filtroPl) || null;
   // uma lista só (12/12/2026): o que falta receber vem primeiro (atrasados de meses anteriores no topo), depois os recebidos; "Caiu na conta?" ficou só na Hoje
   const antPl = grupoPlSel ? [] : (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).map((it) => ({ it, g: { nome: String(it.nome || "").split(" · ")[0], cor: it.cor }, ant: true }));
-  const linhasPl = antPl.concat((grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g })))).sort((a, b) => (a.it.recebido ? 1 : 0) - (b.it.recebido ? 1 : 0) || (a.it.recebido ? diaPl(a.it).localeCompare(diaPl(b.it)) : String(a.it.dateIso || "").localeCompare(String(b.it.dateIso || ""))));
+  // 26/12/2026: uma linha por pagamento do hospital, com a soma (os plantões aparecem ao tocar)
+  const feitoPl = (it) => !it.partes || it.partes.every((x) => String(x.trab || "") <= hojeIso); // pagamento com plantão que ainda vai acontecer não tem Recebi na linha
+  const linhasPl = (() => { const junta = (l) => { const de = new Map(l.map((x) => [x.it.key, x])); return juntarPag(l.map((x) => x.it)).map((it) => ({ ...de.get(it.partes ? it.partes[0].key : it.key), it })); };
+    return junta(antPl).concat(junta((grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g }))))); })().sort((a, b) => (a.it.recebido ? 1 : 0) - (b.it.recebido ? 1 : 0) || (a.it.recebido ? diaPl(a.it).localeCompare(diaPl(b.it)) : String(a.it.dateIso || "").localeCompare(String(b.it.dateIso || ""))));
+  const aberta = (it) => editKey === it.key || (!!it.partes && it.partes.some((x) => x.key === editKey));
   const pendPl = linhasPl.filter((x) => !x.it.recebido);
   const pendHoje = pendPl.filter((x) => !x.it.dateIso || x.it.dateIso <= todayStr()); // só o que já era para ter caído
   const atrasadoPl = (it) => !it.recebido && String(it.dateIso || "") < hojeIso;
@@ -11670,17 +11970,17 @@ function FaturamentoTab({
       {grupoPlSel && pendPl.length === 0 && linhasPl.length > 0 && <div className="pl-emdia" id="pl-em-dia"><IconCheck size={16} color="var(--verde-t)" /><span><b>{grupoPlSel.nome}</b>: tudo recebido</span></div>}
       <div className="pl-lista">
         {(verPl ? linhasPl : linhasPl.slice(0, Math.max(8, pendPl.length))).map(({ it, g, ant }) => (
-          <React.Fragment key={it.key}>
-            <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""}`} data-grupo={g.nome}>
+          <React.Fragment key={(ant ? "ant-" : "") + it.key}>
+            <div className={`pl-it ${aberta(it) ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""}`} data-grupo={g.nome}>
               <span className="legend-dot" style={{ background: it.cor }} />
-              <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{(() => { const atr = atrasadoPl(it) ? <em className="conf-atr"> · atrasado</em> : null; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const r = rotuloPlantao(it), i = r.indexOf(" · paga em "); return <><b>{i > 0 ? r.slice(0, i) : r}</b><small>{g.nome}{i > 0 ? r.slice(i) : ""}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}{atr}</small></>; })()}</button>
+              <button type="button" className="pl-t" aria-expanded={aberta(it)} aria-label={(it.partes ? "Ver os plantões de " : "Editar ") + it.nome} onClick={() => setEditKey(aberta(it) ? null : it.key)}>{(() => { const atr = atrasadoPl(it) ? <em className="conf-atr"> · atrasado</em> : null; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const tx = pagTxt(it), i = tx.indexOf(" · atrasado desde"); return <><b>{g.nome}</b><small className="quebra">{i > 0 ? tx.slice(0, i) : tx}{i > 0 ? <em className="conf-atr">{tx.slice(i)}</em> : null}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}</small></>; })()}</button>
               {onCobrar && it.vinculoId && atrasadoPl(it) && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
               <b className="mono pl-v">{fmtBRL(it.net)}</b>
               {it.recebido
                 ? <button type="button" className="pl-ok" onClick={it.toggle} aria-label={"Desmarcar " + it.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>
-                : <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button>}
+                : feitoPl(it) ? <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>}
             </div>
-            {editKey === it.key && <div className="fz-ed pl-ed">{editor(it)}</div>}
+            {it.partes ? aberta(it) && <PagPartes it={it} editor={editor} editKey={editKey} setEditKey={(k) => setEditKey(k || it.key)} /> : editKey === it.key && <div className="fz-ed pl-ed">{editor(it)}</div>}
           </React.Fragment>
         ))}
       </div>
@@ -11761,7 +12061,7 @@ function FaturamentoTab({
       <ComoPaga lista={comoPaga} />
       {pc && (
         <div className="dgrid rc-2">
-        <QuemDeve itens={quemDeve()} hojeIso={hojeIso} onCobrar={onCobrar} />
+        <QuemDeve tarde={pagamTarde ? pagamTarde() : []} itens={quemDeve()} hojeIso={hojeIso} onCobrar={onCobrar} />
         <div className="card">
           <div className="card-head">
             <h3 className="card-title">Receita por hospital</h3>
@@ -12118,7 +12418,7 @@ function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair, versaoNo
     const r = await onSenha(senha);
     setBusy(false);
     if (r === true) { certo(); return; }
-    if (r === false) { errou(); setSenha(""); setErro("Senha errada."); } else setErro("Sem internet agora. Tente de novo.");
+    if (r === false) { errou(); setSenha(""); setErro("Senha errada."); } else setErro(typeof r === "string" && !/conex/i.test(r) ? r : "Sem internet agora. Tente de novo."); // 26/12/2026: sem internet dizia "Senha errada" e ainda contava como tentativa
   };
   const tirarComDigital = async () => { if (await bioConfirmar(bioId)) { certo(); onForget(); } else setErro("Não reconheci a digital."); };
   const esperaTxt = espera > 0 ? `Muitas tentativas. Espere ${espera >= 60 ? Math.ceil(espera / 60) + " min" : espera + " s"}.` : "";
@@ -12342,9 +12642,10 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
   // topo de Contas em três caixinhas (28/11/2026): recebi, contas que faltam e livre para gastar; tocar abre os detalhes. E a semana, com os dias clicáveis
   if (parte === "topo") {
     const totRec = recebido + aReceber, totContas = pagas + aPagar;
-    const inv = Math.max(0, investido);
+    // 26/12/2026: o que entrou de vendas de investimentos tem linha própria (antes caía em "sobrou dos meses anteriores")
+    const vendeu = soma(invItems, (i) => Math.max(0, -Number(i.amount) || 0)), inv = soma(invItems, (i) => Math.max(0, Number(i.amount) || 0));
     // tenho agora (04/12/2026): o que já caiu − o que já paguei − o que investi no mês (no mês futuro, o previsto)
-    const tenho = rel > 0 ? totRec - totContas - inv : recebido - pagas - inv;
+    const tenho = (rel > 0 ? totRec - totContas : recebido - pagas) - inv + vendeu;
     const depois = tenho - (rel === 0 ? aPagar : 0); // depois de pagar as contas que faltam
     const semC = (v) => fmtBRL(Math.round(v)).replace(/,\d\d$/, "");
     const anel = (frac, cor, fundo) => (
@@ -12388,6 +12689,7 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
           {linha(rel > 0 ? "Entra no mês" : "Já caiu", fmtBRL(rel > 0 ? totRec : recebido), "in")}
           {linha(rel > 0 ? "− Contas do mês" : "− Já paguei", fmtBRL(rel > 0 ? totContas : pagas))}
           {inv > 0 && linha("− Investi", fmtBRL(inv))}
+          {vendeu > 0.005 && linha("+ Vendi investimentos", fmtBRL(vendeu), "in")}
           {linha(rel === 0 ? "= Tenho agora" : tenho < 0 ? "= Faltou" : "= Sobrou", (tenho < 0 ? "− " : "") + fmtBRL(Math.abs(tenho)), "tot " + (tenho < 0 ? "neg" : ""))}
           {rel === 0 && aPagar > 0.005 && <>
             {linha("− Contas que ainda faltam", fmtBRL(aPagar))}
@@ -12724,8 +13026,8 @@ const fmtHoras = (h) => (Math.round((Number(h) || 0) * 10) / 10).toLocaleString(
 const IR_AUTO = ["saude", "educacao"];
 // 22/12/2026: nem todo gasto de saúde e educação desconta (Lei 9.250, art. 8º): remédio, óculos, nutricionista, academia,
 // curso livre, idioma, livro, material e congresso ficam de fora; a pessoa ainda pode marcar à mão
-const IR_FORA = /farmac|drogar|drogas|droga |droga$|\braia\b|pacheco|pague menos|panvel|ultrafarma|extrafarma|venancio|nissei|remedio|medicament|\botica|oculos|lente|nutri|academia|smart ?fit|suplement|vitamina|pilates|massag|estetic|vacina|curso|cursinho|udemy|coursera|alura|hotmart|eduzz|kiwify|medcurso|medgrupo|estrategia|sanar|medway|medcel|aristo|whitebook|uptodate|up to date|idioma|ingles|wizard|fisk|ccaa|duolingo|livr|papelaria|kalunga|material|uniforme|congresso|simposio|jornada|prova|inscricao/;
-const irAuto = (cat, nome) => IR_AUTO.includes(cat) && !IR_FORA.test(tirarAcento(String(nome || "")).toLowerCase());
+const IR_FORA = /farmac|\bdrogar|\bdrogas?\b|\braia\b|pacheco|pague menos|panvel|ultrafarma|extrafarma|venancio|nissei|\bremedio|medicament|\botica|\boptica|\boculos\b|\blentes?\b|\bnutri|\bacademia|smart ?fit|\bsuplement|\bvitamina|\bpilates|\bmassag|\bestetic|\bvacina|\bcursos?\b|\bcursinho|udemy|coursera|\balura\b|hotmart|\beduzz|kiwify|medcurso|medgrupo|\bestrategia\b|\bsanar\b|\bmedway\b|\bmedcel\b|\baristo\b|whitebook|uptodate|up to date|\bidiomas?\b|\bingles\b|\bwizard\b|\bfisk\b|\bccaa\b|duolingo|\blivros?\b|\blivrari|\bpapelaria|\bkalunga|\bmateria(l|is)\b|\buniformes?\b|\bcongresso|\bsimposio|\bjornadas?\b|\bprovas?\b|\binscric(ao|oes)\b/;
+const irAuto = (cat, nome) => IR_AUTO.includes(cat) && !IR_FORA.test(tirarAcento(String(nome || "")).toLowerCase().replace(/senhora dos remedios/g, ""));
 const ehDedutivel = (e) => (e.dedutivel !== undefined && e.dedutivel !== null ? !!e.dedutivel : irAuto(e.category, e.description));
 // Nova despesa (19/12/2026): só as categorias principais à vista, as que a pessoa mais usa primeiro; o resto fica em "Mais"
 const CATS_BASE = ["moradia", "mercado", "saude", "transporte", "cartao", "educacao", "lazer", "energia", "internet", "telefone"];
@@ -12933,6 +13235,7 @@ function escalaSemanas(s, n) {
 // cargo fixo, receita de todo mês e conta fixa encerrados valem só até endMonth ("AAAA-MM"); os meses de antes continuam iguais
 const ativoAte = (x, mk) => !x.endMonth || mk <= x.endMonth;
 // 23/12/2026: apagar "todas as sextas daqui em diante" num cargo fixo guarda no horário fimDias: { dia da semana: data }; os dias de antes ficam
+const limpaOff = (off, date) => { delete off[date]; Object.keys(off).forEach((k) => { if (k.endsWith("|" + date)) delete off[k]; }); };
 const diaParou = (s, wd, iso) => { const f = s.fimDias && s.fimDias[wd]; return !!f && iso >= f; };
 const diasAtivos = (s) => (s.dias || []).filter((d) => !diaParou(s, d, todayStr()));
 function escalaDoMes(v, y, m) {
@@ -12941,7 +13244,7 @@ function escalaDoMes(v, y, m) {
   const out = [], n = new Date(y, m + 1, 0).getDate(), off = v.escalaOff || {}, feito = v.escalaFeito || {}, aj = v.escalaAjuste || {};
   for (let d = 1; d <= n; d++) {
     const wd = new Date(y, m, d).getDay(), date = dateStr(y, m, d);
-    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && !diaParou(s, wd, date) && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: (aj[s.id + "|" + date] || {}).turno || s.turno, hours: Number((aj[s.id + "|" + date] || {}).horas) || Number(s.horas), ajustado: !!aj[s.id + "|" + date], off: !!off[date], feito: !!feito[date] }); });
+    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && !diaParou(s, wd, date) && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: (aj[s.id + "|" + date] || {}).turno || s.turno, hours: Number((aj[s.id + "|" + date] || {}).horas) || Number(s.horas), ajustado: !!aj[s.id + "|" + date], off: !!off[date] || !!off[s.id + "|" + date], feito: !!feito[date] }); });
   }
   return out;
 }
@@ -13279,7 +13582,7 @@ function ParaConfirmar({ itens = [], pagar, onCobrar, tudoEmDia = false, prox = 
   const pergunta = (x) => { const rec = x.tipo === "receber"; return (
     <div className="card hj-lin hj-perg" key={x.key}>
       <span className="hj-av" style={{ background: rec ? (x.cor || "#16A34A") : "#475569" }}>{rec ? iniciais(x.titulo) : <IconArrowOut size={18} color="#fff" />}</span>
-      <span className="hj-lin-t"><b>{rec ? (x.late ? "Já caiu na conta?" : "Caiu na conta?") : "Pagou esta conta?"}</b><small className={x.late ? "late" : ""}>{fmtCurto(x.valor)} · {x.titulo}{rec && x.late && x.sub ? " · " + String(x.sub).replace("devia ter caído em", "desde").replace(/ (\d)/, "\u00A0$1") : ""}</small></span>
+      <span className="hj-lin-t"><b>{rec ? (x.late ? "Já caiu na conta?" : "Caiu na conta?") : "Pagou esta conta?"}</b><small className={x.late ? "late" : ""}>{fmtCurto(x.valor)} · {x.titulo}{x.n > 1 ? ` · ${x.n}\u00A0plantões` : ""}{rec && x.late && x.sub ? " · " + String(x.sub).replace("devia ter caído em", "desde").replace(/ (\d)/, "\u00A0$1") : ""}</small></span>
       {/* 25/12/2026: os botões andam juntos; quando o texto não cabe ao lado (Cobrar e Sim, no celular), eles descem para a linha de baixo e o nome do hospital aparece inteiro */}
       <span className="hj-perg-bts">
         {rec && x.late && x.vinculoId && onCobrar && <button type="button" className="hj-bt c sm" onClick={() => onCobrar(x.vinculoId)}>Cobrar</button>}
@@ -13297,7 +13600,7 @@ function ParaConfirmar({ itens = [], pagar, onCobrar, tudoEmDia = false, prox = 
     return (
       <div className={`hj-cf-lin ${grande ? "g" : ""}`}>
         <span className="hj-av" style={{ background: rec ? (x.cor || "#16A34A") : "#475569" }}>{rec ? iniciais(x.titulo) : <IconArrowOut size={18} color="#fff" />}</span>
-        <span className="hj-cf-n"><b>{x.titulo}</b><small className={x.late ? "late" : ""}>{x.sub}{!rec && pagar && pagar.n > 0 ? " · cabe no que já caiu" : ""}</small></span>
+        <span className="hj-cf-n"><b>{x.titulo}</b><small className={x.late ? "late" : ""}>{x.n > 1 ? x.n + " plantões · " : ""}{x.sub}{!rec && pagar && pagar.n > 0 ? " · cabe no que já caiu" : ""}</small></span>
         <b className={`mono hj-cf-v ${rec ? "in" : ""}`}>{fmtCurto(x.valor)}</b>
       </div>
     );
@@ -13667,11 +13970,11 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
 
   const metaG = goals[0] ? (() => { const g = goals[0]; const at = g.fonte === "carteira" ? (portfolio.totalValue || 0) : g.fonte === "patrimonio" ? Math.max(0, patrimonioTotal) : Number(g.valorAtual) || 0; return { nome: g.nome, cor: g.cor, pct: Math.min(100, (at / Math.max(g.valorAlvo, 1)) * 100) }; })() : null;
   const brutoMesH = monthIncomeItems.reduce((a, i) => a + (Number(i.gross) || 0), 0), jaCaiuH = monthIncomeItems.filter((i) => i.recebido).reduce((a, i) => a + (Number(i.net) || 0), 0);
-  const dBlocos = { hora: workCur ? workCur.hourly : 0, horaAnt: workPrev ? workPrev.hourly : 0, imposto: impostoAPagar(monthIncomeItems), prox: ehMesAtual ? proxReceber : null, patrimonio: patrimonioTotal, carteira: portfolio.totalValue || totalInvestedAllTime, meta: metaG,
+  const dBlocos = { hora: workCur ? workCur.hourly : 0, horaAnt: workPrev ? workPrev.hourly : 0, imposto: impostoAPagar(monthIncomeItems), prox: ehMesAtual ? proxReceber : null, patrimonio: patrimonioTotal, carteira: portfolio.totalValue, meta: metaG,
     saldo: saldoRealizado, sobra: curStats.net - curStats.expTotal, receitas: curStats.net, receitasAnt: prevStats.net, despesas: curStats.expTotal, despesasAnt: prevStats.expTotal, investido: curStats.invested || 0,
     reservaMeses: (insights.find((x) => x.id === "reserva") || {}).meses ?? null,
     carteiraDia, feitos: plantoesFeitos,
-    receber: Math.max(0, curStats.net - jaCaiuH), nReceber: monthIncomeItems.filter((i) => !i.recebido).length, pagar: totalPendingExpenses, nPagar: monthExpenseItems.filter((e) => !e.paid).length,
+    receber: Math.max(0, curStats.net - jaCaiuH), nReceber: juntarPag(monthIncomeItems.filter((i) => !i.recebido)).length, pagar: totalPendingExpenses, nPagar: monthExpenseItems.filter((e) => !e.paid).length,
     ir: { hora: () => setActiveTab("faturamento"), imposto: () => setActiveTab("contabilidade"), patrimonio: () => setActiveTab("investimentos"), meta: () => setActiveTab("metas"), receber: () => setActiveTab("faturamento"), pagar: () => setActiveTab("despesas"), despesas: () => setActiveTab("despesas"), receitas: () => setActiveTab("faturamento"), investido: () => setActiveTab("investimentos"), sobra: () => setActiveTab("despesas"), carteiraDia: () => setActiveTab("investimentos"), feitos: () => setActiveTab("calendario"), folgaDia: () => onCaixa && onCaixa() } };
   const aneisMes = { recebido: jaCaiuH, previsto: curStats.net, pagas: monthExpenseItems.filter((e) => e.paid).reduce((a, e) => a + (Number(e.amount) || 0), 0), contas: monthExpenseItems.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, curStats.invested || 0) };
   // de onde vem o saldo em caixa: o que sobrou antes deste mês + o que caiu − pagas − investido no mês
@@ -13769,7 +14072,7 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
         <div className="greet"><h2>{hello}!</h2></div>
         {guia}
         <div className="dhero">
-          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
+          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
           <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} ant={{ receita: prevStats.net, despesas: prevStats.expTotal, nome: prevNome.slice(0, 3) }} />
         </div>
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
@@ -13825,7 +14128,7 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
       <div className="balance-card">
         <div className="bc-top">Saldo em caixa</div>
         <div className="bc-value mono" style={saldoRealizado < 0 ? { color: "var(--brick)" } : null}><CountUp value={saldoRealizado} /></div>
-        <div className="bc-sub">Patrimônio total <b className="mono">{fmtBRL(patrimonioTotal)}</b> · investido <b className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</b></div>
+        <div className="bc-sub">Patrimônio total <b className="mono">{fmtBRL(patrimonioTotal)}</b> · investido <b className="mono">{fmtBRL(portfolio.totalValue)}</b></div>
         <div className="bc-flows">
           <div className="flow"><span className="flow-ico in"><IconArrowIn size={18} /></span><div><span>Receitas do mês</span><b className="mono">{fmtBRL(curStats.net)}</b><Delta now={curStats.net} prev={prevStats.net} /></div></div>
           <div className="flow"><span className="flow-ico out"><IconArrowOut size={18} /></span><div><span>Despesas do mês</span><b className="mono">{fmtBRL(curStats.expTotal)}</b><Delta now={curStats.expTotal} prev={prevStats.expTotal} invert /></div></div>
@@ -13977,8 +14280,8 @@ function parsePrintCarteira(texto) {
     while ((m = re.exec(l))) {
       const letras = m[1].toUpperCase().replace(/0/g, "O").replace(/1/g, "I").replace(/5/g, "S").replace(/8/g, "B");
       const nums = m[2].toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1");
-      const t = letras + nums;
-      if (/^[A-Z]{4}$/.test(letras) && /\d/.test(m[2]) && SUF_OK.test(nums) && (m[1] === m[1].toUpperCase()) && !hits.some((h) => h.t === t)) hits.push({ i, t, fim: m.index + m[0].length });
+      const cru = (m[1] + m[2]).toUpperCase(), exato = /\d/.test(m[1]) && naLista(cru), t = exato ? cru : letras + nums;
+      if ((exato || (/^[A-Z]{4}$/.test(letras) && /\d/.test(m[2]) && SUF_OK.test(nums))) && (m[1] === m[1].toUpperCase()) && !hits.some((h) => h.t === t)) hits.push({ i, t, fim: m.index + m[0].length });
     }
   });
   const dinheiro = /(?:R\$\s*)?(-?\d{1,3}(?:\.\d{3})+,\d{2,8}|-?\d+,\d{2,8})/g;
@@ -14009,7 +14312,7 @@ function parsePrintCarteira(texto) {
 
 
 function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, siglaDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos,
-  aplicarATodos, addPlantao, apagarDoDia, iguaisDoDia, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
+  aplicarATodos, irmaosDoPlantao, addPlantao, apagarDoDia, iguaisDoDia, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null, onLancarDia }) {
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
@@ -14024,6 +14327,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const emFerias = (iso) => ferias.some((f) => iso >= f.ini && iso <= f.fim);
   const iniMes = dateStr(viewYear, viewMonth, 1), fimMes = dateStr(viewYear, viewMonth, new Date(viewYear, viewMonth + 1, 0).getDate());
   const feriasMes = ferias.filter((f) => f.fim >= iniMes && f.ini <= fimMes);
+  const [prazoAb, setPrazoAb] = useState(null); // plantão com a data do pagamento aberta para mudar
   const [diaAberto, setDiaAberto] = useState(null); // lançamento com detalhes abertos
   const [addAberto, setAddAberto] = useState(false); // cadastro de evento
   const [lancarAb, setLancarAb] = useState(false); // dia com trabalho: atalhos de lançar ficam atrás de um botão
@@ -14054,8 +14358,10 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   // atalhos do dia (29/11/2026): um toque lança um plantão igual ao último de cada hospital
   const rapidos = useMemo(() => vinculos.filter((v) => v.tipo === "plantao").map((v) => {
     const ult = (shifts || []).filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-    return ult ? { v, gross: Number(ult.gross), hours: Number(ult.hours) || 12, periodo: ult.periodo || "", prazoDias: Number(ult.prazoDias) || 0, n: (shifts || []).filter((x) => x.vinculoId === v.id).length } : null;
+    return ult ? { v, gross: Number(ult.gross), hours: Number(ult.passado ? ult.horasAntes : ult.hours) || 12, periodo: ult.periodo || "", prazoDias: Number(v.prazoPadrao) || Number(ult.prazoDias) || 0, n: (shifts || []).filter((x) => x.vinculoId === v.id).length } : null;
   }).filter(Boolean).sort((a, b) => b.n - a.n).slice(0, 4), [vinculos, shifts]);
+  // o plantão como estava quando foi aberto para editar (o turno muda na hora): serve para achar os iguais a ele
+  const antesEd = useRef(null); if (!diaAberto) antesEd.current = null; else if (!antesEd.current || antesEd.current.id !== diaAberto) antesEd.current = (shifts || []).find((x) => x.id === diaAberto) || null;
   const lancarRapido = (r, iso) => {
     const base = uid();
     if (!addPlantao({ local: r.v.nome, gross: r.gross, hours: r.hours, prazoDias: r.prazoDias, datas: [iso], periodo: r.periodo || undefined, base })) { avisar(`${r.v.nome}${r.periodo ? " " + r.periodo : ""} já está neste dia`); return; }
@@ -14067,7 +14373,8 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
     avisar(bt ? `Lançado · bate com ${btNome}` : `Plantão no ${r.v.nome} lançado`, () => removeShift(base + "-0"));
   };
   // cargo fixo no dia (29/11/2026): um toque anota as horas daquele dia; a edição do cargo abre no próprio dia
-  const cargosDia = vinculos.filter((v) => v.tipo === "mensal").map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
+  const mkDia = `${viewYear}-${pad2(viewMonth + 1)}`; // cargo encerrado (ou que ainda não começou) neste mês não aparece no dia (26/12/2026)
+  const cargosDia = vinculos.filter((v) => v.tipo === "mensal" && (!v.startMonth || v.startMonth <= mkDia) && ativoAte(v, mkDia)).map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
   const lancarCargo = (c) => { const id = uid(); addPresenca(selectedDay, c.v.id, c.horas, id); vibrar && vibrar(10); avisar(`${c.v.nome}: ${fmtHoras(c.horas)} anotadas`, () => removePresenca(id)); };
   const [cargoEdit, setCargoEdit] = useState(null);
   const [apagarQ, setApagarQ] = useState(null); // plantão ou dia de trabalho que a pessoa quer apagar: sempre pergunta
@@ -14080,7 +14387,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
         <Kpi label="Horas" value={totHoras.toFixed(0) + "h"} sub={mesAtualAg && totHoras ? `${hFeitas.toFixed(0)}h feitas` : null} />
         <Kpi label="Dias" value={Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length} />
         {desk && (calMostra === "plantoes"
-          ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoDeVinc(vinculoMap[e.vinculoId], e.gross, netOf), 0))} sub="o que você recebe, já sem o imposto" />
+          ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoPlantao(vinculoMap[e.vinculoId], e, netOf), 0))} sub="o que você recebe, já sem o imposto" />
           : <Kpi label="Sobra do mês" value={fmtBRL(Object.values(fluxoDia).reduce((a, f) => a + f.entra - f.sai, 0))} sub="o que entra menos as contas" />)}
       </div>
       {onFerias && (
@@ -14114,7 +14421,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                 const linhas = [
                   ...evs.slice(0, 2).map((x) => <span key={x.id} className="cl-ev">{x.hora ? x.hora + " " : ""}{x.titulo}</span>),
                   ...trab.map((e) => { const v = vinculoMap[e.vinculoId]; const cor = v ? v.cor : GOLD; return <span key={e.id} className="cl-plt" style={{ "--c": cor }} role="button" tabIndex={0} data-plt={e.id} title={"Editar: " + (v ? v.nome : "") + (e.periodo ? " · " + e.periodo : "")} onClick={(ev) => { ev.stopPropagation(); abrirAoTrocar.current = e.id; if (selectedDay === day) setDiaAberto(e.id); else setSelectedDay(day); }} onKeyDown={(ev) => { if (ev.key === "Enter") { ev.stopPropagation(); abrirAoTrocar.current = e.id; if (selectedDay === day) setDiaAberto(e.id); else setSelectedDay(day); } }}><i />{e._kind === "plantao" ? "Plantão " : ""}{v ? v.nome : "?"}{e.passado ? " · à vista" : e.periodo ? " · " + e.periodo : ""}</span>; }),
-                  ...its.reduce((acc, x) => { const g = acc.find((y) => y.in === x.in && y.nome === x.nome); if (g) g.n++; else acc.push({ ...x, n: 1 }); return acc; }, []).map((x) => <span key={x.k} className={x.in ? "cl-in" : "cl-out"} title={x.nome}>{x.in && (x.tipo === "plantao" || x.tipo === "mensal") ? "Pagamento " : ""}{x.nome}{x.n > 1 ? ` (${x.n} plantões)` : ""}</span>),
+                  ...its.reduce((acc, x) => { const g = acc.find((y) => y.in === x.in && y.nome === x.nome); if (g) g.n += x.n || 1; else acc.push({ ...x, n: x.n || 1 }); return acc; }, []).map((x) => <span key={x.k} className={x.in ? "cl-in" : "cl-out"} title={x.nome}>{x.in && (x.tipo === "plantao" || x.tipo === "mensal") ? "Pagamento " : ""}{x.nome}{x.n > 1 ? ` (${x.n} plantões)` : ""}</span>),
                 ];
                 return linhas.length ? <div className="cal-lines">{linhas.slice(0, 4)}{linhas.length > 4 && <span className="cl-more">mais {linhas.length - 4}</span>}</div> : null; })()}
             </div>
@@ -14145,14 +14452,16 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                 const v = vinculoMap[e.vinculoId];
                 const cor = v ? v.cor : SLATE, nome = v ? v.nome : "?";
                 if (e._kind === "plantao") {
-                  const liq = liquidoDeVinc(v, e.gross, netOf), aberto = diaAberto === e.id;
+                  const liq = liquidoPlantao(v, e, netOf), aberto = diaAberto === e.id;
+                  // 26/12/2026: o hospital paga tudo junto: o plantão que cai com outros não mostra o valor dele (nem Recebi); o total está no dia em que cai
+                  const cai = payDateOf(e), junto = e.passado ? [] : (shifts || []).filter((x) => x.vinculoId === e.vinculoId && !x.passado && payDateOf(x) === cai), soma = junto.some((x) => x.date !== e.date) ? junto.reduce((a, x) => a + liquidoPlantao(v, x, netOf), 0) : null;
                   return arrasta(e, (
                     <div key={e.id} className={`dia-it pl ${aberto ? "aberto" : ""}`}>
                       <button type="button" className="dia-row" aria-expanded={aberto} onClick={() => setDiaAberto(aberto ? null : e.id)}>
                         <i className="dia-dot" style={{ background: cor }} />
-                        <span className="dia-n"><b>{nome}</b><small>{e.passado ? <em className="pl-vista">Passado à vista</em> : <>{e.periodo ? e.periodo + " · " : ""}{fmtHoras(e.hours || 0)}</>} · cai {fmtDatePt(payDateOf(e)).slice(0, 5)}</small></span>
+                        <span className="dia-n"><b>{nome}</b><small>{e.passado ? <em className="pl-vista">Passado à vista</em> : <>{e.periodo ? e.periodo + " · " : ""}{fmtHoras(e.hours || 0)}</>} · {e.recebido && soma !== null ? "recebido" : "cai " + fmtDatePt(cai).slice(0, 5)}</small></span>
                       </button>
-                      <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>
+                      {soma !== null ? <span className="dia-dir dia-junto" data-dia-junto={v ? v.id : ""}><b className="dia-v mono">{fmtBRL(soma)}</b><small>total de {junto.length} plantões</small></span> : <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>}
                       {aberto && (
                         <div className="dia-det">
                           {ajustarPlantao ? (
@@ -14170,13 +14479,12 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                           ) : <div className="stub-row"><span className="k">Valor bruto</span><span className="v mono">{fmtBRL(e.gross)}</span></div>}
                           <div className="stub-row"><span className="k">{formaDe(v) === "socio" ? "Imposto pago pela empresa" : "Imposto"}</span><span className="v mono" style={{ color: "var(--brick)" }}>− {fmtBRL(e.gross - liq)}</span></div>
                           <div className="stub-row"><span className="k">Prazo de pagamento</span>
-                    <select className="tax-mini wide" value={e.prazoDias || 0} onChange={(ev) => updateShiftPrazo(e.id, ev.target.value)}>
-                      {prazoOptions("dias", e.prazoDias || 0).map((o) => <option key={o.v} value={o.v}>{o.label}</option>)}
-                    </select></div>
-                          {aplicarATodos && (() => { const n = (shifts || []).filter((x) => x.vinculoId === e.vinculoId && x.id !== e.id && !x.recebido && x.date >= e.date).length; return n > 0 ? (
+                    <span className="v"><b className="mono" data-cai-em>cai {fmtDatePt(pagEm(e.date, e.prazoDias || 0))}</b> <button type="button" className="btn btn-ghost sm" data-mudar-prazo aria-expanded={prazoAb === e.id} onClick={() => setPrazoAb(prazoAb === e.id ? null : e.id)}>{prazoAb === e.id ? "Pronto" : "Mudar"}</button></span></div>
+                          {prazoAb === e.id && <PrazoPicker key={"pz" + e.id} unit="dias" value={e.prazoDias || 0} refIso={e.date} onChange={(x) => updateShiftPrazo(e.id, x)} />}
+                          {aplicarATodos && !e.passado && (() => { const wd = new Date(e.date + "T12:00:00").getDay(), n = irmaosDoPlantao(e.id, antesEd.current).length; return n > 0 ? (
                             <div className="pl-todos" data-aplicar-todos>
-                              <span><b>Valer para quais plantões?</b><small>Este já está salvo. Os próximos {n} de {nome} continuam como estavam; os anteriores não mudam.</small></span>
-                              <div className="pl-todos-bts"><button type="button" className="btn btn-ghost sm" onClick={() => setDiaAberto(null)}>Só este</button><button type="button" className="btn btn-primary sm" data-todos={e.vinculoId} onClick={() => { aplicarATodos(e.id); setDiaAberto(null); }}>Daqui em diante ({n + 1})</button></div>
+                              <span><b>Valer para quais plantões?</b><small>Este já está salvo. Os outros dias da semana não mudam.</small></span>
+                              <div className="pl-todos-bts"><button type="button" className="btn btn-ghost sm" onClick={() => setDiaAberto(null)}>Só este</button><button type="button" className="btn btn-primary sm" data-todos={e.vinculoId} onClick={() => { aplicarATodos(e.id, antesEd.current); setDiaAberto(null); }}>{DIAS_TODOS[wd]} ({n + 1})</button></div>
                             </div>) : null; })()}
                           <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} data-lixo-plantao={e.id} onClick={() => setApagarQ(e)}><IconTrash size={15} /> Apagar este plantão</button></div>
                         </div>
@@ -14192,7 +14500,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                         <i className="dia-dot" style={{ background: cor }} />
                         <span className="dia-n"><b>{nome}</b><small>{(TURNOS[e.turno] || "Escala")} · {e.off ? "não trabalhado" : fmtHoras(e.previsto)}</small></span>
                       </button>
-                      {e.off && <button type="button" className="dia-mini" onClick={() => toggleEscalaOff(e.vinculoId, e.date)}>Voltar a contar</button>}
+                      {e.off && <button type="button" className="dia-mini" onClick={() => toggleEscalaOff(e.vinculoId, e.date, e.slotId)}>Voltar a contar</button>}
                       {abertoE && (
                         <div className="dia-det">
                           <div className="pl-ed" data-editar-escala={e.id}>
@@ -14200,7 +14508,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                               <div className="pl-ed-l">Turno neste dia
                                 <div className="preset-row">{Object.entries(TURNOS).map(([k, rot]) => <button key={k} type="button" className={`preset-btn ${e.turno === k ? "on" : ""}`} aria-pressed={e.turno === k} onClick={() => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, { turno: k })}>{rot}</button>)}</div>
                               </div>
-                              <label className="pl-ed-l">Horas neste dia<input type="number" inputMode="decimal" value={e.previsto || e.hours || ""} onChange={(ev) => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, { horas: Number(ev.target.value) || 0 })} /></label>
+                              <label className="pl-ed-l">Horas neste dia<CampoNum inputMode="decimal" step="0.5" min={0.5} max={24} data-horas-dia={e.date} value={e.previsto || e.hours || ""} onGrava={(n) => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, { horas: n })} /></label>
                               {e.ajustado && <button type="button" className="link-btn" onClick={() => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, null)}>Voltar ao horário normal deste dia</button>}
                             </>}
                             {v && corDoVinculo && <div className="pl-ed-l">Cor de {nome}<div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={v.cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={v.cor === c} onClick={() => corDoVinculo(v.id, c)} />)}</div></div>}
@@ -14208,7 +14516,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                           </div>
                           {updateVinculo && v && <button type="button" className="link-btn dia-cargo-ed" data-editar-cargo={v.id} onClick={() => setCargoEdit(cargoEdit === v.id ? null : v.id)}>{cargoEdit === v.id ? "Fechar edição do cargo" : "Editar cargo (salário, dia que cai, escala)"}</button>}
                           {cargoEdit === v.id && v && <div className="dia-cargo-form"><VinculoForm inicial={v} fixo taxaPadrao={taxaPadrao} mesRef={monthKeyOf(viewYear, viewMonth)} onSubmit={(d) => { updateVinculo(v.id, d); setCargoEdit(null); avisar("Cargo atualizado"); }} onCancel={() => setCargoEdit(null)} /></div>}
-                          <div className="dia-acoes">{!e.off && <button type="button" className="btn btn-ghost sm" data-nao-trabalhei={e.date} onClick={() => { toggleEscalaOff(e.vinculoId, e.date); setDiaAberto(null); }}>Não trabalhei neste dia</button>}</div>
+                          <div className="dia-acoes">{!e.off && <button type="button" className="btn btn-ghost sm" data-nao-trabalhei={e.date} onClick={() => { toggleEscalaOff(e.vinculoId, e.date, e.slotId); setDiaAberto(null); }}>{dayEntries.filter((x) => x._kind === "escala" && x.vinculoId === e.vinculoId).length > 1 ? "Não trabalhei neste horário" : "Não trabalhei neste dia"}</button>}</div>
                         </div>
                       )}
                     </div>
@@ -14226,13 +14534,13 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
             </div>
           )}
 
-          {(() => { const din = fxSel ? fxSel.itens.filter((it) => !dayEntries.some((e) => e._kind === "plantao" && it.k === "shift-" + e.id)) : []; return din.length > 0 && (
+          {(() => { const din = fxSel ? fxSel.itens.filter((it) => !(it.ids || [String(it.k).replace(/^shift-/, "")]).every((id) => dayEntries.some((e) => e._kind === "plantao" && e.id === id))) : []; return din.length > 0 && (
             <div className="dia-lista" id="dia-dinheiro">
               <div className="dia-sec">Dinheiro</div>
               {din.map((it) => (
                 <div key={it.k} className={`dia-it ${it.ok ? "ok" : ""}`} data-dia-dinheiro={it.nome}>
                   <i className={`dia-dot ${it.in ? "in" : "out"}`} />
-                  <span className="dia-n"><b>{it.in && (it.tipo === "plantao" || it.tipo === "mensal") ? "Pagamento " : ""}{it.nome}</b><small className="mono">{it.in ? "+ " : "− "}{fmtBRL(it.v)}</small></span>
+                  <span className="dia-n"><b>{it.in && (it.tipo === "plantao" || it.tipo === "mensal") ? "Pagamento " : ""}{it.nome}</b><small className="mono">{it.in ? "+ " : "− "}{fmtBRL(it.v)}{it.n > 1 ? ` · ${it.n} plantões` : ""}</small></span>
                   {it.tipo === "provento" || typeof it.fazer !== "function"
                     ? <span className="dia-st">{it.in ? (it.ok ? "recebido" : "a receber") : (it.ok ? "pago" : "a pagar")}</span>
                     : <button type="button" className={`dia-chk ${it.ok ? "on" : ""}`} aria-pressed={it.ok} data-dia-acao={it.k} onClick={() => { it.fazer(); if (!it.ok) avisar(`${it.nome}: ${it.in ? "recebido" : "paga"}`, it.fazer); }}><IconCheck size={14} />{it.in ? (it.ok ? "Recebido" : "Recebi") : (it.ok ? "Paga" : "Paguei")}</button>}
@@ -14250,7 +14558,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                     <i className="dia-dot ev" />
                     <span className="dia-n"><b>{ev.titulo}</b><small>{[ev.hora, ev.nota].filter(Boolean).join(" · ") || "dia todo"}</small></span>
                   </button>
-                  <button className="btn-icon" aria-label={"Apagar " + ev.titulo} onClick={() => onApagarEvento(ev.id)}><IconTrash size={15} /></button>
+                  <button className="btn-icon" aria-label={"Apagar " + ev.titulo} onClick={() => { if (evId === ev.id) { setEvId(null); setErro(""); setEvTit(""); setEvHora(""); setEvNota(""); setAddAberto(false); } onApagarEvento(ev.id); }}><IconTrash size={15} /></button>
                 </div>
               ))}
             </div>
@@ -14596,7 +14904,7 @@ const provLiquido = (tipo, v, pag) => (/JRS|JUROS|JCP/i.test(String(tipo || ""))
 const provNomeTipo = (tipo) => /JRS|JUROS|JCP/i.test(String(tipo || "")) ? "JCP" : /REND/i.test(String(tipo || "")) ? "Rendimento" : /AMORT/i.test(String(tipo || "")) ? "Amortização" : "Dividendo";
 function provTickers(investments) {
   const set = new Set();
-  (investments || []).forEach((i) => { if (PROV_CATS.includes(i.category) && Number(i.qty) > 0 && /^[A-Z]{4}\d{1,2}$/.test(String(i.description || "").toUpperCase())) set.add(String(i.description).toUpperCase()); });
+  (investments || []).forEach((i) => { if (PROV_CATS.includes(i.category) && Number(i.qty) > 0 && ehCodigo(i.description)) set.add(String(i.description).toUpperCase()); });
   return [...set];
 }
 // quantidade de um ativo no fim de um dia (compras − vendas até a data)
@@ -14674,18 +14982,21 @@ function calcProventos(investments, dados) {
 // no mesmo dia (aí o custo é o da compra do dia, como na Receita); swing trade nos outros casos. Exterior em dólar.
 function resultadoVendas(investments) {
   const porAtivo = {};
-  investments.filter((i) => Number(i.qty) > 0 && i.tipo !== "ajuste" || (i.tipo === "ajuste" && i.saldoRF === undefined)).forEach((i) => { const k = (i.category || "Outro") + "|" + i.description; (porAtivo[k] = porAtivo[k] || []).push(i); });
+  investments.filter((i) => Number(i.qty) > 0 && i.tipo !== "ajuste" || (i.tipo === "ajuste" && i.saldoRF === undefined) || (i.tipo !== "ajuste" && Number(i.amount) > 0 && !ehRendaFixa(i.category))).forEach((i) => { const k = (i.category || "Outro") + "|" + i.description; (porAtivo[k] = porAtivo[k] || []).push(i); });
   const out = [];
   Object.values(porAtivo).forEach((lista) => {
-    let qtd = 0, custo = 0;
+    let qtd = 0, custo = 0, soValor = 0; // soValor: lançado só pelo valor (fora do preço médio, igual à Carteira)
     const diaCompra = {}; // dia -> { q, v } comprado no dia, ainda não usado em day trade
-    lista.sort((a, b) => (a.date || "").localeCompare(b.date || "") || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id))).forEach((i) => {
+    emOrdem(lista).forEach((i) => {
       if (i.tipo === "ajuste" && i.qtyAj) { qtd = Math.max(0, qtd + Number(i.qtyAj)); custo = Math.max(0, custo + Number(i.ajuste || 0)); return; }
-      if (i.tipo === "ajuste") { if (qtd > 0) custo = Math.max(0, custo + Number(i.ajuste || 0)); return; }
+      if (i.tipo === "ajuste") { if (qtd > 0) { custo = Math.max(0, custo + soValor + Number(i.ajuste || 0)); soValor = 0; } return; }
+      if (!(Number(i.qty) > 0)) { soValor += Number(i.amount) || 0; return; }
       const q = Number(i.qty) || 0, v = Math.abs(Number(i.amount) || 0);
       if (i.tipo !== "venda") { qtd += q; custo += v; if (!i.posicaoInicial) { const d = diaCompra[i.date] || (diaCompra[i.date] = { q: 0, v: 0 }); d.q += q; d.v += v; } return; }
-      const vend = Math.min(q, qtd); if (!(vend > 0)) return;
-      const pv = v / q; // preço de venda por unidade
+      const vend = Math.min(q, qtd), pv = v / q; // preço de venda por unidade
+      // 26/12/2026: vendeu mais do que tem de compra lançada: a venda aparece e conta no limite de R$ 20 mil, mas sem lucro (falta o preço de compra)
+      if (q - vend > 1e-8) out.push({ id: i.id, key: i.id + "x", data: i.date, ativo: i.description, cat: i.category, usd: invCatMeta(i.category).moeda === "USD", precoVenda: pv, tipo: "swing", semCompra: true, qtd: q - vend, custo: 0, valor: pv * (q - vend), lucro: 0, pct: 0, pm: 0 });
+      if (!(vend > 0)) return;
       const dc = diaCompra[i.date];
       const qDay = dc ? Math.min(vend, dc.q) : 0, custoDay = qDay > 0 ? (dc.v / dc.q) * qDay : 0;
       const qSw = vend - qDay, avg = qtd > 0 ? custo / qtd : 0;
@@ -14758,7 +15069,7 @@ function impostoVendas(vendas, ano, mes0) {
     const devido = total + sobra;
     const pagar = devido >= 10 ? devido : 0;
     sobra = devido >= 10 ? 0 : devido;
-    if (m === alvo) { const [y, mm] = m.split("-").map(Number); res = { mes: m, vendasAcoes, isento, linhas, total, deAntes: devido - total, pagar, guardado: sobra, vence: ultimoDiaUtil(mm === 12 ? y + 1 : y, mm === 12 ? 0 : mm), temVenda: doMes.length > 0 }; }
+    if (m === alvo) { const [y, mm] = m.split("-").map(Number); res = { mes: m, vendasAcoes, isento, linhas, total, deAntes: devido - total, pagar, guardado: sobra, vence: ultimoDiaUtil(mm === 12 ? y + 1 : y, mm === 12 ? 0 : mm), temVenda: doMes.length > 0, semCompra: doMes.filter((x) => x.semCompra).length }; }
   }
   return res;
 }
@@ -14780,12 +15091,14 @@ const anlVal = (v) => (DISCRETO ? "R$ ••••" : "R$ " + Number(v || 0).toL
 const NOTA_CLASSE = { ON: "3", PN: "4", PNA: "5", PNB: "6", PNC: "7", PND: "8", UNT: "11", CI: "11" };
 const notaNum = (t) => Number(String(t).replace(/\./g, "").replace(",", "."));
 const notaIso = (t) => { const m = String(t).match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
-const tickerValido = (t) => /^[A-Z]{4}\d{1,2}$/.test(String(t || ""));
+const tickerValido = (t) => ehCodigo(t);
 // Descobre o código de negociação a partir da "especificação do título" da nota
 function notaAtivo(specRaw) {
   const spec = String(specRaw || "").toUpperCase().replace(/\s+/g, " ").trim();
   const tk = spec.match(/(?:^|\s)([A-Z]{4}\d{1,2})F?(?=\s|$)/);
   if (tk) return { ticker: tk[1], name: ASSET_NAME[tk[1]] || "", incerto: false };
+  const comNum = spec.split(" ").map(cleanTicker).find((x) => /\d/.test(x.slice(0, 4)) && ehCodigo(x));
+  if (comNum) return { ticker: comNum, name: ASSET_NAME[comNum] || "", incerto: false };
   const toks = stripAcc(spec).toUpperCase().split(" ").filter(Boolean);
   let ci = -1;
   for (let i = 1; i < toks.length; i++) if (NOTA_CLASSE[toks[i]]) { ci = i; break; }
@@ -14922,11 +15235,11 @@ function OverviewTab({ chartScope, setChartScope, expensesByDesc, investByCatego
   );
 }
 
-if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; window.__resultadoVendas = resultadoVendas; window.__carteira = computePortfolio; window.__juntarConfig = juntarConfig; window.__juntar3 = juntar3; window.__provLiquido = provLiquido; window.__calcProventos = calcProventos; }
+if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; window.__resultadoVendas = resultadoVendas; window.__carteira = computePortfolio; window.__juntarConfig = juntarConfig; window.__diaPregao = diaPregao; window.__irAuto = irAuto; window.__ehCodigo = ehCodigo; window.__notaAtivo = notaAtivo; window.__printCart = parsePrintCarteira; window.__juntar3 = juntar3; window.__provLiquido = provLiquido; window.__calcProventos = calcProventos; }
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { turnoChave, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, PagPartes, turnoChave, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
