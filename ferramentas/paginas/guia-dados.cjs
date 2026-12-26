@@ -1,4 +1,4 @@
-// O médico inventado das telas da /conheca (uns R$ 32 mil no mês; "hoje" é sempre 16/12/2026): usado por capturar-guia.cjs e capturar-extras.cjs.
+// O médico inventado das telas da /conheca (uns R$ 32 mil no mês; "hoje" é sempre 16/12/2026): usado por capturar-guia.cjs e capturar-pilares.cjs.
 const fs = require('fs'), path = require('path');
 const HOJE = '2026-12-16', D = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'dados', 'teste.json'), 'utf8'));
 let n = 0; const S = (v, date, payDate, gross, recebido, o = {}) => ({ id: 'g' + n++, vinculoId: v, date, payDate, prazoDias: 30, gross, hours: 12, periodo: 'SD', recebido: !!recebido, ...(recebido ? { recebidoEm: payDate } : {}), ...o });
