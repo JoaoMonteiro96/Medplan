@@ -301,7 +301,7 @@ const mexer = (d) => {
   let nV = (await dados()).vinculos.length, nS = (await dados()).shifts.length;
   await abrir(); await dizer(`Peguei plantão dia ${DM(isoDaqui(12))} e dia ${DM(isoDaqui(13))} no Hospital Boa Vista`);
   await p.click('#voz-lista .fala-it-t'); await p.waitForTimeout(200);
-  await p.evaluate(() => { const b = [...document.querySelectorAll('#voz-prazo button')].find((x) => /30/.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(200);
+  await p.fill('#voz-prazo [data-prazo-dia]', '10'); await p.waitForTimeout(200);
   if (await p.evaluate(() => document.querySelector('#voz-ok').disabled)) falha('prazo do hospital novo deveria valer para os dois plantões: ' + (await p.evaluate(() => document.querySelector('#voz-lista').textContent)));
   await p.click('#voz-ok'); await p.waitForTimeout(1000);
   d = await dados(); if (d.vinculos.length !== nV + 1 || d.shifts.length !== nS + 2 || new Set(d.shifts.slice(-2).map((x) => x.vinculoId)).size !== 1) falha(`hospital novo com dois plantões: hospitais ${d.vinculos.length - nV}, plantões ${d.shifts.length - nS}`);

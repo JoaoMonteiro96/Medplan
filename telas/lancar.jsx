@@ -131,7 +131,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
       if (dias.length && !nDatas) return jaNaAgenda;
       return { t: !dias.length ? "Toque nos dias" : semMoeda(liq * nDatas), s: !dias.length ? "pode marcar vários" : `${nDatas} ${nDatas > 1 ? "plantões" : "plantão"}${ateTxt ? " até " + ateTxt : ""}${nJa ? ` · ${nJa} já ${nJa > 1 ? "estavam" : "estava"} na agenda` : tx > 0 ? ", já sem imposto" : ""}`, b: nDatas > 1 ? `Lançar ${nDatas}` : "Lançar", ok: dias.length > 0 && bruto > 0 && h > 0, f: gravar };
     }
-    const falta = !(bruto > 0) ? "Escreva o valor" : (cg ? !diaCai : prazo === null) ? "Escolha quando cai" : "";
+    const falta = !(bruto > 0) ? "Escreva o valor" : (cg ? !diaCai : prazo === null) ? (cg ? "Escolha quando cai" : "Escreva o dia que paga") : "";
     const lanca = dias.length > 0 && nDatas > 0; // tem plantão novo para lançar; se os dias marcados já estão na agenda, "Pronto" só guarda como o hospital paga
     return { t: falta || semMoeda(liq), s: falta ? (cg ? "do cargo fixo" : "do plantão") : forma === "pj" && tx > 0 ? "fica com você" + (cg ? ", por mês" : ", por plantão") : cg ? "por mês" : "por plantão", b: v || cg ? (cg ? "Salvar" : lanca ? (nDatas > 1 ? `Lançar ${nDatas}` : "Lançar") : "Pronto") : nDatas > 1 ? `Lançar ${nDatas}` : "Lançar", ok: !falta, f: () => (v && !lanca ? pronto() : gravar()) };
   })();
@@ -208,14 +208,13 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
       </div>
       <div className="lz-col">
         {bruto > 0 && tx > 0 && <dl className="lz-conta"><div><dt>{forma === "pj" ? "Valor da nota" : "Antes do imposto"}</dt><dd>{fmtBRL(bruto)}</dd></div><div><dt>Imposto ({String(tx).replace(".", ",")}%)</dt><dd>− {fmtBRL(bruto - liq)}</dd></div><div className="t"><dt>Fica com você</dt><dd>{fmtBRL(liq)}</dd></div></dl>}
-        <div className="lz-t"><span>{cg ? "Que dia o salário cai?" : "Quando esse hospital paga?"}</span></div>
+        {cg && <div className="lz-t"><span>Que dia o salário cai?</span></div>}
         {cg ? <>
           <div className="lz-dd" role="group" aria-label="Dia do salário">{[5, 10, 15, 20, 30].map((d) => <button key={d} type="button" className={!outroDia && diaCai === d ? "on" : ""} aria-pressed={!outroDia && diaCai === d} data-cai={d} onClick={() => { setOutroDia(false); setDiaCai(d); }}>{d}</button>)}<button type="button" className={outroDia ? "on" : ""} aria-pressed={outroDia} onClick={() => { setOutroDia(true); }}>Outro</button></div>
           {outroDia && <input className="lz-in" type="number" inputMode="numeric" min="1" max="31" value={diaCai || ""} placeholder="Dia do mês, de 1 a 31" aria-label="Dia do mês" onChange={(e) => { const n = Math.min(31, Math.max(0, Number(e.target.value) || 0)); setDiaCai(n || null); }} />}
           <div className="lz-t"><span>O trabalho de {MONTHS_PT[mesTrab].toLowerCase()} cai em</span></div>
           <Seg ops={[0, 1, 2, 3].map((n) => [n, MONTHS_ABBR_PT[(mesTrab + n) % 12]])} v={prazoMes} on={setPrazoMes} rot="Mês em que cai" data-grupo="mes" />
-        </> : <div id="lz-prazo"><PrazoPicker key={vid || "novo"} unit="dias" value={prazo} ex={!primeiro} onChange={(x) => { setPrazo(x); setErro(""); }} />
-          {prazo !== null && primeiro && <div className="lz-cai">O primeiro cai em <b>{fmtDatePt(pagEm(primeiro, prazo))}</b></div>}
+        </> : <div id="lz-prazo"><PrazoPicker key={vid || "novo"} unit="dias" value={prazo} refIso={primeiro || undefined} onChange={(x) => { setPrazo(x); setErro(""); }} />
           {nMuda2 > 0 && <div className="lz-cai" id="lz-prazo-todos">Vale também para {nMuda2 > 1 ? <>os <b>{nMuda2} plantões</b> que ainda não caíram</> : <>o <b>plantão</b> que ainda não caiu</>}</div>}</div>}
       </div>
     </>

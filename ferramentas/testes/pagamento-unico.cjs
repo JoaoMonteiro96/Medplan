@@ -73,13 +73,8 @@ const foto = async (p, n) => { if (FOTOS) { await p.waitForTimeout(350); await p
     await p.waitForSelector('#lancar-sheet'); await p.click('#lz-novo'); await p.waitForTimeout(300); await p.fill('#lz-nome', 'Hospital Novo');
     await p.evaluate((x) => { const b = document.querySelector(`#lancar-sheet [data-dia="${x}"]`) || [...document.querySelectorAll('#lancar-sheet [data-dia]')][9]; b.click(); }, doMes(0, 12));
     await p.waitForTimeout(200); await p.click('#lz-ir'); await p.waitForTimeout(500);
-    ok(await p.locator('#lz-prazo [data-prazo-fim="30"]').count() === 1 && await p.locator('#lz-prazo [data-prazo-fim="60"]').count() === 1, 'Lançar: 30 e 60 dias após o fim do mês');
-    await p.click('#lz-prazo [data-prazo-fim="30"]'); await p.waitForTimeout(250);
-    const t = await p.evaluate(() => document.querySelector('#lancar-sheet').innerText.replace(/\s+/g, ' ')), esp30 = dm(fimMais(doMes(0, 12), 30));
-    ok(t.includes(esp30), `Lançar: 30 dias após o fim do mês cai ${esp30}`);
-    await p.evaluate(() => document.querySelector('#lz-prazo').scrollIntoView({ block: 'center' })); await foto(p, '412-5-lancar-prazo');
-    await p.click('#lz-prazo [data-prazo-fim="60"]'); await p.waitForTimeout(250);
-    const esp60 = dm(fimMais(doMes(0, 12), 60)); ok((await p.evaluate(() => document.querySelector('#lancar-sheet').innerText)).includes(esp60), `Lançar: 60 dias cai ${esp60}`);
+    // o prazo por perguntas (mês do hospital, dia) está em data-pagamento.cjs
+    ok(await p.locator('#lz-prazo .ph-lin label').count() === 3, 'Lançar: as três linhas do pagamento');
     ok(erros.length === 0, 'Lançar: sem erro ' + erros.join('; ')); await ctx.close();
   }
   // computador

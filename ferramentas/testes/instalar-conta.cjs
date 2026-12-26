@@ -28,7 +28,7 @@ const UA = { iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) App
     ok((await p.$('#lancar-sheet')) && !(await p.$('#instalar-sheet')), nome + ': conta nova devia cair em lançar, sem pedir para instalar');
     ok(/Lance seu 1º plantão/.test(await p.innerText('#lancar-sheet')), nome + ': título do começo');
     if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/comeco-${nome}.png` });
-    await p.fill('#lz-nome', 'UPA Norte'); await p.click('.lz-dias .hj'); await p.click('#lz-ir'); await p.waitForTimeout(400); await p.fill('#lz-valor', '150000'); await p.click('#lz-prazo .pz-b:nth-child(2)'); await p.click('#lz-ir'); await p.waitForTimeout(1500);
+    await p.fill('#lz-nome', 'UPA Norte'); await p.click('.lz-dias .hj'); await p.click('#lz-ir'); await p.waitForTimeout(400); await p.fill('#lz-valor', '150000'); await p.fill('#lz-prazo [data-prazo-dia]', '10'); await p.click('#lz-ir'); await p.waitForTimeout(1500);
     ok(!(await p.$('#instalar-sheet')), nome + ': instalar não devia voltar depois do plantão');
     ok((await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).contab.modoApp)) === 'simples', nome + ': devia começar no Simples');
     if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/lancado-${nome}.png` });

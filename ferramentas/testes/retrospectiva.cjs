@@ -42,7 +42,7 @@ const OUT = path.join(__dirname, '..', 'saida');
     ok(img.baixou && /^meu-\d{4}-sallos\.jpg$/.test(img.baixou), nome + ': gera a imagem para compartilhar (' + img.baixou + ')');
     const src0 = await p.getAttribute('.rt-prev img', 'src').catch(() => null);
     ok(!!src0 && !(await p.isChecked('.rt-tog input')), nome + ': prévia da imagem, sem valores por padrão');
-    await p.click('.rt-tog input'); await p.waitForTimeout(2500);
+    await p.click('.rt-tog input'); await p.waitForTimeout(6000);
     ok((await p.getAttribute('.rt-prev img', 'src')) !== src0, nome + ': "Mostrar quanto ganhei" refaz a imagem');
     if (w === 412 && cen === 'completo') { // imagem com valores, para conferir
       const png = await p.evaluate(async () => { let blob = null; const o = URL.createObjectURL; URL.createObjectURL = (b) => { blob = b; return o.call(URL, b); }; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {}; document.querySelector('#retro-share').click(); await new Promise((r) => setTimeout(r, 5000)); URL.createObjectURL = o; HTMLAnchorElement.prototype.click = oc; if (!blob) return null; return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); });

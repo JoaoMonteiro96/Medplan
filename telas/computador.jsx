@@ -390,7 +390,8 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
 }
 
 // ================= Quem me deve e há quanto tempo (por hospital) =================
-function QuemDeve({ itens = [], hojeIso, onCobrar }) {
+function QuemDeve({ itens = [], tarde = [], hojeIso, onCobrar }) {
+  const demora = Object.fromEntries(tarde.map((t) => [t.vid, t]));
   const FX = [["No prazo", (d) => d <= 0], ["1 a 30 dias", (d) => d >= 1 && d <= 30], ["31 a 60 dias", (d) => d >= 31 && d <= 60], ["Mais de 60", (d) => d > 60]];
   const mapa = new Map();
   itens.forEach((it) => { const k = it.vinculoId; if (!mapa.has(k)) mapa.set(k, { k, nome: String(it.nome || "").split(" · ")[0], cor: it.cor, v: [0, 0, 0, 0], n: 0, tot: 0, pior: 0 }); const o = mapa.get(k), d = diasEntre(it.dateIso, hojeIso), i = FX.findIndex((f) => f[1](d)); o.v[i] += Number(it.net) || 0; o.tot += Number(it.net) || 0; o.n += 1; if (d > o.pior) o.pior = d; });
@@ -407,7 +408,7 @@ function QuemDeve({ itens = [], hojeIso, onCobrar }) {
           <thead><tr><th scope="col">Hospital</th>{FX.map((f, i) => (mostra(i) ? <th key={f[0]} scope="col" className="num">{f[0]}</th> : null))}<th scope="col" className="num">Total</th></tr></thead>
           <tbody>{L.map((o) => (
             <tr key={o.k} data-grupo={o.nome}>
-              <td className="rc-c-nome" role="rowheader"><span className="qd-n"><span className="legend-dot" style={{ background: o.cor }} /><span><b title={o.nome}>{o.nome}</b>{o.pior > 0 && <small>há {o.pior} {o.pior === 1 ? "dia" : "dias"}</small>}{onCobrar && o.tot - o.v[0] > 0.004 && <button type="button" className="pl-cob" onClick={() => onCobrar(o.k)} aria-label={"Cobrar " + o.nome}>Cobrar</button>}</span></span></td>
+              <td className="rc-c-nome" role="rowheader"><span className="qd-n"><span className="legend-dot" style={{ background: o.cor }} /><span><b title={o.nome}>{o.nome}</b>{o.pior > 0 && <small>há {o.pior} {o.pior === 1 ? "dia" : "dias"}</small>}{demora[o.k] && <span className="qdt-tarde" data-tarde={demora[o.k].meses}>Paga {demora[o.k].meses} meses depois</span>}{onCobrar && o.tot - o.v[0] > 0.004 && <button type="button" className="pl-cob" onClick={() => onCobrar(o.k)} aria-label={"Cobrar " + o.nome}>Cobrar</button>}</span></span></td>
               {o.v.map(cel)}
               <td className="num rc-forte">{fmtBRL(o.tot)}</td>
             </tr>
@@ -424,7 +425,7 @@ function QuemDeve({ itens = [], hojeIso, onCobrar }) {
 // Celular e computador: total que falta, quanto já passou do dia, barra por tempo de atraso e um hospital por linha;
 // tocar no hospital abre o que falta cair, com "Recebi" em cada um e "Cobrar".
 const QD_FX = [["No prazo", (d) => d <= 0], ["1 a 30 dias", (d) => d >= 1 && d <= 30], ["31 a 60 dias", (d) => d >= 31 && d <= 60], ["Mais de 60 dias", (d) => d > 60]];
-function QuemDeveTela({ itens = [], hojeIso, onCobrar, viaDe }) {
+function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe }) {
   const [ab, setAb] = useState(null);
   const dm = (iso) => fmtDatePt(iso).slice(0, 5);
   const mapa = new Map();
@@ -440,25 +441,16 @@ function QuemDeveTela({ itens = [], hojeIso, onCobrar, viaDe }) {
   const barra = (v, cls) => <div className={cls} aria-hidden="true">{v.map((x, i) => (x > 0.004 ? <i key={i} className={"qdt-f" + i} style={{ flex: x }} /> : null))}</div>;
   const recebi = (it) => { if (it.partes) { it.toggle(); return; } it.toggle(); vibrar(6); avisar("Recebido: " + String(it.nome || "").split(" · ")[0], () => it.toggle()); };
   const faixa = (d) => (d > 60 ? 3 : d > 30 ? 2 : d > 0 ? 1 : 0);
-  if (L.length === 0) return (
-    <div className="qdt" id="quem-deve-tela"><section className="card qdt-vazio" id="qdt-vazio"><IconCheck size={30} color="var(--verde-t)" /><b>Ninguém te deve nada</b><span>Os plantões feitos e ainda não recebidos aparecem aqui, por hospital.</span></section></div>
-  );
-  return (
-    <div className="qdt" id="quem-deve-tela">
-      <section className="card qdt-topo" id="qdt-topo">
-        <div className="qdt-rot">Falta receber</div>
-        <div className="qdt-tot mono" id="qdt-total">{fmtBRL(total)}</div>
-        <div className={`qdt-sub ${atrasado > 0.004 ? "" : "ok"}`} id="qdt-atraso">{atrasado > 0.004 ? <><b>{fmtBRL(atrasado)}</b> já passou do dia de cair</> : <><b>Nada atrasado</b> · tudo dentro do prazo</>}</div>
-        {barra(T, "qdt-barra")}
-        <div className="qdt-leg">{QD_FX.map((f, i) => (T[i] > 0.004 ? <span key={f[0]}><i className={"qdt-f" + i} />{f[0]} <b>{fmtBRL(T[i])}</b></span> : null))}</div>
-      </section>
-      <section className="card qdt-lista" id="qdt-lista">
-        <h3>Por hospital</h3>
-        {L.map((o) => { const aberto = ab === o.k, atr = o.tot - o.v[0], f = faixa(o.pior), n = o.n; return (
+  // 26/12/2026 (pedido do João): quem sempre paga mais de um mês depois vem num grupo próprio, com quantos meses e o dia
+  const demora = Object.fromEntries(tarde.map((t) => [t.vid, t])), L1 = L.filter((o) => !demora[o.k]), L2 = L.filter((o) => demora[o.k]).sort((a, b) => demora[b.k].meses - demora[a.k].meses);
+  const semNada = tarde.filter((t) => !L.some((o) => o.k === t.vid)); // ainda sem plantão feito a receber
+  L.forEach((o) => { o.prox = o.l.filter((x) => x.d <= 0).map((x) => x.it.dateIso).sort()[0] || ""; });
+  const vazio = L.length === 0 && <section className="card qdt-vazio" id="qdt-vazio"><IconCheck size={30} color="var(--verde-t)" /><b>Ninguém te deve nada</b><span>Os plantões feitos e ainda não recebidos aparecem aqui, por hospital.</span></section>;
+  const linha = (o) => { const aberto = ab === o.k, atr = o.tot - o.v[0], f = faixa(o.pior), n = o.n; return (
           <div className="qdt-h" key={o.k} data-grupo={o.nome}>
             <button type="button" className="qdt-cab" aria-expanded={aberto} onClick={() => setAb(aberto ? null : o.k)}>
               <span className="legend-dot" style={{ background: o.cor }} />
-              <span className="qdt-nm"><b>{o.nome}</b><small>{n} a receber · {o.pior > 0 ? <em className={"qdt-a" + f}>atrasado há {o.pior} {o.pior === 1 ? "dia" : "dias"}</em> : "no prazo"}</small></span>
+              <span className="qdt-nm"><b>{o.nome}</b><small>{n} a receber · {o.pior > 0 ? <em className={"qdt-a" + f}>atrasado há {o.pior} {o.pior === 1 ? "dia" : "dias"}</em> : demora[o.k] && o.prox ? "cai " + dm(o.prox) : "no prazo"}</small>{demora[o.k] && <span className="qdt-tarde" data-tarde={demora[o.k].meses}>Paga {demora[o.k].meses} meses depois{demora[o.k].dia ? `, dia ${demora[o.k].dia}` : ""}</span>}</span>
               <b className="qdt-v mono">{fmtBRL(o.tot)}</b>
               <span className="qdt-seta" aria-hidden="true"><IconChevronDown size={18} /></span>
               {atr > 0.004 && barra(o.v, "qdt-mini")}
@@ -476,8 +468,25 @@ function QuemDeveTela({ itens = [], hojeIso, onCobrar, viaDe }) {
               </div>
             )}
           </div>
-        ); })}
-      </section>
+        ); };
+  return (
+    <div className="qdt" id="quem-deve-tela">
+      {vazio || <section className="card qdt-topo" id="qdt-topo">
+        <div className="qdt-rot">Falta receber</div>
+        <div className="qdt-tot mono" id="qdt-total">{fmtBRL(total)}</div>
+        <div className={`qdt-sub ${atrasado > 0.004 ? "" : "ok"}`} id="qdt-atraso">{atrasado > 0.004 ? <><b>{fmtBRL(atrasado)}</b> já passou do dia de cair</> : <><b>Nada atrasado</b> · tudo dentro do prazo</>}</div>
+        {barra(T, "qdt-barra")}
+        <div className="qdt-leg">{QD_FX.map((f, i) => (T[i] > 0.004 ? <span key={f[0]}><i className={"qdt-f" + i} />{f[0]} <b>{fmtBRL(T[i])}</b></span> : null))}</div>
+      </section>}
+      {L1.length > 0 && <section className="card qdt-lista" id="qdt-lista">
+        <h3>Por hospital</h3>
+        {L1.map(linha)}
+      </section>}
+      {(L2.length > 0 || semNada.length > 0) && <section className="card qdt-lista" id="qdt-tarde">
+        <h3>Pagam com atraso</h3>
+        {L2.map(linha)}
+        {semNada.map((t) => <div className="qdt-h" key={t.vid} data-grupo={t.nome}><div className="qdt-cab parado"><span className="legend-dot" style={{ background: t.cor }} /><span className="qdt-nm"><b>{t.nome}</b><small>{t.prox ? "próximo cai " + dm(t.prox) : "nada a receber"}</small><span className="qdt-tarde" data-tarde={t.meses}>Paga {t.meses} meses depois{t.dia ? `, dia ${t.dia}` : ""}</span></span></div></div>)}
+      </section>}
     </div>
   );
 }

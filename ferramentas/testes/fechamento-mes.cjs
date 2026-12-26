@@ -24,7 +24,12 @@ for (let dia = 1; dia <= 31; dia++) for (let c = 0; c <= 28; c++) for (const m o
   const f = prazoFixo(P(dia, c, m)); if (f.dia !== dia || f.corte !== c || f.mesmo !== (c ? m : false)) { rt = false; quem = [dia, c, m, JSON.stringify(f)].join(","); }
 }
 ok("Número guardado volta igual para dia 1-31, fechamento 0-28, mesmo mês ou não", rt, quem);
-ok("Prazo antigo -15 = dia 15, sem fechamento, mês seguinte", JSON.stringify(prazoFixo(-15)) === JSON.stringify({ dia: 15, corte: 0, mesmo: false }));
+ok("Prazo antigo -15 = dia 15, sem fechamento, mês seguinte", JSON.stringify(prazoFixo(-15)) === JSON.stringify({ dia: 15, corte: 0, mesmo: false, extra: 0 }));
+// 26/12/2026: hospital que paga vários meses depois (mês seguinte + N)
+let rt2 = true; for (let dia = 1; dia <= 31; dia++) for (let c = 0; c <= 28; c++) for (let e = 1; e <= 11; e++) { const f = prazoFixo(P(dia, c, false, e)); if (f.dia !== dia || f.corte !== c || f.extra !== e || f.mesmo) rt2 = false; }
+ok("Meses a mais voltam iguais", rt2);
+eq("15/01, mês inteiro, dia 20, 3 meses depois", "2027-01-15", P(20, 0, false, 2), "2027-04-20"); eq("25/12, mês de 20 a 20, dia 15", "2026-12-25", P(15, 20, false), "2027-02-15");
+eq("20/12, mês de 20 a 20, dia 15", "2026-12-20", P(15, 20, false), "2027-01-15"); eq("dia 31 num mês curto", "2026-12-10", P(31, 0, false, 1), "2027-02-28");
 ok("'Do mesmo mês' sem fechamento é ignorado (volta a ser mês seguinte)", P(10, 0, true) === -10);
 
 // sem fechamento (de 1 a 31)

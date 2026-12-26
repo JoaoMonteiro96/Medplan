@@ -4,7 +4,7 @@
 const { chromium } = require('playwright');
 const { servidor, abrirApp, irPara } = require('../comum.cjs');
 // dia fixo em botões (17/12/2026): clica no botão do valor; se não houver, "Outro" e a lista
-const prazoEsc = async (p, g, v) => { const b = await p.$(`[data-prazo-${g}] [data-v="${v}"]`); if (b) return b.click(); await p.click(`[data-prazo-${g}] [data-v="outro"]`); await p.waitForTimeout(100); await p.selectOption(`[data-prazo-${g}-lista]`, String(v)); };
+const prazoEsc = async (p, g, v) => (g === 'mes' ? p.selectOption('[data-prazo-mes]', String(v)) : p.fill(`[data-prazo-${g}]`, g === 'corte' && String(v) === '0' ? '' : String(v)));
 (async () => {
   const s = await servidor(); const nav = await chromium.launch(); let ok = true;
   const falha = (m) => { ok = false; console.log('FALHA', m); };
@@ -26,8 +26,6 @@ const prazoEsc = async (p, g, v) => { const b = await p.$(`[data-prazo-${g}] [da
   await p.waitForTimeout(500);
   if (!gav) { console.log('NÃO VERIFICADO: não achei a gaveta "Outros hospitais" (tela mudou?)', abriu); await nav.close(); s.fechar(); process.exit(2); }
   await p.click('button[aria-label="Editar Hospital Fecha"]'); await p.waitForTimeout(500);
-  await p.click('[data-prazo-fixo]').catch(() => {});
-  await p.evaluate(() => { const b = [...document.querySelectorAll('.pz-b')].find((x) => /Dia fixo/.test(x.textContent)); if (b) b.click(); }); await p.waitForTimeout(300);
   await prazoEsc(p, 'corte', '15'); await prazoEsc(p, 'dia', '10'); await p.waitForTimeout(300);
   await p.evaluate(() => { const b = [...document.querySelectorAll('.fz-ed button')].find((x) => /Salvar alterações/.test(x.textContent)); b.click(); }); await p.waitForTimeout(800);
   const sh = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.filter((x) => x.vinculoId === 'v-fecha').reduce((o, x) => (o[x.id] = x, o), {}));

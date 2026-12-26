@@ -72,7 +72,7 @@ const FOTOS = process.argv.includes('fotos');
     const escala = (d) => { const v = d.vinculos.find((x) => x.tipo === 'mensal'); v.escala = [{ id: 'a', dias: [1, 2, 4, 5], turno: 'manha', horas: 4 }, { id: 'b', dias: [6, 0], turno: 'tarde', horas: 6, cada: 'mes', ordem: 1 }, { id: 'c', dias: [3], turno: 'manha', horas: 6, cada: 2, inicio: '2026-12-16' }]; };
     const r = await abrirApp(nav, srv.url, { largura: larg, mexer: escala }); const q = r.p; await q.addStyleTag({ content: semMov });
     const clicarDia = async (n) => { await q.evaluate((n) => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === String(n)); c.click(); }, n); await q.waitForTimeout(600); };
-    const apertado = () => q.evaluate(() => [...document.querySelectorAll('.pz-b')].filter((e) => e.offsetParent && [...e.children].some((c) => c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().width > e.clientWidth - 2)).map((e) => e.textContent));
+    const apertado = () => q.evaluate(() => [...document.querySelectorAll('.pz-b, .pf-b')].filter((e) => e.offsetParent && [...e.children].some((c) => c.scrollWidth > c.clientWidth + 1 || c.getBoundingClientRect().width > e.clientWidth - 2)).map((e) => e.textContent));
     await irPara(q, 'calendario'); await q.waitForTimeout(500);
     // plantão pelo dia
     await clicarDia(22);
@@ -85,7 +85,7 @@ const FOTOS = process.argv.includes('fotos');
     ok(seg.length === 1 && Number(seg[0].slice(8)) === base.getDate(), `${larg}: "4 semanas" lança de 28 em 28 dias`, JSON.stringify(seg));
     await q.click('#lz-pag'); await q.waitForTimeout(400);
     ok(!(await apertado()).length, `${larg}: botões de prazo e repetição sem texto apertado`, JSON.stringify(await apertado()));
-    ok(await q.evaluate(() => { const g = document.querySelector('.pz.dias'); if (!g) return false; const ws = [...g.children].map((c) => Math.round(c.getBoundingClientRect().width)); return ws.length === 6 && Math.max(...ws) - Math.min(...ws) <= 1; }), `${larg}: "Quando você recebe?" em 6 botões do mesmo tamanho`);
+    ok(await q.evaluate(() => { const l = [...document.querySelectorAll('.ph-lin label')]; return l.length === 3 && l.every((x) => x.scrollWidth <= x.clientWidth + 1 && x.getBoundingClientRect().height <= 60); }), `${larg}: as três linhas do pagamento cabem, uma linha cada`);
     if (FOTOS) { await q.evaluate(() => document.querySelector('#lz-prazo').scrollIntoView({ block: 'center' })); await q.waitForTimeout(200); await q.screenshot({ path: path.join(__dirname, `../saida/conserto-plantao-${larg}.png`) }); }
     // cargo fixo pelo dia
     await q.goto(srv.url + 'manifest.json'); await q.goto(srv.url); await q.waitForTimeout(2600); await q.addStyleTag({ content: '#splash{display:none!important}' + semMov });

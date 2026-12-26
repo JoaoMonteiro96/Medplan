@@ -978,7 +978,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
             <div className="fala-l"><span>Turno</span><div className="fala-chips">{TURNOS.map(([p, rot, h]) => { const on = p ? x.periodo === p : !x.periodo && x.horas === h; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => set({ periodo: p, horas: h })}>{rot}</button>; })}{!x.periodo && x.horas !== 24 && <b className="fala-h">{fmtHoras(x.horas)}</b>}</div></div>
             {bateDe(x) && <div className="fala-bate" id="voz-bate" role="status"><IconClock size={16} /><span>{bateDe(x)}</span></div>}
             <label className="fala-l"><span>Valor do plantão (R$)</span><MoneyInput id="voz-valor" value={x.valor || ""} onChange={(v) => setR((y) => ({ ...y, valor: Number(v) || 0 }))} /></label>
-            {!x.vid && x.nomeNovo.trim() && <div className="fala-l" id="voz-prazo"><span>Quando esse hospital costuma pagar?</span><PrazoPicker unit="dias" value={prazoDe(x)} onChange={(v) => setR((y) => ({ ...y, prazo: v }))} /></div>}
+            {!x.vid && x.nomeNovo.trim() && <div className="fala-l" id="voz-prazo"><PrazoPicker unit="dias" refIso={x.data || undefined} value={prazoDe(x)} onChange={(v) => setR((y) => ({ ...y, prazo: v }))} /></div>}
           </>
         )}
         {x.acao === "troca" && (() => {
@@ -998,7 +998,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
               <label className="fala-l"><span>Com quem (se quiser)</span><input type="text" id="voz-colega" value={x.colega || ""} maxLength={40} onChange={(e) => setR((y) => ({ ...y, colega: e.target.value }))} /></label>
               <div className="fala-l"><span>Quem paga você?</span><div className="fala-chips" id="voz-quem">{QUEM_T.map(([q, rot]) => <button key={q} type="button" data-quem={q} className={`preset-btn ${x.quem === q ? "on" : ""}`} aria-pressed={x.quem === q} onClick={() => set({ quem: q })}>{rot}</button>)}</div></div>
               {x.quem === "onde" && !x.paraCargo && <label className="fala-l"><span>Quanto recebe por esse dia (R$)</span><MoneyInput id="voz-valor" value={x.valor || ""} onChange={(v) => setR((y) => ({ ...y, valor: Number(v) || 0 }))} /></label>}
-              {x.quem === "onde" && !x.paraVid && String(x.paraNome || "").trim() && <div className="fala-l" id="voz-prazo"><span>Quando esse hospital costuma pagar?</span><PrazoPicker unit="dias" value={x.prazo === undefined ? null : x.prazo} onChange={(v) => setR((y) => ({ ...y, prazo: v }))} /></div>}
+              {x.quem === "onde" && !x.paraVid && String(x.paraNome || "").trim() && <div className="fala-l" id="voz-prazo"><PrazoPicker unit="dias" value={x.prazo === undefined ? null : x.prazo} onChange={(v) => setR((y) => ({ ...y, prazo: v }))} /></div>}
               {x.quem && !falta && <div className="fala-nota" id="voz-troca-nota">{x.quem === "meu"
                 ? `${deN} continua na agenda e no seu dinheiro. O dia ${dm(x.para)} fica no calendário como troca em ${paN}, sem valor.`
                 : `${deN} ${dm(x.data)} ${x.deCargo ? "fica como não trabalhado" : "sai da agenda"}. ${paN} ${dm(x.para)} ${x.paraCargo ? `ganha ${fmtHoras(x.horas)}` : "entra como plantão seu"}.`}</div>}

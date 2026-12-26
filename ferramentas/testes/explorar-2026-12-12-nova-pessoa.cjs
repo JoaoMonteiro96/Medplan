@@ -16,8 +16,8 @@ const { servidor, abrirApp, irPara } = require('../comum.cjs');
   await p.click('text=Nota da minha empresa'); await p.fill('#lz-taxa', '6');
   // 13/12/2026: hospital novo não vem mais com "No dia" marcado: sem resposta, não salva
   if (!(await p.isDisabled('#lz-ir'))) falhas.push('salvou sem dizer quando o hospital paga');
-  if (!(await p.evaluate(() => /Escolha quando cai/.test((document.querySelector('.lz-pe') || {}).textContent || '')))) falhas.push('não pediu o prazo do hospital novo');
-  await p.evaluate(() => [...document.querySelectorAll('#lz-prazo .pz-b')].find((x) => /^No dia/.test(x.textContent.trim())).click()); await p.waitForTimeout(200);
+  if (!(await p.evaluate(() => /Escreva o dia que paga/.test((document.querySelector('.lz-pe') || {}).textContent || '')))) falhas.push('não pediu o prazo do hospital novo');
+  await p.click('#lz-prazo [data-prazo-outro]'); await p.fill('#lz-prazo [data-prazo-num]', '0'); await p.waitForTimeout(200);
   await p.click('#lz-ir'); await p.waitForTimeout(800);
   if (!(await p.evaluate(() => /Plantão lançado · cai dia \d\d\/\d\d/.test(document.body.textContent)))) falhas.push('aviso sem o dia em que cai');
   const dados = () => p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2') || 'null'));

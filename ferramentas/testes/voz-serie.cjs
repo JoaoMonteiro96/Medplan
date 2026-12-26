@@ -59,14 +59,14 @@ const mexer = (d) => {
     ok(c.acao === 'novo' && c.cada === '14' && c.ate === ate && c.datas === esperadas && new RegExp('^' + esperadas + ' plantões').test(c.serie), w + ': confirmação da série: a cada 15 dias, até, ' + esperadas + ' datas ' + JSON.stringify(c));
     ok(c.rot.includes('Primeiro plantão') && c.prazo && /costuma pagar/.test(c.falta), w + ': hospital novo pede o prazo; "Primeiro plantão" no lugar de "Dia"');
     ok(await sobra(p) <= 1, w + ': a janela não sai da tela');
-    if (FOTOS) { await p.click('#voz-prazo button'); await p.waitForTimeout(200); await (await p.$('#voz-sheet .sheet, #voz-sheet')).screenshot({ path: path.join(OUT, `voz-serie-${larg}-${tema}.png`) }); }
+    if (FOTOS) { await p.fill('#voz-prazo [data-prazo-dia]', '10'); await p.waitForTimeout(200); await (await p.$('#voz-sheet .sheet, #voz-sheet')).screenshot({ path: path.join(OUT, `voz-serie-${larg}-${tema}.png`) }); }
     // muda o "Até": a lista encolhe
     await p.fill('#voz-ate', isoDaqui(10)); await p.waitForTimeout(300);
     const n2 = await p.$$eval('#voz-serie i', (l) => l.length);
     ok(n2 === Math.floor(22 / 14) + 1, w + ': mudar o "Até" muda a lista (' + n2 + ')');
     await p.fill('#voz-ate', ate); await p.waitForTimeout(200);
     // responde o prazo e confirma
-    if (!(await p.$('#voz-prazo .on, #voz-prazo [aria-pressed="true"]'))) await p.click('#voz-prazo button');
+    if (!(await p.$('#voz-prazo [data-prazo-ex]'))) { await p.fill('#voz-prazo [data-prazo-dia]', '10'); }
     await p.waitForTimeout(200);
     const antes = (await dados()).shifts.length;
     ok(!(await p.$eval('#voz-ok', (b) => b.disabled)), w + ': dá para confirmar');

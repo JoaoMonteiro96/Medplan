@@ -10,7 +10,7 @@ let ruins = 0; const ok = (c, t) => { console.log((c ? 'ok   ' : 'ERRO ') + t); 
   const abre = async (p) => { await p.goto(s.url + '?atalho=plantao'); await p.waitForTimeout(2800); await p.addStyleTag({ content: '#splash{display:none!important}' }); await p.waitForSelector('#lancar-sheet'); };
   const novo = async (p, nome, taxa) => {
     await abre(p); await p.click('#lz-novo'); await p.fill('#lz-nome', nome); await p.click('.lz-dias .hj'); await p.click('#lz-ir'); await p.waitForTimeout(500);
-    const veio = await p.inputValue('#lz-taxa'); await p.fill('#lz-valor', '150000'); if (taxa) await p.fill('#lz-taxa', taxa); await p.click('#lz-prazo [data-prazo-fim="30"]');
+    const veio = await p.inputValue('#lz-taxa'); await p.fill('#lz-valor', '150000'); if (taxa) await p.fill('#lz-taxa', taxa); await p.fill('#lz-prazo [data-prazo-dia]', '10');
     if (FOTOS && nome === 'Hospital B') { await p.waitForTimeout(300); await p.screenshot({ path: path.join(DIR, '412-6-imposto-salvo.png') }); }
     await p.click('#lz-ir'); await p.waitForTimeout(1200); return veio;
   };
