@@ -2,9 +2,9 @@
 
 Atualizado em 20/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
-## Feito em 26/12/2026, esperando o ok do João para publicar: os 30 erros baixos da revisão e dois pedidos dele
+## Publicado em 26/12/2026 (versão 202612261414, com o ok do João): os 30 erros baixos da revisão e dois pedidos dele
 
-- Nº 44 a 73 de `docs/testes/revisao-2026-12-26.md` (`pequenos-dez26.cjs`). Pedidos: editar plantão vale só para o mesmo dia da semana ("Todas as quartas") , o total da tela Lançar é o de um mês e a repetição vai até 31 de dezembro (`todos-do-dia.cjs`). Detalhes no `CLAUDE.md`. Quando for ao ar, o João precisa publicar de novo a função `voz` (frases mais compridas). Falta aparelho de verdade.
+- Nº 44 a 73 de `docs/testes/revisao-2026-12-26.md` (`pequenos-dez26.cjs`). Pedidos: editar plantão vale só para o mesmo dia da semana ("Todas as quartas") , o total da tela Lançar é o de um mês e a repetição vai até 31 de dezembro (`todos-do-dia.cjs`). Detalhes no `CLAUDE.md`. O João precisa publicar de novo a função `voz` (frases mais compridas). Falta aparelho de verdade.
 
 ## Publicado em 26/12/2026 (versão 202612261336, com o ok do João): os 28 erros médios da revisão
 
