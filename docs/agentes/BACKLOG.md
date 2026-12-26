@@ -7,7 +7,7 @@ Detalhes de cada rodada: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA
 
 | # | Prioridade | Pendência | Quem | Situação |
 |---|---|---|---|---|
-| R26 | Alta | Revisão de 26/12/2026: 73 erros numerados em `docs/testes/revisao-2026-12-26.md`. Os 14 altos e o nº 25 estão consertados (publicados em 26/12/2026); os 28 médios estão consertados no ramo; faltam 30 baixos | frontend + testador | médios esperando o ok do João para publicar; baixos esperando ele pedir |
+| R26 | Alta | Revisão de 26/12/2026: 73 erros numerados em `docs/testes/revisao-2026-12-26.md`. Os 14 altos e o nº 25 estão consertados (publicados em 26/12/2026); os 28 médios também (publicados em 26/12/2026); faltam 30 baixos | frontend + testador | baixos esperando o João pedir |
 | R17 | Alta | Imposto estimado infla quando o hospital paga menos ("Outro valor?"): usar `esperado` nas contas de imposto | frontend + especialista-financas | esperando o ok |
 | R17 | Alta | Ajuda errada sobre a IA (app.jsx:2028) e "Sair da conta" sem apagar `mediplan-semana-ia` | frontend + privacidade-lgpd | esperando o ok |
 | R17 | Média | Desempenho: app 0,3 s mais lento para abrir; tirar Voice/Semana/Ajuda do pedaço principal; limitar a pilha do voltar | performance | esperando o ok |

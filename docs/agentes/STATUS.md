@@ -2,7 +2,7 @@
 
 Atualizado em 20/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
-## Pronto, esperando o ok do João (26/12/2026): os 28 erros médios da revisão
+## Publicado em 26/12/2026 (versão 202612261336, com o ok do João): os 28 erros médios da revisão
 
 - Nº 15 a 43 de `docs/testes/revisao-2026-12-26.md`, consertados e testados (`medios-dez26.cjs`). Detalhes no `CLAUDE.md`. O João precisa publicar de novo as funções `proventos` e `noticias`. Falta aparelho de verdade.
 
