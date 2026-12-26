@@ -2,7 +2,7 @@
 // 1º passo: onde, que dias, repete e turno. 2º passo: quanto e como a pessoa recebe (hospital novo passa por ele; os outros já vêm prontos).
 // Quem grava é o App (ops.plantao, ops.cargoNovo, ops.cargoDias), sempre com Desfazer.
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { MONTHS_PT, MONTHS_ABBR_PT, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, turnoChave, uid, useVoltar, vibrar } from "../app.jsx";
+import { MONTHS_PT, MONTHS_ABBR_PT, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, turnoChave, uid, useVoltar, vibrar } from "../app.jsx";
 
 const Ic = ({ d, s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const IC = {
@@ -51,6 +51,8 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   useVoltar(passo === 2, () => setPasso(1));
   useVoltar(editar, () => setEditar(false));
   useEffect(() => { if (corpo.current) corpo.current.scrollTop = 0; }, [passo, editar]);
+  // 25/12/2026: no passo do dinheiro, se o valor ainda está em branco, o cursor já vai para ele (antes era preciso tocar no "R$ 0,00", que nem parecia campo)
+  useEffect(() => { if (passo !== 2 || editar || Number(valor) > 0) return; try { const el = document.getElementById("lz-valor"); if (el) el.focus({ preventScroll: true }); } catch (e) {} }, [passo]);
   const txPad = taxaPadrao ? String(taxaPadrao).replace(".", ",") : "";
 
   const escolher = (x) => {
@@ -105,6 +107,8 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const livre = (d) => !naAgenda.has(d + "|" + tk);
   const todas = cg ? dias : rep ? fixos.flatMap((f) => f.datas).sort() : dias.slice().sort();
   const nDatas = cg ? dias.length : todas.filter(livre).length, nJa = cg ? 0 : todas.length - nDatas;
+  // 25/12/2026: plantão novo no mesmo horário de outro trabalho (plantão ou cargo): avisa, sem travar
+  const bateTxt = useMemo(() => (cg ? "" : mesmoHorarioTxt(mesmoHorario({ datas: todas.filter(livre), faixa: faixaTurno({ periodo: turno === "SD" || turno === "SN" ? turno : "", hours: h }), shifts, presencas, vinculos }))), [cg, todas.join(), tk, vid, shifts, presencas, vinculos]);
   const ateTxt = rep && !cg && todas.length ? fmtDatePt(todas[todas.length - 1]).slice(0, 5) : "";
 
   const tx = forma === "pj" ? num(taxa) : forma === "socio" ? Math.min(99, num(taxaS)) : 0;
@@ -227,6 +231,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
           {editar ? <VinculoForm inicial={v} fixo taxaPadrao={taxaPadrao} mesRef={hoje.slice(0, 7)} onSubmit={(d) => { ops.cargoEditar(v.id, d); onClose(); }} onCancel={() => setEditar(false)} />
             : <div className={`lz-g p${passo}`} key={tipo + passo}>{passo === 1 ? passo1 : passo2}</div>}
         </div>
+        {!editar && bateTxt && <div className="lz-bate" id="lz-bate" role="status"><IconClock size={16} /><span>{bateTxt}</span></div>}
         {!editar && <div className="lz-pe"><div aria-live="polite"><b className="mono">{pe.t}</b><small>{pe.s}</small></div><button type="button" className="btn btn-primary" id="lz-ir" disabled={!pe.ok} onClick={pe.f}>{pe.b}</button></div>}
         {erro && <div className="note-bad">{erro}</div>}
       </div>

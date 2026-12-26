@@ -841,15 +841,19 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
         <div className="card done-card">
           <div className="card-head"><h3 className="card-title">Importação concluída</h3></div>
           <div className="line-sub" style={{ fontSize: 14, color: "var(--text)" }}>
-            {done.investimentos !== undefined
-              ? `${done.investimentos} lançamento(s) de investimento criado(s) e ${done.cotacoes} cotação(ões) atualizada(s).`
-              : done.fatura ? `Fatura lançada como uma despesa só, de ${fmtBRL(done.total)}, com ${done.fatura} compra(s) dentro. ${done.baixas} conta(s) conciliada(s).`
-              : `${done.despesas} despesa(s) criada(s) (${fmtBRL(done.total)}), ${done.baixas} conta(s) conciliada(s) e ${done.entradas} entrada(s) registrada(s).`}
+            {(() => { // 25/12/2026: frase inteira, sem "(s)" e sem contar o que foi zero ("0 conta(s) conciliada(s)")
+              const pl = (n, um, varios) => n + " " + (n === 1 ? um : varios), junta = (l) => l.length > 1 ? l.slice(0, -1).join(", ") + " e " + l[l.length - 1] : l[0] || "";
+              if (done.investimentos !== undefined) { const li = [done.investimentos ? pl(done.investimentos, "lançamento criado", "lançamentos criados") : "", done.cotacoes ? pl(done.cotacoes, "cotação atualizada", "cotações atualizadas") : ""].filter(Boolean); return li.length ? junta(li) + "." : "Nada novo para lançar."; }
+              const pagas = done.baixas ? pl(done.baixas, "conta que você já tinha foi marcada como paga", "contas que você já tinha foram marcadas como pagas") : "";
+              if (done.fatura) return `Fatura lançada como uma despesa só, de ${fmtBRL(done.total)}, com ${pl(done.fatura, "compra", "compras")} dentro.` + (pagas ? " " + pagas[0].toUpperCase() + pagas.slice(1) + "." : "");
+              const l = [done.despesas ? pl(done.despesas, "despesa criada", "despesas criadas") + ` (${fmtBRL(done.total)})` : "", pagas, done.entradas ? pl(done.entradas, "entrada registrada", "entradas registradas") : ""].filter(Boolean);
+              return l.length ? junta(l).replace(/^./, (c) => c.toUpperCase()) + "." : "Nada novo para lançar.";
+            })()}
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 12, flexWrap: "wrap" }}>
-            {done.investimentos !== undefined ? <button className="btn btn-primary sm" onClick={() => goTab("investimentos")}>Ver carteira</button> : <button className="btn btn-primary sm" onClick={() => goTab("despesas")}>Ver despesas</button>}
-            <button className="btn btn-ghost sm" onClick={() => goTab("faturamento")}>Ver receitas</button>
-            <button className="btn btn-ghost sm" onClick={() => goTab("inicio")}>Ver painel</button>
+            {done.investimentos !== undefined ? <button className="btn btn-primary sm" onClick={() => goTab("investimentos")}>Ver carteira</button> : <button className="btn btn-primary sm" onClick={() => goTab("despesas")}>Ver contas</button>}
+            {done.entradas > 0 && <button className="btn btn-ghost sm" onClick={() => goTab("faturamento")}>Ver recebimentos</button>}
+            <button className="btn btn-ghost sm" onClick={() => goTab("inicio")}>Ir para Hoje</button>
           </div>
         </div>
       )}

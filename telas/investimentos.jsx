@@ -804,7 +804,7 @@ function DividendosTab({ desk = false, inicio = "", lista: listaTodos = [], posi
           ) : <button type="button" className="dv-link" onClick={() => { setMetaTxt(meta ? String(meta) : ""); setEditMeta(true); }}>{meta > 0 ? "Mudar a meta" : "Definir uma meta por mês"}</button>}
           <div className="dv-kpis">
             <div><small>{nMeses >= 12 ? "Recebido em 12 meses" : "Recebido desde " + (MONTHS_ABBR_PT[Number(ini12.slice(5, 7)) - 1] || "").toLowerCase()}</small><b className="mono">{fmtBRL(tot12)}</b></div>
-            <div><small>{aReceber.some((x) => x.estimado) ? "A receber (com estimativa)" : "A receber"}</small><b className="mono dv-rec">{fmtBRL(totRec)}</b></div>
+            <div role={aReceber.length ? "button" : undefined} tabIndex={aReceber.length ? 0 : undefined} id="dv-areceber" className={aReceber.length ? "dv-toca" : undefined} onClick={aReceber.length ? () => { try { const g = document.getElementById("dv-proximos"); if (!g) return; const b = g.querySelector(".dv-gav-h"); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); setTimeout(() => g.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }), 60); } catch (e) {} } : undefined}><small>{aReceber.some((x) => x.estimado) ? "A receber (com estimativa)" : "A receber"}</small><b className="mono dv-rec">{fmtBRL(totRec)}</b></div>
             <div><small>Rende por ano</small><b className="mono">{rendeAno.toFixed(2).replace(".", ",")}%</b></div>
           </div>
           {origens.length > 1 && totOrig > 0 && <div className="dv-orig" id="dv-origem">
@@ -1076,18 +1076,20 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const pickCategory = (id) => { setCatAberta(false); setCategory(id); if (id === "Cripto") { setDescription("BTC"); setAssetName("Bitcoin"); } else { setDescription(""); setAssetName(""); } };
   const formTotal = useQty ? numQtd(qty, isCripto) * numOf(price) : numOf(amount);
 
+  // 25/12/2026: Salvar com campo vazio não fazia nada. Agora diz o que falta, ao lado do botão
+  const [erroInv, setErroInv] = useState("");
+  useEffect(() => { setErroInv(""); }, [description, qty, price, amount, category, tipo, entry, scope]);
   const submit = () => {
-    if (formTotal <= 0) return;
     let desc = description.trim(), name = assetName;
     if (isTicker && !byAsset) { desc = `${category} (geral)`; name = "Lançamento geral da categoria"; }
     else if (isTicker) { desc = desc.toUpperCase(); name = name || ASSET_NAME[desc] || ""; }
     else if (category === "Exterior") desc = desc.toUpperCase().trim();
-    if (!desc) return;
-    if (useQty && numQtd(qty, isCripto) <= 0) return;
+    if (!desc) { setErroInv(isTicker || isCripto || category === "Exterior" ? "Escolha o papel." : "Escreva o nome."); return; }
+    if (useQty && numQtd(qty, isCripto) <= 0) { setErroInv("Diga a quantidade."); return; }
+    if (formTotal <= 0) { setErroInv(useQty ? "Diga o preço." : "Diga o valor."); return; }
     if (rfCat && !isTicker) {
       const extra = {};
       addInvestment({ description: desc, assetName: name, category, date, tipo, qty: 0, price: 0, amount: tipo === "venda" ? -formTotal : formTotal, ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}), ...extra });
-      if (inicial && tipo === "compra") avisar("Entrou na carteira inicial, sem contar como aporte");
       setDescription(""); setAssetName(""); setAmount(""); setTdVenc(""); setCdiPctF(""); setInicial(false); setShowForm(false); setTab("ativos");
       return;
     }
@@ -1095,12 +1097,10 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       if (numQtd(qty, isCripto) <= 0) return;
       desc = desc.toUpperCase(); name = (CRIPTO_MAP[desc] || {}).n || name;
       addInvestment({ description: desc, assetName: name, category, date, tipo, qty: numQtd(qty, isCripto), price: formTotal / numQtd(qty, isCripto), amount: tipo === "venda" ? -formTotal : formTotal, ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
-      if (inicial && tipo === "compra") avisar("Entrou na carteira inicial, sem contar como aporte");
       setQty(""); setPrice(""); setAmount(""); setInicial(false); setShowForm(false); setTab("ativos");
       return;
     }
     addInvestment({ description: desc, assetName: name, category, date, tipo, qty: useQty ? numQtd(qty, isCripto) : 0, price: useQty ? numOf(price) : 0, amount: tipo === "venda" ? -formTotal : formTotal, ...(emDolar ? { moeda: "USD" } : {}), ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
-    if (inicial && tipo === "compra") avisar("Entrou na carteira inicial, sem contar como aporte");
     setDescription(""); setAssetName(""); setQty(""); setPrice(""); setAmount(""); setInicial(false); setShowForm(false); setTab("ativos");
   };
 
@@ -1168,7 +1168,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     setDescription(p.description); setAssetName(p.assetName || ""); setQty(""); setAmount("");
     setPrice(p.isQty && p.cotacao > 0 ? String(p.cotacao) : "");
     setShowForm(true);
-    setTimeout(() => { try { formRef.current.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); } catch (e) {} }, 60);
+    setTimeout(() => { try { formRef.current.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+      const c = formRef.current.querySelector(p.isQty ? "#inv-qtd, #inv-cq" : ".inv-form input[inputmode=numeric]"); if (c) c.focus({ preventScroll: true }); } catch (e) {} }, 60); // 25/12/2026: papel e preço já vêm prontos; falta só a quantidade
   };
 
   return (
@@ -1245,7 +1246,9 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                     {tdSel && <div className="field-hint">Preço de hoje: <b className="mono">{fmtBRL(tdSel.pu_venda)}</b> por título (resgate). O valor da sua carteira se atualiza sozinho todo dia.</div>}
                   </div>
                 )}
-                {isTicker && !assetName && description && <div className="field-hint">Não achou na lista? Pode seguir digitando o código normalmente.</div>}
+                {isTicker && !assetName && description && (ASSET_NAME[description.trim().toUpperCase()]
+                  ? <div className="field-hint" id="inv-achou">{ASSET_NAME[description.trim().toUpperCase()]}</div>
+                  : <div className="field-hint">Não achou na lista? Pode seguir digitando o código normalmente.</div>)}
               </div>
             )}
             {isCripto ? (
@@ -1320,6 +1323,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             </label>
           )}
           {formTotal > 0 && <div className="total-line">Total: <b className="mono">{fmtM(formTotal)}</b>{emDolar && <span className="total-sub"> · cerca de {fmtBRL(formTotal * dolarHoje(cotacoes))} pelo dólar de hoje</span>}</div>}
+          {erroInv && <div className="note-bad" id="inv-erro" role="alert" style={{ marginBottom: 10 }}>{erroInv}</div>}
           <button className={`btn btn-primary inv-salvar ${tipo === "venda" ? "venda" : ""}`} id="inv-salvar" onClick={submit}>{tipo === "venda" ? "Salvar venda" : inicial ? "Salvar na carteira inicial" : "Salvar compra"}</button>
           </>)}
         </div>

@@ -21,7 +21,9 @@ const OUT = path.join(__dirname, '..', 'saida');
   if (!temAtalho) { ok = false; console.log('sem atalhos no dia'); }
   await p.screenshot({ path: path.join(OUT, 'calendario-rapido-1.png') });
   const antes = await qtd();
-  await p.click('#dia-rapido .dia-rap-b[data-rapido]'); await p.waitForTimeout(1200);
+  // toque com o dedo (25/12/2026): com o clique do mouse, o ponteiro ficava parado em cima do aviso, que por isso não sumia
+  // (o aviso espera enquanto o mouse está em cima) e tapava a linha do plantão. No celular não existe ponteiro parado.
+  await p.tap('#dia-rapido .dia-rap-b[data-rapido]'); await p.waitForTimeout(1200);
   const depois = await qtd();
   if (depois !== antes + 1) { ok = false; console.log('não lançou', antes, depois); }
   await p.screenshot({ path: path.join(OUT, 'calendario-rapido-2.png') });
