@@ -2,7 +2,7 @@
 // 1º passo: onde, que dias, repete e turno. 2º passo: quanto e como a pessoa recebe (hospital novo passa por ele; os outros já vêm prontos).
 // Quem grava é o App (ops.plantao, ops.cargoNovo, ops.cargoDias), sempre com Desfazer.
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { fimRepeticao, MONTHS_PT, MONTHS_ABBR_PT, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, turnoChave, uid, useVoltar, vibrar } from "../app.jsx";
+import { ApagarModeloSheet, segurar, fimRepeticao, MONTHS_PT, MONTHS_ABBR_PT, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, turnoChave, uid, useVoltar, vibrar } from "../app.jsx";
 
 const Ic = ({ d, s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const IC = {
@@ -33,7 +33,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const cg = tipo === "cargo";
   const lugares = useMemo(() => {
     const n = {}; shifts.forEach((s) => { n[s.vinculoId] = (n[s.vinculoId] || 0) + 1; });
-    return vinculos.filter((v) => (cg ? v.tipo === "mensal" && !(v.endMonth && v.endMonth < todayStr().slice(0, 7)) : v.tipo === "plantao")).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0));
+    return vinculos.filter((v) => !v.semModelo && (cg ? v.tipo === "mensal" && !(v.endMonth && v.endMonth < todayStr().slice(0, 7)) : v.tipo === "plantao")).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0));
   }, [vinculos, shifts, cg]);
   const ultimo = (v) => shifts.filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
   const [passo, setPasso] = useState(1), [editar, setEditar] = useState(false);
@@ -50,6 +50,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const [erro, setErro] = useState("");
   const [semValor, setSemValor] = useState(false); // hospital já salvo, mas sem nenhum valor: segue o passo a passo do hospital novo (26/12/2026)
   const [antes, setAntes] = useState(null); // como o hospital escolhido paga hoje: { forma, tx, prazo }
+  const [modeloQ, setModeloQ] = useState(null); // modelo segurado: pergunta se quer apagar (26/12/2026)
   const corpo = useRef(null), nomeRef = useRef(null);
   useVoltar(passo === 2, () => setPasso(1));
   useVoltar(editar, () => setEditar(false));
@@ -122,6 +123,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const repTxt = { 1: "toda semana", 2: "quinzenal", 4: "a cada 4 semanas" }[rep];
   const nMuda = Object.keys(muda).length;
   const caiTxt = cg ? (diaCai ? `todo dia ${diaCai}` : "") : prazo === null ? "" : prazo > 0 ? `${prazo} dias depois do plantão` : prazo < 0 ? fixoTxt(prazo) : "no dia do plantão";
+  const guardado = !v && nome.trim() && vinculos.find((x) => x.semModelo && (cg ? x.tipo === "mensal" : x.tipo === "plantao") && stripAcc(x.nome).trim() === stripAcc(nome).trim()); // modelo que a pessoa apagou: volta como estava
   const repetido = !v && nome.trim() && vinculos.some((x) => (cg ? x.tipo === "mensal" : x.tipo === "plantao") && stripAcc(x.nome).trim() === stripAcc(nome).trim());
 
   // rodapé: resumo à esquerda, um botão só à direita
@@ -131,6 +133,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
     if (cg && v) { const off = Object.values(muda).filter((x) => !x).length, on = nMuda - off; return { t: nMuda ? `${nMuda} ${nMuda > 1 ? "dias mudados" : on ? "dia a mais" : "dia a menos"}` : "Toque num dia", s: nMuda ? "O salário não muda" : "para pôr ou tirar", b: "Salvar", ok: nMuda > 0, f: () => { ops.cargoDias(v.id, muda, horas); onClose(); } }; }
     if (passo === 1) {
       const d = !dias.length ? "" : rep ? maius(`${semTxt()}, ${repTxt}`) : dias.length > 1 ? `${dias.length} dias marcados` : fmtDatePt(dias[0]).slice(0, 5);
+      if (guardado) return { t: "Você já teve esse", s: "volta com valor e pagamento", b: "Trazer de volta", ok: true, f: () => { ops.voltarModelo(guardado.id); setNome(""); escolher(guardado); } };
       if (!v) { const ok = !!nome.trim() && !repetido && (dias.length > 0 || cg); return { t: !nome.trim() ? "Escreva o nome" : repetido ? "Esse já existe" : !dias.length ? (cg ? "Sem dias por enquanto" : "Toque nos dias") : d, s: ok ? "Falta só o pagamento" : repetido ? "Escolha na lista de cima" : cg ? "do cargo" : "do hospital", b: "Continuar", ok, f: () => { setPasso(2); } }; }
       if (dias.length && !nDatas) return jaNaAgenda;
       if (semValor) return { t: d || "Toque nos dias", s: d ? "Falta só o pagamento" : "pode marcar vários", b: "Continuar", ok: !!d, f: () => setPasso(2) };
@@ -169,7 +172,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
         <div className="lz-t"><span>Onde</span>{lugares.length > 0 && <button type="button" id="lz-novo" className={!v ? "on" : ""} aria-pressed={!v} onClick={() => { escolher(null); setTimeout(() => nomeRef.current && nomeRef.current.focus(), 60); }}><IconPlus size={14} />{cg ? "Novo cargo" : "Novo hospital"}</button>}</div>
         {lugares.length > 0 && <div className="lz-lug" role="group" aria-label="Onde">
           {lugares.map((x) => { const u = x.tipo === "plantao" ? ultimo(x) : null, on = vid === x.id; return (
-            <button key={x.id} type="button" className={on ? "on" : ""} aria-pressed={on} data-local={x.nome} onClick={() => escolher(x)} style={{ "--k": x.cor }}><i>{siglas[x.id]}</i><span><b>{x.nome}</b></span>{on && <em><IconCheck size={12} /></em>}</button>); })}
+            <button key={x.id} type="button" className={on ? "on" : ""} aria-pressed={on} data-local={x.nome} onClick={() => escolher(x)} {...(ops.tirarModelo ? segurar(() => setModeloQ(x)) : {})} style={{ "--k": x.cor }}><i>{siglas[x.id]}</i><span><b>{x.nome}</b></span>{on && <em><IconCheck size={12} /></em>}</button>); })}
         </div>}
         {!v && <input ref={nomeRef} id="lz-nome" className="lz-in" value={nome} onChange={(e) => { setNome(e.target.value); setErro(""); }} placeholder={cg ? "Ex.: Diarismo Hospital Central" : "Nome do hospital ou da UPA"} autoComplete="off" aria-label="Nome" />}
         {!(cg && v) && <><div className="lz-t"><span>Turno</span></div>
@@ -238,6 +241,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
         {!editar && <div className="lz-pe"><div aria-live="polite"><b className="mono">{pe.t}</b><small>{pe.s}</small></div><button type="button" className="btn btn-primary" id="lz-ir" disabled={!pe.ok} onClick={pe.f}>{pe.b}</button></div>}
         {erro && <div className="note-bad">{erro}</div>}
       </div>
+      {modeloQ && <ApagarModeloSheet v={modeloQ} onClose={() => setModeloQ(null)} onApagar={(id) => { ops.tirarModelo(id); if (id === vid) escolher(lugares.find((x) => x.id !== id) || null); }} />}
     </div>
   );
 }

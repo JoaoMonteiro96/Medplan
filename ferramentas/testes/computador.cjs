@@ -159,6 +159,7 @@ const num = (t) => Number(String(t).replace(/[^\d,−-]/g, '').replace('−', '-
       // filtro por hospital e editar na linha
       await p.selectOption('#rc-hosp', await p.evaluate(() => [...document.querySelectorAll('#rc-hosp option')].find((x) => /UPA Norte/.test(x.textContent)).value)); await p.waitForTimeout(300);
       if (await p.evaluate(() => [...document.querySelectorAll('#fat-tabela .rc-l')].some((x) => x.dataset.grupo !== 'UPA Norte'))) erro('o filtro por hospital deixou passar outro hospital');
+      await p.selectOption('#rc-hosp', ''); await p.waitForTimeout(300); // 26/12/2026: pagamento com vários plantões não tem lápis; cargo e plantão sozinho têm
       await p.click('#fat-tabela .rc-l .fz-pen'); await p.waitForTimeout(500);
       if (!(await p.$('#fat-tabela tr.rc-ed .fz-ed'))) erro('o lápis não abriu a edição do plantão na tabela');
       await p.click('#fat-tabela .rc-l .fz-pen'); await p.waitForTimeout(300);
