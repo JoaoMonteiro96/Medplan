@@ -1,4 +1,4 @@
--- Relatório de uso com instalação, avisos e quem volta depois do 1º plantão (23/12/2026)
+-- Relatório de uso: agora também onde a pessoa para ao lançar o 1º plantão (26/12/2026)
 -- Cole tudo no Supabase > SQL Editor e toque em Run. Só troca a função resumo_uso (só totais).
 
 create or replace function public.resumo_uso(dias int default 3)
@@ -18,7 +18,14 @@ begin
        t as (select * from u where left(tela, 1) <> '_'),
        primeiro as (select aparelho, min(dia) d0 from t group by aparelho),
        marcos as (select aparelho, tela from u where left(tela, 3) = '_m:' group by aparelho, tela),
-       novos30 as (select aparelho from primeiro where d0 > ate - 30)
+       novos30 as (select aparelho from primeiro where d0 > ate - 30),
+       -- 26/12/2026: até onde chegou quem abriu o Lançar pela 1ª vez nos últimos 30 dias
+       lz as (select x.aparelho,
+                bool_or(x.tela = '_m:lz-onde') onde, bool_or(x.tela = '_m:lz-dia') dia_, bool_or(x.tela = '_m:lz-dinheiro') dinheiro,
+                bool_or(x.tela = '_m:lz-valor') valor, bool_or(x.tela = '_m:lz-cai') cai,
+                exists (select 1 from marcos m where m.aparelho = x.aparelho and m.tela = '_m:plantao') salvou
+              from u x where left(x.tela, 6) = '_m:lz-' group by x.aparelho
+              having bool_or(x.tela = '_m:lz-abriu' and x.dia > ate - 30))
   select jsonb_build_object(
     'de', de, 'ate', ate, 'dias', n,
     'aparelhos',          (select count(distinct aparelho) from t where dia between de and ate),
@@ -64,6 +71,17 @@ begin
       'com_semana_base', (select count(*) from primeiro p where d0 between ate - 90 and ate - 14 and exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao')),
       'sem_semana', (select count(*) from primeiro p where d0 between ate - 90 and ate - 14 and not exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao') and exists (select 1 from t where t.aparelho = p.aparelho and t.dia >= p.d0 + 7)),
       'sem_semana_base', (select count(*) from primeiro p where d0 between ate - 90 and ate - 14 and not exists (select 1 from marcos m where m.aparelho = p.aparelho and m.tela = '_m:plantao'))),
+    -- 26/12/2026: onde a pessoa para no 1º lançamento (quem salvou passou por tudo; os marcos só existem da versão de 26/12/2026 em diante)
+    'lancar', jsonb_build_object(
+      'guia_plantao', (select count(distinct aparelho) from u where tela = '_guia:plantao' and dia > ate - 30),
+      'guia_ver',     (select count(distinct aparelho) from u where tela = '_guia:ver' and dia > ate - 30),
+      'abriu',    (select count(*) from lz),
+      'onde',     (select count(*) from lz where onde or dinheiro or salvou),
+      'dia',      (select count(*) from lz where dia_ or dinheiro or salvou),
+      'dinheiro', (select count(*) from lz where dinheiro or salvou),
+      'valor',    (select count(*) from lz where valor or salvou),
+      'cai',      (select count(*) from lz where cai or salvou),
+      'salvou',   (select count(*) from lz where salvou)),
     -- modo usado no período
     'modos', jsonb_build_object(
       'simples',  (select count(distinct aparelho) from u where tela = '_modo:simples' and dia between de and ate),
