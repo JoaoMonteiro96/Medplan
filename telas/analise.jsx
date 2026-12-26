@@ -208,6 +208,8 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
   const umAno = new Date(Date.now() - 365 * 864e5).toISOString().slice(0, 10);
   const ano = serie.filter((x) => x.d >= umAno);
   const base12 = ano[0];
+  // papel com menos de 12 meses de bolsa: diz desde quando é a valorização (26/12/2026)
+  const novo12 = base12 && Date.parse(base12.d) - Date.parse(umAno) > 12 * 864e5 ? base12.d : "";
   const var12 = ult && base12 && base12.v > 0 ? (ult.v / base12.v - 1) * 100 : null;
   const min52 = ano.length ? Math.min(...ano.map((x) => x.mn)) : null, max52 = ano.length ? Math.max(...ano.map((x) => x.mx)) : null;
   const posFaixa = ult && max52 > min52 ? Math.max(0, Math.min(1, (ult.v - min52) / (max52 - min52))) : 0.5;
@@ -250,7 +252,7 @@ function AnaliseAtivo({ p, cotacoes = {}, onClose }) {
             {fii && FII_SEG[t] && <div className="anl-seg" data-anl="segmento"><span className={"anl-seg-g g-" + FII_SEG[t].g}>{FII_GRUPO[FII_SEG[t].g][0]}</span><span className="anl-seg-s">{FII_SEG[t].seg}</span><small>{FII_GRUPO[FII_SEG[t].g][1]}</small></div>}
             <small>{ult.vivo ? "agora" : "fechamento de " + fmtDatePt(ult.d)}{p.qty > 0 && <> · você tem {fmtQty(p.qty)} {unid} = <strong className="mono">{fmtBRL(p.qty * ult.v)}</strong></>}</small>
             <div className="anl-tiles">
-              <div data-anl="var12"><span>Valorização 12 meses</span><b className={"mono " + (var12 === null ? "" : var12 >= 0 ? "up" : "down")}>{var12 === null ? "—" : anlPct(var12)}</b></div>
+              <div data-anl="var12"><span>{novo12 ? `Valorização desde ${fmtDatePt(novo12).slice(0, 5)}/${novo12.slice(2, 4)}` : "Valorização 12 meses"}</span><b className={"mono " + (var12 === null ? "" : var12 >= 0 ? "up" : "down")}>{var12 === null ? "—" : anlPct(var12)}</b></div>
               <div data-anl="dy"><span>{fii ? "Rendimento 12 meses" : "Dividendos 12 meses"}</span><b className="mono">{prov.length ? dy12.toFixed(2).replace(".", ",") + "%" : dados.fund && (dados.fund.dy12 ?? dados.fund.dy) != null ? ((dados.fund.dy12 ?? dados.fund.dy) * 100).toFixed(2).replace(".", ",") + "%" : "—"}</b></div>
             </div>
           </section>

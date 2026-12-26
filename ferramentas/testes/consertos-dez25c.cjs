@@ -115,13 +115,13 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   {
     const A = await abrir({ dados: vazio() }); await lancar(A.p);
     await A.p.fill('#lz-nome', 'Hospital Central'); await outubro(A.p); await A.p.click('#lancar-sheet [data-dia="2026-10-06"]'); await A.p.click('#lancar-sheet [data-grupo="rep"] [data-v="1"]'); await A.p.waitForTimeout(300);
-    let r = await pe(A.p); ok(/38 plantões, até 22\/06/.test(r.s), 'Repetição: o passo 1 diz quantos e até quando ("' + r.s + '")'); await foto(A.p, 'rep-passo1');
+    let r = await pe(A.p); ok(/65 plantões, até 28\/12\/27/.test(r.s), 'Repetição: o passo 1 diz quantos e até quando ("' + r.s + '")'); await foto(A.p, 'rep-passo1');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(500); await A.p.click('#lz-valor'); await A.p.keyboard.type('150000'); await prazo(A.p, 30);
-    r = await pe(A.p); ok(r.b === 'Lançar 38', 'Repetição: o botão diz "' + r.b + '"'); await foto(A.p, 'rep-passo2');
+    r = await pe(A.p); ok(r.b === 'Lançar 65', 'Repetição: o botão diz "' + r.b + '"'); await foto(A.p, 'rep-passo2');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(900);
     const av = await aviso(A.p); let d = await guardado(A.p);
-    ok(d.shifts.length === 38 && d.vinculos.length === 1 && /^38 plantões lançados/.test(av), 'Repetição: entraram ' + d.shifts.length + ' plantões e o aviso diz "' + av + '"');
-    ok(d.shifts.map((x) => x.date).sort().pop() === '2027-06-22', 'Repetição: o último é 22/06/2027 (6 meses depois de hoje)');
+    ok(d.shifts.length === 65 && d.vinculos.length === 1 && /^65 plantões lançados/.test(av), 'Repetição: entraram ' + d.shifts.length + ' plantões e o aviso diz "' + av + '"');
+    ok(d.shifts.map((x) => x.date).sort().pop() === '2027-12-28', 'Repetição: o último é 28/12/2027 (fim do ano)');
     ok(await desfazer(A.p), 'Repetição: tem Desfazer'); d = await guardado(A.p);
     ok(d.shifts.length === 0 && d.vinculos.length === 0, 'Repetição: o Desfazer tira tudo (' + d.shifts.length + ' plantões, ' + d.vinculos.length + ' hospitais)'); await A.p.waitForTimeout(600); await foto(A.p, 'rep-desfeito');
     await fim(A, 'repetição');
@@ -135,7 +135,7 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     const r = await pe(A.p); ok(r.off && /Já está na agenda/.test(r.t), 'Repetição lançada de novo: "' + r.t + ' · ' + r.s + '"'); await foto(A.p, 'rep-de-novo');
     await A.p.goto(s.url + 'manifest.json'); await A.p.waitForTimeout(300); await A.p.goto(s.url); await A.p.waitForTimeout(3200);
     const d = await guardado(A.p); const chaves = d.shifts.map((x) => x.date + '|' + (x.periodo || x.hours));
-    ok(d.shifts.length === 38 && new Set(chaves).size === 38, 'Repetição: abrindo o app de novo continuam 38, sem dia repetido (' + d.shifts.length + ')');
+    ok(d.shifts.length === 65 && new Set(chaves).size === 65, 'Repetição: abrindo o app de novo continuam 65, sem dia repetido (' + d.shifts.length + ')');
     await fim(A, 'repetição de novo');
   }
 

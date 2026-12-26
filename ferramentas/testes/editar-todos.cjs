@@ -1,4 +1,4 @@
-// Editar um plantão e levar o valor e o prazo para todos do mesmo hospital que ainda não caíram (com Desfazer). E o olho de ocultar valores em cada tela.
+// Editar um plantão e levar o valor para os do mesmo dia da semana (26/12/2026: os outros dias do hospital não mudam; ver todos-do-dia.cjs). E o olho de ocultar valores em cada tela.
 const path = require('path');
 const { chromium } = require('playwright');
 const { servidor, dadosDeTeste, irPara } = require('../comum.cjs');
@@ -11,6 +11,9 @@ const OUT = path.join(__dirname, '..', 'saida');
   const alvo = d.shifts.filter((s) => s.date.startsWith(mesAtual) && !s.recebido).sort((a, b) => a.date.localeCompare(b.date))
     .find((s) => d.shifts.some((o) => o !== s && o.vinculoId === s.vinculoId && !o.recebido && o.date > s.date) && !d.shifts.some((o) => o !== s && o.date === s.date));
   const DIA = alvo.date.slice(8);
+  // três semanas seguidas no mesmo dia e turno, lançadas uma a uma
+  for (let n = 1; n <= 3; n++) { const x = new Date(alvo.date + 'T12:00:00'); x.setDate(x.getDate() + 7 * n); const k = x.toISOString().slice(0, 10); d.shifts = d.shifts.filter((o) => !(o.vinculoId === alvo.vinculoId && o.date === k)); d.shifts.push({ ...alvo, id: 'ig' + n, date: k, payDate: k, recebido: false }); }
+  delete alvo.serie; d.shifts.forEach((o) => { if (/^ig\d$/.test(o.id)) delete o.serie; });
   const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', serviceWorkers: 'block' });
   await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear(); localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, d);
   const p = await ctx.newPage(); p.on('pageerror', (e) => { ok = false; console.log('ERRO', e.message); });
@@ -37,7 +40,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   if (!info) { ok = false; console.log('sem a escolha Só este / Todos'); }
   else {
     await p.click('[data-todos]'); await p.waitForTimeout(800);
-    const r = await p.evaluate(([vid, DIA]) => { const dia = new Date().toISOString().slice(0, 8) + DIA; const x = JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.filter((s) => s.vinculoId === vid && !s.recebido); const dep = x.filter((s) => s.date >= dia), ant = x.filter((s) => s.date < dia); return { n: dep.length, todos1750: dep.every((s) => Number(s.gross) === 1750) && ant.every((s) => Number(s.gross) !== 1750) }; }, [info.vid, DIA]);
+    const r = await p.evaluate(([vid, DIA]) => { const dia = new Date().toISOString().slice(0, 8) + DIA; const x = JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.filter((s) => s.vinculoId === vid && !s.recebido), igual = (s) => s.date === dia || /^ig\d$/.test(s.id); const dep = x.filter(igual), ant = x.filter((s) => !igual(s) && (s.date < dia || new Date(s.date + 'T12:00').getDay() !== new Date(dia + 'T12:00').getDay())); return { n: dep.length, todos1750: dep.every((s) => Number(s.gross) === 1750) && ant.every((s) => Number(s.gross) !== 1750) }; }, [info.vid, DIA]);
     if (!r.todos1750) { ok = false; console.log('nem todos ficaram com o valor novo', JSON.stringify(r)); }
     console.log('plantões do hospital ainda não recebidos:', r.n, 'todos com 1.750:', r.todos1750);
   }

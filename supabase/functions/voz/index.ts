@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
   let corpo: any;
   try { corpo = await req.json(); } catch { return resp({ erro: "corpo" }, 400); }
   const modo = corpo?.modo === "foto" ? "foto" : corpo?.modo === "semana" ? "semana" : corpo?.modo === "ouvir" ? "ouvir" : "frase";
-  let frase = String(corpo?.frase || "").trim().slice(0, 300);
+  let frase = String(corpo?.frase || "").trim().slice(0, 1200); // 26/12/2026: era 300 e cortava a escala do mês ditada
   // áudio (19/12/2026): base64, até uns 45 s; só tipos de áudio conhecidos
   const audio = modo === "ouvir" ? String(corpo?.audio || "") : "";
   const tipoAudio = ["audio/mp4", "audio/webm", "audio/ogg", "audio/wav", "audio/mpeg", "audio/aac", "audio/x-m4a"].includes(String(corpo?.tipo || "")) ? String(corpo.tipo) : "audio/mp4";
@@ -164,7 +164,7 @@ Deno.serve(async (req) => {
       if (r.status === 400 || r.status === 404) r = await pedir("whisper-1"); // modelo que a conta não tem: usa o clássico
       if (r.status === 401 || r.status === 403) return resp({ erro: "chave_ouvir" }, 500);
       if (!r.ok) return resp({ erro: "ouvir" }, 502);
-      const j = await r.json(); ouvido = String(j?.text || "").replace(/\s+/g, " ").trim().slice(0, 300);
+      const j = await r.json(); ouvido = String(j?.text || "").replace(/\s+/g, " ").trim().slice(0, 1200);
     } catch { return resp({ erro: "ouvir" }, 502); }
     if (ouvido.length < 3) return resp({ texto: "", ficha: null, fichas: [], v: 2 });
     frase = ouvido;

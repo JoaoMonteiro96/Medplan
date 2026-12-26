@@ -283,7 +283,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
     <div className={`card pat-card ${comparar ? "" : "pat-estatico"}`}>
       {comparar ? (
         <div className="pat-top">
-          <span className="pat-l pat-l-tit">Sua carteira x índices <small className="pat-l-s">sem renda fixa e sem dividendos, antes do imposto</small></span>
+          <span className="pat-l pat-l-tit">Sua carteira x índices <small className="pat-l-s">sem dividendos, antes do imposto</small></span>
           <div className={`pat-d ${rent[i] >= 0 ? "up" : "down"}`}><b className="mono">Carteira {rotPct(rent[i])}</b><span>{ativo !== null ? "até " + dataTxt(atual.d) : kReal0 > 0 ? "desde " + dataTxt(pIni.d) : { "1M": "no último mês", "6M": "nos últimos 6 meses", "1A": "no último ano", Tudo: "desde o começo" }[faixa]}</span></div>
         </div>
       ) : (<>
@@ -790,7 +790,7 @@ function DividendosTab({ desk = false, inicio = "", lista: listaTodos = [], posi
   if (!temAtivos) return <div className="card"><Vazio ic="dividendo" titulo="Sem ações, FIIs ou ETFs" texto="Os dividendos aparecem aqui sozinhos." acao="Lançar um ativo" onAcao={onNovo} /></div>;
   const detEl = det ? <DvDetalhe x={det} pm={(() => { const p = positions.find((q) => String(q.description || "").toUpperCase() === det.ticker && q.isQty && !q.usd); return p ? Number(p.avg) || 0 : 0; })()} onClose={() => setDet(null)} /> : null;
   if (!listaTodos.length) return <div className="card dv-vazio-card"><div className="card-head"><h3 className="card-title">Dividendos</h3></div><Vazio ic="dividendo" titulo="Nenhum dividendo ainda" texto="Aparecem aqui quando um papel seu anunciar." />{foraN > 0 && voltarFora && <button type="button" className="dv-link dv-fora" id="dv-voltar-fora" onClick={voltarFora}>{foraN === 1 ? "1 dividendo tirado por você" : `${foraN} dividendos tirados por você`} · Trazer de volta</button>}</div>;
-  const salvarMeta = () => { const v = Number(String(metaTxt).replace(/\./g, "").replace(",", ".")) || 0; setMeta && setMeta(v); setEditMeta(false); };
+  const salvarMeta = () => { const v = numQtd(metaTxt) || 0; setMeta && setMeta(v); setEditMeta(false); };
   return (
     <div className="dv dv-grid" id="dividendos">
         <div className="card dv-res">
@@ -805,7 +805,7 @@ function DividendosTab({ desk = false, inicio = "", lista: listaTodos = [], posi
           </>}
           {editMeta ? (
             <div className="dv-meta-ed"><label>Meta de dividendos por mês (R$)<input inputMode="decimal" value={metaTxt} onChange={(e) => setMetaTxt(e.target.value)} placeholder="ex.: 3000" autoFocus /></label><button type="button" className="btn btn-primary sm" onClick={salvarMeta}>Salvar</button></div>
-          ) : <button type="button" className="dv-link" onClick={() => { setMetaTxt(meta ? String(meta) : ""); setEditMeta(true); }}>{meta > 0 ? "Mudar a meta" : "Definir uma meta por mês"}</button>}
+          ) : <button type="button" className="dv-link" onClick={() => { setMetaTxt(meta ? String(Math.round(meta * 100) / 100).replace(".", ",") : ""); setEditMeta(true); }}>{meta > 0 ? "Mudar a meta" : "Definir uma meta por mês"}</button>}
           <div className="dv-kpis">
             <div><small>{nMeses >= 12 ? "Recebido em 12 meses" : "Recebido desde " + (MONTHS_ABBR_PT[Number(ini12.slice(5, 7)) - 1] || "").toLowerCase()}</small><b className="mono">{fmtBRL(tot12)}</b></div>
             <div role={aReceber.length ? "button" : undefined} tabIndex={aReceber.length ? 0 : undefined} id="dv-areceber" className={aReceber.length ? "dv-toca" : undefined} onClick={aReceber.length ? () => { try { const g = document.getElementById("dv-proximos"); if (!g) return; const b = g.querySelector(".dv-gav-h"); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); setTimeout(() => g.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }), 60); } catch (e) {} } : undefined}><small>{aReceber.some((x) => x.estimado) ? "A receber (com estimativa)" : "A receber"}</small><b className="mono dv-rec">{fmtBRL(totRec)}</b></div>

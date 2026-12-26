@@ -2,13 +2,14 @@
 // Etapa 1: regras no aparelho (interpretarFala). Etapa 2: se as regras não ficam seguras e a pessoa está logada, a função "voz"
 // do Supabase devolve só uma ficha. Etapa 3: o app confere a ficha e mostra a confirmação. Nada é gravado sem "Confirmar".
 import React, { useState, useEffect, useRef } from "react";
-import { MONTHS_PT, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
+import { fimRepeticao, MONTHS_PT, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
 
 const VOZ_URL = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/voz";
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const deIso = (s) => new Date(s + "T12:00:00");
 const mais = (s, n) => { const d = deIso(s); d.setDate(d.getDate() + n); return iso(d); };
+const DIAS_ROT = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const DIAS = ["domingo", "segunda", "terca", "quarta", "quinta", "sexta", "sabado"];
 const DIAS_PT = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const MESES = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -26,8 +27,10 @@ const numPal = (w) => (w === "mil" ? "mil" : w in NUM ? NUM[w] : null);
 const extenso = (t) => {
   const p = t.split(" "), out = [];
   for (let i = 0; i < p.length; i++) {
-    if (!(p[i] in NUM) && p[i] !== "mil") { out.push(p[i]); continue; }
+    const dig = /^\d{1,3}(?:[.,]\d{1,2})?$/.test(p[i]) && p[i + 1] === "mil"; // "2 mil", "1,8 mil", "3 mil e 200" (26/12/2026)
+    if (!dig && !(p[i] in NUM) && p[i] !== "mil") { out.push(p[i]); continue; }
     let total = 0, cur = 0, j = i, n = 0, ult = 0;
+    if (dig) { total = Math.round(Number(p[i].replace(",", ".")) * 1000); ult = "mil"; n = 2; j = i + 2; const c = p[j] === "e" ? p[j + 1] : ""; if (/^\d{1,3}$/.test(c || "")) { out.push(String(total + Number(c))); i = j + 1; continue; } }
     while (j < p.length) {
       const w = p[j];
       if (w in NUM) { cur += NUM[w]; ult = NUM[w]; n++; j++; }
@@ -43,21 +46,21 @@ const extenso = (t) => {
 const valorDe = (s) => { let x = String(s); if (/,\d{1,2}$/.test(x)) x = x.replace(/\./g, "").replace(",", "."); else if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, ""); else x = x.replace(",", "."); const n = Number(x); return isFinite(n) ? n : 0; };
 
 // data dita na frase. sentido: +1 = para frente (plantão), -1 = para trás (gasto já feito)
-const RE_DIA_SEM = new RegExp("\\b(?:(proxim[ao]|ness[ae]|nest[ae]|ess[ae]|est[ae]) )?(" + DIAS.join("|") + ")( feira)?( que vem| da semana que vem| da proxima semana)?\\b");
+const RE_DIA_SEM = new RegExp("\\b(?:(proxim[ao]|ness[ae]|nest[ae]|ess[ae]|est[ae]) )?(" + DIAS.join("|") + ")( feira)?( que vem| da semana que vem| da proxima semana| passad[ao]| da semana passada)?\\b");
 const RE_MES = new RegExp("\\b(?:dia )?(\\d{1,2})(?: do| de)? (" + MESES.join("|") + ")(?: de (\\d{4}))?\\b");
 function acharData(t, hoje, sentido) {
   const h = deIso(hoje); let m;
   const fim = (iso0, m0) => ({ data: iso0, resto: (t.slice(0, m0.index) + " " + t.slice(m0.index + m0[0].length)).replace(/\s+/g, " ").trim() });
   const montar = (d, mes, ano) => { const x = new Date(ano, mes, d, 12); return x.getDate() === d ? iso(x) : null; };
-  if ((m = /\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t))) {
+  if ((m = /(?:\b(?:(?:no|do) )?dia )?\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(t))) {
     let ano = m[3] ? Number(m[3].length === 2 ? "20" + m[3] : m[3]) : h.getFullYear(); const mes = Number(m[2]) - 1, d = Number(m[1]);
     if (!m[3]) { const c = montar(d, mes, ano); if (c && sentido > 0 && c < mais(hoje, -60)) ano++; if (c && sentido < 0 && c > mais(hoje, 60)) ano--; }
-    const r = montar(d, mes, ano); if (r) return fim(r, m);
+    const r = montar(d, mes, ano); return r ? fim(r, m) : fim("", m); // dia que não existe (31/02): fica sem data e a pessoa escolhe
   }
   if ((m = RE_MES.exec(t))) {
     let ano = m[3] ? Number(m[3]) : h.getFullYear(); const mes = MESES.indexOf(m[2]), d = Number(m[1]);
     if (!m[3]) { const c = montar(d, mes, ano); if (c && sentido > 0 && c < mais(hoje, -60)) ano++; if (c && sentido < 0 && c > mais(hoje, 60)) ano--; }
-    const r = montar(d, mes, ano); if (r) return fim(r, m);
+    const r = montar(d, mes, ano); return r ? fim(r, m) : fim("", m);
   }
   if ((m = /\bdepois de amanha\b/.exec(t))) return fim(mais(hoje, 2), m);
   if ((m = /\bamanha\b/.exec(t))) return fim(mais(hoje, 1), m);
@@ -66,7 +69,8 @@ function acharData(t, hoje, sentido) {
   if ((m = /\bontem\b/.exec(t))) return fim(mais(hoje, -1), m);
   if ((m = RE_DIA_SEM.exec(t))) {
     const alvo = DIAS.indexOf(m[2]), agora = h.getDay(); let delta;
-    if (sentido < 0) delta = -((agora - alvo + 7) % 7);
+    if (/passad/.test(m[4] || "")) delta = -((agora - alvo + 7) % 7 || 7);
+    else if (sentido < 0) delta = -((agora - alvo + 7) % 7);
     else { delta = (alvo - agora + 7) % 7; if (delta === 0 && (m[4] || /proxim/.test(m[1] || ""))) delta = 7; }
     return fim(mais(hoje, delta), m);
   }
@@ -109,7 +113,7 @@ function acharHospital(t, hospitais) {
   let melhor = [], tam = 0;
   hospitais.forEach((v) => variantes(v).forEach((x) => { const m = new RegExp("\\b" + escRe(x) + "\\b").exec(t); if (!m) return; if (x.length > tam) { tam = x.length; melhor = [{ v, m }]; } else if (x.length === tam && !melhor.some((o) => o.v.id === v.id)) melhor.push({ v, m }); }));
   // "a UPA", "na clínica": vale quando só um hospital tem essa palavra no nome e não vem outro nome depois ("UPA Sul" é outro)
-  if (!melhor.length) { const m = new RegExp("\\b(upa|clinica|maternidade|instituto|uti|samu)\\b(?= (?:dia|hoje|amanha|ontem|me|ja|por|sd|sn|a noite|de noite|de dia|" + DIAS.join("|") + ")\\b| \\d| r\\$| ?$)").exec(t); if (m) { const l = hospitais.filter((v) => limpar(v.nome).split(" ").includes(m[1])); if (l.length === 1) melhor = [{ v: l[0], m }]; } }
+  if (!melhor.length) { const m = new RegExp("\\b(upa|clinica|maternidade|instituto|uti|samu)\\b(?= (?:dia|hoje|amanha|ontem|me|ja|pagou|caiu|depositou|por|sd|sn|a noite|de noite|de dia|" + DIAS.join("|") + ")\\b| \\d| r\\$| ?$)").exec(t); if (m) { const l = hospitais.filter((v) => limpar(v.nome).split(" ").includes(m[1])); if (l.length === 1) melhor = [{ v: l[0], m }]; } }
   if (!melhor.length) return { ids: [], resto: t };
   const m = melhor[0].m, r = (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim();
   return { ids: melhor.map((o) => o.v.id), resto: r, dito: m[0] };
@@ -122,14 +126,14 @@ const comAcento = (nome, cru) => { const o = {}; String(cru).split(/\s+/).forEac
 const semPrep = (d) => { const x = String(d || "").trim().replace(/^((no|na|nos|nas|num|numa|nuns|numas|em|de|do|da|dos|das|dum|duma|com|o|a|os|as|um|uma|uns|umas|para|pra|pro|pelo|pela|ao|aos|meu|minha|esse|essa|este|esta)\s+)+/i, ""); return x ? x[0].toUpperCase() + x.slice(1) : ""; };
 const titulo = (s) => s.split(" ").map((w) => (/^(upa|uti|samu|ps|pa)$/.test(w) ? w.toUpperCase() : /^(de|do|da|dos|das|e)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1))).join(" ");
 
-const SOBRA_NAO = new Set("upa clinica hosp pronto socorro o a os as um uma uns umas de do da dos das no na nos nas em e para pra pro por com que meu minha meus me eu la ai ali aqui plantao plantoes hospital mais outro outra novo nova ja foi vai vou ser fazer fiz tenho ter dar dei peguei pegar marcar marca marque adiciona adicionar adicione lanca lancar lance coloca colocar coloque bota botar anota anotar tem esse essa este esta isso dele dela ele ela colega amigo amiga ao aos as horas hora turno valor reais favor sallos salus entao ok bom oi ola porque pois mesmo so tambem agora la esta estou".split(" "));
+const SOBRA_NAO = new Set("upa clinica hosp pronto socorro o a os as um uma uns umas de do da dos das no na nos nas em e para pra pro por com que meu minha meus me eu la ai ali aqui plantao plantoes hospital mais extra extras trabalhei cobri outro outra novo nova ja foi vai vou ser fazer fiz tenho ter dar dei peguei pegar marcar marca marque adiciona adicionar adicione lanca lancar lance coloca colocar coloque bota botar anota anotar tem esse essa este esta isso dele dela ele ela colega amigo amiga ao aos as horas hora turno valor reais favor sallos salus entao ok bom oi ola porque pois mesmo so tambem agora la esta estou".split(" "));
 const sobraDe = (r) => r.split(" ").filter((w) => w && w.length > 1 && !SOBRA_NAO.has(w) && !/^\d+$/.test(w)).join(" ");
 
 const RE_VISTA = /\b(a vista|avista)\b/;
-const RE_PASSAR = /\b(re)?pass(ei|ar|o|ando|ou|a)\b|\bvendi\b|\bnao vou (mais )?(fazer|dar|poder)\b|\bdesisti\b|\bdesmarqu?(ei|e|ar|a)\b|\bcancel(a|ar|ei|e)\b|\bapag(a|ar|ue|uei)\b|\btir(a|ar|e|ei)\b|\bremov(e|er|a|i)\b|\bexclu(i|ir|a)\b/;
+const RE_PASSAR = /\b(re)?pass(ei|ar|o|ando|ou|a)\b(?! fundo\b)|\bvendi\b|\bnao vou (mais )?(fazer|dar|poder)\b|\bdesisti\b|\bdesmarqu?(ei|e|ar|a)\b|\bcancel(a|ar|ei|e)\b|\bapag(a|ar|ue|uei)\b|\btir(a|ar|e|ei)\b|\bremov(e|er|a|i)\b|\bexclu(i|ir|a)\b/;
 const RE_MUDAR = /\b(mud(a|ar|e|ei|ou)|troc(a|ar|o|ou)|troquei|alter(a|ar|e|ei)|corrig(e|ir|i|a)|ajust(a|ar|e|ei)|atualiz(a|ar|e|ei)|adi(a|ar|ei|e)|transfer(e|ir|i|a))\b/;
 const RE_GASTO = /\b(gast(ei|o|ar|amos)|pagu?ei|pagar|pago|comprei|compra|despesa|custo|custou|conta de|abasteci|vence|boleto|deu)\b/;
-const RE_NOVO = /\b(vou fazer|vou dar|vou pegar|peguei|pegar|marc(a|ar|quei|que)|adicion(a|ar|e|ei)|lanc(a|ar|e|ei)|coloc(a|ar|quei|que)|tenho|terei|novo plantao|mais um plantao|fiz|dei|fazer|farei|faco|trabalho|dou)\b/;
+const RE_NOVO = /\b(vou fazer|vou dar|vou pegar|peguei|pegar|marc(a|ar|quei|que)|adicion(a|ar|e|ei)|lanc(a|ar|e|ei)|coloc(a|ar|quei|que)|tenho|terei|novo plantao|mais um plantao|fiz|dei|fazer|farei|faco|trabalho|trabalhei|cobri|dou)\b/;
 const RE_FOLGA = /\bfolga (ate|de caixa|do caixa|no caixa|de dinheiro)\b|\bquanto (eu )?tenho de folga\b|\bda (para|pra) (cobrir|fechar|pagar as contas)\b|\bdia mais apertado\b|\bvai faltar (dinheiro|caixa)\b|\bproximos 30 dias\b|\b(fico|ficar|vou ficar) no vermelho\b/;
 // 25/12/2026: de que mês é a pergunta ("mês que vem", "em janeiro"...): 0 = este, 1 = o próximo, -1 = o passado. Antes, "quantas horas faço em janeiro?" respondia com as horas deste mês
 const MESES_DITOS = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -170,6 +174,8 @@ function resolverReceber(r, q, ctx) {
   // 26/12/2026: "caiu hoje" é o dia do pagamento, não o do plantão; o dia do plantão só vale se a frase disser ("o plantão de hoje")
   const pagou = q.data && !q.diaPlantao && q.data >= mais(hoje, -1);
   if (q.data) { const l2 = l.filter((i) => (!pagou && i.trab === q.data) || i.dateIso === q.data); if (l2.length) { l = l2; porDia = true; } }
+  // "pagou o plantão de novembro": o mês trabalhado (ou, no que não é plantão, o mês em que cai)
+  if (q.mes >= 0) { const l2 = l.filter((i) => Number(String(i.trab || i.dateIso).slice(5, 7)) === q.mes + 1); if (l2.length) { l = l2; porDia = true; } }
   let marc;
   if (porDia || q.todos) marc = l;
   else { const venc = l.filter((i) => i.dateIso <= hoje); marc = venc.length ? venc : l.filter((i, k) => k === 0 || (l[0].tipo === "plantao" && i.tipo === "plantao" && i.vinculoId === l[0].vinculoId && i.dateIso === l[0].dateIso)); if (!quem && marc.length !== 1) marc = []; }
@@ -229,6 +235,14 @@ function dataCargo(t, hoje, base, sentido) {
   const pelaSemana = mais(base || hoje, delta), n = /\bdia (\d{1,2})\b/.exec(t);
   if (n) { const d = Number(n[1]); for (const k of sentido < 0 ? [0, -1] : [0, 1]) { const x = new Date(b.getFullYear(), b.getMonth() + k, d, 12); if (x.getDate() === d && x.getDay() === alvo) return iso(x); } }
   return pelaSemana;
+}
+// até quando vai a série: "até março", "até o fim do ano", "até dia 10/03"
+function lerAte(t, hoje) {
+  const h = deIso(hoje), tira = (m) => (t.slice(0, m.index) + " " + t.slice(m.index + m[0].length)).replace(/\s+/g, " ").trim(); let m;
+  if ((m = /\bate (?:o )?(?:fim|final) do ano\b/.exec(t))) return { ate: h.getFullYear() + "-12-31", resto: tira(m) };
+  if ((m = new RegExp("\\bate (?:o )?(?:(?:fim|final) d[eo] )?(?:mes de )?(" + MESES.join("|") + ")\\b").exec(t))) { const k = MESES.indexOf(m[1]), a = h.getFullYear() + (k < h.getMonth() ? 1 : 0); return { ate: iso(new Date(a, k + 1, 0, 12)), resto: tira(m) }; }
+  if ((m = /\bate (?:o )?(?:dia )?\d.*$/.exec(t))) { const d = acharData(m[0].slice(4).replace(/^o /, ""), hoje, 1); if (d.data) return { ate: d.data, resto: (t.slice(0, m.index) + " " + d.resto).replace(/\s+/g, " ").trim() }; }
+  return { ate: "", resto: t };
 }
 const RE_C_FALTA = /\bnao (vou |fui |irei |pude |vou poder )?(trabalh\w*|ir\b|fui\b|vou\b)|\bfalt(ei|ar|o|a)\b|\bfolg(a|uei|ar)\b|\b(re)?pass(ei|ar|o)\b|\bcobriu\b|\bvai (me )?cobrir\b|\bdesmarqu?(ei|e|ar|a)\b|\bcancel(a|ar|ei|e)\b|\btir(a|ar|e|ei)\b/;
 const RE_C_HORAS = /\b(fiz|trabalhei|dei|cobri|lanc(a|ar|e|ei)|anot(a|ar|e|ei)|marc(a|ar|quei|que)|adicion(a|ar|e|ei)|coloc(a|ar|quei|que))\b/;
@@ -316,7 +330,8 @@ export function interpretarFala(texto, ctx) {
       const v = acharValor(t, false); t = v.resto; const d = acharData(t, hoje, -1); t = d.resto;
       // "a UPA me pagou 1.500": número sem "reais" também é o valor (de 100 para cima, que não seja um ano)
       if (!v.valor) { const s2 = acharValor(t, true); if (s2.valor >= 100 && !/\b20[2-3]\d\b/.test(t)) { v.valor = s2.valor; t = s2.resto; } }
-      const quem = resolverReceber(r, { vids: h.ids.length ? h.ids : cg, nome: t, data: d.data, valor: v.valor, todos: /\b(tudo|todos|todas)\b/.test(t0), soPlantao: temPl, diaPlantao: temPl }, ctx);
+      let mesQ = -1; if (!d.data) { const mm = new RegExp("\\b(?:d[eo] |em )?(?:mes de )?(" + MESES.join("|") + ")\\b").exec(t); if (mm) { mesQ = MESES.indexOf(mm[1]); t = (t.slice(0, mm.index) + " " + t.slice(mm.index + mm[0].length)).replace(/\s+/g, " ").trim(); } }
+      const quem = resolverReceber(r, { mes: mesQ, vids: h.ids.length ? h.ids : cg, nome: t, data: d.data, valor: v.valor, todos: /\b(tudo|todos|todas)\b/.test(t0), soPlantao: temPl, diaPlantao: temPl }, ctx);
       r.data = d.data; r.dito = h.dito || "";
       const nomesC = new Set(cargos.filter((c) => cg.includes(c.id)).flatMap((c) => limpar(c.nome).split(" ")));
       r.sobra = quem ? sig(t).filter((w) => !nomesC.has(w) && !/^(plantao|plantoes|salario|diarismo)$/.test(w) && !(ctx.abertos.rec || []).some((i) => limpar(i.nome).split(" ").includes(w))).join(" ") : "";
@@ -336,23 +351,29 @@ export function interpretarFala(texto, ctx) {
   const deCargo = (RE_CARGO.test(t0) || cgIds.length > 0 || (cargos.length > 0 && !temPl && /\b(meu dia|minha escala|meu horario)\b/.test(t0))) && !temGasto && !temDinheiro && !RE_VISTA.test(t0);
   // frase com o nome de um cargo (e de nenhum hospital de plantão) é do cargo, mesmo dizendo "plantão"
   if (deCargo && (RE_CARGO.test(t0) || !hm0.ids.length) && (cgIds.length > 0 || !temPl)) return lerCargo(r, t0, ctx);
-  const dePlantao = temPl || (hm0.ids.length > 0 && !RE_GASTO.test(t0)) || /\b(sd|sn)\b/.test(t0);
+  const pagueiAlguem = temPl && RE_PAGUEI.test(t0) && !hm0.ids.length && !RE_VISTA.test(t0) && !RE_PASSAR.test(t0) && /\d/.test(t0);
+  const dePlantao = (temPl && !pagueiAlguem) || (hm0.ids.length > 0 && !RE_GASTO.test(t0)) || /\b(sd|sn)\b/.test(t0);
   if (dePlantao) {
     r.acao = RE_VISTA.test(t0) ? "vista" : RE_PASSAR.test(t0) ? "passar" : RE_MUDAR.test(t0) ? "mudar" : "novo";
     let t = t0.replace(RE_VISTA, " ").replace(RE_PASSAR, " ").replace(RE_MUDAR, " ").replace(RE_NOVO, " ").replace(/\s+/g, " ").trim();
     let depois = "";
-    if (r.acao === "mudar") { const i = t.lastIndexOf(" para "); if (i > 0) { depois = t.slice(i + 6); t = t.slice(0, i); } }
+    if (r.acao === "mudar") { const i = t.lastIndexOf(" para "); if (i > 0) { depois = t.slice(i + 6); t = t.slice(0, i); }
+      else { const k = t.lastIndexOf(" por "); if (k > 0) { const x = t.slice(k + 5); if (acharData(x, hoje, 1).data || acharTurno(x).periodo) { depois = x; t = t.slice(0, k); } } } }
     const h = acharHospital(t, hosp); t = h.resto; r.dito = h.dito || "";
     if (h.ids.length === 1) r.vid = h.ids[0];
     // "1800 a cada 12 horas" num plantão de 24h: o valor do plantão é o dobro
     let cadaH = 0; { const mc = /\b(?:a |por )?cada (\d{1,2}) horas?\b|\bpor (\d{1,2}) horas?\b|\bas (\d{1,2}) horas?\b/.exec(t); if (mc) { cadaH = Number(mc[1] || mc[2] || mc[3]); t = (t.slice(0, mc.index) + " " + t.slice(mc.index + mc[0].length)).replace(/\s+/g, " ").trim(); } }
     if (r.acao === "novo") { const c = lerCada(t); if (c.cada) { r.cada = c.cada; t = c.resto.replace(/\b(uma )?(serie|sequencia) de\b|\ba partir d[oa]s?\b/g, " ").replace(/\s+/g, " ").trim(); } }
+    if (r.cada) { const a = lerAte(t, hoje); if (a.ate) { r.ate = a.ate; t = a.resto; } }
     const v = acharValor(t, false); t = v.resto; r.valor = v.valor;
-    const d = acharData(t, hoje, 1); t = d.resto; r.data = d.data;
+    // 26/12/2026: "fiz um plantão dia 20" já aconteceu: procura o dia para trás
+    const d = acharData(t, hoje, r.acao === "novo" && !r.cada && /\b(fiz|fizemos|dei|trabalhei|cobri|tirei)\b/.test(t0) ? -1 : 1); t = d.resto; r.data = d.data;
     const tu = acharTurno(t); t = tu.resto; r.periodo = tu.periodo; r.horas = tu.horas;
     if (cadaH && !r.horas) { r.horas = cadaH; if (cadaH === 24) r.periodo = ""; }
     else if (cadaH && r.valor && r.horas > cadaH && r.horas % cadaH === 0) r.valor = r.valor * (r.horas / cadaH);
     if (!h.ids.length && r.acao === "novo") { const m = RE_NOVO_HOSP.exec(" " + t + " "); if (m) { r.nomeNovo = comAcento(titulo(m[1].trim()), cru); r.dito = m[1].trim(); t = (" " + t + " ").replace(m[0], " ").trim(); } }
+    // "plantão na UPA dia 5 1.200": número solto de 100 para cima, que não é ano, é o valor
+    if (r.acao === "novo" && !r.valor) { const s2 = acharValor(t, true); if (s2.valor >= 100 && !/\b20[2-3]\d\b/.test(t)) { r.valor = s2.valor; t = s2.resto; } }
     r.sobra = sobraDe(t);
     if (r.acao === "novo" && !h.ids.length && !r.nomeNovo && r.sobra && r.sobra.length <= 30) r.dito = r.sobra; // pode virar apelido se a pessoa escolher o hospital
     if (r.acao === "novo") {
@@ -386,9 +407,10 @@ export function interpretarFala(texto, ctx) {
   let t = t0;
   const v = acharValor(t, false); t = v.resto;
   const d = acharData(t, hoje, aPagar && !pagoJa ? 1 : -1); t = d.resto;
-  let valor = v.valor; if (!valor && temGasto) { const v2 = acharValor(t, true); valor = v2.valor; t = v2.resto; } // número solto só vale como valor com "gastei", "paguei"...
-  if (!temGasto && !(valor && temDinheiro)) return r; // sem palavra de gasto nem de dinheiro não é despesa
-  const nome = t.replace(RE_GASTO, " ").replace(/\b(vou|tenho que|preciso|uma?|com|no|na|em|de|do|da|o|a|para|pra|por|que|foi|eu|meu|minha|e|reais|real|hoje|dia)\b/g, " ").replace(/\s+/g, " ").trim();
+  const curta = !temGasto && !v.valor && /^(?:[a-z&]+ ){1,3}\d[\d.,]*$|^\d[\d.,]* (?:[a-z&]+ ?){1,3}$/.test(t) && !/\bdia\b/.test(t0) && guessExpCat(t.replace(/\d[\d.,]*/, " ").trim()) !== "outros" || (!temGasto && !v.valor && /^(?:almoco|jantar|lanche|cafe|marmita|presente)\b[a-z ]* \d[\d.,]*$/.test(t)); // "mercado 210,45 ontem": nome de gasto conhecido e um número
+  let valor = v.valor; if (!valor && (temGasto || curta)) { const v2 = acharValor(t, true); valor = v2.valor; t = v2.resto; } // número solto só vale como valor com "gastei", "paguei"...
+  if (!temGasto && !curta && !(valor && temDinheiro)) return r; // sem palavra de gasto nem de dinheiro não é despesa
+  const nome = t.replace(new RegExp(RE_GASTO.source, "g"), " ").replace(/\b(vou|tenho que|preciso|uma?|com|no|na|em|de|do|da|o|a|para|pra|por|que|foi|eu|meu|minha|e|reais|real|hoje|dia)\b/g, " ").replace(/\s+/g, " ").trim();
   r.acao = "despesa"; r.valor = valor; r.data = d.data || hoje; r.pago = !(aPagar && !pagoJa); r.dataDita = !!d.data; // o nome sai das palavras como a pessoa escreveu (com acento)
   const fica = new Set(nome.split(" ")), orig = cru.split(/\s+/).map((w) => w.replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, "")).filter((w) => w && fica.has(limpar(w)) && !/^\d/.test(w)).join(" ") || nome;
   r.desc = semPrep(orig);
@@ -449,11 +471,12 @@ export function deFicha(f, frase, ctx) {
 }
 
 // série de plantões (15/12/2026): "de 15 em 15 dias a partir do dia 3", "toda semana", "quinzenal até março"
-export const ateSerie = (hoje) => { const d = deIso(hoje); return iso(new Date(d.getFullYear(), d.getMonth() + 3, 0)); }; // padrão: fim do 2º mês depois deste
+export const ateSerie = (dia, hoje) => fimRepeticao(dia && dia > hoje ? dia : hoje); // padrão: fim do ano, igual à tela Lançar (26/12/2026)
+const SERIE_MAX = 62; // uma vez por semana até o fim do ano seguinte
 export function datasSerie(x) {
   if (!x || !x.data || !(x.cada > 0)) return x && x.data ? [x.data] : [];
   const out = []; let d = x.data; const fim = x.ate && x.ate >= x.data ? x.ate : x.data;
-  while (d <= fim && out.length < 40) { out.push(d); d = mais(d, x.cada); }
+  while (d <= fim && out.length < SERIE_MAX) { out.push(d); d = mais(d, x.cada); }
   return out;
 }
 function lerCada(t) {
@@ -469,12 +492,15 @@ function lerCada(t) {
   return { cada: 0, resto: t };
 }
 
+const FRASE_MAX = 1200; // letras de uma frase (escala do mês inteira ditada)
 const PERGS = ["proximo", "horas", "receber", "semana", "gasto", "caixa", "deve", "contas", "recebido", "folga", "hora", "investido", "imposto", "sobra", "comparar"];
 
 // ---- várias coisas numa frase (14/12/2026): "gastei 50 no mercado e 30 na farmácia", "plantão sexta e sábado na UPA" ----
 // corta em ";", "," e "e" (menos o "e" de dentro de um número: "mil e quinhentos") e abre "dias 12, 13 e 14" em um dia por pedaço
 function pedacos(cru) {
-  const txt = String(cru || "").replace(/\bdias?\s+(\d{1,2})((?:\s*,\s*\d{1,2})*)\s+e\s+(\d{1,2})\b(?!\s*(?:horas?\b|hs?\b|reais\b|\/|:))/gi, (m, a, meio, z) => ["dia " + a, ...(meio.match(/\d{1,2}/g) || []).map((n) => "dia " + n), "dia " + z].join(", "));
+  const txt = String(cru || "").replace(/\bdias?\s+(\d{1,2})((?:\s*,\s*\d{1,2})*)\s+e\s+(\d{1,2})\b(?!\s*(?:horas?\b|hs?\b|reais\b|\/|:))/gi, (m, a, meio, z) => ["dia " + a, ...(meio.match(/\d{1,2}/g) || []).map((n) => "dia " + n), "dia " + z].join(", "))
+    .replace(/\b(tod[ao]s?(?:\s+[ao]s)?)\s+((?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)s?(?:-feiras?)?)((?:\s*,\s*(?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)s?(?:-feiras?)?)*)\s+e\s+(?:tod[ao]s?\s+)?(?:[ao]s?\s+)?((?:segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|domingo)s?(?:-feiras?)?)/gi, (m, q, a, meio, z) => [a, ...meio.split(",").map((x) => x.trim()).filter(Boolean), z].map((x) => q + " " + x).join(", "))
+    .replace(/\bSD\s+e\s+SN\b/gi, "SD, SN").replace(/\bSN\s+e\s+SD\b/gi, "SN, SD");
   const out = [];
   txt.split(/\s*;\s*|,(?!\d)\s*|\s*\n\s*/).forEach((parte) => {
     const tk = parte.split(/\s+/).filter(Boolean); let acc = [];
@@ -502,13 +528,15 @@ export function lerVarias(texto, ctx) {
     const k = extenso(limpar(p)); let m = null; for (const re of RE_VERBOS) { m = re.exec(k); if (m) break; }
     let frase = p;
     if (m) cabeca = m[0] + (/\bplanta(o|oes)\b/.test(k) ? " plantão" : "") + (RE_VISTA.test(k) ? " à vista" : "");
-    else if (cabeca) frase = cabeca + " " + p; else if (/\bplanta(o|oes)\b/.test(k)) cabeca = "plantão"; else return [um];
+    else if (cabeca) frase = cabeca + " " + p; else if (/\bplanta(o|oes)\b/.test(k)) cabeca = "plantão"; else if (um.acao === "novo" && (um.cada > 0 || /^(sd|sn|noturno|diurno)\b/.test(k))) { cabeca = "plantão"; frase = "plantão " + p; } else return [um]; // "SD toda segunda e quarta": escala sem verbo
     let x = interpretarFala(frase, ctx);
     if (!x.acao && m && out.length && out[out.length - 1].acao === "novo") x = interpretarFala("plantão " + frase, ctx); // "..., e faço 24 horas quinzenal no Hospital X": segue sendo plantão
     if (!x.acao || x.acao === "pergunta" || x.acao === "cargo" || x.acao === "troca") return [um];
     // 25/12/2026: o primeiro pedaço era plantão sem dizer "plantão" ("faço SN toda terça na UPA...")? Os seguintes, sem verbo, também são
     // (antes, com hospital que o app ainda não conhece, o 2º pedaço não era entendido e a frase virava um plantão só, misturando os dois)
     if (m && x.acao === "novo" && !/\bplanta(o|oes)\b/.test(extenso(limpar(cabeca)))) cabeca += " plantão";
+    // "amanhã na UPA SD e SN": o pedaço só com o turno é do mesmo dia e hospital do anterior
+    const aq = out[out.length - 1]; if (aq && x.acao === "novo" && aq.acao === "novo" && x.periodo && !x.data && !x.cada && !x.vid && !x.nomeNovo && !aq.cada) { x.data = aq.data; x.vid = aq.vid; x.nomeNovo = aq.nomeNovo; x.dito = aq.dito; x.sobra = ""; }
     x.frase = um.frase; out.push(x);
   }
   // plantões novos: ou cada pedaço tem o seu dia (o hospital pode ser dito uma vez só), ou cada um tem o seu hospital (o dia dito uma vez)
@@ -518,6 +546,7 @@ export function lerVarias(texto, ctx) {
     const viz = (i, ok) => nv.slice(i + 1).find(ok) || nv.slice(0, i).reverse().find(ok);
     nv.forEach((x, i) => { if (!temH(x)) { const o = viz(i, temH); if (o) { x.vid = o.vid; x.nomeNovo = o.nomeNovo; x.dito = o.dito; x.sobra = ""; } } if (!x.data && !escala) { const o = viz(i, (y) => y.data); if (o) x.data = o.data; } });
     const mesmo = (a, b) => (a.vid ? a.vid === b.vid : !!a.nomeNovo && limpar(a.nomeNovo) === limpar(b.nomeNovo));
+    if (nv.every((x) => x.cada > 0)) { const fimS = nv.filter((x) => x.ate).pop(); if (fimS) nv.forEach((x) => { if (!x.ate) x.ate = fimS.ate; }); } // "até março" vale para a escala toda
     nv.forEach((x, i) => { // valor e turno ditos uma vez valem para os plantões do mesmo hospital
       if (!x.valor) { const o = viz(i, (y) => y.valor && mesmo(x, y)); if (o) x.valor = o.valor; }
       if (!x.periodo && !x.horas) { const o = viz(i, (y) => (y.periodo || y.horas) && mesmo(x, y)); if (o) { x.periodo = o.periodo; x.horas = o.horas; } }
@@ -639,7 +668,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     }
     if (x.acao === "vista") return x.alvo && !x.valor && !x.valorPosto ? { ...x, valor: Math.round(liqDe(x) * 100) / 100, valorPosto: true } : x;
     if (x.acao !== "novo") return x;
-    if (x.cada > 0 && !x.ate) x = { ...x, ate: ateSerie(hoje) };
+    if (x.cada > 0 && !x.ate) x = { ...x, ate: ateSerie(x.data, hoje) };
     if (!x.vid) return x.horas ? x : { ...x, horas: 12 };
     const u = ultimoDe(x.vid), y = { ...x };
     if (u) { if (!y.valor) y.valor = Number(u.gross) || 0; if (!y.periodo && !y.horas) { y.periodo = u.periodo || ""; y.horas = Number(u.hours) || 12; } }
@@ -659,7 +688,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     let passou = false;
     try {
       const { data } = await _sb.auth.getSession(); const token = data && data.session && data.session.access_token; if (!token) { iaMotivo.current = "conta"; return null; }
-      const corpo = { ...(extra || {}), frase: frase.slice(0, 300), hoje, hospitais: hospitais.slice(0, 30).map((v) => ({ nome: v.nome, apelidos: (v.apelidos || []).slice(0, 5) })),
+      const corpo = { ...(extra || {}), frase: frase.slice(0, FRASE_MAX), hoje, hospitais: hospitais.slice(0, 30).map((v) => ({ nome: v.nome, apelidos: (v.apelidos || []).slice(0, 5) })),
         cargos: cargos.slice(0, 12).map((v) => ({ nome: v.nome, dias: [...new Set((v.escala || []).flatMap(diasAtivos))].sort().map((d) => DIAS_PT[d]) })),
         plantoes: shifts.filter((s) => s.date >= mais(hoje, -7) && s.date <= mais(hoje, 60)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 40).map((s) => ({ dia: s.date, hospital: (vMap[s.vinculoId] || {}).nome || "", turno: s.periodo || (Number(s.hours) === 24 ? "24h" : "") })) };
       const ctl = new AbortController(), tm = setTimeout(() => { passou = true; ctl.abort(); }, extra && extra.modo === "ouvir" ? 30000 : 20000);
@@ -749,12 +778,12 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     if (lendoAudio || pensando) return;
     setErro(""); setNota(""); setItens(null); setDitando(false);
     const AC = window.AudioContext || window.webkitAudioContext; let ac = null; try { ac = AC ? new AC() : null; } catch (e) { ac = null; } // criado no toque (o iPhone exige)
-    const ctl = { fim: false, cancelado: false, parar: () => {}, cancelar: () => {} }; gravRef.current = ctl; setOuvindo(true);
+    const ctl = { fim: false, cancelado: false, parar: () => { ctl.cancelado = true; }, cancelar: () => { ctl.cancelado = true; } }; gravRef.current = ctl; setOuvindo(true);
     let stream = null;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-    catch (e) { gravRef.current = null; setOuvindo(false); try { ac && ac.close(); } catch (er) {} setErro("O microfone não foi liberado.\nLibere o microfone para o Sallos nos ajustes do celular, ou escreva a frase."); return; }
+    catch (e) { gravRef.current = null; setOuvindo(false); try { ac && ac.close(); } catch (er) {} if (ctl.cancelado) return; setErro("O microfone não foi liberado.\nLibere o microfone para o Sallos nos ajustes do celular, ou escreva a frase."); return; }
     const solta = () => { try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {} try { ac && ac.close(); } catch (e) {} };
-    if (ctl.cancelado) { solta(); return; }
+    if (ctl.cancelado) { solta(); gravRef.current = null; setOuvindo(false); return; } // fechou a janela (ou tocou de novo) enquanto o celular pedia a permissão
     const tipo = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => { try { return window.MediaRecorder.isTypeSupported(t); } catch (e) { return false; } }) || "";
     let rec = null; try { rec = new window.MediaRecorder(stream, tipo ? { mimeType: tipo, audioBitsPerSecond: 32000 } : undefined); } catch (e) { try { rec = new window.MediaRecorder(stream); } catch (er) { rec = null; } }
     if (!rec) { solta(); gravRef.current = null; setOuvindo(false); setGravaFora(true); ditar(); return; }
@@ -772,6 +801,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     // mede o volume para saber quando a pessoa começou e quando parou de falar
     let an = null, buf = null;
     try { if (ac) { if (ac.state === "suspended") await ac.resume(); if (ac.state === "running") { an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an); buf = new Uint8Array(an.fftSize); } } } catch (e) { an = null; }
+    if (ctl.fim || ctl.cancelado) { solta(); gravRef.current = null; setOuvindo(false); return; }
     let piso = 0, nPiso = 0, seguidos = 0;
     relogio = setInterval(() => {
       const agora = Date.now(), dt = agora - t0;
@@ -913,7 +943,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const resumoDe = (x) => {
     const alvo = alvoDe(x);
     if (x.acao === "troca") return [`Troca${x.colega ? " com " + x.colega : ""}`, `${(vMap[x.deVid] || {}).nome || "?"} ${x.data ? dm(x.data) : ""} → ${x.paraVid ? (vMap[x.paraVid] || {}).nome : x.paraNome || "?"} ${x.para ? dm(x.para) : ""}`];
-    if (x.acao === "novo" && x.cada > 0) { const n = serieNovas(x).length; return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [`${n} ${n === 1 ? "plantão" : "plantões"} ${x.cada === 7 ? "semanais" : x.cada === 14 ? "quinzenais" : `a cada ${x.cada} dias`}`, x.data ? "desde " + dm(x.data) : "", x.valor ? fmtBRL(x.valor) + " cada" : ""].filter(Boolean).join(" · ")]; }
+    if (x.acao === "novo" && x.cada > 0) { const n = serieNovas(x).length; return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [x.data && x.cada % 7 === 0 ? `${new Date(x.data + "T12:00:00").getDay() % 6 ? "Toda" : "Todo"} ${DIAS_ROT[new Date(x.data + "T12:00:00").getDay()]}${x.cada === 14 ? ", quinzenal" : x.cada > 14 ? `, a cada ${x.cada / 7} semanas` : ""}` : `A cada ${x.cada} dias`, x.periodo || "", `${n} ${n === 1 ? "plantão" : "plantões"}${x.data ? " desde " + dm(x.data) : ""}`, x.valor ? fmtBRL(x.valor) + " cada" : ""].filter(Boolean).join(" · ")]; }
     if (x.acao === "novo") return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [x.data ? diaRot(x.data) : "sem dia", x.periodo || fmtHoras(x.horas || 12), x.valor ? fmtBRL(x.valor) : ""].filter(Boolean).join(" · ")];
     if (x.acao === "despesa") return [x.desc || "Gasto", [fmtBRL(x.valor), x.data === hoje ? "hoje" : dm(x.data), (EXP_CAT_MAP[catDe(x)] || {}).label, x.pago ? "" : "a pagar"].filter(Boolean).join(" · ")];
     if (x.acao === "receber") { const n = x.marc.length, p = recMap[x.marc[0]] || recMap[x.cands[0]] || {}; return [n > 1 ? `${n} recebimentos` : p.nome || "Recebimento", n ? fmtBRL(somaRec(x)) : ""]; }
@@ -981,11 +1011,11 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
               {!x.vid && <input type="text" id="voz-hosp" value={x.nomeNovo} maxLength={60} placeholder="Nome do hospital novo" aria-label="Nome do hospital" onChange={(e) => set({ nomeNovo: e.target.value })} />}
             </div>
             <label className="fala-l"><span>{x.cada > 0 ? "Primeiro plantão" : "Dia"}</span><input type="date" id="voz-dia" value={x.data} onChange={(e) => set({ data: e.target.value })} />{x.data && <small>{diaRot(x.data)}</small>}</label>
-            <div className="fala-l" id="voz-repete"><span>Repete</span><div className="fala-chips">{[[0, "Não"], [7, "Semanal"], [14, "Quinzenal"]].concat(x.cada > 0 && ![7, 14].includes(x.cada) ? [[x.cada, `A cada ${x.cada} dias`]] : []).map(([c, rot]) => <button key={c} type="button" data-cada={c} className={`preset-btn ${(x.cada || 0) === c ? "on" : ""}`} aria-pressed={(x.cada || 0) === c} onClick={() => set({ cada: c, ate: c ? x.ate || ateSerie(hoje) : "" })}>{rot}</button>)}</div></div>
+            <div className="fala-l" id="voz-repete"><span>Repete</span><div className="fala-chips">{[[0, "Não"], [7, "Semanal"], [14, "Quinzenal"]].concat(x.cada > 0 && ![7, 14].includes(x.cada) ? [[x.cada, `A cada ${x.cada} dias`]] : []).map(([c, rot]) => <button key={c} type="button" data-cada={c} className={`preset-btn ${(x.cada || 0) === c ? "on" : ""}`} aria-pressed={(x.cada || 0) === c} onClick={() => set({ cada: c, ate: c ? x.ate || ateSerie(x.data, hoje) : "" })}>{rot}</button>)}</div></div>
             {x.cada > 0 && (() => { const ds = datasSerie(x), novas = serieNovas(x), ja = ds.length - novas.length; return (
               <>
                 <label className="fala-l"><span>Até</span><input type="date" id="voz-ate" value={x.ate || ""} min={x.data || undefined} onChange={(e) => set({ ate: e.target.value })} /></label>
-                <div className="fala-serie" id="voz-serie"><b>{novas.length} {novas.length === 1 ? "plantão" : "plantões"}{ja > 0 ? ` · ${ja} já ${ja === 1 ? "estava" : "estavam"} na agenda` : ""}</b><span>{ds.map((d) => <i key={d} className={jaTem(x, d) ? "ja" : ""}>{dm(d)}</i>)}</span>{ds.length >= 40 && <small>No máximo 40 de uma vez.</small>}</div>
+                <div className="fala-serie" id="voz-serie"><b>{novas.length} {novas.length === 1 ? "plantão" : "plantões"}{ja > 0 ? ` · ${ja} já ${ja === 1 ? "estava" : "estavam"} na agenda` : ""}</b><span>{ds.slice(0, 10).map((d) => <i key={d} className={jaTem(x, d) ? "ja" : ""}>{dm(d)}</i>)}{ds.length > 10 && <i>+{ds.length - 10}</i>}</span>{ds.length >= SERIE_MAX && <small>No máximo {SERIE_MAX} de uma vez.</small>}</div>
               </>); })()}
             <div className="fala-l"><span>Turno</span><div className="fala-chips">{TURNOS.map(([p, rot, h]) => { const on = p ? x.periodo === p : !x.periodo && x.horas === h; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => set({ periodo: p, horas: h })}>{rot}</button>; })}{!x.periodo && x.horas !== 24 && <b className="fala-h">{fmtHoras(x.horas)}</b>}</div></div>
             {bateDe(x) && <div className="fala-bate" id="voz-bate" role="status"><IconClock size={16} /><span>{bateDe(x)}</span></div>}

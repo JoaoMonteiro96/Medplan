@@ -176,7 +176,7 @@ const LOJAS_BR = {
 // marcas que decidem sozinhas, antes das palavras gerais (ex.: "Estok Distribuidora" é loja de casa, não mercado)
 const MARCAS_FIXAS = [
   // contas de casa pagas no cartão (27/11/2026)
-  ["energia", ["enel", "coelba", "neoenergia", "cemig", "copel", "celpe", "cosern", "light", "equatorial", "energisa", "celesc", "cpfl", "eletropaulo", "edp", "amazonas energia", "ceee", "rge", "elektro", "cea", "energia eletrica", "conta de luz"]],
+  ["energia", ["enel", "coelba", "neoenergia", "cemig", "copel", "celpe", "cosern", "light", "equatorial", "energisa", "celesc", "cpfl", "eletropaulo", "edp", "amazonas energia", "ceee", "rge", "elektro", "cea equatorial", "cea energia", "cia eletricidade amapa", "energia eletrica", "conta de luz"]],
   ["agua", ["embasa", "sabesp", "copasa", "cedae", "sanepar", "compesa", "cagece", "caesb", "corsan", "casan", "saneago", "cesan", "deso", "caern", "cagepa", "aguas de", "aegea", "iguá", "igua saneamento", "brk ambiental", "saae", "conta de agua"]],
   ["moradia", ["comgas", "naturgy", "bahiagas", "gas natural", "copergas", "sulgas", "ultragaz", "liquigas", "supergasbras", "nacional gas", "consigaz", "gas de cozinha"]],
   // animais antes de saúde (clínica veterinária não é saúde da pessoa)
@@ -222,6 +222,9 @@ function catCompra(desc, aprendidas) {
   if (/^\s*(dl|mp|mercadopago)\s*\*\s*(mercado\s*livre|mercadolivre|meli)/.test(bruto)) return "compras";
   const txt = " " + limpaLoja(desc) + " ";
   if (/^ uber/.test(txt)) return "transporte";
+  // C&A na fatura vem "CEA", "C&A" ou "C E A" (26/12/2026: ia para Energia, por causa da CEA do Amapá)
+  if (/^ (cea|c ?& ?a|c e a) /.test(txt) && !/energia|eletric|equatorial|amapa/.test(txt)) return "compras";
+  if (/ motorola /.test(txt)) return "compras";
   for (const [cat, chaves] of MARCAS_FIXAS) if (chaves.some((k) => regraBate(txt, k))) return cat;
   if (/(^|[^m])posto/.test(txt.replace(/ /g, ""))) return "transporte";
   if (/[a-z]cafe /.test(txt)) return "restaurante";
@@ -614,7 +617,7 @@ function computePortfolio(investments, cotacoes) {
   emOrdem(investments).forEach((i) => {
     const cat = i.category || "Outro";
     const key = cat + "|" + i.description;
-    const g = groups[key] = groups[key] || { key, category: cat, description: i.description, assetName: i.assetName || ASSET_NAME[i.description] || "", qty: 0, cost: 0, realized: 0, bought: 0, sold: 0, legacyCost: 0, entries: 0, costBrl: 0, boughtBrl: 0, soldBrl: 0, realizedBrl: 0, semFx: 0 };
+    const g = groups[key] = groups[key] || { key, category: cat, description: i.description, assetName: i.assetName || ASSET_NAME[i.description] || "", qty: 0, cost: 0, realized: 0, bought: 0, sold: 0, legacyCost: 0, entries: 0, costBrl: 0, boughtBrl: 0, soldBrl: 0, realizedBrl: 0, semFx: 0, soValor: 0 };
     g.entries += 1;
     const usdCat = invCatMeta(cat).moeda === "USD";
     const fxI = usdCat ? (numOf(i.fx) || fxHoje) : 1;
@@ -647,7 +650,7 @@ function computePortfolio(investments, cotacoes) {
       return;
     }
     if (i.tipo === "ajuste") {
-      if (g.qty > 0) { const antes = g.cost; g.cost = Math.max(0, g.cost + Number(i.ajuste || 0)); if (usdCat) g.costBrl = Math.max(0, g.costBrl + (g.cost - antes) * (numOf(i.fx) || (antes > 0 ? g.costBrl / antes : fxI))); }
+      if (g.qty > 0) { const antes = g.cost; g.cost = Math.max(0, g.cost + Number(i.ajuste || 0)); if (!rfCat && g.soValor > 0) { g.legacyCost -= g.soValor; g.soValor = 0; } /* o preço médio que a pessoa escreveu já vale para tudo */ if (usdCat) g.costBrl = Math.max(0, g.costBrl + (g.cost - antes) * (numOf(i.fx) || (antes > 0 ? g.costBrl / antes : fxI))); }
       // renda fixa: corrige o valor investido (conta como carteira inicial, não como aporte nem como ganho)
       // (depois de um resgate, vale o total que a pessoa escreveu, guardado em price)
       else if (rfCat) { const d = g.resg && Number(i.price) >= 0 ? Number(i.price) - g.cost : Math.max(-g.cost, Number(i.ajuste || 0)); g.cost += d; g.legacyCost += d; if (d > 0) g.bought += d; else g.sold -= d; noSaldo(d); }
@@ -660,19 +663,21 @@ function computePortfolio(investments, cotacoes) {
         // comprou e vendeu no mesmo dia: sai pelo preço da compra do dia (igual à aba Vendas, resultadoVendas); o resto, pelo preço médio
         const sellQty = Math.min(q, g.qty), dc = g.dia && g.dia.d === i.date ? g.dia : null;
         const qDay = dc ? Math.min(sellQty, dc.q) : 0, cDay = qDay > 0 ? (dc.v / dc.q) * qDay : 0;
-        const cSw = g.qty - qDay > 0 ? (Math.max(0, g.cost - cDay) / (g.qty - qDay)) * (sellQty - qDay) : 0;
+        const cSw = g.qty - qDay > 0 ? (Math.max(0, g.cost - g.soValor - cDay) / (g.qty - qDay)) * (sellQty - qDay) : 0;
         if (qDay > 0) { dc.q -= qDay; dc.v -= cDay; }
         const custoV = cDay + cSw, tiraBrl = cDay * fxI + (c0 - cDay > 0 ? Math.max(0, cb0 - cDay * fxI) * (cSw / (c0 - cDay)) : 0);
         g.vendaBrl = tiraBrl;
         g.realized += Math.abs(amt) * (sellQty / q) - custoV; // o que foi vendido sem ter compra lançada não é lucro: falta o preço de compra
         g.cost = Math.max(0, g.cost - custoV); g.qty -= sellQty; g.sold += Math.abs(amt);
       } else { g.qty += q; g.cost += Math.abs(amt); g.bought += Math.abs(amt); if (!i.posicaoInicial) { if (!g.dia || g.dia.d !== i.date) g.dia = { d: i.date, q: 0, v: 0 }; g.dia.q += q; g.dia.v += Math.abs(amt); } }
-    } else if (amt >= 0) { g.cost += amt; g.legacyCost += amt; g.bought += amt; }
+    // lançado só pelo valor, sem quantidade: fica à parte (soValor) e não entra na conta do preço médio (26/12/2026)
+    } else if (amt >= 0) { g.cost += amt; g.legacyCost += amt; g.bought += amt; if (!rfCat) g.soValor += amt; }
     else {
       // resgate ou venda só pelo valor: na renda fixa, sai do investido a parte que o resgate representa do saldo; o investido nunca fica negativo
       const r = Math.abs(amt); let saldo = g.cost;
       if (rfCat) { const e = rendeG[key] && cat !== "Fundos" && rendeOk(rendeG[key].r) && g.ev ? rfEstimar(g.ev, rendeG[key].r, i.date || todayStr()) : null; saldo = e && e.valor > 0 ? e.valor : g.sal !== undefined ? g.sal : g.cost; g.resg = true; }
       const tira = saldo > 0 ? g.cost * Math.min(1, r / saldo) : g.cost;
+      if (g.cost > 0) g.soValor *= 1 - tira / g.cost;
       g.cost -= tira; g.legacyCost += g.qty > 0 ? amt : -tira; g.realized += r - tira; g.sold += r;
     }
     if (rfCat) noSaldo(q > 0 ? g.cost - c0 : amt);
@@ -698,7 +703,7 @@ function computePortfolio(investments, cotacoes) {
     const est = rende && g.ev ? rfEstimar(g.ev, rende, hojeRF) : null;
     const saldoRF = est ? est.valor : saldoInf;
     const value = rf ? (saldoRF > 0 ? saldoRF : g.cost) : isQty ? (cot > 0 ? g.qty * cot + g.legacyCost : g.cost) : (cot > 0 ? cot : g.cost);
-    const base = { ...g, meta, isQty, cotacao: cot, ...(rf ? { saldoRF: saldoRF > 0, saldoInf: saldoInf > 0, saldoEm: sRF && sRF.d, venc: (g.vencReg && g.vencReg.venc) || (sRF && sRF.venc) || "", rende, resg: undefined, mov: undefined, lin: undefined, sal: undefined, estimado: !!est && saldoRF > 0, estAte: est ? est.ate : "", ev: undefined } : {}), avg: isQty ? g.cost / g.qty : 0, value, profit: value - g.cost, profitPct: g.cost > 0 ? ((value - g.cost) / g.cost) * 100 : 0 };
+    const base = { ...g, meta, isQty, cotacao: cot, ...(rf ? { saldoRF: saldoRF > 0, saldoInf: saldoInf > 0, saldoEm: sRF && sRF.d, venc: (g.vencReg && g.vencReg.venc) || (sRF && sRF.venc) || "", rende, resg: undefined, mov: undefined, lin: undefined, sal: undefined, estimado: !!est && saldoRF > 0, estAte: est ? est.ate : "", ev: undefined } : {}), avg: isQty ? Math.max(0, g.cost - g.soValor) / g.qty : 0, value, profit: value - g.cost, profitPct: g.cost > 0 ? ((value - g.cost) / g.cost) * 100 : 0 };
     if (meta.moeda !== "USD") return base;
     // exterior: rentabilidade em dólar (como na corretora); em reais, custo pelo dólar de cada compra e valor pelo de hoje
     const fx = fxHoje, valorBrl = value * fx, custoBrl = g.costBrl;
@@ -1124,7 +1129,8 @@ function PrazoHospital({ value, onChange, refIso }) {
       </div>
       {fixo && !outro ? <div className="ph-res" data-prazo-ex><span>Plantão de {curto(ref)} cai em</span><b>{fmtDatePt(pagEm(ref, v))}</b>{entra && <small>entra no mês de {entra[0]} a {entra[1]}</small>}{atr > 0 && <em data-prazo-atraso>Paga {atr} meses depois. Fica marcado em Quem me deve.</em>}</div>
         : outro && !sem && v >= 0 && dias !== "" ? <div className="ph-res" data-prazo-ex><span>Plantão de {curto(ref)} cai em</span><b>{fmtDatePt(pagEm(ref, v))}</b></div>
-          : antigo && !outro ? <div className="ph-res" data-prazo-hoje><span>Hoje está: <strong>{antigo}</strong></span></div> : null}
+          : antigo && !outro ? <div className="ph-res" data-prazo-hoje><span>Hoje está: <strong>{antigo}</strong></span></div>
+            : outro ? <div className="ph-res" data-prazo-falta><span>{sem ? "Escreva quantos dias." : <>Escreva quantos dias. Até lá vale: <strong>{fixo ? fixoTxt(v) : antigo}</strong></>}</span></div> : null}
       <button type="button" className="ph-link" data-prazo-outro onClick={() => setOutro(!outro)}>{outro ? "Paga num dia do mês" : "Paga de outro jeito"}</button>
     </div>
   );
@@ -1136,14 +1142,15 @@ function PrazoPicker({ unit, value, onChange, refIso }) {
 // cargo fixo e receita de todo mês: em que mês cai o mês trabalhado
 function PrazoMeses({ value, onChange }) {
   const presets = [0, 1, 2, 3], v = Number(value || 0);
-  const [custom, setCustom] = useState(!presets.includes(v));
+  const [custom, setCustom] = useState(!presets.includes(v)), [txt, setTxt] = useState(presets.includes(v) ? "" : String(v)); // em branco não muda o prazo (26/12/2026)
   return (
     <div>
       <div className="pz meses" role="group" aria-label="Mês em que cai">
         {presets.map((p) => { const on = !custom && v === p; return <button key={p} type="button" className={`plf-t pz-b ${on ? "on" : ""}`} aria-pressed={on} aria-label={prazoText("meses", p)} onClick={() => { setCustom(false); onChange(p); }}><b>{p === 0 ? "No" : "+" + p}</b><small>{p < 2 ? "mês" : "meses"}</small></button>; })}
-        <button type="button" className={`plf-t pz-b ${custom ? "on" : ""}`} aria-pressed={custom} aria-label="Outro prazo" data-prazo-outro onClick={() => setCustom(true)}><b>Outro</b><small>prazo</small></button>
+        <button type="button" className={`plf-t pz-b ${custom ? "on" : ""}`} aria-pressed={custom} aria-label="Outro prazo" data-prazo-outro onClick={() => { if (!custom) setTxt(""); setCustom(true); }}><b>Outro</b><small>prazo</small></button>
       </div>
-      {custom && <input type="number" inputMode="numeric" min="0" style={{ marginTop: 8 }} value={v > 0 ? v : ""} placeholder="Número de meses (ex: 4)" aria-label="Número de meses" data-prazo-num onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} />}
+      {custom && <><input inputMode="numeric" style={{ marginTop: 8 }} value={txt} placeholder="Quantos meses depois? Ex.: 4" aria-label="Número de meses" data-prazo-num autoFocus={!v || presets.includes(v)} onChange={(e) => { const t = e.target.value.replace(/\D/g, "").slice(0, 2); setTxt(t); if (t) onChange(Number(t)); }} />
+        {!txt && <small className="pz-falta" data-prazo-falta>Escreva o número. Até lá vale: {prazoText("meses", v)}.</small>}</>}
     </div>
   );
 }
@@ -1635,7 +1642,7 @@ function Aviso() {
   const fechar = () => { clearTimeout(tm.current); if (prefersReducedMotion()) { setA(null); vis.current = false; return; } setSai(true); clearTimeout(tmSai.current); tmSai.current = setTimeout(() => { setA(null); setSai(false); vis.current = false; }, 200); };
   useEffect(() => {
     // com Desfazer, o aviso fica um pouco mais (6 s); sem botão, 4,2 s; enquanto o dedo ou o mouse estiver em cima, não some
-    const h = (ev) => { clearTimeout(tm.current); clearTimeout(tmSai.current); setSai(false); const d = ev.detail || {}; setA((ant) => ({ ...d, k: vis.current && ant ? ant.k : Date.now(), n: Date.now() })); vis.current = true; if (!d.fixo) tm.current = setTimeout(fechar, d.desfazer ? 6000 : 4200); };
+    const h = (ev) => { clearTimeout(tm.current); clearTimeout(tmSai.current); setSai(false); setPausa(false); const d = ev.detail || {}; setA((ant) => ({ ...d, k: vis.current && ant ? ant.k : Date.now(), n: Date.now() })); vis.current = true; if (!d.fixo) tm.current = setTimeout(fechar, d.desfazer ? 6000 : 4200); };
     window.addEventListener("sallos-aviso", h); return () => { window.removeEventListener("sallos-aviso", h); clearTimeout(tm.current); clearTimeout(tmSai.current); };
   }, []);
   const [pausa, setPausa] = useState(false);
@@ -2253,7 +2260,7 @@ const AJUDA = [
   { t: 1, q: "Qual a diferença entre o modo Simples e o Completo?", r: "O Simples tem plantões, recebimentos, contas e quem te deve. O Completo soma investimentos, metas e impostos. Troque na engrenagem, em Modo do app: nada se perde.", ir: "backup", k: "sumiu tela impostos metas" },
   { q: "Como coloco um cargo fixo, com salário?", r: "Toque no + e em Cargo fixo. Marque os dias, o salário e quando ele cai. Depois entra sozinho todo mês.", ir: "calendario", k: "diarismo coordenação rotina não trabalhei" },
   { q: "O hospital paga num dia certo do mês. Como coloco?", r: "Ao lançar, escreva o dia em que ele paga e até que dia os plantões contam no mês dele. Se ele sempre atrasa, mude o mês para 2 ou 3 meses depois. Se o hospital já existe, toque antes em Mudar.", ir: "calendario", k: "fim do mês fechamento prazo pagamento 30 dias fechamento" },
-  { q: "O valor do plantão ou o salário mudou. E agora?", r: "Abra o plantão ou o cargo, escreva o valor novo e escolha Daqui em diante. O que passou não muda.", ir: "calendario", k: "aumento reajuste imposto" },
+  { q: "O valor do plantão ou o salário mudou. E agora?", r: "Abra o plantão, escreva o valor novo e escolha Só este ou todos daquele dia da semana. No cargo, escolha Daqui em diante. O que passou não muda.", ir: "calendario", k: "aumento reajuste imposto" },
   { q: "Passei ou troquei um plantão. Como anoto?", r: "Segure o + e diga: passei o plantão do dia 20, ou troquei com o Fernando. O app pergunta o que faltar e você confirma.", ir: "calendario", k: "colega à vista troca" },
   { q: "Vou tirar férias. O app ajuda?", r: "Sim. Na Agenda, toque em Férias e escolha os dias. Ele mostra os plantões para passar e se as contas continuam pagas.", ir: "calendario" },
   { q: "Como paro uma conta de todo mês?", r: "Vá ao mês em que ela acaba, arraste a conta para a esquerda e toque em Apagar (no computador, lápis e Excluir). Os meses de antes ficam.", ir: "despesas", k: "apagar excluir conta fixa" },
@@ -2301,7 +2308,7 @@ function baixarAgenda(shifts, vinculoMap) {
   const lista = shifts.filter((x) => x.date >= hoje && !x.passado).sort((a, b) => String(a.date).localeCompare(String(b.date)));
   lista.forEach((x) => {
     const v = vinculoMap[x.vinculoId], nome = v ? v.nome : "Plantão", h0 = x.periodo === "SN" ? 19 : 7, dur = Number(x.hours) > 0 ? Number(x.hours) : 12;
-    const fim = new Date(x.date + "T00:00:00"); fim.setHours(h0 + dur); const isoF = isoDe(fim);
+    const fim = new Date(x.date + "T00:00:00"); fim.setMinutes(Math.round((h0 + dur) * 60)); /* em minutos: 6h30 não vira 6h */ const isoF = isoDe(fim);
     l.push("BEGIN:VEVENT", "UID:sallos-" + esc(x.id) + "@sallos.com.br", "DTSTAMP:" + stamp, "DTSTART:" + fmt(x.date, h0, 0), "DTEND:" + fmt(isoF, fim.getHours(), fim.getMinutes()),
       "SUMMARY:" + esc("Plantão" + (x.periodo ? " " + x.periodo : "") + " · " + nome), "END:VEVENT");
   });
@@ -3950,6 +3957,7 @@ function App() {
   const [saidaAviso, setSaidaAviso] = useState(""); // aviso mostrado na tela de entrar (ex.: depois de excluir a conta)
   const [recovery, setRecovery] = useState(false);
   const [cloud, setCloud] = useState({ status: getCloudCfg() ? "loading" : "off", msg: "" });
+  const cloudRef = useRef(""); cloudRef.current = cloud.status;
   const syncedRef = useRef(null);
   const pulledRef = useRef(false);
   const pushingRef = useRef(false);
@@ -4223,13 +4231,17 @@ function App() {
   // tenta de novo quando a internet volta e atualiza ao reabrir o app
   useEffect(() => {
     if (!session) return;
-    const onOnline = () => pushToCloud();
+    // 26/12/2026: aberto sem internet, o app ainda não baixou nada: quando ela volta, primeiro baixa e só depois envia
+    let baixando = false;
+    const baixar = () => { if (baixando || navigator.onLine === false) return; baixando = true; pullChanges().catch(() => {}).finally(() => { baixando = false; }); };
+    const onOnline = () => (pulledRef.current ? pushToCloud() : baixar());
     const onVis = () => {
-      if (document.visibilityState !== "visible" || !pulledRef.current) return;
+      if (document.visibilityState !== "visible") return;
+      if (!pulledRef.current) { if (cloudRef.current === "offline") baixar(); return; }
       if (computeDiff().rows.length) pushToCloud();
       else pullChanges().catch(() => {});
     };
-    const iv = setInterval(() => { if (computeDiff().rows.length) pushToCloud(); }, 30000);
+    const iv = setInterval(() => { if (!pulledRef.current) { if (cloudRef.current === "offline") baixar(); return; } if (computeDiff().rows.length) pushToCloud(); }, 30000);
     window.addEventListener("online", onOnline);
     document.addEventListener("visibilitychange", onVis);
     return () => { clearInterval(iv); window.removeEventListener("online", onOnline); document.removeEventListener("visibilitychange", onVis); };
@@ -4266,6 +4278,7 @@ function App() {
   // 13/12/2026: "Sair da conta" e "Excluir conta" tiram deste aparelho tudo o que é da pessoa: dados, cópia de proteção,
   // notas fiscais guardadas, papéis e dividendos, a conta do "menos plantões" e a lista de lembretes do celular
   const limparAparelho = () => {
+    sujosRef.current = new Set(); antesRef.current = null; // 26/12/2026: esvaziar o aparelho não é a pessoa apagando: sem marcas para o próximo login
     [STORAGE_KEY, OWNER_KEY, SYNCED_KEY, CURSOR_KEY, ESTRAGADO_KEY, "mediplan-prov", "mediplan-anl-prov", "mediplan-intradia", "mediplan-menos-plantoes", "mediplan-resumo-visto", "mediplan-retro-visto",
       "mediplan-lembrete-carteira", "mediplan-avisos-fora", "mediplan-dicas-fora", "mediplan-rf-volta", "mediplan-push-em", "mediplan-inv-ordem", "mediplan-org-previstos",
       "mediplan-semana-ia", "mediplan-grafico-linhas", "mediplan-rf-indices", "mediplan-aceite", "mediplan-google-aceite", "mediplan-perfil-ok", "mediplan-perfil-depois", "mediplan-instalar-conta", TRAVA_ERROS].forEach((k) => lsSet(k, null));
@@ -4702,7 +4715,12 @@ function App() {
     const l = vinculos.filter((v) => formaDe(v) === "pj" && !v.arquivado).map((v) => (v.taxOverride === null || v.taxOverride === undefined || v.taxOverride === "" ? impostoGeral : Number(v.taxOverride)));
     return l.length && l[0] > 0 && l.every((x) => Math.abs(x - l[0]) < 0.005) ? l[0] : impostoGeral;
   })();
-  const guardarImposto = (n, forma) => { const x = Number(n); if ((forma || "pj") === "pj" && x > 0 && Math.abs(x - impostoPadrao) > 0.004) setContab((c) => ({ ...c, impostoPadrao: x })); };
+  // devolve quem desfaz: o Desfazer do lançamento volta também a porcentagem salva (26/12/2026)
+  const guardarImposto = (n, forma) => {
+    const x = Number(n), antes = contab.impostoPadrao; if (!((forma || "pj") === "pj" && x > 0 && Math.abs(x - impostoPadrao) > 0.004)) return () => {};
+    setContab((c) => ({ ...c, impostoPadrao: x }));
+    return () => setContab((c) => { if (Number(c.impostoPadrao) !== x) return c; const { impostoPadrao: _x, ...resto } = c; return antes === undefined ? resto : { ...resto, impostoPadrao: antes }; });
+  };
   // Configurações › Hospitais e Impostos › "Hospital novo começa com"
   // (26/12/2026: só isso mesmo: não mexe nos hospitais que já existem)
   const mudarImpostoPadrao = (v) => setContab((c) => ({ ...c, impostoPadrao: v }));
@@ -4798,16 +4816,24 @@ function App() {
   });
   const updateExtraPrazo = (id, val) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, prazoMeses: Number(val) || 0 } : e));
   const ajustarPlantao = (id, patch) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, ...patch } : s));
-  // edição de plantão (29/11/2026): leva valor, turno, horas e prazo deste plantão para os outros do mesmo hospital que ainda não caíram
-  const aplicarATodos = (id) => {
-    const s0 = shifts.find((x) => x.id === id); if (!s0 || s0.passado) return;
-    const vai = (x) => x.vinculoId === s0.vinculoId && x.id !== id && !x.recebido && !x.passado && x.date >= s0.date, alvo = shifts.filter(vai); // só deste plantão em diante; o passado à vista fica como está
-    if (!alvo.length) return;
-    const antes = alvo.map((x) => ({ ...x })), vAntes = vinculos.find((v) => v.id === s0.vinculoId);
-    const prazo = Number(s0.prazoDias) || 0;
-    setShifts((prev) => prev.map((x) => vai(x) ? { ...x, gross: s0.gross, hours: s0.hours, ...(s0.periodo ? { periodo: s0.periodo } : { periodo: undefined }), prazoDias: prazo, payDate: pagEm(x.date, prazo) } : x));
-    setVinculos((prev) => prev.map((v) => v.id === s0.vinculoId ? { ...v, prazoPadrao: prazo, fixos: (v.fixos || []).map((f) => (f.fim ? f : { ...f, gross: s0.gross, hours: s0.hours, prazo, periodo: s0.periodo || undefined })) } : v));
-    avisar(`${alvo.length} ${alvo.length === 1 ? "plantão atualizado" : "plantões atualizados"}`, () => { const m = Object.fromEntries(antes.map((x) => [x.id, x])); setShifts((prev) => prev.map((x) => m[x.id] || x)); if (vAntes) setVinculos((prev) => prev.map((v) => v.id === vAntes.id ? vAntes : v)); });
+  // Edição de plantão: "todas as quartas, deste em diante" (26/12/2026, pedido do João; antes levava para o hospital inteiro).
+  // Só os plantões lançados juntos com este, no mesmo dia da semana: a quarta e a sexta do mesmo hospital são coisas separadas.
+  // antes = o plantão como estava ao abrir (o turno já pode ter mudado). Lançado avulso: os avulsos do mesmo dia da semana e turno.
+  const irmaosDoPlantao = (id, antes) => {
+    const s0 = shifts.find((x) => x.id === id); if (!s0 || s0.passado) return [];
+    const wd = semanaDe(s0.date), tk = turnoChave(antes && antes.id === id ? antes : s0);
+    return shifts.filter((x) => x.vinculoId === s0.vinculoId && x.id !== id && !x.recebido && !x.passado && x.date > s0.date && semanaDe(x.date) === wd && (s0.serie ? x.serie === s0.serie : !x.serie && turnoChave(x) === tk) && !shiftRepete(shifts, x, { hours: s0.hours, periodo: s0.periodo }));
+  };
+  const aplicarATodos = (id, orig) => {
+    const s0 = shifts.find((x) => x.id === id), alvo = irmaosDoPlantao(id, orig); if (!alvo.length) return;
+    const wd = semanaDe(s0.date), ids = new Set(alvo.map((x) => x.id)), v0 = vinculos.find((v) => v.id === s0.vinculoId), f0 = v0 && s0.serie ? (v0.fixos || []).find((f) => f.id === s0.serie && !f.fim && (f.dias || []).includes(wd)) : null;
+    const prazo = Number(s0.prazoDias) || 0, novoF = { gross: s0.gross, hours: s0.hours, prazo, periodo: s0.periodo || undefined };
+    // a repetição tinha outros dias da semana: este dia vira uma repetição só dele, e os outros seguem como estavam
+    const separa = !!(f0 && (f0.dias || []).some((d) => d !== wd)), nId = separa ? uid() : s0.serie, daSerie = (x) => separa && x.serie === s0.serie && semanaDe(x.date) === wd;
+    const mudados = Object.fromEntries(shifts.filter((x) => ids.has(x.id) || daSerie(x)).map((x) => [x.id, x]));
+    setShifts((prev) => prev.map((x) => { const y = daSerie(x) ? { ...x, serie: nId } : x; return ids.has(x.id) ? { ...y, gross: s0.gross, hours: s0.hours, periodo: s0.periodo || undefined, prazoDias: prazo, payDate: pagEm(x.date, prazo) } : y; }));
+    if (f0) setVinculos((prev) => prev.map((v) => (v.id !== v0.id ? v : { ...v, fixos: (v.fixos || []).flatMap((f) => (f.id !== f0.id ? [f] : separa ? [{ ...f, dias: f.dias.filter((d) => d !== wd) }, { ...f, ...novoF, id: nId, dias: [wd] }] : [{ ...f, ...novoF }])) })));
+    avisar(`${DIAS_TODOS[wd]}: ${alvo.length + 1} plantões atualizados`, () => { setShifts((prev) => prev.map((x) => (ids.has(x.id) ? mudados[x.id] : mudados[x.id] ? { ...x, serie: s0.serie } : x))); if (f0) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, fixos: v0.fixos } : v))); });
   };
   const corDoVinculo = (id, cor) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cor } : v));
   const siglaDoVinculo = (id, sigla) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, sigla: siglaLimpa(sigla) } : v));
@@ -4874,7 +4900,7 @@ function App() {
   // 25/12/2026: o mesmo plantão (hospital, dia e turno) não entra duas vezes: o que já está na agenda é pulado (a tela Lançar
   // diz quantos, antes de lançar). Devolve null quando nada entrou. refazPrazo: a pessoa mudou "Quando esse hospital paga?", então o prazo novo vale também
   // para os plantões ainda não recebidos e para a repetição. O Desfazer devolve tudo como estava.
-  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, fixos, periodo, base: baseDado, vidNovo, refazPrazo, noLote }) => {
+  const addPlantao = ({ local, gross, hours, prazoDias, datas, taxa, forma, fixo, fixos, periodo, base: baseDado, vidNovo, refazPrazo, noLote, aoDesfazer }) => {
     const tx = taxa === undefined || taxa === null || String(taxa).trim() === "" ? undefined : Number(taxa);
     const nome = String(local || "").replace(/\s+/g, " ").trim().slice(0, 60);
     if (!nome || !datas || !datas.length) return null;
@@ -4901,7 +4927,7 @@ function App() {
     const n = itens.length; // quantos entraram de verdade (a tela Lançar já disse, antes, quantos estavam na agenda)
     if (!baseDado) avisar(n > 1 ? `${n} plantões lançados · ${nome}` : `Plantão lançado · cai dia ${fmtDatePt(pagEm(itens[0][0], prazo)).slice(0, 5)}`, () => {
       // tira o que este lançamento criou, inclusive o que a repetição já tenha criado a mais (ids com outro começo)
-      const volta = Object.fromEntries(antigos.map((x) => [x.id, x]));
+      const volta = Object.fromEntries(antigos.map((x) => [x.id, x])); if (aoDesfazer) aoDesfazer();
       setShifts((prev) => prev.filter((x) => !String(x.id).startsWith(base + "-") && !(x.serie && lfIds.has(x.serie))).map((x) => (volta[x.id] && !x.recebido ? { ...x, prazoDias: volta[x.id].prazoDias, payDate: volta[x.id].payDate } : x)));
       if (!ja) setVinculos((prev) => prev.filter((v) => v.id !== vid));
       else setVinculos((prev) => prev.map((v) => { if (v.id !== vid) return v; const { forma: f0, prazoPadrao: p0, taxOverride: t0, taxSocio: ts0 } = ja, f1 = Object.fromEntries((ja.fixos || []).map((f) => [f.id, f]));
@@ -4914,14 +4940,14 @@ function App() {
   // na Agenda, ela vai para o mês do que acabou de ser lançado
   const irAoMes = (iso) => { if (!iso || activeTab !== "calendario") return; setViewYear(Number(iso.slice(0, 4))); setViewMonth(Number(iso.slice(5, 7)) - 1); setSelectedDay(null); };
   const lancarOps = {
-    plantao: (d) => { const j = vinculos.find((v) => v.tipo === "plantao" && stripAcc(v.nome).replace(/\s+/g, " ").trim() === stripAcc(String(d.local || "")).replace(/\s+/g, " ").trim());
-      if (!j || Math.abs((Number(d.taxa) || 0) - Number(comImposto([j])[0].taxOverride || 0)) > 0.004) guardarImposto(d.taxa, d.forma);
-      if (addPlantao({ ...d, fixos: d.fixos.length ? d.fixos : undefined })) irAoMes(d.datas[0]); },
+    plantao: (d) => { let voltaImp = () => {}; const j = vinculos.find((v) => v.tipo === "plantao" && stripAcc(v.nome).replace(/\s+/g, " ").trim() === stripAcc(String(d.local || "")).replace(/\s+/g, " ").trim());
+      if (!j || Math.abs((Number(d.taxa) || 0) - Number(comImposto([j])[0].taxOverride || 0)) > 0.004) voltaImp = guardarImposto(d.taxa, d.forma);
+      if (addPlantao({ ...d, fixos: d.fixos.length ? d.fixos : undefined, aoDesfazer: voltaImp })) irAoMes(d.datas[0]); else voltaImp(); },
     // 25/12/2026: "Mudar" num hospital que já existe e "Pronto", sem marcar dia: antes nada era salvo. Agora o hospital guarda
     // como paga (forma, imposto e prazo); o prazo novo vale para os plantões ainda não recebidos e para a repetição
     hospital: (vid, { prazoDias, forma, taxa }) => {
-      const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
-      if (Math.abs((Number(taxa) || 0) - Number(comImposto([v0])[0].taxOverride || 0)) > 0.004) guardarImposto(taxa, forma);
+      let voltaImp = () => {}; const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
+      if (Math.abs((Number(taxa) || 0) - Number(comImposto([v0])[0].taxOverride || 0)) > 0.004) voltaImp = guardarImposto(taxa, forma);
       const prazo = Number(prazoDias) < 0 ? Math.round(Number(prazoDias)) : Math.max(0, Number(prazoDias) || 0), socio = forma === "socio";
       const campos = { forma, prazoPadrao: prazo, ...(socio ? { taxSocio: Number(taxa) || 0 } : { taxOverride: taxaPropria(Number(taxa) || 0) }) };
       const mudaPrazo = prazo !== Number(v0.prazoPadrao || 0), antigos = mudaPrazo ? shifts.filter((x) => x.vinculoId === vid && !x.recebido && Number(x.prazoDias || 0) !== prazo) : [];
@@ -4930,18 +4956,18 @@ function App() {
       if (mudaPrazo) setShifts((prev) => prev.map((x) => (x.vinculoId === vid && !x.recebido ? { ...x, prazoDias: prazo, payDate: pagEm(x.date, prazo) } : x)));
       const n = antigos.length, volta = Object.fromEntries(antigos.map((x) => [x.id, x]));
       avisar(n ? `Prazo novo em ${n} ${n > 1 ? "plantões" : "plantão"}` : `${v0.nome}: salvo`, () => {
-        setVinculos((prev) => prev.map((v) => (v.id === vid ? v0 : v)));
+        voltaImp(); setVinculos((prev) => prev.map((v) => (v.id === vid ? v0 : v)));
         if (n) setShifts((prev) => prev.map((x) => (volta[x.id] && !x.recebido ? { ...x, prazoDias: volta[x.id].prazoDias, payDate: volta[x.id].payDate } : x)));
       });
     },
     cargoNovo: ({ datas, horas, primeiro, ...d }) => {
-      guardarImposto(d.taxOverride, d.forma);
+      const voltaImp = guardarImposto(d.taxOverride, d.forma);
       const id = addVinculo({ ...d, cor: PALETTE[vinculos.length % PALETTE.length], tipo: "mensal" }), pres = datas.map((date) => ({ id: uid(), date, vinculoId: id, hours: Number(horas) || 0 }));
       if (pres.length) setPresencas((prev) => [...prev, ...pres]);
       // a escala vale do primeiro dia marcado em diante: os dias de antes, no mesmo mês, ficam de fora
       if (d.escala.length && primeiro) { const off = {}; escalaDoMes({ id, tipo: "mensal", escala: d.escala }, Number(primeiro.slice(0, 4)), Number(primeiro.slice(5, 7)) - 1).forEach((e) => { if (e.date < primeiro) off[e.date] = true; }); if (Object.keys(off).length) setVinculos((prev) => prev.map((v) => (v.id === id ? { ...v, escalaOff: off } : v))); }
       irAoMes(primeiro);
-      avisar(`Cargo fixo salvo · ${d.nome}`, () => { setVinculos((prev) => prev.filter((v) => v.id !== id)); setPresencas((prev) => prev.filter((p) => p.vinculoId !== id)); });
+      avisar(`Cargo fixo salvo · ${d.nome}`, () => { voltaImp(); setVinculos((prev) => prev.filter((v) => v.id !== id)); setPresencas((prev) => prev.filter((p) => p.vinculoId !== id)); });
     },
     cargoDias: (vid, muda, horas) => {
       const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
@@ -4983,14 +5009,14 @@ function App() {
       if (muda) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, fixos: fixos0 } : v)));
     });
   };
-  // plantão fixo: mantém os próximos 6 meses criados no Calendário
+  // plantão fixo: mantém criado no Calendário até o fim do ano (fimRepeticao)
   useEffect(() => {
     if (!vinculos.some((v) => (v.fixos || []).length)) return;
     if (cloudCfg && !cloudSkip && !pulledRef.current) return; // com conta, espera baixar da nuvem: outro aparelho pode já ter criado (ou encerrado) a repetição
-    const hoje = todayStr(), alvo = isoDe(new Date(Date.now() + 180 * 864e5)), limite = isoDe(new Date(Date.now() + 120 * 864e5));
+    const hoje = todayStr(), alvo = fimRepeticao(hoje);
     const novos = [], ates = {};
     vinculos.forEach((v) => (v.fixos || []).forEach((f) => {
-      if (f.fim || !f.ate || f.ate >= limite) return;
+      if (f.fim || !f.ate || f.ate >= alvo) return;
       const desde = isoDe(new Date(new Date(f.ate + "T12:00:00").getTime() + 864e5));
       const ds = fixoDatas(f, desde > hoje ? desde : hoje, alvo);
       ds.forEach((date, n) => novos.push({ id: f.id + "-" + date, date, vinculoId: v.id, gross: Number(f.gross) || 0, hours: Number(f.hours) || 0, recebido: false, prazoDias: Number(f.prazo) || 0, payDate: pagEm(date, Number(f.prazo) || 0), serie: f.id, ...(f.periodo ? { periodo: f.periodo } : {}) }));
@@ -5071,6 +5097,7 @@ function App() {
       if (muda.hours) p.hours = Number(muda.hours);
       if (muda.periodo !== undefined) p.periodo = muda.periodo || undefined;
       if (muda.gross) p.gross = Number(muda.gross);
+      if (shiftRepete(shifts, s0, p)) return { feito: "", erro: `Já tem um plantão de ${nome} igual em ${fmtDatePt(p.date || s0.date).slice(0, 5)}` };
       ajustarPlantao(id, p);
       return { feito: `Plantão mudado · ${nome} · ${fmtDatePt(p.date || s0.date).slice(0, 5)}`, aviso: `Plantão mudado · ${nome}`, desfazer: () => setShifts((prev) => prev.map((x) => (x.id === id ? s0 : x))) };
     },
@@ -5083,10 +5110,11 @@ function App() {
     receber: ({ marcas, nomes }) => {
       const l = (marcas || []).filter(Boolean); if (!l.length) return null;
       const por = (t) => l.filter((m) => m.t === t);
+      const s0 = Object.fromEntries(shifts.map((x) => [x.id, x])); // o Desfazer devolve o plantão como estava
       const marcar = (val) => {
         const sh = new Set(por("shift").map((m) => m.id)), av = new Set(por("avulsa").map((m) => m.id)), me = por("mensal"), ex = por("extra");
         const meses = (o, lista) => { const rm = { ...(o.recebidoMonths || {}) }; lista.forEach((m) => { rm[m.ck] = val; }); return { ...o, recebidoMonths: rm }; };
-        if (sh.size) setShifts((prev) => prev.map((s) => (sh.has(s.id) ? { ...s, recebido: val } : s)));
+        if (sh.size) setShifts((prev) => prev.map((s) => (!sh.has(s.id) ? s : val ? (s.recebido ? s : { ...s, recebido: true, recebidoEm: todayStr() }) : s0[s.id] || s)));
         if (me.length) setVinculos((prev) => prev.map((v) => { const q = me.filter((m) => m.id === v.id); return q.length ? meses(v, q) : v; }));
         if (ex.length) setExtraRecurringIncomes((prev) => prev.map((e) => { const q = ex.filter((m) => m.id === e.id); return q.length ? meses(e, q) : e; }));
         if (av.size) setOneOffIncomes((prev) => prev.map((o) => (av.has(o.id) ? { ...o, recebido: val } : o)));
@@ -5140,8 +5168,8 @@ function App() {
   const vozOps = {
     // lista: [{ op, arg }]. Devolve os textos do histórico
     fazer: (lista) => {
-      const lote = { novos: {}, criados: {}, dias: {} }, res = (lista || []).map(({ op, arg }) => (vozNucleo[op] ? vozNucleo[op](arg, lote) : null)).filter((x) => x && x.feito);
-      if (!res.length) return [];
+      let erroV = ""; const lote = { novos: {}, criados: {}, dias: {} }, res = (lista || []).map(({ op, arg }) => (vozNucleo[op] ? vozNucleo[op](arg, lote) : null)).filter((x) => { if (x && x.erro) erroV = x.erro; return x && x.feito; });
+      if (!res.length) { if (erroV) avisar(erroV); return []; }
       avisar(res.length === 1 ? res[0].aviso : `${res.length} lançamentos feitos`, () => res.slice().reverse().forEach((x) => x.desfazer()));
       return res.map((x) => x.feito);
     },
@@ -5665,7 +5693,7 @@ function App() {
     const slot = (id, v) => (by[id] = by[id] || { id, nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : SLATE, cargo: false, n: 0, horas: 0, sd: 0, sn: 0, fds: 0, bruto: 0, liq: 0, rec: 0 });
     shifts.forEach((s) => {
       if (!inMonth(s.date, y, m)) return;
-      const v = vinculoMap[s.vinculoId], o = slot(s.vinculoId || "?", v), net = liqPl(v, s), d = new Date(s.date + "T12:00:00").getDay();
+      const v = vinculoMap[s.vinculoId], o = slot(s.vinculoId || "?", v), net = s.recebido && Number(s.recebidoValor) > 0 ? Number(s.recebidoValor) : liqPl(v, s), d = new Date(s.date + "T12:00:00").getDay();
       o.n += 1; o.horas += Number(s.hours || 0); if (s.periodo === "SD") o.sd += 1; if (s.periodo === "SN") o.sn += 1; if (d === 0 || d === 6) o.fds += 1; o.bruto += Number(s.gross || 0); o.liq += net; if (s.recebido) o.rec += net;
     });
     workStats(y, m).byVinculo.forEach((w) => { const v = vinculoMap[w.id]; if (!v || v.tipo !== "mensal") return; by["c" + w.id] = { id: "c" + w.id, nome: v.nome, cor: v.cor, cargo: true, n: w.turnos, horas: w.hours, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", mk), liq: w.net, rec: v.recebidoMonths && v.recebidoMonths[mk] ? w.net : 0 }; });
@@ -5928,7 +5956,8 @@ function App() {
     const mes = (d) => { const t = String(d || "").slice(0, 7); if (/^\d{4}-\d{2}$/.test(t)) ks.push(t); };
     shifts.forEach((x) => { mes(x.date); mes(payDateOf(x)); });
     oneOffIncomes.forEach((x) => mes(x.date)); expenses.forEach((x) => mes(x.dueDate));
-    [...vinculos, ...extraRecurringIncomes].forEach((x) => { mes(x.startMonth); Object.keys(x.recebidoMonths || {}).forEach(mes); });
+    // o cargo que paga no mês seguinte e foi marcado antes da hora: vale o mês em que o dinheiro cai (26/12/2026)
+    [...vinculos, ...extraRecurringIncomes].forEach((x) => { const d = Number(x.prazoMeses) || 0; mes(x.startMonth); Object.keys(x.recebidoMonths || {}).forEach((k) => { mes(k); if (d > 0 && /^\d{4}-\d{2}$/.test(k) && x.recebidoMonths[k]) mes(shiftMonthKey(k, d)); }); });
     recurringExpenses.forEach((x) => { mes(x.startMonth); Object.keys(x.paidMonths || {}).forEach(mes); });
     if (provNosRecebimentos) proventosLista.forEach((x) => mes(x.pag));
     if (!ks.length) return { rec: 0, pag: 0, por: { antes: {}, mes: {} } };
@@ -6309,7 +6338,7 @@ function App() {
     }
 
     // 4. ganho por hora por vínculo (últimos 3 meses trabalhados)
-    const rates = workRate([0, 1, 2]).filter((o) => o.h >= 6).map((o) => ({ ...o, r: o.net / o.h })).sort((a, b) => b.r - a.r);
+    const rates = workRate([0, 1, 2]).filter((o) => o.h >= 6 && o.net > 0).map((o) => ({ ...o, r: o.net / o.h })).sort((a, b) => b.r - a.r);
     if (rates.length >= 2) {
       const best = rates[0], worst = rates[rates.length - 1];
       const diff = best.r / worst.r - 1;
@@ -6627,7 +6656,7 @@ function App() {
   useEffect(() => { if (temVersaoNova && naTelaDoApp) avisar("Nova versão do Sallos pronta", () => window.location.reload(), { acao: "Atualizar", fixo: true }); }, [temVersaoNova, naTelaDoApp]);
   if (pinHash && locked) {
     return <PinGate versaoNova={temVersaoNova} hash={pinHash} bioId={bioId} onOk={() => setLocked(false)} conta={session && session.user ? { email: session.user.email || "", google: pelaGoogle(session.user) } : lsGet(OWNER_KEY) ? { espera: true } : null}
-      onSenha={async (senha) => { try { const sb = await getSupabase(cloudCfg); const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password: senha }); if (error) return false; setPinHash(""); return true; } catch (e) { return null; } }}
+      onSenha={async (senha) => { try { const sb = await getSupabase(cloudCfg); const { error } = await sb.auth.signInWithPassword({ email: session.user.email, password: senha }); if (error) return /invalid (login|credentials)/i.test(error.message || "") || error.code === "invalid_credentials" ? false : authMsg(error); setPinHash(""); return true; } catch (e) { return null; } }}
       onSair={async () => { if (await cloudActions.logout()) setPinHash(""); }}
       onForget={() => setPinHash("")} />;
   }
@@ -8392,7 +8421,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .dv-meta { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-dim); } .dv-meta b { color: var(--text); }
         .dv-bar { height: 8px; border-radius: 5px; background: var(--surface-3, #E7ECEA); overflow: hidden; margin: 6px 0 4px; } .dv-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #0E5640, #16A34A); }
         .dv-link { border: 0; background: none; padding: 6px 0; color: #15803D; font: 600 14px Inter, sans-serif; cursor: pointer; }
-        .dv-meta-ed { display: flex; gap: 8px; align-items: flex-end; margin: 6px 0; } .dv-meta-ed label { flex: 1; font-size: 12px; color: var(--text-dim); } .dv-meta-ed input { display: block; width: 100%; margin-top: 4px; }
+        .dv-meta-ed { display: flex; gap: 8px; align-items: flex-end; margin: 6px 0; } .dv-meta-ed label { flex: 1; font-size: 12px; color: var(--text-dim); } .app .dv-meta-ed input { display: block; width: 100%; margin-top: 4px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: 600 16px Manrope, sans-serif; outline: 0; } .app .dv-meta-ed input:focus { border-color: #15803D; }
         .dv-orig-f { display: flex; gap: 4px; padding: 3px; margin: 0 0 12px; background: var(--surface-3, #EEF3EE); border-radius: 12px; }
         .dv-orig-f button { flex: 1 1 0; min-width: 0; min-height: 36px; border: 0; background: transparent; border-radius: 9px; font: 600 13px Inter, sans-serif; color: var(--text-dim); cursor: pointer; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .dv-orig-f button.on { background: var(--surface, #fff); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
@@ -10691,7 +10720,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .sheet.fala{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));max-height:92dvh;overflow-y:auto}
 @media (min-width:721px){.sheet.fala{width:min(480px,92vw)}}
 .fala-cx{display:flex;gap:8px;align-items:stretch;padding:0 4px}
-.app .fala-cx textarea{flex:1;min-width:0;resize:none;font:inherit;font-size:16px;line-height:1.35;padding:12px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface,#fff);color:var(--text)}
+.app .fala-cx textarea{field-sizing:content;max-height:150px;flex:1;min-width:0;resize:none;font:inherit;font-size:16px;line-height:1.35;padding:12px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface,#fff);color:var(--text)}
 .app .fala-cx textarea:focus{outline:none;border-color:#15803D}
 .fala-mic{width:52px;flex-shrink:0;border:0;border-radius:14px;background:#15803D;color:#fff;display:grid;place-items:center;cursor:pointer}
 .fala-mic.on{background:#B91C1C;animation:falaPulsa 1.1s ease-in-out infinite}
@@ -10975,7 +11004,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .lz-passo{display:inline-flex;align-items:center;gap:2px}.lz-passo b{min-width:46px;text-align:center;font:600 15px Manrope,sans-serif}.lz-passo button{width:40px;height:40px;border:0;border-radius:50%;background:var(--surface-3);font-size:19px}
 .lz-pag{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;margin-top:14px;border:0;border-radius:18px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair);padding:11px 16px;text-align:left}.lz-pag span{min-width:0}.lz-pag b{display:block;font:600 16px/1.3 Manrope,sans-serif}.lz-pag small{font:400 13px/1.35 Inter,sans-serif;color:var(--text-dim)}.lz-pag em{font-style:normal;font-size:14px;font-weight:600;color:var(--verde-t)}
 .lz-pe{display:flex;align-items:center;gap:14px;padding:12px 18px calc(14px + env(safe-area-inset-bottom) + var(--fundo-vv,0px));border-top:1px solid var(--hair);background:var(--surface);box-shadow:0 -10px 30px -22px rgba(15,30,24,.4);flex-shrink:0}
-.lz-pe>div{flex:1;min-width:0}.lz-pe b{display:block;font:700 19px/1.2 Manrope,sans-serif;letter-spacing:-.01em}.lz-pe small{display:block;font-size:13px;line-height:1.3;color:var(--text-dim);margin-top:2px}
+.lz-pe>div{flex:1;min-width:0}.lz-pe b .lz-t-mes{display:inline;font:500 14px Inter,sans-serif;color:var(--text-dim)}.lz-pe b{display:block;font:700 19px/1.2 Manrope,sans-serif;letter-spacing:-.01em}.lz-pe small{display:block;font-size:13px;line-height:1.3;color:var(--text-dim);margin-top:2px}
 .app .lz-pe .btn{min-width:136px;min-height:52px;border-radius:17px;font-size:16px;font-weight:600;justify-content:center;flex-shrink:0}.app .lz-pe .btn[disabled]{background:var(--surface-3);color:var(--text-dim);opacity:1;border-color:transparent}
 .lz-valor{display:block;text-align:center;padding:10px 0 4px}.lz-valor>span{font-size:14px;color:var(--text-dim)}.lz-valor div{display:flex;align-items:baseline;justify-content:center;gap:8px;margin-top:2px}.lz-valor i{font:600 20px Manrope,sans-serif;color:var(--text-dim)}
 .app .lz-valor input{border:0;background:none;outline:0;box-shadow:none;padding:0;height:52px;width:auto;field-sizing:content;min-width:112px;max-width:250px;font:700 40px/1 Manrope,sans-serif;letter-spacing:-.02em;color:var(--text);caret-color:#15803D}
@@ -11140,7 +11169,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           <CalendarTab onFalar={() => setVozAberta(true)} onLancarDia={(iso) => setQuickOpen({ k: "plantao", dia: iso })}
             cells={cells} entriesByDay={treinoDias || entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={treinoDias && treinoUpa === TREINO_VINC[1] ? [...vinculos, treinoUpa] : vinculos}
-            aplicarATodos={aplicarATodos} addPlantao={addPlantao} apagarDoDia={apagarDoDia} iguaisDoDia={iguaisDoDia} shifts={shifts} removeShift={removeShift} toggleShiftReceived={receberPlantao} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
+            aplicarATodos={aplicarATodos} irmaosDoPlantao={irmaosDoPlantao} addPlantao={addPlantao} apagarDoDia={apagarDoDia} iguaisDoDia={iguaisDoDia} shifts={shifts} removeShift={removeShift} toggleShiftReceived={receberPlantao} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
             addPresenca={addPresenca} removePresenca={removePresenca} updateVinculo={updateVinculo} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
             vinculoMap={treinoDias ? { ...vinculoMap, [treinoUpa.id]: treinoUpa } : vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
@@ -11282,9 +11311,14 @@ const mesmoHorarioTxt = (l) => {
   return `Em ${dias.length} dias você já tem trabalho nesse horário: ${dias.slice(0, 3).map(dm).join(", ")}${dias.length > 3 ? "…" : ""}`;
 };
 const turnoChave = (s) => (s && s.periodo) || "h" + (Number(s && (s.passado ? s.horasAntes : s.hours)) || 0);
+// o plantão s, com a mudança m, fica igual a outro que já está na agenda? (mesmo hospital, dia e turno; só quando muda o dia ou o turno)
+const shiftRepete = (lista, s, m) => { const n = { ...s, ...m }, k = turnoChave(n); return (n.date !== s.date || k !== turnoChave(s)) && lista.some((x) => x.id !== s.id && x.vinculoId === s.vinculoId && x.date === n.date && turnoChave(x) === k); };
 const isoDe = (d) => dateStr(d.getFullYear(), d.getMonth(), d.getDate());
 const segundaDe = (iso) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
 // datas de um plantão fixo entre "desde" e "ate"
+// até quando a repetição fica lançada (26/12/2026, pedido do João): 31 de dezembro. Em novembro e dezembro já vale o fim do ano
+// seguinte (senão restariam poucas semanas), e assim a repetição se renova sozinha a cada ano. Antes eram 6 meses.
+const fimRepeticao = (iso) => { const a = Number(String(iso).slice(0, 4)), m = Number(String(iso).slice(5, 7)); return `${m >= 11 ? a + 1 : a}-12-31`; };
 function fixoDatas(f, desde, ate) {
   const out = []; if (!f || !(f.dias || []).length) return out;
   const d = new Date((desde > f.inicio ? desde : f.inicio) + "T12:00:00"), fim = new Date(ate + "T12:00:00"), m0 = segundaDe(f.inicio);
@@ -11617,20 +11651,23 @@ function ExtraIncomeForm({ inicial, onSubmit, onCancel, onDelete, mesRef }) {
   );
 }
 
-function ShiftEditForm({ shift, onSubmit, onCancel, onDelete }) {
+function ShiftEditForm({ shift, onSubmit, onCancel, onDelete, outros = [] }) {
+  const [erro, setErro] = useState("");
   const [gross, setGross] = useState(Number(shift.gross) || 0);
   const [hours, setHours] = useState(shift.hours || "");
   const [date, setDate] = useState(shift.date);
   const [prazo, setPrazo] = useState(Number(shift.prazoDias) || 0);
-  const submit = () => { if (!date) return; onSubmit({ gross: Number(gross) || 0, hours: Number(hours) || 0, date, prazoDias: Number(prazo) || 0 }); };
+  // 26/12/2026: o mesmo plantão (hospital, dia e turno) não entra duas vezes, nem mudando a data
+  const submit = () => { if (!date) return; if (shiftRepete(outros, shift, { date, hours: Number(hours) || 0 })) { setErro("Esse plantão já está neste dia. Escolha outra data."); return; } onSubmit({ gross: Number(gross) || 0, hours: Number(hours) || 0, date, prazoDias: Number(prazo) || 0 }); };
   return (
-    <div className="mini-form">
+    <div className="mini-form" id="sh-edit">
       <div className="form-grid">
         <div className="field"><label>Valor bruto (R$)</label><MoneyInput value={gross} onChange={setGross} /></div>
         <div className="field"><label>Horas</label><input type="number" inputMode="numeric" min="0" value={hours} onChange={(e) => setHours(e.target.value)} /></div>
-        <div className="field"><label>Data do plantão</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+        <div className="field"><label>Data do plantão</label><input type="date" value={date} onChange={(e) => { setDate(e.target.value); setErro(""); }} /></div>
         <div className="field" style={{ gridColumn: "1 / -1" }}><PrazoPicker unit="dias" value={prazo} onChange={setPrazo} refIso={date} /></div>
       </div>
+      {erro && <div className="note-bad" id="sh-repete" role="alert" style={{ marginBottom: 10 }}>{erro}</div>}
       <FormBtns label="Salvar alterações" onSubmit={submit} onCancel={onCancel} onDelete={onDelete} />
     </div>
   );
@@ -11807,7 +11844,7 @@ function FaturamentoTab({
     const r = it.ref || {};
     if (r.t === "vinculo") { const v = vinculos.find((x) => x.id === r.id); return v ? <><div className="fz-tit">Editar {v.nome}</div>{editorVinculo(v)}</> : null; }
     if (r.t === "extra") { const e = extraRecurringIncomes.find((x) => x.id === r.id); return e ? <><div className="fz-tit">Editar {e.description}</div>{editorExtra(e)}</> : null; }
-    if (r.t === "shift") { const s = shifts.find((x) => x.id === r.id); return s ? <><div className="fz-tit">Editar plantão de {fmtDatePt(s.date)} · {it.nome}</div><ShiftEditForm key={s.id} shift={s} onSubmit={(d) => { updateShift(s.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir este plantão?")) { it.remove(); fechar(); } }} /></> : null; }
+    if (r.t === "shift") { const s = shifts.find((x) => x.id === r.id); return s ? <><div className="fz-tit">Editar plantão de {fmtDatePt(s.date)} · {it.nome}</div><ShiftEditForm key={s.id} shift={s} outros={shifts} onSubmit={(d) => { updateShift(s.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir este plantão?")) { it.remove(); fechar(); } }} /></> : null; }
     if (r.t === "avulsa") { const o = oneOffIncomes.find((x) => x.id === r.id); return o ? <><div className="fz-tit">Editar receita extra</div><OneOffEditForm key={o.id} item={o} onSubmit={(d) => { updateOneOff(o.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir esta entrada?")) { it.removeOne(); fechar(); } }} /></> : null; }
     return null;
   };
@@ -12381,7 +12418,7 @@ function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair, versaoNo
     const r = await onSenha(senha);
     setBusy(false);
     if (r === true) { certo(); return; }
-    if (r === false) { errou(); setSenha(""); setErro("Senha errada."); } else setErro("Sem internet agora. Tente de novo.");
+    if (r === false) { errou(); setSenha(""); setErro("Senha errada."); } else setErro(typeof r === "string" && !/conex/i.test(r) ? r : "Sem internet agora. Tente de novo."); // 26/12/2026: sem internet dizia "Senha errada" e ainda contava como tentativa
   };
   const tirarComDigital = async () => { if (await bioConfirmar(bioId)) { certo(); onForget(); } else setErro("Não reconheci a digital."); };
   const esperaTxt = espera > 0 ? `Muitas tentativas. Espere ${espera >= 60 ? Math.ceil(espera / 60) + " min" : espera + " s"}.` : "";
@@ -12605,9 +12642,10 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
   // topo de Contas em três caixinhas (28/11/2026): recebi, contas que faltam e livre para gastar; tocar abre os detalhes. E a semana, com os dias clicáveis
   if (parte === "topo") {
     const totRec = recebido + aReceber, totContas = pagas + aPagar;
-    const inv = Math.max(0, investido);
+    // 26/12/2026: o que entrou de vendas de investimentos tem linha própria (antes caía em "sobrou dos meses anteriores")
+    const vendeu = soma(invItems, (i) => Math.max(0, -Number(i.amount) || 0)), inv = soma(invItems, (i) => Math.max(0, Number(i.amount) || 0));
     // tenho agora (04/12/2026): o que já caiu − o que já paguei − o que investi no mês (no mês futuro, o previsto)
-    const tenho = rel > 0 ? totRec - totContas - inv : recebido - pagas - inv;
+    const tenho = (rel > 0 ? totRec - totContas : recebido - pagas) - inv + vendeu;
     const depois = tenho - (rel === 0 ? aPagar : 0); // depois de pagar as contas que faltam
     const semC = (v) => fmtBRL(Math.round(v)).replace(/,\d\d$/, "");
     const anel = (frac, cor, fundo) => (
@@ -12651,6 +12689,7 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
           {linha(rel > 0 ? "Entra no mês" : "Já caiu", fmtBRL(rel > 0 ? totRec : recebido), "in")}
           {linha(rel > 0 ? "− Contas do mês" : "− Já paguei", fmtBRL(rel > 0 ? totContas : pagas))}
           {inv > 0 && linha("− Investi", fmtBRL(inv))}
+          {vendeu > 0.005 && linha("+ Vendi investimentos", fmtBRL(vendeu), "in")}
           {linha(rel === 0 ? "= Tenho agora" : tenho < 0 ? "= Faltou" : "= Sobrou", (tenho < 0 ? "− " : "") + fmtBRL(Math.abs(tenho)), "tot " + (tenho < 0 ? "neg" : ""))}
           {rel === 0 && aPagar > 0.005 && <>
             {linha("− Contas que ainda faltam", fmtBRL(aPagar))}
@@ -14273,7 +14312,7 @@ function parsePrintCarteira(texto) {
 
 
 function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, siglaDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos,
-  aplicarATodos, addPlantao, apagarDoDia, iguaisDoDia, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
+  aplicarATodos, irmaosDoPlantao, addPlantao, apagarDoDia, iguaisDoDia, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null, onLancarDia }) {
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
@@ -14319,8 +14358,10 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   // atalhos do dia (29/11/2026): um toque lança um plantão igual ao último de cada hospital
   const rapidos = useMemo(() => vinculos.filter((v) => v.tipo === "plantao").map((v) => {
     const ult = (shifts || []).filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-    return ult ? { v, gross: Number(ult.gross), hours: Number(ult.hours) || 12, periodo: ult.periodo || "", prazoDias: Number(v.prazoPadrao) || Number(ult.prazoDias) || 0, n: (shifts || []).filter((x) => x.vinculoId === v.id).length } : null;
+    return ult ? { v, gross: Number(ult.gross), hours: Number(ult.passado ? ult.horasAntes : ult.hours) || 12, periodo: ult.periodo || "", prazoDias: Number(v.prazoPadrao) || Number(ult.prazoDias) || 0, n: (shifts || []).filter((x) => x.vinculoId === v.id).length } : null;
   }).filter(Boolean).sort((a, b) => b.n - a.n).slice(0, 4), [vinculos, shifts]);
+  // o plantão como estava quando foi aberto para editar (o turno muda na hora): serve para achar os iguais a ele
+  const antesEd = useRef(null); if (!diaAberto) antesEd.current = null; else if (!antesEd.current || antesEd.current.id !== diaAberto) antesEd.current = (shifts || []).find((x) => x.id === diaAberto) || null;
   const lancarRapido = (r, iso) => {
     const base = uid();
     if (!addPlantao({ local: r.v.nome, gross: r.gross, hours: r.hours, prazoDias: r.prazoDias, datas: [iso], periodo: r.periodo || undefined, base })) { avisar(`${r.v.nome}${r.periodo ? " " + r.periodo : ""} já está neste dia`); return; }
@@ -14332,7 +14373,8 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
     avisar(bt ? `Lançado · bate com ${btNome}` : `Plantão no ${r.v.nome} lançado`, () => removeShift(base + "-0"));
   };
   // cargo fixo no dia (29/11/2026): um toque anota as horas daquele dia; a edição do cargo abre no próprio dia
-  const cargosDia = vinculos.filter((v) => v.tipo === "mensal").map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
+  const mkDia = `${viewYear}-${pad2(viewMonth + 1)}`; // cargo encerrado (ou que ainda não começou) neste mês não aparece no dia (26/12/2026)
+  const cargosDia = vinculos.filter((v) => v.tipo === "mensal" && (!v.startMonth || v.startMonth <= mkDia) && ativoAte(v, mkDia)).map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
   const lancarCargo = (c) => { const id = uid(); addPresenca(selectedDay, c.v.id, c.horas, id); vibrar && vibrar(10); avisar(`${c.v.nome}: ${fmtHoras(c.horas)} anotadas`, () => removePresenca(id)); };
   const [cargoEdit, setCargoEdit] = useState(null);
   const [apagarQ, setApagarQ] = useState(null); // plantão ou dia de trabalho que a pessoa quer apagar: sempre pergunta
@@ -14439,10 +14481,10 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                           <div className="stub-row"><span className="k">Prazo de pagamento</span>
                     <span className="v"><b className="mono" data-cai-em>cai {fmtDatePt(pagEm(e.date, e.prazoDias || 0))}</b> <button type="button" className="btn btn-ghost sm" data-mudar-prazo aria-expanded={prazoAb === e.id} onClick={() => setPrazoAb(prazoAb === e.id ? null : e.id)}>{prazoAb === e.id ? "Pronto" : "Mudar"}</button></span></div>
                           {prazoAb === e.id && <PrazoPicker key={"pz" + e.id} unit="dias" value={e.prazoDias || 0} refIso={e.date} onChange={(x) => updateShiftPrazo(e.id, x)} />}
-                          {aplicarATodos && !e.passado && (() => { const n = (shifts || []).filter((x) => x.vinculoId === e.vinculoId && x.id !== e.id && !x.recebido && !x.passado && x.date >= e.date).length; return n > 0 ? (
+                          {aplicarATodos && !e.passado && (() => { const wd = new Date(e.date + "T12:00:00").getDay(), n = irmaosDoPlantao(e.id, antesEd.current).length; return n > 0 ? (
                             <div className="pl-todos" data-aplicar-todos>
-                              <span><b>Valer para quais plantões?</b><small>Este já está salvo. Os próximos {n} de {nome} continuam como estavam; os anteriores não mudam.</small></span>
-                              <div className="pl-todos-bts"><button type="button" className="btn btn-ghost sm" onClick={() => setDiaAberto(null)}>Só este</button><button type="button" className="btn btn-primary sm" data-todos={e.vinculoId} onClick={() => { aplicarATodos(e.id); setDiaAberto(null); }}>Daqui em diante ({n + 1})</button></div>
+                              <span><b>Valer para quais plantões?</b><small>Este já está salvo. Os outros dias da semana não mudam.</small></span>
+                              <div className="pl-todos-bts"><button type="button" className="btn btn-ghost sm" onClick={() => setDiaAberto(null)}>Só este</button><button type="button" className="btn btn-primary sm" data-todos={e.vinculoId} onClick={() => { aplicarATodos(e.id, antesEd.current); setDiaAberto(null); }}>{DIAS_TODOS[wd]} ({n + 1})</button></div>
                             </div>) : null; })()}
                           <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} data-lixo-plantao={e.id} onClick={() => setApagarQ(e)}><IconTrash size={15} /> Apagar este plantão</button></div>
                         </div>
@@ -14516,7 +14558,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                     <i className="dia-dot ev" />
                     <span className="dia-n"><b>{ev.titulo}</b><small>{[ev.hora, ev.nota].filter(Boolean).join(" · ") || "dia todo"}</small></span>
                   </button>
-                  <button className="btn-icon" aria-label={"Apagar " + ev.titulo} onClick={() => onApagarEvento(ev.id)}><IconTrash size={15} /></button>
+                  <button className="btn-icon" aria-label={"Apagar " + ev.titulo} onClick={() => { if (evId === ev.id) { setEvId(null); setErro(""); setEvTit(""); setEvHora(""); setEvNota(""); setAddAberto(false); } onApagarEvento(ev.id); }}><IconTrash size={15} /></button>
                 </div>
               ))}
             </div>
@@ -14940,14 +14982,15 @@ function calcProventos(investments, dados) {
 // no mesmo dia (aí o custo é o da compra do dia, como na Receita); swing trade nos outros casos. Exterior em dólar.
 function resultadoVendas(investments) {
   const porAtivo = {};
-  investments.filter((i) => Number(i.qty) > 0 && i.tipo !== "ajuste" || (i.tipo === "ajuste" && i.saldoRF === undefined)).forEach((i) => { const k = (i.category || "Outro") + "|" + i.description; (porAtivo[k] = porAtivo[k] || []).push(i); });
+  investments.filter((i) => Number(i.qty) > 0 && i.tipo !== "ajuste" || (i.tipo === "ajuste" && i.saldoRF === undefined) || (i.tipo !== "ajuste" && Number(i.amount) > 0 && !ehRendaFixa(i.category))).forEach((i) => { const k = (i.category || "Outro") + "|" + i.description; (porAtivo[k] = porAtivo[k] || []).push(i); });
   const out = [];
   Object.values(porAtivo).forEach((lista) => {
-    let qtd = 0, custo = 0;
+    let qtd = 0, custo = 0, soValor = 0; // soValor: lançado só pelo valor (fora do preço médio, igual à Carteira)
     const diaCompra = {}; // dia -> { q, v } comprado no dia, ainda não usado em day trade
     emOrdem(lista).forEach((i) => {
       if (i.tipo === "ajuste" && i.qtyAj) { qtd = Math.max(0, qtd + Number(i.qtyAj)); custo = Math.max(0, custo + Number(i.ajuste || 0)); return; }
-      if (i.tipo === "ajuste") { if (qtd > 0) custo = Math.max(0, custo + Number(i.ajuste || 0)); return; }
+      if (i.tipo === "ajuste") { if (qtd > 0) { custo = Math.max(0, custo + soValor + Number(i.ajuste || 0)); soValor = 0; } return; }
+      if (!(Number(i.qty) > 0)) { soValor += Number(i.amount) || 0; return; }
       const q = Number(i.qty) || 0, v = Math.abs(Number(i.amount) || 0);
       if (i.tipo !== "venda") { qtd += q; custo += v; if (!i.posicaoInicial) { const d = diaCompra[i.date] || (diaCompra[i.date] = { q: 0, v: 0 }); d.q += q; d.v += v; } return; }
       const vend = Math.min(q, qtd), pv = v / q; // preço de venda por unidade
@@ -15196,7 +15239,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, PagPartes, turnoChave, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, PagPartes, turnoChave, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);

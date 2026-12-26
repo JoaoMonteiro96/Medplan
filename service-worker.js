@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612261336";
+const CACHE_NAME = "mediplan-202612261414";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -309,6 +309,8 @@ async function resumoPush() {
   const r = data && data.on && Array.isArray(data.items) ? montarResumo(data.items, hoje) : null;
   const base = { icon: "sallos-192.png", badge: "sallos-badge.png", tag: "sallos-resumo", timestamp: Date.now(), data: { url: self.registration.scope, acao: r ? r.acao : null } };
   if (r) return self.registration.showNotification(r.titulo, Object.assign(base, { body: r.corpo, renotify: false, actions: r.acao ? [{ action: "feito", title: r.botao }, { action: "abrir", title: "Abrir o app" }] : [] }));
+  // 26/12/2026: a lista vai até 40 dias à frente; sem abrir o app há mais de 35 dias, não dá para dizer que o dia está livre
+  if (!data || !Array.isArray(data.items) || Date.now() - (Number(data.at) || 0) > 35 * 864e5) return self.registration.showNotification("Bom dia! Abra o Sallos", Object.assign(base, { body: "Faz tempo que o app não abre. Abra para atualizar os avisos." }));
   if (ja) { const ab = await self.registration.getNotifications({ tag: "sallos-resumo" }); if (ab.length) return; }
   return self.registration.showNotification("Bom dia! Dia livre no Sallos", Object.assign(base, { body: "Nenhum plantão nem conta para hoje." }));
 }
