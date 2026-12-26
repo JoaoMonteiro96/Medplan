@@ -144,7 +144,7 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   {
     const A = await abrir({ dados: comPrazo() }); await lancar(A.p); await A.p.click('#lz-pag'); await A.p.waitForTimeout(400); await prazo(A.p, 60);
     const dica = await A.p.evaluate(() => (document.querySelector('#lz-prazo-todos') || {}).innerText || '');
-    ok(/3 plantões/.test(dica), 'Mudar: a tela diz para quantos o prazo novo vale ("' + dica + '")'); await foto(A.p, 'prazo-passo2');
+    ok(/os plantões que ainda não caíram/.test(dica), 'Mudar: a tela diz que o prazo novo vale para os outros ("' + dica + '")'); await foto(A.p, 'prazo-passo2');
     const r = await pe(A.p); ok(r.b === 'Pronto', 'Mudar sem marcar dia: o botão é "' + r.b + '"');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(600); const av = await aviso(A.p); await foto(A.p, 'prazo-pronto');
     let d = await guardado(A.p); const v = d.vinculos[0];
