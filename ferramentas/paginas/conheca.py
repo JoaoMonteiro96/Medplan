@@ -42,7 +42,7 @@ ETAPAS = [
   ('Qual turno?', 'Toque em SN, o plantão da noite.'),
   ('Que dia?', 'Toque no 26.'),
   ('Tem mais? Marque junto', 'Toque também no 27.'),
-  ('Agora é só lançar', 'Toque em Lançar 2.'),
+  ('Agora é só lançar', 'Toque em Lançar.'),
  ], ('Pronto, está na agenda', 'Dias 26 e 27. O Sallos já sabe quanto e quando vai cair.', 'Agora, receba')),
  ('Receber', 'Saiba o que já caiu', [
   ('O Hospital Central pagou?', 'Toque em Sim.'),
