@@ -36,7 +36,7 @@ def fazer(saida):
     def foto(m):
         imgs[m[1]] = "data:image/webp;base64," + b64(f"conheca/img/{m[1]}.webp")
         return f'data-f="{m[1]}"'
-    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 28, len(imgs)
+    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 29, len(imgs)
     s = re.sub(r'href="/', 'href="https://sallos.com.br/', s)
     s = troca(s, "if(e){$('fim')", "if(e&&!window.__editando){$('fim')", 1)
     fim = '<!-- Daqui para baixo: letras, imagens e o modo de edição. Não precisa mexer. -->\n'
