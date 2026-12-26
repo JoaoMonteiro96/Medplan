@@ -34,8 +34,8 @@ async function caso(nav, s, largura, fotos) {
   const txt = (p) => p.innerText('.auth-card');
   const preencher = async (p) => {
     await p.click('.auth-tabs button:has-text("Criar conta")');
-    await p.fill('#auth-nome', 'Ana Souza'); await p.fill('#auth-email', 'medica@exemplo.com'); await p.fill('#auth-nasc', '1990-05-20'); await p.selectOption('#auth-espec', 'Pediatria');
-    await p.fill('#auth-senha', 'segredo123'); await p.fill('#auth-senha2', 'segredo123'); await p.check('#auth-aceite');
+    await p.fill('#auth-nome', 'Ana Souza'); await p.fill('#auth-email', 'medica@exemplo.com');
+    await p.fill('#auth-senha', 'segredo123'); await p.check('#auth-aceite');
   };
   // 1) criar: tela própria, espera de 60 s, ainda não confirmou, voltar do e-mail entra sozinho
   let { ctx, p } = await abrir(); await preencher(p); await p.click('.auth-btn'); await p.waitForSelector('#auth-confirme');
@@ -46,7 +46,7 @@ async function caso(nav, s, largura, fotos) {
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.auth-card button')].every((b) => b.getBoundingClientRect().height >= 44 && b.scrollWidth <= b.clientWidth + 1)), 'algo fora da tela ou botão pequeno' + L);
   await p.click('#auth-outro-email'); await p.waitForSelector('#auth-nome'); ok((await p.inputValue('#auth-nome')) === 'Ana Souza', 'corrigir o e-mail devia manter o que foi digitado' + L);
   // 2) tocou em Criar conta de novo em menos de 1 minuto (o caso da foto): nada em inglês
-  await p.evaluate(() => { window.__criar = 'rapido'; }); await p.fill('#auth-senha2', 'segredo123'); await p.click('.auth-btn'); await p.waitForSelector('#auth-confirme');
+  await p.evaluate(() => { window.__criar = 'rapido'; }); await p.click('.auth-btn'); await p.waitForSelector('#auth-confirme');
   ok(!/security purposes|seconds/i.test(await txt(p)), 'aviso em inglês' + L); ok(/em 2\d s/.test(await p.innerText('#auth-reenviar')), 'devia usar os segundos que a nuvem pediu' + L);
   await p.evaluate(() => { window.__confirmado = true; document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForSelector('.auth-card', { state: 'detached', timeout: 8000 }).catch(() => falhas.push('voltar do e-mail devia entrar sozinho' + L));
   await ctx.close();

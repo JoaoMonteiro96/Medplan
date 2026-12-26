@@ -7,7 +7,7 @@
 //  6. "Outro valor?" abre com o cursor no valor; Evento abre com o cursor no nome; "Entender" com o texto no meio
 //  7. computador: a busca abre Recebimentos já no hospital
 //  8. Novo investimento: campo que falta avisa, código exato é reconhecido, salvar confirma com Desfazer
-//  9. médico novo (simulação de quem vem de app de escala): data de nascimento digitada, cursor no valor do plantão,
+//  9. médico novo (simulação de quem vem de app de escala): cursor no valor do plantão,
 //     Voice responde as horas do mês perguntado e separa duas escalas ditas numa frase, mesmo sem conhecer os hospitais
 // Uso: node ferramentas/testes/pratico-dez25.cjs [fotos]   (fotos salva em ferramentas/saida/pratico25)
 process.env.TZ = 'America/Bahia';
@@ -164,38 +164,6 @@ const mais = async (p, aba) => { await p.click('button[aria-label="Mais seções
     await ctx.close(); }
 
   // ---------- 9. médico novo
-  { // 9a. criar conta: a data de nascimento é digitada (8 números), sem o calendário do celular
-    const MOCK = `(() => { window.__chamadas = []; window.supabase = { createClient: () => ({
-      auth: { getSession: async () => ({ data: { session: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}),
-        signUp: async (a) => { window.__chamadas.push(['criar', a.email, (a.options || {}).data || null]); return { data: { session: null, user: { id: 'u1', identities: [{}] } }, error: null }; },
-        signInWithPassword: async () => ({ data: {}, error: { message: 'Invalid login credentials' } }), resend: async () => ({ error: null }), resetPasswordForEmail: async () => ({ error: null }), updateUser: async () => ({ error: null }) },
-      from: () => ({ select: () => ({ then: (ok) => ok({ data: [], error: null }) }) }), rpc: async () => ({ data: null, error: null }) }) }; })();`;
-    const ctx = await nav.newContext({ viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });
-    await ctx.route('**/libs/supabase-2.45.4.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: MOCK }));
-    await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
-    await ctx.addInitScript(() => { if (sessionStorage.getItem('teste')) return; sessionStorage.setItem('teste', '1'); localStorage.clear(); localStorage.setItem('mediplan-uso-off', '1'); });
-    const p = await ctx.newPage(); const erros = []; p.on('pageerror', (e) => erros.push(e.message));
-    await p.goto(s.url); await p.waitForSelector('.auth-card', { timeout: 15000 }); await p.waitForTimeout(2600); await p.addStyleTag({ content: '#splash{display:none!important}' });
-    await p.evaluate(() => [...document.querySelectorAll('.auth-tabs button')].find((b) => /Criar conta/.test(b.innerText)).click()); await p.waitForTimeout(300);
-    const campo = await p.evaluate(() => { const e = document.querySelector('#auth-nasc'); return { tipo: e.type, teclado: e.inputMode, dica: e.placeholder, letra: parseFloat(getComputedStyle(e).fontSize) }; });
-    ok(campo.tipo === 'text' && campo.teclado === 'numeric' && campo.dica === 'dd/mm/aaaa', 'nascimento: campo de digitar, com teclado de números: ' + JSON.stringify(campo));
-    ok(campo.letra >= 16, 'nascimento: letra de 16 px ou mais (sem zoom no iPhone): ' + campo.letra);
-    await p.click('#auth-nasc'); await p.keyboard.type('20051990'); await p.waitForTimeout(150);
-    ok((await p.inputValue('#auth-nasc')) === '20/05/1990', 'digitando 20051990 aparece 20/05/1990: ' + await p.inputValue('#auth-nasc'));
-    await foto(p, 'nascimento-390');
-    for (let i = 0; i < 4; i++) await p.keyboard.press('Backspace');
-    ok((await p.inputValue('#auth-nasc')) === '20/05', 'apagar o ano leva a barra junto: ' + await p.inputValue('#auth-nasc'));
-    await p.keyboard.press('Backspace'); await p.keyboard.press('Backspace'); await p.keyboard.press('Backspace');
-    ok((await p.inputValue('#auth-nasc')) === '2', 'e continua apagando pela outra barra: ' + await p.inputValue('#auth-nasc'));
-    await p.fill('#auth-nasc', ''); await p.click('#auth-nasc'); await p.keyboard.type('31/02/1990');
-    await p.fill('#auth-nome', 'Ana Souza'); await p.fill('#auth-email', 'medica@exemplo.com'); await p.selectOption('#auth-espec', { index: 1 });
-    await p.fill('#auth-senha', 'segredo124'); await p.fill('#auth-senha2', 'segredo124'); await p.check('#auth-aceite'); await p.click('.auth-btn'); await p.waitForTimeout(400);
-    ok(/data de nascimento/i.test(await p.evaluate(() => document.querySelector('.auth-card').innerText)) && (await p.evaluate(() => window.__chamadas.length)) === 0, 'dia que não existe (31/02) não passa');
-    await p.fill('#auth-nasc', ''); await p.click('#auth-nasc'); await p.keyboard.type('20051990'); await p.click('.auth-btn'); await p.waitForTimeout(700);
-    const ch = await p.evaluate(() => window.__chamadas[0] || null);
-    ok(!!ch && ch[2] && ch[2].nascimento === '1990-05-20', 'a conta guarda a data como antes (1990-05-20): ' + JSON.stringify(ch && ch[2] && ch[2].nascimento));
-    await p.evaluate(() => { const e = document.querySelector('#auth-nasc'); if (e) e.blur(); });
-    ok(erros.length === 0, 'criar conta sem erros: ' + erros.join(' | ')); await ctx.close(); }
   { // 9b. hospital novo: no passo do dinheiro o cursor já está no valor
     const { ctx, p, erros } = await abrirApp(nav, s.url, {}); await p.waitForTimeout(900);
     await p.click('.dock .dk-novo'); await p.waitForTimeout(500); await p.click('.add-op[data-add="plantao"]'); await p.waitForSelector('#lancar-sheet'); await p.waitForTimeout(500);

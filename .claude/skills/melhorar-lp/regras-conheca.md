@@ -44,3 +44,9 @@ Resumo para os comandos `/lp-*` e `/melhorar-lp`. Se algo aqui for diferente do 
 4. Publicar só com "ok", "pode" ou "faça". Depois, conferir no ar.
 5. Mudou a página: novo arquivo para o irmão dele (`ferramentas/paginas/rascunho.py`).
 6. Falar com o João em português simples, poucas linhas, sem termo técnico.
+
+## Aprovado em 26/12/2026 (4ª rodada, no ar)
+
+- Abertura que responde ao toque (dois hospitais pagaram, um boleto; o caixa muda).
+- Teste com Lançar, Cobrar e Investir; os mesmos hospitais e valores na página inteira.
+- Cadastro só com nome, e-mail e senha, além do Google.

@@ -104,7 +104,7 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
       for (let i = 0; i < 6; i++) { await p.evaluate(() => document.getElementById("ga").click()); await p.waitForTimeout(i === 4 ? 1400 : i === 5 ? 250 : 480); } await p.setViewportSize({ width: 390, height: 740 }); await p.waitForTimeout(100);
       ok(await p.evaluate(() => getComputedStyle(document.getElementById("gv")).visibility === "visible"), "a conta não para quando a altura da tela muda"); }),
     fora ? 0 : nova({ viewport: { width: 390, height: 800 } }, async (p) => { // "Criar minha conta" abre em Criar conta, e "Entrar" em Entrar
-      await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); for (const [q, t] of [["?criar=1", "criar"], ["", "entrar"]]) { await p.goto(s.url + q); const v = await p.waitForSelector(t === "criar" ? "#auth-senha2" : ".auth-card", { timeout: 9000 }).then(() => p.$$("#auth-senha2")).catch(() => null); ok(v && !!v.length === (t === "criar"), "app abre em " + t + " (" + q + ")"); } }),
+      await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); for (const [q, t] of [["?criar=1", "criar"], ["", "entrar"]]) { await p.goto(s.url + q); const v = await p.waitForSelector(t === "criar" ? "#auth-nome" : ".auth-card", { timeout: 9000 }).then(() => p.$$("#auth-nome")).catch(() => null); ok(v && !!v.length === (t === "criar"), "app abre em " + t + " (" + q + ")"); } }),
   ]); }
   await b.close(); s.fechar(); console.log(falhas ? falhas + " falhas" : "Tudo certo"); process.exit(falhas ? 1 : 0);
 })();
