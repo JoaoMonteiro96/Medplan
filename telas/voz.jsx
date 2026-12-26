@@ -2,7 +2,7 @@
 // Etapa 1: regras no aparelho (interpretarFala). Etapa 2: se as regras não ficam seguras e a pessoa está logada, a função "voz"
 // do Supabase devolve só uma ficha. Etapa 3: o app confere a ficha e mostra a confirmação. Nada é gravado sem "Confirmar".
 import React, { useState, useEffect, useRef } from "react";
-import { MONTHS_PT, diasAtivos, EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
+import { MONTHS_PT, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
 
 const VOZ_URL = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/voz";
 const pad = (n) => String(n).padStart(2, "0");
@@ -821,6 +821,8 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
 
   const jaTem = (x, d) => !!(x.vid && shifts.some((s) => s.vinculoId === x.vid && s.date === d && (!x.periodo || !s.periodo || s.periodo === x.periodo)));
   const serieNovas = (x) => datasSerie(x).filter((d) => !jaTem(x, d));
+  // 25/12/2026: plantão novo no mesmo horário de outro trabalho: a confirmação avisa, sem travar
+  const bateDe = (x) => (x && x.acao === "novo" && x.data && !x.dup ? mesmoHorarioTxt(mesmoHorario({ datas: x.cada > 0 ? serieNovas(x) : [x.data], faixa: faixaTurno({ periodo: x.periodo, hours: x.horas }), shifts, presencas, vinculos })) : "");
   // o que falta para poder confirmar
   const faltaDe = (x) => {
     if (!x || x.acao === "pergunta") return "";
@@ -974,6 +976,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
                 <div className="fala-serie" id="voz-serie"><b>{novas.length} {novas.length === 1 ? "plantão" : "plantões"}{ja > 0 ? ` · ${ja} já ${ja === 1 ? "estava" : "estavam"} na agenda` : ""}</b><span>{ds.map((d) => <i key={d} className={jaTem(x, d) ? "ja" : ""}>{dm(d)}</i>)}</span>{ds.length >= 40 && <small>No máximo 40 de uma vez.</small>}</div>
               </>); })()}
             <div className="fala-l"><span>Turno</span><div className="fala-chips">{TURNOS.map(([p, rot, h]) => { const on = p ? x.periodo === p : !x.periodo && x.horas === h; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => set({ periodo: p, horas: h })}>{rot}</button>; })}{!x.periodo && x.horas !== 24 && <b className="fala-h">{fmtHoras(x.horas)}</b>}</div></div>
+            {bateDe(x) && <div className="fala-bate" id="voz-bate" role="status"><IconClock size={16} /><span>{bateDe(x)}</span></div>}
             <label className="fala-l"><span>Valor do plantão (R$)</span><MoneyInput id="voz-valor" value={x.valor || ""} onChange={(v) => setR((y) => ({ ...y, valor: Number(v) || 0 }))} /></label>
             {!x.vid && x.nomeNovo.trim() && <div className="fala-l" id="voz-prazo"><span>Quando esse hospital costuma pagar?</span><PrazoPicker unit="dias" value={prazoDe(x)} onChange={(v) => setR((y) => ({ ...y, prazo: v }))} /></div>}
           </>

@@ -10759,7 +10759,12 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .lz-sub s{width:46px;height:28px;border-radius:14px;background:var(--surface-3);position:relative;transition:background .2s}.lz-sub s::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:3px;left:3px;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}.lz-sub s.on{background:#15803D}.lz-sub s.on::after{transform:translateX(18px)}
 .lz-conta{margin:12px 0 0;padding:6px 16px;border-radius:18px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair)}.lz-conta div{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;color:var(--text-dim)}.lz-conta dd{margin:0;font:500 14px Manrope,sans-serif;font-variant-numeric:tabular-nums}.lz-conta .t{border-top:1px solid var(--hair);margin-top:2px;padding:9px 0;color:var(--text);font-weight:600}.lz-conta .t dd{font:700 16px Manrope,sans-serif;color:var(--verde-t)}
 .lz-dd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 1.35fr;gap:7px}.lz-dd button{height:46px;border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);font:600 15px Manrope,sans-serif;padding:0}.lz-dd .on{box-shadow:inset 0 0 0 2px #15803D;background:color-mix(in srgb,#15803D 5%,var(--surface));color:var(--verde-t)}
-.app .lz-sub input:focus{outline:0;box-shadow:inset 0 0 0 2px #15803D}.lz-cai{font-size:14px;color:var(--text-dim);margin-top:10px}.lz-cai b{color:var(--text);font-weight:600}
+.app .lz-sub input:focus{outline:0;box-shadow:inset 0 0 0 2px #15803D}.lz-cai{font-size:14px;color:var(--text-dim);margin-top:10px}
+.lz-bate,.app .fala-bate{display:flex;align-items:flex-start;gap:8px;background:#FFFBEB;color:#92400E;font-size:13px;line-height:1.35;font-weight:500}
+.lz-bate{padding:10px 18px;border-top:1px solid #FDE68A;flex-shrink:0}.app .fala-bate{padding:10px 12px;border-radius:12px;border:1px solid #FDE68A;margin:2px 0 10px}
+.lz-bate svg,.app .fala-bate svg{flex-shrink:0;margin-top:1px}
+:root[data-theme="dark"] .lz-bate,:root[data-theme="dark"] .app .fala-bate{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#FBBF24}
+@media (min-width:1000px){.lz-bate{padding-inline:28px}}@media (max-width:374px){.lz-bate{padding-inline:14px}}.lz-cai b{color:var(--text);font-weight:600}
 .lz .pz .plf-t{border:0;box-shadow:inset 0 0 0 1px var(--border);border-radius:14px}.lz .pz .plf-t.on{box-shadow:inset 0 0 0 2px #15803D}
 .lz.ed .lz-corpo{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.lz.ed .mini-form{background:none;border:0;padding:0;margin:0}
 @media (max-width:374px){.lz-corpo{padding-inline:14px}.lz-lug{margin-inline:-14px;padding-inline:14px}.lz-seg button{font-size:12px}.lz-dias button{height:39px}.lz-dias b{width:34px;height:34px}.lz-tur{gap:6px}.lz-pe{padding-inline:14px;gap:10px}.app .lz-pe .btn{min-width:116px}.lz-sub{font-size:13px}}
@@ -11010,6 +11015,37 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 
 // ================= adicionar: uma só porta de entrada (plantão, cargo, receitas, despesa) =================
 // turno de um plantão, para saber se é "o mesmo": SD com SD, SN com SN; sem turno marcado, vale o número de horas
+// 25/12/2026 (pedido do João): avisar quando dois trabalhos caem no mesmo horário. Cada turno vira horas do dia (a noite passa da meia-noite).
+// Plantão "Outro" (só as horas, sem turno) não tem horário conhecido: não avisa. Plantão passado a um colega e dia não trabalhado ficam de fora.
+const faixaTurno = (e) => {
+  if (!e || e.off || e.passado) return null;
+  if (e.periodo === "SD") return [7, 19]; if (e.periodo === "SN") return [19, 31];
+  if (e.turno === "manha") return [7, 13]; if (e.turno === "tarde") return [13, 19]; if (e.turno === "noite") return [19, 31]; if (e.turno === "dia") return [7, 19];
+  return Number(e.hours || e.previsto) >= 24 ? [7, 31] : null;
+};
+const TURNO_DITO = { manha: "manhã", tarde: "tarde", noite: "noite", dia: "dia todo" };
+function mesmoHorario({ datas, faixa, shifts = [], presencas = [], vinculos = [] }) {
+  if (!faixa || !datas || !datas.length) return [];
+  const dias = new Set(datas), nome = Object.fromEntries(vinculos.map((v) => [v.id, v.nome])), out = [];
+  const bate = (f) => !!f && f[0] < faixa[1] && faixa[0] < f[1];
+  shifts.forEach((x) => { if (dias.has(x.date) && bate(faixaTurno(x))) out.push({ date: x.date, nome: nome[x.vinculoId] || "", rot: x.periodo || "24h" }); });
+  const meses = [...new Set(datas.map((d) => d.slice(0, 7)))];
+  vinculos.forEach((v) => {
+    if (v.tipo !== "mensal") return;
+    const t0 = ((v.escala || []).find((x) => Number(x.horas) > 0) || {}).turno;
+    presencas.forEach((p) => { if (p.vinculoId === v.id && dias.has(p.date) && Number(p.hours) > 0 && bate(faixaTurno({ turno: t0, hours: p.hours }))) out.push({ date: p.date, nome: v.nome, rot: TURNO_DITO[t0] || "" }); });
+    meses.forEach((mk) => escalaDoMes(v, Number(mk.slice(0, 4)), Number(mk.slice(5, 7)) - 1).forEach((e) => {
+      if (!e.off && dias.has(e.date) && !presencas.some((p) => p.vinculoId === v.id && p.date === e.date) && bate(faixaTurno(e))) out.push({ date: e.date, nome: v.nome, rot: TURNO_DITO[e.turno] || "" });
+    }));
+  });
+  return out.sort((x, y) => x.date.localeCompare(y.date));
+}
+const mesmoHorarioTxt = (l) => {
+  if (!l || !l.length) return "";
+  const dm = (d) => d.slice(8) + "/" + d.slice(5, 7), dias = [...new Set(l.map((x) => x.date))];
+  if (dias.length === 1) return `Em ${dm(dias[0])} você já tem ${l[0].nome}${l[0].rot ? " " + l[0].rot : ""} nesse horário`;
+  return `Em ${dias.length} dias você já tem trabalho nesse horário: ${dias.slice(0, 3).map(dm).join(", ")}${dias.length > 3 ? "…" : ""}`;
+};
 const turnoChave = (s) => (s && s.periodo) || "h" + (Number(s && (s.passado ? s.horasAntes : s.hours)) || 0);
 const isoDe = (d) => dateStr(d.getFullYear(), d.getMonth(), d.getDate());
 const segundaDe = (iso) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; };
@@ -14024,7 +14060,11 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
     const base = uid();
     if (!addPlantao({ local: r.v.nome, gross: r.gross, hours: r.hours, prazoDias: r.prazoDias, datas: [iso], periodo: r.periodo || undefined, base })) { avisar(`${r.v.nome}${r.periodo ? " " + r.periodo : ""} já está neste dia`); return; }
     vibrar && vibrar(10);
-    avisar(`Plantão no ${r.v.nome} lançado`, () => removeShift(base + "-0"));
+    // mesmo horário de outro trabalho do dia (25/12/2026): lança igual, mas o aviso diz com quem bate
+    const fx = faixaTurno({ periodo: r.periodo, hours: r.hours }), turnoDe = (e) => (e._kind === "presenca" ? ((((vinculoMap || {})[e.vinculoId] || {}).escala || []).find((x) => Number(x.horas) > 0) || {}).turno : e.turno);
+    const bt = fx ? (entriesByDay[Number(iso.slice(8))] || []).find((e) => { const f = faixaTurno({ ...e, turno: turnoDe(e) }); return !!f && f[0] < fx[1] && fx[0] < f[1]; }) : null;
+    const btNome = bt ? `${((vinculoMap || {})[bt.vinculoId] || {}).nome || "outro trabalho"}${bt.periodo ? " " + bt.periodo : TURNO_DITO[turnoDe(bt)] ? " " + TURNO_DITO[turnoDe(bt)] : ""}` : "";
+    avisar(bt ? `Lançado · bate com ${btNome}` : `Plantão no ${r.v.nome} lançado`, () => removeShift(base + "-0"));
   };
   // cargo fixo no dia (29/11/2026): um toque anota as horas daquele dia; a edição do cargo abre no próprio dia
   const cargosDia = vinculos.filter((v) => v.tipo === "mensal").map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
@@ -14886,7 +14926,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { turnoChave, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { turnoChave, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
