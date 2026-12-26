@@ -250,7 +250,10 @@ const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const Seta = ({ dir }) => <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true" className="rc-seta"><path d={dir === "desc" ? "M1.5 3.5 5 7l3.5-3.5" : "M1.5 6.5 5 3l3.5 3.5"} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, hojeIso, editKey, setEditKey, editor, onCobrar, onApagarPlantoes }) {
-  const [sit, setSit] = useState("todos"), [hosp, setHosp] = useState(""), [ord, setOrd] = useState(null), [tudo, setTudo] = useState(false);
+  const [sit, setSit] = useState("todos"), [ord, setOrd] = useState(null), [tudo, setTudo] = useState(false);
+  // hospital pedido pela busca (Ctrl K): a tabela já abre filtrada nele; se a tela já estava aberta, o pedido chega pelo evento
+  const [hosp, setHosp] = useState(() => { try { const h = window.__rcHospPedido || ""; window.__rcHospPedido = ""; return h; } catch (e) { return ""; } });
+  useEffect(() => { const f = (e) => { setHosp(e.detail || ""); setSit("todos"); try { window.__rcHospPedido = ""; } catch (x) {} }; window.addEventListener("sallos-rc-hosp", f); return () => window.removeEventListener("sallos-rc-hosp", f); }, []);
   // caixas por tipo (plantões, cargos fixos, renda extra, dividendos): abrem e fecham; dividendos começam fechados
   const [fech, setFech] = useState({ div: true });
   // por padrão, só o essencial; "Mais colunas" mostra bruto, imposto e R$ por hora (fica lembrado no aparelho)

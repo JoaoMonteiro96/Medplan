@@ -6,7 +6,15 @@ import * as ReactDOM from "react-dom/client";
 // telas que só baixam quando a pessoa abre (pasta telas/); enquanto baixam, aparece um espaço vazio do tamanho da tela
 // se a tela não baixar (sem internet e ainda não guardada, ou o app foi atualizado enquanto estava aberto), mostra um aviso com Atualizar
 const TelaNaoAbriu = () => <div className="tela-erro card" role="alert"><b>Não deu para abrir esta tela agora.</b><span>Confira a internet e toque em Atualizar.</span><button type="button" className="btn btn-primary sm" onClick={() => location.reload()}>Atualizar</button></div>;
-const telaDepois = (carregar) => { const T = React.lazy(() => carregar().catch(() => ({ default: TelaNaoAbriu }))); const C = (props) => <React.Suspense fallback={<div className="tela-carregando" aria-busy="true" role="status" aria-label="Abrindo"><i className="giro grande" aria-hidden="true" /></div>}><T {...props} /></React.Suspense>; C.carregar = carregar; return C; };
+// 25/12/2026: quando o pedaço já baixou (o app baixa todos por trás logo que abre), a tela entra direto, sem passar pela rodinha:
+// o React segura por 0,3 s toda tela que passou pela rodinha, mesmo com o pedaço pronto. Vale para a vida inteira daquela abertura (useState), para a tela não ser montada duas vezes.
+const telaDepois = (carregar) => {
+  let Pronta = null;
+  const trazer = () => carregar().then((m) => { if (m && m.default) Pronta = m.default; return m; });
+  const T = React.lazy(() => trazer().catch(() => ({ default: TelaNaoAbriu })));
+  const C = (props) => { const [Direta] = useState(() => Pronta);
+    return Direta ? <Direta {...props} /> : <React.Suspense fallback={<div className="tela-carregando" aria-busy="true" role="status" aria-label="Abrindo"><i className="giro grande" aria-hidden="true" /></div>}><T {...props} /></React.Suspense>; };
+  C.carregar = trazer; return C; };
 const ImportTab = telaDepois(() => import("./telas/importar.jsx"));
 const ContabTab = telaDepois(() => import("./telas/impostos.jsx"));
 const AnaliseAtivo = telaDepois(() => import("./telas/analise.jsx"));
@@ -28,7 +36,7 @@ const VozSheet = telaDepois(() => import("./telas/voz.jsx"));
 const LancarSheet = telaDepois(() => import("./telas/lancar.jsx"));
 // 23/12/2026: treino "Toque guiado" (lançar um plantão em 7 toques)
 const Treino = telaDepois(() => import("./telas/treino.jsx"));
-const TELAS_DEPOIS = [LancarSheet, Treino, VozSheet, ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno];
+const TELAS_DEPOIS = [LancarSheet, Treino, VozSheet, ImportTab, ContabTab, AnaliseAtivo, Retrospectiva, BoasVindas, InvestmentsTab, GoalsTab, VisaoAno, BuscaGeral, RecebimentosPc, QuemDeve, QuemDeveTela, PlantoesResumoPc];
 
 const STORAGE_KEY = "mediplan-data-v2";
 const ESTRAGADO_KEY = "mediplan-data-estragado"; // cópia do texto que não abriu (12/12/2026)
@@ -1538,7 +1546,7 @@ const vibraLigado = () => { try { return localStorage.getItem("mediplan-vibrar-o
 const vibrar = (ms = 8) => { try { vibraLigado() && navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 // marca/desmarca e avisa; com silencioso=true não mostra aviso (usado no "Recebi todos")
 // confirmação com movimento (12/12/2026): marca a linha/cartão, espera a animação e só então muda o dado
-function comSaida(e, seletor, classe, fn, ms = 380) {
+function comSaida(e, seletor, classe, fn, ms = 240) {
   const b = e && e.currentTarget, alvo = b && b.closest(seletor);
   if (!alvo || prefersReducedMotion() || alvo.classList.contains(classe)) { if (!alvo || !alvo.classList.contains(classe)) fn(); return; }
   alvo.classList.add(classe); if (b.classList.contains("xl-check")) b.classList.add("on", "pop");
@@ -1667,13 +1675,17 @@ function comCentavos(txt) {
   const m = txt.match(/^(.*\d)(,\d{2})(\D*)$/);
   return m ? <>{m[1]}<span className="cent">{m[2]}</span>{m[3]}</> : txt;
 }
-function CountUp({ value, format = fmtBRL, duration = 650 }) {
+// 25/12/2026: com "chave", o número lembra o último valor mostrado nesta abertura do app: ao voltar para a tela ele já aparece certo
+// (antes recomeçava de R$ 0 a cada volta e o saldo só se lia depois de quase meio segundo). Conta na primeira vez e quando o valor muda.
+const ULTIMO_VISTO = {};
+const TELAS_VISTAS = new Set(); // telas já abertas desde que o app abriu: na volta, os gráficos já vêm prontos (não se desenham de novo)
+function CountUp({ value, format = fmtBRL, duration = 650, chave = null }) {
   const target = Number(value) || 0;
-  const [shown, setShown] = useState(() => (prefersReducedMotion() ? target : 0));
-  const cur = useRef(prefersReducedMotion() ? target : 0);
+  const [shown, setShown] = useState(() => (prefersReducedMotion() ? target : chave && chave in ULTIMO_VISTO ? ULTIMO_VISTO[chave] : 0));
+  const cur = useRef(shown);
   useEffect(() => {
     const from = cur.current, to = target;
-    const finish = () => { cur.current = to; setShown(to); };
+    const finish = () => { cur.current = to; if (chave) ULTIMO_VISTO[chave] = to; setShown(to); };
     if (from === to) return;
     if (prefersReducedMotion() || document.hidden || typeof requestAnimationFrame !== "function") { finish(); return; }
     let raf = 0, start = null;
@@ -2581,18 +2593,37 @@ function ValorCaiuSheet({ v, onSalvar, onClose }) {
   useVoltar(true, onClose);
   const [valor, setValor] = useState(v.esperado || 0);
   const n = numOf(valor) || 0, dif = n - (v.esperado || 0);
+  // 25/12/2026: a janela existe para digitar um valor: o cursor já vai para o campo, com o número selecionado (digitar troca; antes era preciso tocar no campo e apagar)
+  useEffect(() => { const t = setTimeout(() => { try { const el = document.getElementById("valor-caiu-v"); if (el) { el.focus(); el.select(); } } catch (e) {} }, 340); return () => clearTimeout(t); }, []);
+  const salvar = () => { if (n > 0) { onSalvar(n); onClose(); } };
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet vcaiu" role="dialog" aria-modal="true" aria-label="Quanto caiu na conta?" id="valor-caiu" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="sheet-title">Quanto caiu na conta?</div>
         <div className="vcaiu-sub">{v.nome} · esperado <span className="mono">{fmtBRL(v.esperado || 0)}</span></div>
-        <label className="field"><span>Valor que caiu</span><MoneyInput id="valor-caiu-v" value={valor} onChange={setValor} /></label>
+        <label className="field"><span>Valor que caiu</span><MoneyInput id="valor-caiu-v" value={valor} onChange={setValor} enterKeyHint="done" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); salvar(); } }} /></label>
         {n > 0 && Math.abs(dif) > 0.5 && <div className={"cxp-res" + (dif < 0 ? " neg" : "")} id="valor-caiu-dif">{dif < 0 ? "Veio " + fmtBRL(-dif) + " a menos" : "Veio " + fmtBRL(dif) + " a mais"}</div>}
-        <div className="vcaiu-bt"><button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button><button type="button" className="btn btn-primary" id="valor-caiu-ok" disabled={!(n > 0)} onClick={() => { onSalvar(n); onClose(); }}>Salvar</button></div>
+        <div className="vcaiu-bt"><button type="button" className="btn btn-ghost" onClick={onClose}>Cancelar</button><button type="button" className="btn btn-primary" id="valor-caiu-ok" disabled={!(n > 0)} onClick={salvar}>Salvar</button></div>
       </div>
     </div>
   );
+}
+// 25/12/2026: data de nascimento digitada (dd/mm/aaaa, teclado de números) no lugar do calendário do celular: chegar em 1990 rolando o
+// calendário leva uns 15 s; digitar 8 números leva 4. Guarda como antes (AAAA-MM-DD) e aceita esse formato colado ou preenchido pelo celular.
+function DataDigitada({ value, onChange, ...resto }) {
+  const paraTela = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "");
+  const [txt, setTxt] = useState(() => paraTela(value));
+  useEffect(() => { if (/^\d{4}-\d{2}-\d{2}$/.test(value || "") && paraTela(value) !== txt) setTxt(paraTela(value)); }, [value]);
+  const mudar = (cru) => {
+    const iso = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(cru);
+    const d = iso ? iso[3] + iso[2] + iso[1] : String(cru).replace(/\D/g, "").slice(0, 8);
+    setTxt(d.length > 4 ? d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4) : d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d);
+    let v = "";
+    if (d.length === 8) { const dia = Number(d.slice(0, 2)), mes = Number(d.slice(2, 4)), ano = Number(d.slice(4)), x = new Date(ano, mes - 1, dia); if (x.getFullYear() === ano && x.getMonth() === mes - 1 && x.getDate() === dia) v = d.slice(4) + "-" + d.slice(2, 4) + "-" + d.slice(0, 2); }
+    onChange(v);
+  };
+  return <input {...resto} type="text" inputMode="numeric" placeholder="dd/mm/aaaa" maxLength={10} value={txt} onChange={(e) => mudar(e.target.value)} />;
 }
 // quem criou a conta antes de 18/12/2026 não tem nome, nascimento e especialidade: pede uma vez (volta em 3 dias com "Agora não")
 // conta aberta pelo Google: não passou pelos campos de "Criar conta"
@@ -2624,7 +2655,7 @@ function PerfilSheet({ inicial = {}, onSalvar, onDepois: depois0, obrigatorio = 
         <div className="sheet-title">Complete seu cadastro</div>
         <div className="vcaiu-sub">{obrigatorio ? "Falta pouco para começar. Leva 20 segundos." : "Leva 20 segundos e nos ajuda a melhorar o Sallos para a sua área."}</div>
         <div className="field"><label htmlFor="perfil-nome">Nome completo</label><input id="perfil-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-        <div className="field"><label htmlFor="perfil-nasc">Data de nascimento</label><input id="perfil-nasc" type="date" autoComplete="bday" min="1920-01-01" max={nascMax} value={nasc} onChange={(e) => setNasc(e.target.value)} /></div>
+        <div className="field"><label htmlFor="perfil-nasc">Data de nascimento</label><DataDigitada id="perfil-nasc" autoComplete="bday" value={nasc} onChange={setNasc} /></div>
         <div className="field"><label htmlFor="perfil-espec">Especialidade</label><select id="perfil-espec" value={espec} onChange={(e) => setEspec(e.target.value)}><option value="" disabled>Escolha</option><option>Clínico geral</option>{ESPECIALIDADES.map((x) => <option key={x}>{x}</option>)}<option disabled>──────────</option>{ESPEC_OUTRAS.map((x) => <option key={x}>{x}</option>)}</select></div>
         {espec === "Outra especialidade" && <div className="field"><label htmlFor="perfil-espec-outra">Qual especialidade?</label><input id="perfil-espec-outra" type="text" maxLength={60} value={especOutra} onChange={(e) => setEspecOutra(e.target.value)} placeholder="Escreva aqui" /></div>}
         {msg && <div className="note-warn" id="perfil-msg" style={{ margin: "4px 0 10px" }}>{msg}</div>}
@@ -3442,7 +3473,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         {mode !== "confirme" && (<>
         {mode !== "nova" && (<><label htmlFor="auth-email">E-mail</label><input id="auth-email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
         {mode === "criar" && (<>
-          <div><label htmlFor="auth-nasc">Data de nascimento</label><input id="auth-nasc" type="date" required autoComplete="bday" min="1920-01-01" max={nascMax} value={nasc} onChange={(e) => setNasc(e.target.value)} /></div>
+          <div><label htmlFor="auth-nasc">Data de nascimento</label><DataDigitada id="auth-nasc" required autoComplete="bday" value={nasc} onChange={setNasc} /></div>
           <div><label htmlFor="auth-espec">Especialidade</label><select id="auth-espec" value={espec} onChange={(e) => setEspec(e.target.value)} className={espec ? "" : "vazio"}><option value="" disabled>Escolha</option><option>Clínico geral</option>{ESPECIALIDADES.map((x) => <option key={x}>{x}</option>)}<option disabled>──────────</option>{ESPEC_OUTRAS.map((x) => <option key={x}>{x}</option>)}</select></div>
           {espec === "Outra especialidade" && <div><label htmlFor="auth-espec-outra">Qual especialidade?</label><input id="auth-espec-outra" type="text" autoCapitalize="sentences" maxLength={60} value={especOutra} onChange={(e) => setEspecOutra(e.target.value)} placeholder="Escreva aqui" autoFocus /></div>}
         </>)}
@@ -3564,6 +3595,10 @@ function App() {
   const [activeTab, setActiveTab] = useState("inicio");
   const [selectedDay, setSelectedDay] = useState(null);
   const [navDir, setNavDir] = useState("fwd");
+  // 25/12/2026: os gráficos de cada tela se desenham na primeira visita; na volta já vêm prontos (antes repetiam 1 s de animação a cada visita)
+  const telaVista = useRef({ tab: null, ja: false });
+  if (telaVista.current.tab !== activeTab) telaVista.current = { tab: activeTab, ja: TELAS_VISTAS.has(activeTab) };
+  useEffect(() => { const t = setTimeout(() => TELAS_VISTAS.add(activeTab), 1300); return () => clearTimeout(t); }, [activeTab]);
   useEffect(() => { registrarUso(activeTab); }, [activeTab]);
   // versão nova baixada por trás: oferece atualizar na hora (sem isso, ela entra sozinha na próxima abertura)
   // 25/12/2026: fica guardado aqui, porque o aviso chegava com o app na tela do código (ou de entrar) e se perdia
@@ -4804,7 +4839,10 @@ function App() {
   };
   const toggleExtraIncomeRecebido = (id, mk) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, recebidoMonths: { ...e.recebidoMonths, [mk]: !(e.recebidoMonths && e.recebidoMonths[mk]) } } : e));
 
-  const addExpense = (description, amount, dueDate, category, extra) => setExpenses((prev) => [...prev, { id: uid(), description, category: category || guessExpCat(description), amount: Number(amount) || 0, dueDate, paid: false, paidDate: null, ...(extra || {}) }]);
+  // 25/12/2026: salvar a despesa confirma com o nome, o valor e Desfazer (antes o formulário só fechava, sem dizer nada)
+  const addExpense = (description, amount, dueDate, category, extra) => { const id = uid();
+    setExpenses((prev) => [...prev, { id, description, category: category || guessExpCat(description), amount: Number(amount) || 0, dueDate, paid: false, paidDate: null, ...(extra || {}) }]);
+    avisar(`Despesa salva: ${description} · ${fmtBRL(Number(amount) || 0)}`, () => { setExpenses((prev) => prev.filter((e) => e.id !== id)); if (extra && extra.anexos) apagarNotasDepois(extra.anexos, "expenses", id); }); };
   // ---- Sallos Voice (13/12/2026): o que a janela "Fale ou escreva" pode fazer. 14/12/2026: cada operação devolve
   // { feito (texto do histórico), aviso, desfazer } e "fazer" roda uma ou várias com um aviso e um Desfazer só ----
   const vozNucleo = {
@@ -5010,11 +5048,12 @@ function App() {
     const porCat = (its, cat) => (!cat ? its : its.flatMap((e) => (e.itens ? faturaGrupos(e.itens, contab.catAprendida).filter((g) => g.id === cat).map((g) => ({ amount: g.valor, paid: e.paid, dateIso: e.dateIso })) : e.category === cat ? [e] : [])));
     return {
       horas: (d) => workStats(...mes(d)).hours || 0,
-      receber: (vid) => soma(buildIncomeItems(...mes(0)).filter((i) => !i.recebido && (!vid || i.vinculoId === vid)), "net"),
+      trabalho: (d) => { const w = workStats(...mes(d)); return { horas: w.hours || 0, turnos: w.turnos || 0, dias: w.dias || 0 }; }, // horas, plantões e dias de um mês (25/12/2026: "quantas horas faço em janeiro?")
+      receber: (vid, d) => soma(buildIncomeItems(...mes(d || 0)).filter((i) => !i.recebido && (!vid || i.vinculoId === vid)), "net"),
       recebido: (d, vid) => { const l = buildIncomeItems(...mes(d)).filter((i) => !vid || i.vinculoId === vid); return { caiu: soma(l.filter((i) => i.recebido), "net"), falta: soma(l.filter((i) => !i.recebido), "net") }; },
       gasto: (periodo, cat) => {
         if (periodo === "hoje" || periodo === "semana") { const de = periodo === "hoje" ? hoje : addDaysIso(hoje, -6), l = porCat([...buildExpenseItems(...mes(-1)), ...buildExpenseItems(...mes(0))], cat).filter((e) => e.paid && e.dateIso >= de && e.dateIso <= hoje); return { pago: soma(l, "amount"), aberto: 0 }; }
-        const l = porCat(buildExpenseItems(...mes(periodo === "passado" ? -1 : 0)), cat); return { pago: soma(l.filter((e) => e.paid), "amount"), aberto: soma(l.filter((e) => !e.paid), "amount") };
+        const l = porCat(buildExpenseItems(...mes(typeof periodo === "number" ? periodo : periodo === "passado" ? -1 : 0)), cat); return { pago: soma(l.filter((e) => e.paid), "amount"), aberto: soma(l.filter((e) => !e.paid), "amount") };
       },
       caixa: () => saldoRealizado,
       folga: () => caixaPrev,
@@ -5046,13 +5085,16 @@ function App() {
     let marca = "pago";
     if (cont > 0.004) { const id = uid(); marca = id; setExpenses((prev) => [...prev, { id, description: g.id === "boleto" ? "Contador (no boleto)" : "Contador", amount: Math.round(cont * 100) / 100, category: "impostos", dueDate: g.data, date: g.data, paid: true, fromContab: "contador" }]); }
     setContab((p) => ({ ...p, pagos: { ...(p.pagos || {}), [mk]: { ...((p.pagos || {})[mk] || {}), [g.id]: marca } } }));
-    if (!(cont > 0.004)) avisar(g.nome + " paga. O imposto já tinha saído do líquido dos plantões: o saldo não muda.");
+    // 25/12/2026: aviso curto (o comprido era cortado no celular) e com Desfazer, como em todo "Paguei"
+    avisar(cont > 0.004 ? "Paga: " + g.nome : "Paga: " + g.nome + ". O saldo não muda.", () => desfazerGuiaRef.current(mk, g.id));
   };
+  const desfazerGuiaRef = useRef(() => {});
   const desfazerGuia = (mk, gid) => {
     const exp = ((contab.pagos || {})[mk] || {})[gid];
     if (exp) setExpenses((prev) => prev.filter((e) => e.id !== exp));
     setContab((p) => { const m = { ...((p.pagos || {})[mk] || {}) }; delete m[gid]; return { ...p, pagos: { ...(p.pagos || {}), [mk]: m } }; });
   };
+  desfazerGuiaRef.current = desfazerGuia;
   // modo do app: quem já tem dados e nunca escolheu continua no Completo; quem chega agora vê o guia e escolhe
   const totalDadosApp = vinculos.length + shifts.length + expenses.length + recurringExpenses.length + investments.length + oneOffIncomes.length;
   const modoApp = contab.modoApp || (totalDadosApp > 0 ? "completo" : "simples");
@@ -5152,8 +5194,10 @@ function App() {
   // 20/12/2026: a tela Impostos aparece sempre no Completo (a linha "Tela Impostos" saiu das Configurações; contab.aba antigo não vale mais)
   const ocultasNav = ["organizacao", ...(simples ? OCULTAS_SIMPLES : [])];
 
-  const addRecurringExpense = (data) => setRecurringExpenses((prev) => [...prev, { id: uid(), description: data.description, category: data.category || guessExpCat(data.description), amount: Number(data.amount) || 0,
-    diaVencimento: Number(data.diaVencimento) || 5, startMonth: data.startMonth || monthKey, paidMonths: {}, ...(data.dedutivel !== undefined ? { dedutivel: !!data.dedutivel } : {}), ...(data.anexos && data.anexos.length ? { anexosMes: { [data.startMonth || monthKey]: data.anexos } } : {}) }]);
+  const addRecurringExpense = (data) => { const id = uid();
+    setRecurringExpenses((prev) => [...prev, { id, description: data.description, category: data.category || guessExpCat(data.description), amount: Number(data.amount) || 0,
+      diaVencimento: Number(data.diaVencimento) || 5, startMonth: data.startMonth || monthKey, paidMonths: {}, ...(data.dedutivel !== undefined ? { dedutivel: !!data.dedutivel } : {}), ...(data.anexos && data.anexos.length ? { anexosMes: { [data.startMonth || monthKey]: data.anexos } } : {}) }]);
+    avisar(`Conta salva: ${data.description} · ${fmtBRL(Number(data.amount) || 0)} todo mês`, () => { setRecurringExpenses((prev) => prev.filter((r) => r.id !== id)); if (data.anexos && data.anexos.length) apagarNotasDepois(data.anexos, "recurringExpenses", id); }); };
   // conta fixa: a partir do mês aberto, encerra (os meses de antes, pagos ou não, continuam); no 1º mês dela, apaga. Com Desfazer
   const removeRecurringExpense = (id, mk, direto = false) => {
     const r0 = recurringExpenses.find((r) => r.id === id); if (!r0) return;
@@ -5186,8 +5230,11 @@ function App() {
     });
     return () => { vivo = false; };
   }, [fxFaltando, loaded]);
-  const addInvestment = (d) => setInvestments((prev) => [...prev, { id: uid(), description: d.description, assetName: d.assetName || "", category: d.category, date: d.date,
-    tipo: d.tipo || "compra", qty: d.qty || 0, price: d.price || 0, amount: Number(d.amount) || 0, ...(d.moeda ? { moeda: d.moeda } : {}), ...(d.posicaoInicial ? { posicaoInicial: true } : {}), ...(d.td ? { td: d.td } : {}), ...(d.cdiPct > 0 ? { cdiPct: d.cdiPct } : {}) }]);
+  // 25/12/2026: salvar compra ou venda confirma com o nome, o valor e Desfazer (antes o formulário só fechava)
+  const addInvestment = (d) => { const id = uid(), v = Math.abs(Number(d.amount) || 0);
+    setInvestments((prev) => [...prev, { id, description: d.description, assetName: d.assetName || "", category: d.category, date: d.date,
+      tipo: d.tipo || "compra", qty: d.qty || 0, price: d.price || 0, amount: Number(d.amount) || 0, ...(d.moeda ? { moeda: d.moeda } : {}), ...(d.posicaoInicial ? { posicaoInicial: true } : {}), ...(d.td ? { td: d.td } : {}), ...(d.cdiPct > 0 ? { cdiPct: d.cdiPct } : {}) }]);
+    avisar(`${d.tipo === "venda" ? "Venda salva" : d.posicaoInicial ? "Na carteira inicial" : "Compra salva"}: ${d.description} · ${d.moeda === "USD" ? fmtUSD(v) : fmtBRL(v)}`, () => setInvestments((prev) => prev.filter((i) => i.id !== id))); };
   // Ajusta o preço médio de um ativo para o valor informado, registrando a diferença como um lançamento de ajuste
   const adjustAvg = (p, novo) => {
     const n = numOf(novo);
@@ -5510,7 +5557,8 @@ function App() {
     L.push({ g: "Telas", t: "Vale a pena esse plantão?", k: "calculo simular", ic: "vale", run: () => setValeAberto(true) }, { g: "Telas", t: "Ajuda", k: "duvida como faco", ic: "ajuda", run: () => setAjudaAberta(true) });
     L.push({ g: "Lançar", t: "Plantão", k: "novo lancar adicionar", ic: "mais", run: () => quickGo("plantao") }, { g: "Lançar", t: "Despesa", k: "nova conta gasto lancar adicionar", ic: "mais", run: () => quickGo("despesa") }, { g: "Lançar", t: "Cargo fixo", k: "novo salario lancar adicionar", ic: "mais", run: () => quickGo("cargo") });
     if (!simples) L.push({ g: "Lançar", t: "Investimento", k: "novo aporte compra lancar adicionar", ic: "mais", run: () => quickGo("aporte") });
-    vinculos.forEach((v) => L.push({ g: "Hospitais", t: v.nome, s: v.tipo === "mensal" ? "Cargo fixo" : "Plantões", cor: v.cor, run: () => goTab("faturamento") }));
+    // 25/12/2026: achar um hospital na busca abre Recebimentos já filtrado nele (antes abria a tabela de todos)
+    vinculos.forEach((v) => L.push({ g: "Hospitais", t: v.nome, s: v.tipo === "mensal" ? "Cargo fixo" : "Plantões", cor: v.cor, run: () => { try { window.__rcHospPedido = "v-" + v.id; window.dispatchEvent(new CustomEvent("sallos-rc-hosp", { detail: "v-" + v.id })); } catch (e) {} goTab("faturamento"); } }));
     const vistos = {};
     monthExpenseItems.forEach((e) => { const k = tirarAcento(e.description); if (vistos[k]) return; vistos[k] = 1; L.push({ g: "Contas", t: e.description, s: `${String(e.dateLabel || "").slice(0, 5)} · ${fmtBRL(e.amount)}${e.paid ? " · paga" : ""}`, cor: (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).color, run: () => goTab("despesas") }); });
     if (!simples) portfolio.positions.forEach((x) => { const papel = ["Ações", "FII", "ETF"].includes(x.category); L.push({ g: "Investimentos", t: x.description, s: x.category === "Fundos" ? "Fundo de investimento" : x.category === "FII" ? "Fundo imobiliário" : x.category, papel: papel ? x.description : "", cor: (invCatMeta(x.category) || {}).color, run: () => goTab("investimentos") }); });
@@ -8222,7 +8270,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .cx-box { position: relative; text-align: left; font: inherit; color: var(--text); cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
         .cx-box:active { transform: scale(.97); } .cx-box.on { box-shadow: 0 0 0 2px #16A34A; } .cx-livre.on { box-shadow: 0 0 0 2px #6EE7B7; }
         .cx-sinal { position: absolute; top: 12px; right: 10px; color: var(--text-dim); transition: transform .2s; } .cx-box.on .cx-sinal { transform: rotate(180deg); } .cx-livre .cx-sinal { color: rgba(220,245,235,.7); }
-        .cx-arco { animation: cxCresce .9s cubic-bezier(.22,1,.36,1) both; } @keyframes cxCresce { from { stroke-dasharray: 0 200; } }
+        .cx-arco { animation: cxCresce .42s cubic-bezier(.22,1,.36,1) both; } @keyframes cxCresce { from { stroke-dasharray: 0 200; } }
         @media (prefers-reduced-motion: reduce) { .cx-arco { animation: none; } }
         .cx-det { animation: cxAbre .2s ease both; } @keyframes cxAbre { from { opacity: 0; transform: translateY(-4px); } }
         .cx-det .oa-h { margin: 0 0 10px; color: var(--text); }
@@ -8932,13 +8980,13 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         }
 
         /* transição entre páginas: uma entrada só, curta e suave */
-        .app .pg-fwd { animation: pgFwd2 .42s var(--ease) backwards; }
-        .app .pg-back { animation: pgBack2 .42s var(--ease) backwards; }
+        .app .pg-fwd { animation: pgFwd2 .24s var(--ease) backwards; }
+        .app .pg-back { animation: pgBack2 .24s var(--ease) backwards; }
         @keyframes pgFwd2 { from { opacity: 0; transform: translate3d(14px, 0, 0); } }
         @keyframes pgBack2 { from { opacity: 0; transform: translate3d(-14px, 0, 0); } }
-        .app .pg .card, .app .pg .kpi-box, .app .pg .day-panel, .app .pg .asset-card, .app .pg .ag-head, .app .pg .quick-row > button, .app .pg .balance-card { animation: riseIn2 .55s var(--ease) backwards; }
+        .app .pg .card, .app .pg .kpi-box, .app .pg .day-panel, .app .pg .asset-card, .app .pg .ag-head, .app .pg .quick-row > button, .app .pg .balance-card { animation: riseIn2 .24s var(--ease) backwards; }
         @keyframes riseIn2 { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
-        .app .pg > div > :nth-child(1) { animation-delay: 0s; } .app .pg > div > :nth-child(2) { animation-delay: .04s; } .app .pg > div > :nth-child(3) { animation-delay: .08s; } .app .pg > div > :nth-child(4) { animation-delay: .12s; } .app .pg > div > :nth-child(n+5) { animation-delay: .16s; }
+        .app .pg > div > :nth-child(1) { animation-delay: 0s; } .app .pg > div > :nth-child(2) { animation-delay: .02s; } .app .pg > div > :nth-child(3) { animation-delay: .04s; } .app .pg > div > :nth-child(4) { animation-delay: .06s; } .app .pg > div > :nth-child(n+5) { animation-delay: .06s; }
         .app button, .app .clickable { -webkit-tap-highlight-color: transparent; }
         .app .btn, .app .chip, .app .seg-btn { transition: background .2s var(--ease), color .2s var(--ease), transform .15s var(--ease), box-shadow .2s var(--ease); }
         .app .btn:active, .app .chip:active { transform: scale(0.97); }
@@ -8951,6 +8999,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .app .eixo-x { font-size: 15px; font-family: "Inter", sans-serif; }
         .app .linha-anim { stroke-dasharray: 1; stroke-dashoffset: 1; animation: desenha 1.1s var(--ease) .1s forwards; }
         @keyframes desenha { to { stroke-dashoffset: 0; } }
+        .app .pg.ja-viu .linha-anim { animation: none; stroke-dashoffset: 0; } .app .pg.ja-viu .bar-anim, .app .pg.ja-viu .wr-bar i { animation: none; }
         .app .bar-anim { animation: barGrow .7s var(--ease) both; transition: opacity .2s var(--ease); }
         .app .chart-tip { background: rgba(15,26,22,0.9); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-radius: 12px; padding: 9px 12px; box-shadow: 0 10px 24px -8px rgba(15,26,22,0.45); pointer-events: none; transition: left .18s var(--ease); min-width: 120px; }
         .app .chart-tip .mono, .app .chart-tip b { font-family: "Manrope", "Inter", sans-serif; }
@@ -9343,7 +9392,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .hj-saldo small { font-size: 12px; color: rgba(255,255,255,.65); white-space: nowrap; }
         .hj-saldo b { color: #fff; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; } .hj-saldo .r b { color: rgba(255,255,255,.85); font-weight: 700; } .hj-saldo b.neg { color: #FCA5A5; }
         .hj-aneis-svg { width: 124px; height: 124px; flex-shrink: 0; }
-        .hj-arco { transition: stroke-dashoffset .9s cubic-bezier(.2,.8,.2,1); }
+        .hj-arco { transition: stroke-dashoffset .42s cubic-bezier(.2,.8,.2,1); }
         @media (prefers-reduced-motion: reduce) { .hj-arco { transition: none; } }
         .hj-aneis-leg { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
         .hj-aneis-leg div { display: flex; flex-direction: column; min-width: 0; }
@@ -9663,7 +9712,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .ct-reg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .ct-reg-b { display: grid; gap: 3px; text-align: left; align-content: start; padding: 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; min-height: 64px; } .ct-reg-b b { font-size: 14px; font-weight: 600; line-height: 1.25; } .ct-reg-b small { font-size: 12px; color: var(--text-dim); line-height: 1.3; } .ct-reg-b.on { border-color: #15803D; background: rgba(21,128,61,.07); box-shadow: inset 0 0 0 1px #15803D; } .dark .ct-reg-b.on { border-color: #34D399; box-shadow: inset 0 0 0 1px #34D399; background: rgba(52,211,153,.08); } @media (max-width: 480px) { .ct-reg { grid-template-columns: 1fr; } .ct-reg-b { min-height: 0; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 8px; } }
         .ct-equip { margin-top: 12px; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 12px; } .ct-equip:has(input:checked) { border-color: #15803D; background: rgba(21,128,61,.07); }
         .ct-pres { display: grid; gap: 8px; margin-top: 12px; } .ct-pres .ct-equip { margin-top: 0; } .ct-iss { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 12px; font-size: 14px; color: var(--text); } .ct-iss small { display: block; font-size: 13px; color: var(--text-dim); } .ct-iss-in { display: flex; align-items: center; gap: 6px; } .ct-iss-in input { width: 76px; height: 44px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 10px; font: inherit; font-size: 16px; font-weight: 600; color: var(--text); text-align: right; } .ct-iss-in i { font-style: normal; font-weight: 600; color: var(--text-dim); }
-        .imp-hl, .imp-lemb { display: grid; } .imp-lemb { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--border); } .imp-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; color: var(--text); border-bottom: 1px solid var(--hair, var(--border)); } .imp-h:last-child { border-bottom: 0; } .imp-h-n { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; } .imp-h-n i { width: 9px; height: 9px; border-radius: 50%; flex: none; } .imp-h.novo .imp-h-n { color: var(--text-dim); font-weight: 400; } .imp-h-in { display: flex; align-items: center; gap: 6px; flex: none; } .imp-h-in input { width: 76px; height: 44px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 10px; font: inherit; font-size: 16px; font-weight: 600; color: var(--text); text-align: right; } .imp-h-in.din input { width: 130px; } .imp-h-in i { font-style: normal; font-weight: 600; color: var(--text-dim); width: 14px; } .dgv-b>#imp-ajuste, .dgv-b>div>#imp-ajuste { border: 0; box-shadow: none; padding: 0; }
+        .imp-hl, .imp-lemb { display: grid; } .imp-lemb { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--border); } .imp-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 14px; color: var(--text); border-bottom: 1px solid var(--hair, var(--border)); } .imp-h:last-child { border-bottom: 0; } .imp-h-n { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 500; } .imp-h-n i { width: 9px; height: 9px; border-radius: 50%; flex: none; } .imp-h.novo .imp-h-n { color: var(--text-dim); font-weight: 400; } .imp-h-in { display: flex; align-items: center; gap: 6px; flex: none; } .imp-h-in input.erro { border-color: #DC2626; box-shadow: 0 0 0 3px rgba(220,38,38,.12); } .imp-h-in input { width: 76px; height: 44px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 10px; font: inherit; font-size: 16px; font-weight: 600; color: var(--text); text-align: right; } .imp-h-in.din input { width: 130px; } .imp-h-in i { font-style: normal; font-weight: 600; color: var(--text-dim); width: 14px; } .dgv-b>#imp-ajuste, .dgv-b>div>#imp-ajuste { border: 0; box-shadow: none; padding: 0; }
         .ct-pl { margin-top: 16px; } #contab-lista .ct-hosp { margin-top: 14px; }
         .ct-sobre { font-size: 14px; color: var(--text-dim); margin-bottom: 4px; } .ct-sobre b { color: var(--text); } .ct-grp { margin-top: 10px; } .ct-grp-t { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--text-dim); padding: 6px 0 2px; } #contab-lista .tax-total span small { display: block; font-size: 13px; font-weight: 400; color: var(--text-dim); margin-top: 2px; }
         .ct-cmp { margin-top: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; display: grid; gap: 6px; font-size: 14px; } .ct-cmp>div { display: flex; justify-content: space-between; gap: 12px; color: var(--text-dim); } .ct-cmp b { color: var(--text); white-space: nowrap; }
@@ -9974,6 +10023,9 @@ button.hj-lin{cursor:pointer}
 :root .app .pl-it:active,:root .app .xl-row:not(.xl-head):active,:root .app .dia-it:active{scale:.985;transition-duration:80ms}
 :root .app .dk-btn:active,:root .app .dk-item:active .dk-btn{scale:.9;transition-duration:80ms}
 :root .app .dk-btn{transition:scale .42s cubic-bezier(.2,.8,.2,1),background .18s,color .18s}
+/* 25/12/2026: botões que não mostravam o toque (o destaque do sistema está desligado): só "scale", sem mexer nas transições que cada um já tem */
+:root .app .hj-saldo-bt:active,:root .app .sem-card:active,:root .app .rt-ban-b:active,:root .app .avisos-h:active,:root .app button.rank-row:active,:root .app .fg-h:active,:root .app .fz-add:active,:root .app .xl-sec-btn:active,:root .app .qdt-cab:active,:root .app .lz-pag:active,:root .app .dia-lancar-mais:active{scale:.985}
+:root .app .hj-aneis-leg button:active,:root .app .link-btn:active,:root .app .rm-x:active,:root .app .cv-x:active,:root .app .grp-seg button:active,:root .app .cal-fer-btn:active,:root .app .cx-pag:active,:root .app .add-at:active,:root .app .btn-icon:active,:root .app .qdt-it .pl-rb:active,:root .app .lz-ib:active,:root .app .lz-lug button:active,:root .app .lz-tipo button:active,:root .app .lz-seg button:active,:root .app .lz-tur button:active,:root .app #lz-novo:active{scale:.95}
 @media (prefers-reduced-motion:reduce){:root .app .pl-it:active,:root .app .xl-row:active,:root .app .dia-it:active,:root .app .dk-btn:active{scale:1}}
 }
 /* Investimentos */
@@ -9992,7 +10044,7 @@ button.hj-lin{cursor:pointer}
 /* Agenda: rótulos curtos */
 :root .app .kpi-row.three .kpi-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.03em}:root .app .kpi-row.three>.kpi{padding:14px 12px}
 /* Investimentos: rolar até as abas e o formulário */
-.subtabs-row,#desp-form{scroll-margin-top:72px}
+.subtabs-row,#desp-form,#dv-proximos{scroll-margin-top:72px}.dv-toca{cursor:pointer}
 /* foco nas janelas */
 [role="dialog"]:focus{outline:none}
 /* Início do computador: sem caixa dentro de caixa */
@@ -10007,9 +10059,9 @@ button.hj-lin{cursor:pointer}
 }
 /* movimento */
 @media (prefers-reduced-motion:no-preference){
-.hj-arco{animation:hjDesenha .7s var(--sai) both}
-.xl-check.pop{animation:chkPop .42s var(--mola)}.xl-check.pop::before{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(45deg) translate(-1px,-1px);animation:chkRisca .24s var(--sai) 60ms both}
-.xl-row.xl-indo{animation:linhaSai .2s var(--sai) .22s forwards}
+.hj-arco{animation:hjDesenha .42s var(--ease) both}.hj-aneis.visto .hj-arco{animation:none}
+.xl-check.pop{animation:chkPop .24s var(--mola)}.xl-check.pop::before{content:"";width:5px;height:10px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(45deg) translate(-1px,-1px);animation:chkRisca .24s var(--sai) 60ms both}
+.xl-row.xl-indo{animation:linhaSai .14s var(--sai) .1s forwards}
 .hj-conf .hj-perg{animation:cartaoEntra .24s var(--ease) both}
 .hj-conf .hj-perg.hj-saiu{animation:cartaoSai .18s var(--sai) forwards}
 
@@ -10419,7 +10471,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .fala-st{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--text-dim);padding:10px 6px 0}
 .fala-erro,.fala-falta{font-size:14px;color:#B45309;padding:10px 6px 0;font-weight:600}
 :root[data-theme="dark"] .fala-erro,:root[data-theme="dark"] .fala-falta{color:#FBBF24}
-.app .fala-ir{width:calc(100% - 8px);margin:12px 4px 0}
+.app .fala-ir{width:calc(100% - 8px);margin:12px 4px 0;justify-content:center}
 .fala-ex{display:flex;flex-direction:column;gap:6px;padding:14px 4px 0}
 .fala-ex button{text-align:left;font:inherit;font-size:14px;color:var(--text-dim);background:var(--surface-3,#F4F7F5);border:0;border-radius:10px;padding:9px 12px;cursor:pointer}
 .fala-dica{font-size:13px;color:var(--text-dim);padding:10px 6px 0}
@@ -10567,7 +10619,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .vcaiu-sub{font-size:13px;color:var(--text-dim);margin:-2px 0 12px}
 .app .vcaiu .field{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .app .vcaiu .field>span{font-size:13px;font-weight:600}
-.app .perfil select,.app .perfil input{width:100%;box-sizing:border-box;min-width:0}.app .vcaiu-bt{display:flex;gap:10px;margin-top:6px}.app .vcaiu-bt .btn{flex:1}
+.app .perfil select,.app .perfil input{width:100%;box-sizing:border-box;min-width:0}.app .vcaiu-bt{display:flex;gap:10px;margin-top:6px}.app .vcaiu-bt .btn{flex:1;justify-content:center}
 .app .como-paga{padding:0;margin-top:12px}
 .app .cp-h{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;background:none;border:0;text-align:left;color:var(--text);cursor:pointer;font:inherit}
 .app .cp-h span{display:flex;flex-direction:column;gap:2px;min-width:0}.app .cp-h b{font-size:15px;font-weight:600}.app .cp-h small{font-size:13px;color:var(--text-dim)}
@@ -10751,6 +10803,8 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 /* aviso com dois botões (25/12/2026): os botões descem juntos quando o texto não cabe ao lado */
 .aviso.dois{flex-wrap:wrap;row-gap:8px;width:max-content}
 .aviso-bts{display:flex;gap:8px;flex:none;margin-left:auto}
+/* aviso comprido (25/12/2026): no celular o texto quebra em duas linhas em vez de cortar com reticências ("Diarismo Hospital Norte: 6h ano…") */
+@media (max-width:720px){.aviso:not(.dois){width:max-content}.aviso:not(.dois) .aviso-t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25}}
 /* IR do ano: troca de ano (25/12/2026) */
 :root .app .ir-anos{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 12px}
 :root .app .ir-anos>span{font-size:14px;font-weight:600;color:var(--text-dim)}
@@ -10800,7 +10854,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 
       <div className="page">
       <div className={`pg-zona${activeTab === "inicio" ? " hoje" : ""}`} aria-hidden="true" />
-      <div key={activeTab} className={`panel pg pg-${navDir}`}>
+      <div key={activeTab} className={`panel pg pg-${navDir}${telaVista.current.ja ? " ja-viu" : ""}`}>
         {activeTab !== "inicio" && <div className="pg-tit"><h2 aria-hidden="true">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</h2>{["calendario", "faturamento", "deve", "despesas", "organizacao", "metas", "contabilidade", "investimentos"].includes(activeTab) && <EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />}</div>}
         {!desk && (activeTab === "calendario" || activeTab === "faturamento") && <GrupoSeg itens={[["calendario", "Agenda"], ["faturamento", "Recebimentos"]]} ativo={activeTab} onPick={goTab} />}
         {["inicio", "calendario", "despesas", "organizacao", "metas", "contabilidade"].includes(activeTab) && <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />}
@@ -13115,8 +13169,10 @@ function SaldoContaDesk({ conta, saldo, simples }) {
     {ver && <SaldoConta conta={conta} saldo={saldo} simples={simples} />}
   </>);
 }
+let ANEIS_VISTOS = false; // os anéis se desenham na primeira vez que a Hoje aparece; nas voltas já vêm prontos (25/12/2026)
 function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true, conta = null, folga = null, onFolga }) {
   const [sel, setSel] = useState(null);
+  const [jaViu] = useState(() => ANEIS_VISTOS); useEffect(() => { if (a) ANEIS_VISTOS = true; }, [!a]);
   const [verConta, setVerConta] = useState(false); // de onde vem o saldo em caixa // anel tocado: mostra a porcentagem no meio
   if (!a) return null;
   const sobraPrev = a.previsto - a.contas, sobraReal = a.recebido - a.pagas;
@@ -13129,8 +13185,8 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
   ];
   const R = [58, 41, 24];
   return (
-    <section className="hj-aneis" id="hoje-aneis" aria-label="Seu mês em três anéis">
-      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><button type="button" className="hj-saldo-bt" aria-expanded={verConta} disabled={!conta} onClick={() => setVerConta(!verConta)}><small>{saldoTit}{conta && <em className="hj-deonde">{verConta ? "Fechar" : "De onde vem?"}</em>}{conta && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: verConta ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}><CountUp value={Math.round(saldo)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b></button></div>}
+    <section className={"hj-aneis" + (jaViu ? " visto" : "")} id="hoje-aneis" aria-label="Seu mês em três anéis">
+      {saldo !== null && <div className="hj-saldo" id="hoje-saldo"><button type="button" className="hj-saldo-bt" aria-expanded={verConta} disabled={!conta} onClick={() => setVerConta(!verConta)}><small>{saldoTit}{conta && <em className="hj-deonde">{verConta ? "Fechar" : "De onde vem?"}</em>}{conta && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: verConta ? "rotate(180deg)" : "none" }}><path d="M6 9l6 6 6-6" /></svg>}</small><b className={`mono ${saldo < 0 ? "neg" : ""}`}><CountUp chave={"saldo-" + saldoTit} value={Math.round(saldo)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b></button></div>}
       {saldo !== null && conta && verConta && <SaldoConta conta={conta} saldo={saldo} simples={simples} />}
       <div className="hj-aneis-c">
       <svg className="hj-aneis-svg" viewBox="0 0 132 132" aria-hidden="true">
@@ -13145,7 +13201,7 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
       </svg>
       <div className="hj-aneis-leg">
         {aneis.map((x) => (
-          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} />{x.nome}</span><b className="mono"><CountUp value={Math.round(x.v)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b>{sel === x.k && x.sub && <em>{x.sub}</em>}</button>
+          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} />{x.nome}</span><b className="mono"><CountUp chave={"anel-" + x.k} value={Math.round(x.v)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b>{sel === x.k && x.sub && <em>{x.sub}</em>}</button>
         ))}
       </div>
       </div>
@@ -13945,7 +14001,8 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const diaIso = selectedDay ? dateStr(viewYear, viewMonth, selectedDay) : "";
   const [erro, setErro] = useState("");
   useEffect(() => { setErro(""); setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); }, [selectedDay]);
-  const abrirEvento = (ev) => { setEvId(ev ? ev.id : null); setEvTit(ev ? ev.titulo : ""); setEvHora(ev ? ev.hora || "" : ""); setEvNota(ev ? ev.nota || "" : ""); setAddAberto(true); setErro(""); };
+  const abrirEvento = (ev) => { setEvId(ev ? ev.id : null); setEvTit(ev ? ev.titulo : ""); setEvHora(ev ? ev.hora || "" : ""); setEvNota(ev ? ev.nota || "" : ""); setAddAberto(true); setErro("");
+    if (!ev) setTimeout(() => { try { const el = document.getElementById("ev-tit"); if (el) el.focus(); } catch (e) {} }, 60); }; // evento novo: o cursor já vai para o nome (25/12/2026)
   const salvarEv = () => { if (!evTit.trim()) { setErro("Dê um nome ao evento."); return; } onSalvarEvento({ id: evId || uid(), data: diaIso, titulo: evTit.trim(), hora: evHora || "", nota: evNota.trim() }); setEvId(null); setEvTit(""); setEvHora(""); setEvNota(""); setAddAberto(false); setErro(""); };
   const today = todayStr();
   const dayEntries = selectedDay ? (entriesByDay[selectedDay] || []) : [];
@@ -14180,7 +14237,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
               <>
                 <div className="field" style={{ marginTop: 12 }}>
                   <label htmlFor="ev-tit">Nome do evento *</label>
-                  <input id="ev-tit" value={evTit} onChange={(e) => { setEvTit(e.target.value); setErro(""); }} placeholder="Ex.: dentista, aniversário, congresso" autoComplete="off" />
+                  <input id="ev-tit" value={evTit} enterKeyHint="done" onChange={(e) => { setEvTit(e.target.value); setErro(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); salvarEv(); } }} placeholder="Ex.: dentista, aniversário, congresso" autoComplete="off" />
                 </div>
                 <div className="form-grid" style={{ marginTop: 10 }}>
                   <div className="field"><label htmlFor="ev-hora">Horário (opcional)</label><input id="ev-hora" type="time" value={evHora} onChange={(e) => setEvHora(e.target.value)} /></div>
@@ -14241,7 +14298,7 @@ function ExpensesTab({ onFalar, catsUso = {}, onFatura, marcarIR, catAprendida =
   const gv = useGv();
   const [showForm, setShowForm] = useState(false);
   useEffect(() => { if (openSignal) setShowForm(true); }, [openSignal]);
-  useEffect(() => { if (!showForm) return; const t = setTimeout(() => { try { const el = document.getElementById("desp-form"); if (el) { el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); const c = el.querySelector("input:not([type=hidden]), select"); if (c && window.innerWidth > 720) c.focus({ preventScroll: true }); } } catch (e) {} }, 80); return () => clearTimeout(t); }, [showForm, openSignal]);
+  useEffect(() => { if (!showForm) return; const t = setTimeout(() => { try { const el = document.getElementById("desp-form"); if (el) { el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); const c = el.querySelector("input:not([type=hidden]), select"); if (c) c.focus({ preventScroll: true }); } } catch (e) {} }, 80); return () => clearTimeout(t); }, [showForm, openSignal]);
   const [mode, setMode] = useState("recorrente");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -14272,11 +14329,16 @@ function ExpensesTab({ onFalar, catsUso = {}, onFatura, marcarIR, catAprendida =
   const dedFinal = dedut === null ? irAuto(cat, description) : dedut;
   const catsVista = catsPrincipais(catsUso, cat);
   const catsLista = catMais ? [...catsVista, ...EXP_CATS.map((c) => c.id).filter((c) => !catsVista.includes(c))] : catsVista;
+  // 25/12/2026: Salvar com campo vazio dizia nada. Agora diz o que falta e põe o cursor lá; Enter vai do nome para o valor e, no valor, salva
+  const [erroDesp, setErroDesp] = useState("");
+  const focoDesp = (id) => { try { const el = document.getElementById(id); if (el) el.focus(); } catch (e) {} };
   const submit = () => {
-    if (!description || !amount) return;
+    if (!description.trim()) { setErroDesp("Escreva o nome da despesa."); focoDesp("desp-nome"); return; }
+    if (!(Number(amount) > 0)) { setErroDesp("Diga o valor."); focoDesp("desp-valor"); return; }
+    setErroDesp("");
     const extra = { ...(dedut === null ? {} : { dedutivel: dedut }), ...(anexosNovos.length ? { anexos: anexosNovos } : {}) };
-    if (mode === "pontual") addExpense(description, amount, dueDate, cat, extra);
-    else addRecurringExpense({ description, amount, diaVencimento, startMonth: monthKeyOf(viewYear, viewMonth), category: cat, ...extra });
+    if (mode === "pontual") addExpense(description.trim(), amount, dueDate, cat, extra);
+    else addRecurringExpense({ description: description.trim(), amount, diaVencimento, startMonth: monthKeyOf(viewYear, viewMonth), category: cat, ...extra });
     setDescription(""); setAmount(""); setCat("outros"); setCatTouched(false); setShowForm(false); setDedut(null); setAnexosNovos([]); setCatMais(false);
   };
 
@@ -14428,8 +14490,8 @@ function ExpensesTab({ onFalar, catsUso = {}, onFatura, marcarIR, catAprendida =
                 <button className={`seg-btn ${mode === "pontual" ? "active" : ""}`} onClick={() => setMode("pontual")}>Só este mês</button>
               </div>
               <div className="form-grid">
-                <div className="field" style={{ gridColumn: "1 / -1" }}><label>Descrição</label><input value={description} onChange={(e) => onDesc(e.target.value)} placeholder="Ex: Aluguel, energia, Netflix..." /></div>
-                <div className="field"><label>Valor (R$)</label><MoneyInput value={amount} onChange={setAmount} /></div>
+                <div className="field" style={{ gridColumn: "1 / -1" }}><label htmlFor="desp-nome">Descrição</label><input id="desp-nome" value={description} enterKeyHint="next" autoComplete="off" onChange={(e) => { onDesc(e.target.value); if (erroDesp) setErroDesp(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); focoDesp("desp-valor"); } }} placeholder="Ex: Aluguel, energia, Netflix..." /></div>
+                <div className="field"><label htmlFor="desp-valor">Valor (R$)</label><MoneyInput id="desp-valor" value={amount} enterKeyHint="done" onChange={(v) => { setAmount(v); if (erroDesp) setErroDesp(""); }} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }} /></div>
                 {mode === "pontual" ? (
                   <div className="field"><label>Vencimento</label><input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></div>
                 ) : (
@@ -14453,7 +14515,8 @@ function ExpensesTab({ onFalar, catsUso = {}, onFatura, marcarIR, catAprendida =
                 <AnexosField value={anexosNovos} onChange={setAnexosNovos} rotulo="Anexar recibo" />
                 {onFatura && <button type="button" className="btn btn-ghost sm desp-fat" id="desp-fatura" onClick={onFatura}><ExpIcon id="cartao" size={16} color="currentColor" /> Importar fatura</button>}
               </div>
-              <button className="btn btn-primary" onClick={submit}><IconPlus size={15} color="#fff" /> Salvar despesa</button>
+              {erroDesp && <div className="note-bad" id="desp-erro" role="alert" style={{ marginBottom: 10 }}>{erroDesp}</div>}
+              <button className="btn btn-primary" id="desp-salvar" onClick={submit}><IconPlus size={15} color="#fff" /> Salvar despesa</button>
             </div>
           )}
         </div>
@@ -14834,7 +14897,7 @@ root.render(<App />);
   const curta = el.classList.contains("curta"); // quem já usa o app: marca por 0,75 s em vez de 1,8 s (12/12/2026)
   const espera = Math.max(0, (curta ? 750 : 1800) - (performance.now ? performance.now() : 0));
   setTimeout(() => requestAnimationFrame(() => {
-    el.classList.add("sair");
+    el.classList.add("sair"); el.style.pointerEvents = "none"; // 25/12/2026: enquanto a marca some, o toque já passa para o app (antes esperava mais 0,4 s)
     const m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", m.dataset.depois || m.dataset.claro || "#FFFFFF");
     setTimeout(() => el.remove(), curta ? 420 : 600);
   }), espera);

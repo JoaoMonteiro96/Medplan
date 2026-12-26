@@ -2,7 +2,7 @@
 // Etapa 1: regras no aparelho (interpretarFala). Etapa 2: se as regras não ficam seguras e a pessoa está logada, a função "voz"
 // do Supabase devolve só uma ficha. Etapa 3: o app confere a ficha e mostra a confirmação. Nada é gravado sem "Confirmar".
 import React, { useState, useEffect, useRef } from "react";
-import { diasAtivos, EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
+import { MONTHS_PT, diasAtivos, EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
 
 const VOZ_URL = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/voz";
 const pad = (n) => String(n).padStart(2, "0");
@@ -131,6 +131,15 @@ const RE_MUDAR = /\b(mud(a|ar|e|ei|ou)|troc(a|ar|o|ou)|troquei|alter(a|ar|e|ei)|
 const RE_GASTO = /\b(gast(ei|o|ar|amos)|pagu?ei|pagar|pago|comprei|compra|despesa|custo|custou|conta de|abasteci|vence|boleto|deu)\b/;
 const RE_NOVO = /\b(vou fazer|vou dar|vou pegar|peguei|pegar|marc(a|ar|quei|que)|adicion(a|ar|e|ei)|lanc(a|ar|e|ei)|coloc(a|ar|quei|que)|tenho|terei|novo plantao|mais um plantao|fiz|dei|fazer|farei|faco|trabalho|dou)\b/;
 const RE_FOLGA = /\bfolga (ate|de caixa|do caixa|no caixa|de dinheiro)\b|\bquanto (eu )?tenho de folga\b|\bda (para|pra) (cobrir|fechar|pagar as contas)\b|\bdia mais apertado\b|\bvai faltar (dinheiro|caixa)\b|\bproximos 30 dias\b|\b(fico|ficar|vou ficar) no vermelho\b/;
+// 25/12/2026: de que mês é a pergunta ("mês que vem", "em janeiro"...): 0 = este, 1 = o próximo, -1 = o passado. Antes, "quantas horas faço em janeiro?" respondia com as horas deste mês
+const MESES_DITOS = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const mesDito = (t0, hojeIso) => {
+  if (/\b(mes que vem|proximo mes|mes seguinte)\b/.test(t0)) return 1;
+  if (/\b(mes passado|ultimo mes)\b/.test(t0)) return -1;
+  const i = MESES_DITOS.findIndex((m) => new RegExp("\\b" + m + "\\b").test(t0)); if (i < 0) return 0;
+  let d = (((i - (Number(String(hojeIso).slice(5, 7)) - 1)) % 12) + 12) % 12; if (d > 5) d -= 12; // o mês mais perto de hoje: até 5 à frente, senão para trás
+  return d;
+};
 const RE_PERG = /^(qual|quais|quando|quanto|quantos|quantas|quem|o que|oque|que horas|que dia|cade|onde|tenho plantao|tem plantao)\b/;
 // 14/12/2026: dar baixa falando ("caiu o pagamento do Central", "paguei a internet")
 const RE_RECEBI = /\b(recebi|recebemos|caiu|cairam|entrou|entraram|pagaram|depositaram|depositou|creditaram|creditou|me pagou|pingou)\b/;
@@ -268,6 +277,7 @@ export function interpretarFala(texto, ctx) {
     const quemIds = hm0.ids.length === 1 ? hm0.ids : cgIds.length === 1 ? cgIds : [];
     r.vid = quemIds[0] || null;
     r.per = /\bmes passado\b|\bultimo mes\b/.test(t0) ? "passado" : /\bsemana\b/.test(t0) ? "semana" : /\bhoje\b/.test(t0) ? "hoje" : "mes";
+    r.mesD = mesDito(t0, hoje);
     const P = (re) => re.test(t0);
     r.perg = P(RE_FOLGA) ? "folga"
       : P(/\b(por hora|a hora|valor da hora|hora (trabalhada|de plantao))\b/) || (P(/\b(paga|pagam|rende|vale)\b/) && P(/\bmelhor\b/)) ? "hora"
@@ -275,7 +285,7 @@ export function interpretarFala(texto, ctx) {
       : P(/\b(imposto|impostos|separar)\b/) ? "imposto"
       : P(/\b(sobrou|sobra|sobrar)\b/) ? "sobra"
       : P(/\b(mais|menos) (do )?que (o |no )?mes passado\b|\bcompar\w*/) ? "comparar"
-      : P(/\bproximo\b/) ? "proximo"
+      : P(/\bproximo\b/) && !P(/\bproximo mes\b/) ? "proximo"
       : P(/\b(deve|devem|devendo)\b/) || (r.vid && P(/\b(falta|faltam|a receber|para receber|pra receber|cair|caiu|pagou|pagaram|atrasad\w*)\b/)) ? "deve"
       : P(/\b(caixa|saldo)\b/) ? "caixa"
       : P(/\bhoras\b/) && P(/\bquant/) ? "horas"
@@ -284,8 +294,8 @@ export function interpretarFala(texto, ctx) {
       : P(/\b(recebi|caiu|entrou|ganhei|faturei)\b/) ? "recebido"
       : P(/\breceb/) || P(/\b(cair|entrar)\b/) ? "receber"
       : P(/\bquanto (eu )?tenho\b/) || P(/\btenho (agora|na conta|em conta|disponivel|guardado)\b/) ? "caixa"
-      : P(/\bsemana\b/) ? "semana" : P(/\b(hoje|amanha)\b/) ? "proximo" : "";
-    if (r.perg === "gasto") { const resto = t0.replace(/\b(qual|quais|quanto|quantos|quantas|que|eu|ja|gastei|gasto|gastos|gastamos|despesas?|paguei|saiu|sairam|com|de|do|da|no|na|em|o|a|esse|essa|este|esta|neste|nesse|mes|passado|ultimo|semana|hoje|foi|meu|minha|total|ate|agora|r\$)\b/g, " ").replace(/\s+/g, " ").trim(); const c = resto ? guessExpCat(resto) : "outros"; r.cat = c !== "outros" ? c : ""; }
+      : P(/\bsemana\b/) ? "semana" : P(/\b(hoje|amanha)\b/) ? "proximo" : P(/\bquant\w* (plantao|plantoes|turnos?)\b/) ? "horas" : "";
+    if (r.perg === "gasto") { const resto = t0.replace(/\b(qual|quais|quanto|quantos|quantas|que|eu|ja|gastei|gasto|gastos|gastamos|despesas?|paguei|saiu|sairam|com|de|do|da|no|na|em|o|a|esse|essa|este|esta|neste|nesse|mes|passado|ultimo|semana|hoje|foi|meu|minha|total|ate|agora|r\$|proximo|seguinte|vem|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/g, " ").replace(/\s+/g, " ").trim(); const c = resto ? guessExpCat(resto) : "outros"; r.cat = c !== "outros" ? c : ""; }
     if (r.per === "semana" && r.perg !== "gasto" && r.perg !== "semana") r.per = "mes";
     r.seguro = !!r.perg; return r;
   }
@@ -483,7 +493,12 @@ export function lerVarias(texto, ctx) {
     let frase = p;
     if (m) cabeca = m[0] + (/\bplanta(o|oes)\b/.test(k) ? " plantão" : "") + (RE_VISTA.test(k) ? " à vista" : "");
     else if (cabeca) frase = cabeca + " " + p; else if (/\bplanta(o|oes)\b/.test(k)) cabeca = "plantão"; else return [um];
-    const x = interpretarFala(frase, ctx); if (!x.acao || x.acao === "pergunta" || x.acao === "cargo" || x.acao === "troca") return [um];
+    let x = interpretarFala(frase, ctx);
+    if (!x.acao && m && out.length && out[out.length - 1].acao === "novo") x = interpretarFala("plantão " + frase, ctx); // "..., e faço 24 horas quinzenal no Hospital X": segue sendo plantão
+    if (!x.acao || x.acao === "pergunta" || x.acao === "cargo" || x.acao === "troca") return [um];
+    // 25/12/2026: o primeiro pedaço era plantão sem dizer "plantão" ("faço SN toda terça na UPA...")? Os seguintes, sem verbo, também são
+    // (antes, com hospital que o app ainda não conhece, o 2º pedaço não era entendido e a frase virava um plantão só, misturando os dois)
+    if (m && x.acao === "novo" && !/\bplanta(o|oes)\b/.test(extenso(limpar(cabeca)))) cabeca += " plantão";
     x.frase = um.frase; out.push(x);
   }
   // plantões novos: ou cada pedaço tem o seu dia (o hospital pode ser dito uma vez só), ou cada um tem o seu hospital (o dia dito uma vez)
@@ -897,13 +912,15 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const resposta = (() => {
     if (!r || r.acao !== "pergunta") return null;
     const fut = shifts.filter((s) => s.date >= hoje && !s.passado).sort((a, b) => a.date.localeCompare(b.date));
-    const quando = PER_ROT[r.per] || PER_ROT.mes, per = r.per === "passado" ? -1 : 0, de = r.vid && vMap[r.vid] ? vMap[r.vid].nome : "";
+    const quando = PER_ROT[r.per] || PER_ROT.mes, per = typeof r.mesD === "number" && r.mesD ? r.mesD : r.per === "passado" ? -1 : 0, de = r.vid && vMap[r.vid] ? vMap[r.vid].nome : "";
+    const noMes = per === 0 ? PER_ROT.mes : per === -1 ? PER_ROT.passado : "em " + MONTHS_PT[(((Number(hoje.slice(5, 7)) - 1 + per) % 12) + 12) % 12].toLowerCase();
     if (r.perg === "proximo") return fut.length ? { t: "Seu próximo plantão", l: fut.slice(0, 1).map(linhaPl) } : { t: "Nenhum plantão na agenda daqui para frente", l: [] };
     if (r.perg === "semana") { const l = fut.filter((s) => s.date <= mais(hoje, 6)); return { t: l.length ? `${l.length} ${l.length === 1 ? "plantão" : "plantões"} nos próximos 7 dias` : "Nenhum plantão nos próximos 7 dias", l: l.map(linhaPl) }; }
     if (!C) return { t: "Não consegui consultar agora.", l: [] };
-    if (r.perg === "horas") return { t: `${fmtHoras(C.horas(per))} trabalhadas ${per ? PER_ROT.passado : PER_ROT.mes}`, l: [] };
-    if (r.perg === "receber") return { t: `${fmtBRL(C.receber(r.vid))} ainda para receber neste mês`, l: de ? [de] : [] };
-    if (r.perg === "recebido") { const x = C.recebido(per, r.vid); return { t: `${fmtBRL(x.caiu)} já caíram ${per ? PER_ROT.passado : PER_ROT.mes}`, l: [de, x.falta > 0.004 ? `Ainda falta cair ${fmtBRL(x.falta)}` : ""].filter(Boolean) }; }
+    if (r.perg === "horas") { const w = C.trabalho ? C.trabalho(per) : { horas: C.horas(per), turnos: 0, dias: 0 };
+      return { t: w.horas > 0 || w.turnos > 0 ? `${fmtHoras(w.horas)} ${per < 0 ? "trabalhadas " : per > 0 ? "marcadas " : ""}${noMes}` : `Nada marcado ${noMes}`, l: w.turnos > 0 ? [`${w.turnos} ${w.turnos === 1 ? "plantão" : "plantões"} em ${w.dias} ${w.dias === 1 ? "dia" : "dias"}`] : [] }; }
+    if (r.perg === "receber") return { t: `${fmtBRL(C.receber(r.vid, per))} ${per === 0 ? "ainda para receber neste mês" : per < 0 ? "ainda sem cair, " + noMes.replace(/^no /, "do ").replace(/^em /, "de ") : "para receber " + noMes}`, l: de ? [de] : [] };
+    if (r.perg === "recebido") { const x = C.recebido(per, r.vid); return { t: `${fmtBRL(x.caiu)} já caíram ${noMes}`, l: [de, x.falta > 0.004 ? `Ainda falta cair ${fmtBRL(x.falta)}` : ""].filter(Boolean) }; }
     if (r.perg === "folga") {
       const f = C.folga && C.folga(); if (!f) return { t: "Não consegui consultar agora.", l: [] };
       const ap = f.aperto, l = [f.prox ? `Próxima entrada: ${f.prox.nome} · ${dm(f.prox.iso)}` : "Nenhuma entrada marcada nos próximos 30 dias", `Dia mais apertado: ${ap.iso === hoje ? "hoje" : dm(ap.iso)} · ${fmtBRL(ap.saldo)}`];
@@ -911,13 +928,13 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
       return { t: f.folga < 0 ? `Faltam ${fmtBRL(-f.folga)} até ${dm(f.ate)}` : `Folga de ${fmtBRL(f.folga)} até ${dm(f.ate)}`, l };
     }
     if (r.perg === "caixa") return { t: `${fmtBRL(C.caixa())} em caixa hoje`, l: [] };
-    if (r.perg === "hora" && C.hora) { const x = C.hora(per); if (!(x.hora > 0)) return { t: `Sem horas de plantão ${per ? PER_ROT.passado : PER_ROT.mes}`, l: [] }; return { t: `${fmtBRL(x.hora)} por hora ${per ? PER_ROT.passado : PER_ROT.mes}`, l: x.hosp.length > 1 ? x.hosp.slice(0, 4).map((h, i) => `${i === 0 ? "Melhor: " : ""}${h.nome} · ${fmtBRL(h.hora)}/h`) : [`${fmtHoras(x.horas)} trabalhadas`] }; }
-    if (["investido", "imposto", "sobra"].includes(r.perg) && C.mes) { const x = C.mes(per), q = per ? PER_ROT.passado : PER_ROT.mes;
+    if (r.perg === "hora" && C.hora) { const x = C.hora(per); if (!(x.hora > 0)) return { t: `Sem horas de plantão ${noMes}`, l: [] }; return { t: `${fmtBRL(x.hora)} por hora ${noMes}`, l: x.hosp.length > 1 ? x.hosp.slice(0, 4).map((h, i) => `${i === 0 ? "Melhor: " : ""}${h.nome} · ${fmtBRL(h.hora)}/h`) : [`${fmtHoras(x.horas)} trabalhadas`] }; }
+    if (["investido", "imposto", "sobra"].includes(r.perg) && C.mes) { const x = C.mes(per), q = noMes;
       if (r.perg === "investido") return { t: `${fmtBRL(x.investido)} investidos ${q}`, l: [] };
       if (r.perg === "imposto") return { t: `${fmtBRL(x.imposto)} de imposto ${q}`, l: [] };
       return { t: `${x.sobra >= 0 ? "Sobram" : "Faltam"} ${fmtBRL(Math.abs(x.sobra))} ${q}`, l: [`Entra ${fmtBRL(x.entrou)} · contas ${fmtBRL(x.saiu)}`] }; }
     if (r.perg === "comparar" && C.mes) { const a = C.mes(0), b = C.mes(-1), dg = a.saiu - b.saiu; return { t: Math.abs(dg) < 1 ? "Contas iguais às do mês passado" : `${fmtBRL(Math.abs(dg))} ${dg > 0 ? "a mais" : "a menos"} em contas que no mês passado`, l: [`Este mês: ${fmtBRL(a.saiu)}`, `Mês passado: ${fmtBRL(b.saiu)}`] }; }
-    if (r.perg === "gasto") { const x = C.gasto(r.per || "mes", r.cat), rot = r.cat ? " com " + ((EXP_CAT_MAP[r.cat] || {}).label || "") : ""; return { t: `${fmtBRL(x.pago)} pagos${rot} ${quando}`, l: x.aberto > 0.004 ? [`Ainda falta pagar ${fmtBRL(x.aberto)}`] : [] }; }
+    if (r.perg === "gasto") { const outroMes = (r.per || "mes") === "mes" && per !== 0; const x = C.gasto(outroMes ? per : r.per || "mes", r.cat), rot = r.cat ? " com " + ((EXP_CAT_MAP[r.cat] || {}).label || "") : ""; return { t: `${fmtBRL(x.pago)} pagos${rot} ${outroMes ? noMes : quando}`, l: x.aberto > 0.004 ? [`Ainda falta pagar ${fmtBRL(x.aberto)}`] : [] }; }
     if (r.perg === "contas") { const l = C.contas(), tot = l.reduce((a, c) => a + c.valor, 0); return l.length ? { t: `${fmtBRL(tot)} em contas para pagar`, l: l.slice(0, 5).map((c) => `${c.nome} · ${c.dateIso < hoje ? "venceu " : "vence "}${c.dateIso === hoje ? "hoje" : dm(c.dateIso)} · ${fmtBRL(c.valor)}`).concat(l.length > 5 ? [`e mais ${l.length - 5}`] : []) } : { t: "Nenhuma conta em aberto", l: [] }; }
     if (r.perg === "deve") {
       const l = C.deve(r.vid), tot = l.reduce((a, i) => a + i.net, 0), atr = l.filter((i) => i.dateIso < hoje).reduce((a, i) => a + i.net, 0);

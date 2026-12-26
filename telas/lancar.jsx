@@ -51,6 +51,8 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   useVoltar(passo === 2, () => setPasso(1));
   useVoltar(editar, () => setEditar(false));
   useEffect(() => { if (corpo.current) corpo.current.scrollTop = 0; }, [passo, editar]);
+  // 25/12/2026: no passo do dinheiro, se o valor ainda está em branco, o cursor já vai para ele (antes era preciso tocar no "R$ 0,00", que nem parecia campo)
+  useEffect(() => { if (passo !== 2 || editar || Number(valor) > 0) return; try { const el = document.getElementById("lz-valor"); if (el) el.focus({ preventScroll: true }); } catch (e) {} }, [passo]);
   const txPad = taxaPadrao ? String(taxaPadrao).replace(".", ",") : "";
 
   const escolher = (x) => {
