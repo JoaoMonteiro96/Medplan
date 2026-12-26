@@ -1,0 +1,46 @@
+# Regras da /conheca (a página de vendas do Sallos)
+
+Resumo para os comandos `/lp-*` e `/melhorar-lp`. Se algo aqui for diferente do `CLAUDE.md`, vale o `CLAUDE.md`. Atualize este arquivo quando o João aprovar ou recusar algo novo.
+
+## Para quem e para quê
+
+- **Quem chega:** médico que dá plantão, quase sempre no celular, vindo de um link no WhatsApp ou no Instagram. Tem poucos segundos.
+- **Uma oferta, um público, uma ação:** criar a conta. O Sallos está em fase de testes, gratuito. **Sem preço na página.**
+- **A alma da página (palavras do João):** o médico recebe em dias diferentes e o boleto tem dia certo; "o que me ajudou, quero que ajude a todos". Feito por médicos, para médicos.
+- **Foco (o que o relatório de uso mostra):** Agenda, Recebimentos e Hoje. O resto merece só ser citado.
+- A página não pode ser só telas: precisa da ideia (a dor e o feito por médicos), com as telas como prova. Depois que a solução aparece, a página não volta ao problema.
+
+## Nunca
+
+- Inventar número, cliente, depoimento, selo, logo de parceiro ou "média dos médicos". Valor de exemplo vem escrito como exemplo.
+- João Vitor Monteiro (médico, criador) e Fernando Sampaio (médico, sócio) como clientes. Só com fatos e falas que eles contaram; sem detalhes pessoais.
+- Recomendar investimento, prometer rendimento, citar nome de papel.
+- Dados reais de alguém. Só o médico inventado e os hospitais fictícios (UPA Central, UPA Girassol, Hospital Central, UPA Norte, Hospital São Lucas).
+- Emoji, vídeo embutido na página, biblioteca de fora (CDN) ou fonte do Google: código nosso, fontes de `fontes/`.
+- Dizer que o site é premiado ou comparar com marca alheia. Nada de marca, nome ou aparência copiada de outro site.
+
+## Visual que ele aprovou
+
+- Telas **sempre inteiras dentro do celular**, moldura preta fina e igual em todos (7 px). Nada de tela recortada em caixa colorida.
+- Verde-noite `#052419`, branco, cinza-claro `#F1F5F2` e verde-limão; botões em pílula; Gabarito e Figtree.
+- Pouco texto: bater o olho e entender. Uma ideia por parte. Parte nova só entra se outra sair.
+- Coisa real agrada: conversas de grupo, telas do app, a simulação "Teste agora, sem cadastro".
+
+## O que ele já recusou (não sugerir de novo)
+
+- Mural curvo de telas, esfera de pontos ("cópia muito explícita" de outro site).
+- Cenário e metáfora: jaleco, relógio do plantão, crachás, corredor do hospital, "prontuário do dinheiro", bonecos feitos do símbolo.
+- Animação só bonita, que não explica o app.
+- Conversa presa na rolagem, cartões que deslizam para o lado, leque que gira sozinho, botão de pausa. **Um jeito só de navegar: rolar para baixo.**
+- Textos grandes na história; trilha comprida; três quadros com desenhos.
+- Duas propostas no estilo do site da Belvo.
+- Primeira tela (26/12/2026): a atual foi achada "muito artificial de IA"; quatro opções paradas foram recusadas ("muito grande" e depois "não gostei"). O pedido é **"um recurso mais interativo, algo mais lúdico e tecnológico"**, que chame a atenção e convide a continuar. Leitura nossa: interação comandada pelo dedo (tocar, arrastar), não coisa que anda sozinha.
+
+## Como se trabalha
+
+1. Editar `ferramentas/paginas/conheca-molde.html` e as listas de `ferramentas/paginas/conheca.py`; gerar com `python3 ferramentas/paginas/conheca.py ferramentas/paginas/conheca-molde.html conheca/index.html`. Nunca editar `conheca/index.html` à mão.
+2. Testar: `node ferramentas/testes/conheca.cjs` (aceita `fotos` e larguras como `390,1440`) e `node ferramentas/testes/rascunho.cjs`.
+3. **Imagens primeiro** (celular e computador) para o João. Em mudança de visual, só a frente, sem publicar.
+4. Publicar só com "ok", "pode" ou "faça". Depois, conferir no ar.
+5. Mudou a página: novo arquivo para o irmão dele (`ferramentas/paginas/rascunho.py`).
+6. Falar com o João em português simples, poucas linhas, sem termo técnico.
