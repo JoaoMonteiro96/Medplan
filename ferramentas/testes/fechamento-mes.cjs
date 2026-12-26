@@ -7,12 +7,16 @@ const src = fs.readFileSync(path.join(__dirname, "../../app.jsx"), "utf8");
 const linha = (ini) => { const l = src.split("\n").find((x) => x.startsWith(ini)); if (!l) throw new Error("linha não achada: " + ini); return l; };
 function trecho(ini, fim) { const a = src.indexOf(ini), b = src.indexOf(fim, a); if (a < 0 || b < 0) throw new Error("trecho não achado: " + ini); return src.slice(a, b); }
 const codigo = [linha("const pad = "), linha("const dateStr = "), linha("const clampDay = "), trecho("const addDaysIso = ", "const payDateOf"),
-  linha("const prazoFixo = "), linha("const prazoFixoNum = "), trecho("const pagEm = ", "const fixoTxt")].join("\n");
-const { pagEm, prazoFixo, prazoFixoNum } = new Function(codigo + "\nreturn { pagEm, prazoFixo, prazoFixoNum };")();
+  linha("const PRAZO_FIM = "), linha("const prazoFim = "), linha("const prazoFimNum = "), linha("const prazoFixo = "), linha("const prazoFixoNum = "), trecho("const pagEm = ", "const fixoTxt")].join("\n");
+const { pagEm, prazoFixo, prazoFixoNum, prazoFimNum } = new Function(codigo + "\nreturn { pagEm, prazoFixo, prazoFixoNum, prazoFimNum };")();
 let falhas = 0;
 const ok = (n, c, d) => { if (c) console.log("OK   " + n); else { falhas++; console.log("FALHA " + n + (d !== undefined ? "  -> " + d : "")); } };
 const P = prazoFixoNum;
 const eq = (n, iso, prazo, esp) => { const r = pagEm(iso, prazo); ok(`${n}: ${iso} => ${esp}`, r === esp, r); };
+// 26/12/2026: N dias depois do fim do mês do plantão
+eq("30 dias após o fim do mês, dia 1", "2026-12-01", prazoFimNum(30), "2027-01-30"); eq("30 dias após o fim do mês, dia 31", "2026-12-31", prazoFimNum(30), "2027-01-30");
+eq("60 dias após o fim do mês", "2026-12-10", prazoFimNum(60), "2027-03-01"); eq("30 dias após o fim de janeiro", "2027-01-15", prazoFimNum(30), "2027-03-02");
+eq("30 dias após o fim de fevereiro bissexto", "2028-02-10", prazoFimNum(30), "2028-03-30"); eq("Prazo antigo de 30 dias continua contando do plantão", "2026-12-10", 30, "2027-01-09");
 
 // ida e volta do número guardado
 let rt = true, quem = "";

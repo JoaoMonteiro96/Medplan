@@ -166,13 +166,13 @@ function resolverReceber(r, q, ctx) {
   if (q.data) { const l2 = l.filter((i) => i.trab === q.data || i.dateIso === q.data); if (l2.length) { l = l2; porDia = true; } }
   let marc;
   if (porDia || q.todos) marc = l;
-  else { const venc = l.filter((i) => i.dateIso <= hoje); marc = venc.length ? venc : l.slice(0, 1); if (!quem && marc.length !== 1) marc = []; }
+  else { const venc = l.filter((i) => i.dateIso <= hoje); marc = venc.length ? venc : l.filter((i, k) => k === 0 || (l[0].tipo === "plantao" && i.tipo === "plantao" && i.vinculoId === l[0].vinculoId && i.dateIso === l[0].dateIso)); if (!quem && marc.length !== 1) marc = []; }
   if (q.valor && !porDia) {
     const um = l.filter((i) => perto(i.net, q.valor) || perto(i.gross, q.valor));
     if (um.length === 1) marc = um;
     else { let a = 0, k = 0; while (k < l.length && a < q.valor - 1) a += l[k++].net; if (k && perto(a, q.valor)) marc = l.slice(0, k); }
   }
-  r.acao = "receber"; r.cands = l.slice(0, 12).map((i) => i.key); r.marc = marc.slice(0, 12).map((i) => i.key); r.valor = q.valor || 0;
+  r.acao = "receber"; r.cands = l.slice(0, 40).map((i) => i.key); r.marc = marc.slice(0, 40).map((i) => i.key); r.valor = q.valor || 0;
   r.vid = q.vids && q.vids.length === 1 ? q.vids[0] : null;
   return quem;
 }

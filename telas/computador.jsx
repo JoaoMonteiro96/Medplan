@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { juntarPag, PagPartes, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -260,15 +260,17 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
   const [det, setDet] = useState(() => { try { return localStorage.getItem("mediplan-pc-colunas") === "1"; } catch (e) { return false; } });
   const trocaDet = () => { const v = !det; setDet(v); try { localStorage.setItem("mediplan-pc-colunas", v ? "1" : "0"); } catch (e) {} if (!v && ord && ["bruto", "imp", "porHora"].includes(ord.col)) setOrd(null); };
   const porId = useMemo(() => { const m = {}; shifts.forEach((x) => { m[x.id] = x; }); return m; }, [shifts]);
-  const L = useMemo(() => anteriores.map((it) => ({ it, ant: true })).concat(itens.map((it) => ({ it }))).map(({ it, ant }) => {
+  // 26/12/2026: uma linha por pagamento do hospital, com a soma; os plantões aparecem ao abrir (a planilha baixada continua um por linha)
+  const linhaDe = ({ it, ant }) => {
     const s = it.ref && it.ref.t === "shift" ? porId[it.ref.id] : null;
-    const horas = s ? Number(s.hours) || 0 : 0, nome = String(it.nome || "").split(" · ")[0];
+    const horas = it.partes ? it.partes.reduce((a, x) => a + (Number((porId[x.ref.id] || {}).hours) || 0), 0) : s ? Number(s.hours) || 0 : 0, nome = String(it.nome || "").split(" · ")[0];
     const atraso = !it.recebido && String(it.dateIso || "") < hojeIso ? diasEntre(it.dateIso, hojeIso) : 0;
-    const det = it.tipo === "plantao" ? "Plantão" + (s && s.periodo ? " " + s.periodo : "") : it.tipo === "mensal" ? (String(it.nome || "").split(" · ")[1] || "Cargo fixo") : it.tipo === "extra" ? "Todo mês" : it.tipo === "provento" ? String(it.dateLabel || "").split(" · ").slice(1).join(" · ") : "Receita extra";
+    const det = it.partes ? it.n + " plantões" : it.tipo === "plantao" ? "Plantão" + (s && s.periodo ? " " + s.periodo : "") : it.tipo === "mensal" ? (String(it.nome || "").split(" · ")[1] || "Cargo fixo") : it.tipo === "extra" ? "Todo mês" : it.tipo === "provento" ? String(it.dateLabel || "").split(" · ").slice(1).join(" · ") : "Receita extra";
     const tipoG = it.tipo === "plantao" ? "pl" : it.tipo === "mensal" ? "cargo" : it.tipo === "provento" ? "div" : "extra";
-    return { it, ant: !!ant, tipoG, k: it.key, nome, cor: it.cor, det, grupo: it.vinculoId ? "v-" + it.vinculoId : it.tipo === "provento" ? "~div" : "~outras", dia: s ? s.date : it.dateIso, temDia: !!s || it.tipo === "avulsa" || it.tipo === "provento", horas, bruto: Number(it.gross) || 0, imp: (Number(it.gross) || 0) - (Number(it.net) || 0), liq: Number(it.net) || 0, porHora: horas > 0 ? (Number(it.net) || 0) / horas : 0, prev: String(it.dateIso || ""), atraso, est: it.recebido ? 2 : atraso > 0 ? 0 : 1 };
-  }), [itens, anteriores, porId, hojeIso]);
-  const grupos = useMemo(() => { const m = new Map(); L.forEach((x) => { if (!m.has(x.grupo)) m.set(x.grupo, { k: x.grupo, nome: x.grupo === "~div" ? "Dividendos" : x.grupo === "~outras" ? "Outras receitas" : x.nome, cor: x.grupo[0] === "~" ? (x.grupo === "~div" ? "#0E5640" : "#94A3B8") : x.cor, n: 0, pl: 0 }); const g = m.get(x.grupo); g.n += 1; if (x.it.tipo === "plantao") g.pl += 1; }); return [...m.values()].sort((a, b) => (a.k[0] === "~") - (b.k[0] === "~") || b.n - a.n); }, [L]);
+    return { it, ant: !!ant, tipoG, k: it.key, nome, cor: it.cor, det, grupo: it.vinculoId ? "v-" + it.vinculoId : it.tipo === "provento" ? "~div" : "~outras", dia: s ? s.date : it.partes ? it.partes[0].trab : it.dateIso, diaFim: it.partes ? it.partes[it.partes.length - 1].trab : "", n: it.n || 1, temDia: !!s || !!it.partes || it.tipo === "avulsa" || it.tipo === "provento", horas, bruto: Number(it.gross) || 0, imp: (Number(it.gross) || 0) - (Number(it.net) || 0), liq: Number(it.net) || 0, porHora: horas > 0 ? (Number(it.net) || 0) / horas : 0, prev: String(it.dateIso || ""), prevFim: String(it.ateIso || it.dateIso || ""), feito: !it.partes || it.partes.every((x) => String(x.trab || "") <= hojeIso), atraso, est: it.recebido ? 2 : atraso > 0 ? 0 : 1 };
+  };
+  const L = useMemo(() => juntarPag(anteriores).map((it) => ({ it, ant: true })).concat(juntarPag(itens).map((it) => ({ it }))).map(linhaDe), [itens, anteriores, porId, hojeIso]);
+  const grupos = useMemo(() => { const m = new Map(); L.forEach((x) => { if (!m.has(x.grupo)) m.set(x.grupo, { k: x.grupo, nome: x.grupo === "~div" ? "Dividendos" : x.grupo === "~outras" ? "Outras receitas" : x.nome, cor: x.grupo[0] === "~" ? (x.grupo === "~div" ? "#0E5640" : "#94A3B8") : x.cor, n: 0, pl: 0 }); const g = m.get(x.grupo); g.n += x.n; if (x.it.tipo === "plantao") g.pl += x.n; }); return [...m.values()].sort((a, b) => (a.k[0] === "~") - (b.k[0] === "~") || b.n - a.n); }, [L]);
   const gSel = grupos.find((g) => g.k === hosp) || null;
   const doHosp = gSel ? L.filter((x) => x.grupo === gSel.k) : L;
   const conta = { todos: doHosp.length, areceber: doHosp.filter((x) => x.est < 2).length, atrasados: doHosp.filter((x) => x.est === 0).length, recebidos: doHosp.filter((x) => x.est === 2).length };
@@ -305,7 +307,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
     if (DISCRETO) { avisar("Mostre os valores (olho) para baixar a planilha"); return; }
     registrarUso("_a:planilha");
     const P = [["Sallos · recebimentos", mes], [], ["Data", "Hospital ou origem", "Tipo", "Horas", "Bruto", "Imposto", "Líquido", "R$ por hora", "Cai em", "Situação", "Dias de atraso"]];
-    linhas.forEach((x) => P.push([x.temDia ? x.dia.split("-").reverse().join("/") : "", x.nome, x.det, x.horas || "", r2(x.bruto), r2(x.imp), r2(x.liq), x.porHora ? r2(x.porHora) : "", x.prev.split("-").reverse().join("/"), x.est === 2 ? "recebido" : x.est === 0 ? "atrasado" : "a receber", x.atraso || ""]));
+    linhas.flatMap((x) => (x.it.partes ? x.it.partes.map((it) => linhaDe({ it, ant: x.ant })) : [x])).forEach((x) => P.push([x.temDia ? x.dia.split("-").reverse().join("/") : "", x.nome, x.det, x.horas || "", r2(x.bruto), r2(x.imp), r2(x.liq), x.porHora ? r2(x.porHora) : "", x.prev.split("-").reverse().join("/"), x.est === 2 ? "recebido" : x.est === 0 ? "atrasado" : "a receber", x.atraso || ""]));
     P.push(["Total", "", "", tHoras || "", r2(tot((x) => x.bruto)), r2(tot((x) => x.imp)), r2(tLiq), tHoras > 0 ? r2(tLiqH / tHoras) : "", "", "", ""]);
     baixarCsv(`sallos-recebimentos-${tirarAcento(mes).replace(/\s+/g, "-")}${ano ? "-" + ano : ""}.csv`, P);
   };
@@ -336,34 +338,34 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
           {(emCaixas ? caixas : [{ k: "tudo", l: mostra }]).map((cx) => { const fe = emCaixas && !!fech[cx.k]; return (
           <tbody key={cx.k} className={emCaixas ? "rc-cx" : undefined} data-rc-caixa={emCaixas ? cx.k : undefined}>
             {emCaixas && <tr className={`rc-g${fe ? " fechada" : ""}`}>
-              <th scope="rowgroup" colSpan={2}><button type="button" data-rc-abre={cx.k} aria-expanded={!fe} onClick={() => setFech((f) => ({ ...f, [cx.k]: !f[cx.k] }))}><IconChevronDown size={15} /><b>{cx.n}</b><em>{cx.l.length}</em></button></th>
+              <th scope="rowgroup" colSpan={2}><button type="button" data-rc-abre={cx.k} aria-expanded={!fe} onClick={() => setFech((f) => ({ ...f, [cx.k]: !f[cx.k] }))}><IconChevronDown size={15} /><b>{cx.n}</b><em>{cx.l.reduce((a, x) => a + x.n, 0)}</em></button></th>
               <td className="num">{cx.horas > 0 ? fmtInt(cx.horas) + "h" : ""}</td>
               {det && <td />}{det && <td />}
               <td className="num rc-forte">{fmtBRL(cx.tot)}</td>
               {det && <td />}
               <td colSpan={3} className="rc-g-r">{cx.atr > 0 && <span className="rc-atr">{cx.atr} {cx.atr === 1 ? "atrasado" : "atrasados"}</span>}{cx.falta > 0.004 ? <span>falta <b>{fmtBRL(cx.falta)}</b></span> : <span className="rc-ok"><IconCheck size={13} color="currentColor" /> tudo recebido</span>}</td>
             </tr>}
-            {!fe && cx.l.map((x) => { const it = x.it, ab = editKey === it.key, ed = ab ? editor(it) : null; return (
+            {!fe && cx.l.map((x) => { const it = x.it, ab = editKey === it.key || (!!it.partes && it.partes.some((y) => y.key === editKey)), ed = !ab ? null : it.partes ? <PagPartes it={it} editor={editor} editKey={editKey} setEditKey={(k) => setEditKey(k || it.key)} /> : editor(it); return (
               <React.Fragment key={x.k}>
                 <tr className={`rc-l${x.est === 0 ? " atr" : x.est === 2 ? " ok" : ""}${ab ? " aberta" : ""}`} data-grupo={x.nome}>
-                  <td className="rc-c-dia">{x.temDia ? diaSem(x.dia) : <span className="rc-fraco">mês todo</span>}</td>
+                  <td className="rc-c-dia">{it.partes ? (x.dia === x.diaFim ? diaSem(x.dia) : `${diaCurto(x.dia)} a ${diaCurto(x.diaFim)}`) : x.temDia ? diaSem(x.dia) : <span className="rc-fraco">mês todo</span>}</td>
                   <td className="rc-c-nome" role="rowheader"><span className="legend-dot" style={{ background: x.cor }} /><b title={x.nome}>{x.nome}</b><small title={x.det}>{x.det}</small></td>
                   <td className="num">{x.horas > 0 ? fmtInt(x.horas) + "h" : "–"}</td>
                   {det && <td className="num">{fmtBRL(x.bruto)}</td>}
                   {det && <td className="num rc-fraco">{x.imp > 0.004 ? fmtBRL(x.imp) : "–"}</td>}
                   <td className="num rc-forte">{fmtBRL(x.liq)}</td>
                   {det && <td className="num">{x.porHora > 0 ? fmtBRL(x.porHora) : "–"}</td>}
-                  <td className="rc-c-prev">{diaCurto(x.prev)}{x.ant && <small> · mês anterior</small>}</td>
+                  <td className="rc-c-prev">{diaCurto(x.prev)}{x.prevFim > x.prev ? " a " + diaCurto(x.prevFim) : ""}{x.ant && <small> · mês anterior</small>}</td>
                   <td className="rc-c-est">
                     {x.est === 2
                       ? (it.auto ? <span className="rc-ok"><IconCheck size={13} color="currentColor" /> recebido</span> : <button type="button" className="pl-ok" onClick={it.toggle} aria-label={"Desmarcar " + it.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>)
                       : <>
                         {x.est === 0 && <span className="rc-atr">{x.atraso} {x.atraso === 1 ? "dia" : "dias"}</span>}
                         {onCobrar && it.vinculoId && x.est === 0 && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
-                        <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button>
+                        {x.feito ? <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>}
                       </>}
                   </td>
-                  <td className="rc-c-ed">{it.tipo !== "provento" && <button type="button" className={`fz-pen ${ab ? "on" : ""}`} aria-label={"Editar " + it.nome} aria-expanded={ab} onClick={() => setEditKey(ab ? null : it.key)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}</td>
+                  <td className="rc-c-ed">{it.tipo !== "provento" && <button type="button" className={`fz-pen ${ab ? "on" : ""}`} aria-label={(it.partes ? "Ver os plantões de " : "Editar ") + it.nome} aria-expanded={ab} onClick={() => setEditKey(ab ? null : it.key)}>{it.partes ? <IconChevronDown size={16} /> : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>}</button>}</td>
                 </tr>
                 {ab && ed && <tr className="rc-ed"><td colSpan={COLS.length + 1}><div className="fz-ed pl-ed">{ed}</div></td></tr>}
               </React.Fragment>
@@ -432,10 +434,11 @@ function QuemDeveTela({ itens = [], hojeIso, onCobrar, viaDe }) {
     o.v[i] += n; o.tot += n; o.l.push({ it, d }); if (d > o.pior) o.pior = d;
   });
   const L = [...mapa.values()].sort((a, b) => (b.tot - b.v[0]) - (a.tot - a.v[0]) || b.tot - a.tot);
+  L.forEach((o) => { o.n = o.l.length; o.l = juntarPag(o.l.map((x) => x.it)).map((it) => ({ it, d: diasEntre(it.dateIso, hojeIso) })); });
   L.forEach((o) => o.l.sort((a, b) => String(a.it.dateIso).localeCompare(String(b.it.dateIso))));
   const T = [0, 1, 2, 3].map((i) => L.reduce((a, o) => a + o.v[i], 0)), total = T.reduce((a, v) => a + v, 0), atrasado = total - T[0];
   const barra = (v, cls) => <div className={cls} aria-hidden="true">{v.map((x, i) => (x > 0.004 ? <i key={i} className={"qdt-f" + i} style={{ flex: x }} /> : null))}</div>;
-  const recebi = (it) => { it.toggle(); vibrar(6); avisar("Recebido: " + String(it.nome || "").split(" · ")[0], () => it.toggle()); };
+  const recebi = (it) => { if (it.partes) { it.toggle(); return; } it.toggle(); vibrar(6); avisar("Recebido: " + String(it.nome || "").split(" · ")[0], () => it.toggle()); };
   const faixa = (d) => (d > 60 ? 3 : d > 30 ? 2 : d > 0 ? 1 : 0);
   if (L.length === 0) return (
     <div className="qdt" id="quem-deve-tela"><section className="card qdt-vazio" id="qdt-vazio"><IconCheck size={30} color="var(--verde-t)" /><b>Ninguém te deve nada</b><span>Os plantões feitos e ainda não recebidos aparecem aqui, por hospital.</span></section></div>
@@ -451,7 +454,7 @@ function QuemDeveTela({ itens = [], hojeIso, onCobrar, viaDe }) {
       </section>
       <section className="card qdt-lista" id="qdt-lista">
         <h3>Por hospital</h3>
-        {L.map((o) => { const aberto = ab === o.k, atr = o.tot - o.v[0], f = faixa(o.pior), n = o.l.length; return (
+        {L.map((o) => { const aberto = ab === o.k, atr = o.tot - o.v[0], f = faixa(o.pior), n = o.n; return (
           <div className="qdt-h" key={o.k} data-grupo={o.nome}>
             <button type="button" className="qdt-cab" aria-expanded={aberto} onClick={() => setAb(aberto ? null : o.k)}>
               <span className="legend-dot" style={{ background: o.cor }} />
@@ -464,7 +467,7 @@ function QuemDeveTela({ itens = [], hojeIso, onCobrar, viaDe }) {
               <div className="qdt-det">
                 {o.l.map(({ it, d }) => (
                   <div className="qdt-it" key={it.key} data-item={it.key}>
-                    <span><b>{it.tipo === "plantao" && it.trab ? "Plantão de " + dm(it.trab) : String(it.dateLabel || it.nome || "").split(" · ")[0]}</b><small>{d > 0 ? `era para cair ${dm(it.dateIso)} · há ${d} ${d === 1 ? "dia" : "dias"}` : d === 0 ? "cai hoje" : `cai ${dm(it.dateIso)}`}</small></span>
+                    <span><b>{it.partes ? it.n + " plantões" : it.tipo === "plantao" && it.trab ? "Plantão de " + dm(it.trab) : String(it.dateLabel || it.nome || "").split(" · ")[0]}</b><small>{d > 0 ? `era para cair ${dm(it.dateIso)} · há ${d} ${d === 1 ? "dia" : "dias"}` : d === 0 ? "cai hoje" : `cai ${dm(it.dateIso)}`}</small></span>
                     <b className="mono">{fmtBRL(it.net)}</b>
                     <button type="button" className="pl-rb" onClick={() => recebi(it)} aria-label={"Marcar como recebido: " + it.nome}>Recebi</button>
                   </div>

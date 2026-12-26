@@ -117,7 +117,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const maius = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const repTxt = { 1: "toda semana", 2: "quinzenal", 4: "a cada 4 semanas" }[rep];
   const nMuda = Object.keys(muda).length;
-  const caiTxt = cg ? (diaCai ? `todo dia ${diaCai}` : "") : prazo === null ? "" : prazo > 0 ? `${prazo} dias depois` : prazo < 0 ? fixoTxt(prazo) : "no dia do plantão";
+  const caiTxt = cg ? (diaCai ? `todo dia ${diaCai}` : "") : prazo === null ? "" : prazo > 0 ? `${prazo} dias depois do plantão` : prazo < 0 ? fixoTxt(prazo) : "no dia do plantão";
   const repetido = !v && nome.trim() && vinculos.some((x) => (cg ? x.tipo === "mensal" : x.tipo === "plantao") && stripAcc(x.nome).trim() === stripAcc(nome).trim());
 
   // rodapé: resumo à esquerda, um botão só à direita
@@ -214,7 +214,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
           {outroDia && <input className="lz-in" type="number" inputMode="numeric" min="1" max="31" value={diaCai || ""} placeholder="Dia do mês, de 1 a 31" aria-label="Dia do mês" onChange={(e) => { const n = Math.min(31, Math.max(0, Number(e.target.value) || 0)); setDiaCai(n || null); }} />}
           <div className="lz-t"><span>O trabalho de {MONTHS_PT[mesTrab].toLowerCase()} cai em</span></div>
           <Seg ops={[0, 1, 2, 3].map((n) => [n, MONTHS_ABBR_PT[(mesTrab + n) % 12]])} v={prazoMes} on={setPrazoMes} rot="Mês em que cai" data-grupo="mes" />
-        </> : <div id="lz-prazo"><PrazoPicker key={vid || "novo"} unit="dias" value={prazo} onChange={(x) => { setPrazo(x); setErro(""); }} />
+        </> : <div id="lz-prazo"><PrazoPicker key={vid || "novo"} unit="dias" value={prazo} ex={!primeiro} onChange={(x) => { setPrazo(x); setErro(""); }} />
           {prazo !== null && primeiro && <div className="lz-cai">O primeiro cai em <b>{fmtDatePt(pagEm(primeiro, prazo))}</b></div>}
           {nMuda2 > 0 && <div className="lz-cai" id="lz-prazo-todos">Vale também para {nMuda2 > 1 ? <>os <b>{nMuda2} plantões</b> que ainda não caíram</> : <>o <b>plantão</b> que ainda não caiu</>}</div>}</div>}
       </div>

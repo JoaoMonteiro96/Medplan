@@ -5,7 +5,7 @@ import { avisar, ultimoDiaUtil, MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKey
 const ANO_TABELAS = 2026; // ano das tabelas de imposto do app (INSS, IR, Simples, presumido). Ao atualizar as tabelas, mude aqui.
 // ================= Contabilidade (aba opcional): agenda de impostos, caixinha, notas e o ano =================
 
-function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setContab, app, taxRateGeral, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], dadosAno, pagarGuia, desfazerGuia }) {
+function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setContab, app, taxRateGeral, impostoPadrao, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], dadosAno, pagarGuia, desfazerGuia }) {
   const [dedVerTodas, setDedVerTodas] = useState(false);
   const [avForm, setAvForm] = useState(false), [avDesc, setAvDesc] = useState(""), [avValor, setAvValor] = useState(""), [avData, setAvData] = useState(todayStr()), [avCat, setAvCat] = useState("saude"), [avAnexos, setAvAnexos] = useState([]);
   const salvarAvulsa = () => {
@@ -321,7 +321,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const gDed = <DGv id="ct-ded" open icon={<IconReceipt size={18} />} tone="#6D28D9" title="Gastos que descontam no IR" sub="saúde e escola, com as notas" val={fmtBRL(somaSaude + somaEscola)}>{dedBody}</DGv>;
   const gRel = <DGv id="ct-rel" open icon={<IconDownload size={18} />} tone="#1D4ED8" title="Relatório para o contador" sub="planilha do mês ou do ano" val="">{relBody}</DGv>;
   const gCalc = <DGv id="ct-calc" icon={<IconCalc size={18} />} tone="#334155" title="Ajustar o imposto" sub="a porcentagem de cada hospital" val="">
-          <ImpostoAjuste contab={contab} setContab={setContab} taxRateGeral={taxRateGeral} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaHosp={onTaxaHosp} />
+          <ImpostoAjuste contab={contab} setContab={setContab} taxRateGeral={taxRateGeral} impostoPadrao={impostoPadrao} setTaxRateGeral={setTaxRateGeral} vinculos={vinculos} onTaxaHosp={onTaxaHosp} />
         </DGv>;
   const [abaCt, setAbaCt] = useState("mes");
   return (
@@ -362,7 +362,7 @@ function CampoNum({ value, onGrava, min = 0, max = 100, aoSair = null, ...resto 
       onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }} />
   );
 }
-function ImpostoAjuste({ contab, setContab, taxRateGeral, setTaxRateGeral, vinculos = [], onTaxaHosp = null }) {
+function ImpostoAjuste({ contab, setContab, taxRateGeral, impostoPadrao = taxRateGeral, setTaxRateGeral, vinculos = [], onTaxaHosp = null }) {
   const set = (k, v) => setContab((p) => ({ ...p, [k]: v }));
   const pjs = vinculos.filter((v) => !v.arquivado && (v.forma || "pj") === "pj");
   const geral = Number(taxRateGeral) || 0;
@@ -382,7 +382,7 @@ function ImpostoAjuste({ contab, setContab, taxRateGeral, setTaxRateGeral, vincu
         ); })}
         <label className="imp-h novo" htmlFor="ct-fixa">
           <span className="imp-h-n">Hospital novo começa com</span>
-          <span className="imp-h-in"><CampoNum id="ct-fixa" inputMode="decimal" step="0.1" value={taxRateGeral} onGrava={(n) => setTaxRateGeral(n)} /><i>%</i></span>
+          <span className="imp-h-in"><CampoNum id="ct-fixa" inputMode="decimal" step="0.1" value={impostoPadrao} onGrava={(n) => setTaxRateGeral(n)} /><i>%</i></span>
         </label>
       </div>
       <div className="imp-lemb">

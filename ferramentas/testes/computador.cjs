@@ -144,7 +144,7 @@ const num = (t) => Number(String(t).replace(/[^\d,−-]/g, '').replace('−', '-
       if (c.some((v, i) => i > 0 && v < c[i - 1] - 0.001)) erro('segundo clique em Líquido não inverteu a ordem');
       await p.click('#fat-tabela [data-rc-ord="liq"]'); await p.waitForTimeout(300); // terceiro clique: volta à ordem normal
       await p.click('#fat-tabela [data-rc-sit="areceber"]'); await p.waitForTimeout(300);
-      if (await p.evaluate(() => [...document.querySelectorAll('#fat-tabela .rc-l')].some((x) => !x.querySelector('.pl-rb')))) erro('o filtro "A receber" mostra linha já recebida');
+      if (await p.evaluate(() => [...document.querySelectorAll('#fat-tabela .rc-l')].some((x) => x.querySelector('.pl-ok')))) erro('o filtro "A receber" mostra linha já recebida');
       const pe = await p.evaluate(() => document.querySelector('#fat-tabela tfoot').innerText.replace(/\s+/g, ' '));
       if (!/Total · \d+ de \d+/.test(pe)) erro('rodapé da tabela não diz quantas linhas estão no filtro: ' + pe);
       await p.click('#fat-tabela [data-rc-sit="atrasados"]'); await p.waitForTimeout(300);
