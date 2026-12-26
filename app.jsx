@@ -3468,7 +3468,8 @@ const ESPECIALIDADES = ["Alergia e imunologia", "Anestesiologia", "Cardiologia",
 const ESPEC_OUTRAS = ["Residente", "Estudante de medicina", "Outra especialidade"];
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const convite = (() => { try { return /[?&]convite=/.test(location.search); } catch (e) { return false; } })();
-  const [mode, setMode] = useState(recovery ? "nova" : convite ? "criar" : "entrar");
+  // 26/12/2026: "Criar minha conta" na /conheca vem com ?criar=1 e abre direto em Criar conta (antes caía em Entrar). Não conta como convite.
+  const [mode, setMode] = useState(() => { if (recovery) return "nova"; try { return /[?&](convite|criar)=/.test(location.search) ? "criar" : "entrar"; } catch (e) { return "entrar"; } });
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState(""); // repetir a senha (ao criar a conta e ao trocar a senha)
@@ -3589,7 +3590,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         <div className="auth-logo"><span><IconLogo size={30} /></span><span className="brand-nm">Sa<span>ll</span>os</span></div>
         {convite && mode === "criar" ? <p className="auth-sub" id="auth-convite"><b>Você recebeu um convite para testar o Sallos.</b><br />Crie sua conta para começar.</p>
           : mode === "confirme" ? <p className="auth-sub" id="auth-confirme"><b>Falta confirmar seu e-mail</b><br />Enviamos um link para<br /><b className="auth-mail">{email}</b></p>
-          : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>}
+          : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : mode === "criar" ? "Crie sua conta. É gratuito na fase de testes." : "Entre para ver seus dados em qualquer aparelho."}</p>}
         {(mode === "entrar" || mode === "criar") && (
           <div className="auth-tabs">
             <button className={mode === "entrar" ? "on" : ""} onClick={() => trocarModo("entrar")}>Entrar</button>
@@ -6644,7 +6645,7 @@ function App() {
     try { if (/[?&]convite=/.test(location.search)) lsSet("mediplan-veio-convite", "1"); } catch (e) {}
     if (!usoDentro) return;
     if (lsGet("mediplan-veio-convite") === "1") registrarMarco("convite");
-    try { const q = new URLSearchParams(location.search); if (q.has("convite")) { q.delete("convite"); history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash); } } catch (e) {}
+    try { const q = new URLSearchParams(location.search); if (q.has("convite") || q.has("criar")) { q.delete("convite"); q.delete("criar"); history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash); } } catch (e) {}
   }, [usoDentro]);
 
   const abrirInstalar = async () => {

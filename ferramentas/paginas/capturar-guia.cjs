@@ -1,17 +1,21 @@
-// Telas do "Use o app agora" da /conheca: lançar, receber, pagar e investir, numa sessão só do app de verdade, com dados fictícios
+// Telas da /conheca que respondem ao toque: a abertura (receber, receber, pagar, tudo na Hoje) e o "Teste agora" (lançar, cobrar, investir), no app de verdade, com dados fictícios.
+// O teste continua a história da abertura: começa nos R$ 13.350 em que ela termina (D2 em guia-dados.cjs)
 // (médico que recebe uns R$ 32 mil no mês; "hoje" é sempre 16/12/2026, para as fotos saírem iguais).
 // Salva ferramentas/saida/guia-site/g-NN.png e guia.json (telas, onde tocar em 390 x 844 e o saldo da Hoje em cada tela).
 // Depois: python3 ferramentas/paginas/guia-webp.py e gerar a página com conheca.py.
 process.env.TZ = 'America/Bahia';
 const path = require('path'), fs = require('fs'); const { chromium } = require('playwright'); const { servidor, irPara } = require('../comum.cjs');
 const OUT = path.join(__dirname, '..', 'saida', 'guia-site'); fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-const { HOJE, D } = require('./guia-dados.cjs');
+const { HOJE, D, D2 } = require('./guia-dados.cjs');
+const LIMPA = '#splash,.aviso{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important}*{scrollbar-width:none!important}';
 (async () => {
-  const s = await servidor(), nav = await chromium.launch({ args: ['--lang=pt-BR'], env: { ...process.env, LANG: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' } }), ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });
+  const s = await servidor(), nav = await chromium.launch({ args: ['--lang=pt-BR'], env: { ...process.env, LANG: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' } });
+  let p; const abre = async (dados) => { const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });
   await ctx.addInitScript((d) => { if (sessionStorage.getItem('t')) return; sessionStorage.setItem('t', '1'); localStorage.clear();
-    Object.entries({ 'mediplan-cloud-skip': '1', 'mediplan-uso-off': '1', 'mediplan-guia': 'antigo', 'mediplan-tema': 'claro', 'mediplan-convite-lembrete': '1', 'mediplan-convite-colega': '1', 'mediplan-convite-trava': '1', 'mediplan-instalado': '1', 'mediplan-lembrete-carteira': '2026-12', 'mediplan-resumo-visto': '2026-11', 'mediplan-retro-visto': '2026', 'mediplan-dica-pagar': '1', 'mediplan-voz-segurou': '1', 'mediplan-data-v2': JSON.stringify(d) }).forEach(([k, v]) => localStorage.setItem(k, v)); }, D);
-  const p = await ctx.newPage(); await p.clock.setFixedTime(new Date(HOJE + 'T10:00:00-03:00')); await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); await p.goto(s.url); await p.waitForTimeout(3500);
-  await p.addStyleTag({ content: '#splash,.aviso{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important}*{scrollbar-width:none!important}' });
+    Object.entries({ 'mediplan-cloud-skip': '1', 'mediplan-uso-off': '1', 'mediplan-guia': 'antigo', 'mediplan-tema': 'claro', 'mediplan-convite-lembrete': '1', 'mediplan-convite-colega': '1', 'mediplan-convite-trava': '1', 'mediplan-instalado': '1', 'mediplan-lembrete-carteira': '2026-12', 'mediplan-resumo-visto': '2026-11', 'mediplan-retro-visto': '2026', 'mediplan-dica-pagar': '1', 'mediplan-voz-segurou': '1', 'mediplan-data-v2': JSON.stringify(d) }).forEach(([k, v]) => localStorage.setItem(k, v)); }, dados);
+  p = await ctx.newPage(); await p.clock.setFixedTime(new Date(HOJE + 'T10:00:00-03:00')); await p.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); await p.goto(s.url); await p.waitForTimeout(3500);
+  await p.addStyleTag({ content: LIMPA }); };
+  await abre(D);
   const telas = [], grupos = []; let g;
   // o número do caixa (Hoje e Contas) e do patrimônio de cada tela: a página faz ele contar por cima da foto
   const foto = async () => { await p.waitForTimeout(900); const i = telas.length; await p.screenshot({ path: path.join(OUT, `g-${String(i).padStart(2, '0')}.png`) });
@@ -28,20 +32,20 @@ const { HOJE, D } = require('./guia-dados.cjs');
     await grupo('lancar'); await irPara(p, 'calendario'); await p.waitForTimeout(700);
     await passo('.dk-novo'); await passo('[data-add="plantao"]'); await p.waitForSelector('#lancar-sheet'); await passo('#lancar-sheet [data-local="UPA Norte"]'); await passo('[data-turno="SN"]');
     await passo('.lz-dias [data-dia="2026-12-26"]'); await passo('.lz-dias [data-dia="2026-12-27"]'); await passo('#lz-ir'); await passo(null);
-    await grupo('receber'); await irPara(p, 'inicio'); await p.evaluate(() => scrollTo(0, 0));
-    await passo('.hj-perg .hj-bt.v'); await passo('.hj-perg .hj-bt.v'); await passo(null);
-    await grupo('pagar', 1); await passo('.dk-btn[data-tab="despesas"]'); await p.evaluate(() => scrollTo(0, 0));
-    await passo('[data-semana="Escola"] .cx-pag'); await passo('.dk-btn[data-tab="inicio"]'); await p.evaluate(() => scrollTo(0, 0)); await passo(null);
-    await grupo('investir', 1); await passo('.dk-btn:not([data-tab])'); await passo('.dk-sheet [data-tab="investimentos"]'); await p.waitForTimeout(1200); await p.evaluate(() => scrollTo(0, 0));
+    await grupo('abertura'); await irPara(p, 'inicio'); await p.evaluate(() => scrollTo(0, 0));
+    for (let i = 0; i < 3; i++) await passo('.hj-perg .hj-bt.v'); await passo(null);
+    await abre(D2); await grupo('cobrar'); await irPara(p, 'calendario'); await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim() === 'Recebimentos').click()); await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 0));
+    await passo('.pl-cob', async () => { await p.evaluate(() => [...document.querySelectorAll('.pl-cob')].find((x) => x.getClientRects().length).click()); await p.waitForTimeout(700); await p.evaluate(() => document.activeElement && document.activeElement.blur()); });
+    await passo('#cob-enviar', async () => {}); { const [x, y, w, h] = g.pts[1], t = await p.evaluate(() => Math.round(document.querySelector('#cob-txt').getBoundingClientRect().y)); g.pts[1] = [x, t, w, y + h - t]; } // a mensagem fica acesa junto com o botão
+    g.telas.push(g.telas[1]); // o WhatsApp abre fora do app: o fim da etapa fica na mensagem pronta
+    await p.reload(); await p.waitForTimeout(3300); await p.addStyleTag({ content: LIMPA });
+    await grupo('investir'); await irPara(p, 'inicio'); await p.evaluate(() => scrollTo(0, 0)); await passo('.dk-btn:not([data-tab])'); await passo('.dk-sheet [data-tab="investimentos"]'); await p.waitForTimeout(1200); await p.evaluate(() => scrollTo(0, 0));
     await passo('#inv-novo'); await p.waitForTimeout(900);
     await p.evaluate(() => document.querySelector('#inv-cat').click()); await p.waitForTimeout(300); await p.evaluate(() => document.querySelector('[data-inv-cat="Renda Fixa"]').click()); await p.waitForTimeout(500);
     // renda fixa e o nome já preenchidos; tocar no valor "digita" R$ 4.000
     await p.getByPlaceholder('Escolha ou digite o título').fill('CDB do banco'); await p.keyboard.press('Tab'); await p.waitForTimeout(400); await p.evaluate(() => document.activeElement.blur());
     await passo('.app input[placeholder="0,00"]', async () => { await p.getByPlaceholder('0,00').locator('visible=true').first().fill('400000'); await p.evaluate(() => document.activeElement.blur()); });
     await passo('#inv-salvar'); await p.waitForTimeout(700); await p.evaluate(() => scrollTo(0, 0)); await passo('.dk-btn[data-tab="inicio"]'); await p.evaluate(() => scrollTo(0, 0)); await passo(null);
-    // Voice com o mesmo médico da história (voz.png): a página não usa mais esta foto desde 26/12/2026
-    await p.evaluate(() => scrollTo(0, 0)); await p.waitForFunction(() => window.__voz, null, { timeout: 9000 }).catch(() => {}); await p.locator('button[aria-label="Novo lançamento"]:visible').first().click(); await p.click('#add-falar'); await p.waitForSelector('#voz-sheet');
-    await p.fill('#voz-txt', 'faço SD quinzenal na UPA Norte a partir de segunda e SN toda sexta no Hospital Central'); await p.click('#voz-entender'); await p.waitForTimeout(1500); await p.screenshot({ path: path.join(OUT, 'voz.png') });
   } catch (e) { console.log('ERRO', e.message); await p.screenshot({ path: OUT + '/erro.png' }); }
   fs.writeFileSync(path.join(OUT, 'guia.json'), JSON.stringify({ telas, grupos })); console.log(JSON.stringify({ telas, grupos })); await nav.close(); process.exit(0);
 })();
