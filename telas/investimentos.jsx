@@ -1,6 +1,6 @@
 // InvestmentsTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { rendeOk, rendeTxt, rendeCurto, baixarCsv, registrarUso, IconDownload, AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, numQtd, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, _sb, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal, diaBahia, minBRT } from "../app.jsx";
+import { ehCodigo, diasAntigos, prontoEntre, rendeOk, rendeTxt, rendeCurto, baixarCsv, registrarUso, IconDownload, AnaliseAtivo, GOLD, BRICK, MONTHS_PT, MONTHS_ABBR_PT, addDaysIso, INV_CATEGORIES, invCatMeta, CRIPTO_MOEDAS, CRIPTO_MAP, tdFamilia, tdNome, ehRendaFixa, rfGet, FIXED_INCOME_OPTIONS, RESERVE_OPTIONS, numOf, numQtd, valorInvBRL, dolarHoje, fmtUSD, ASSET_DB, ASSET_NAME, normTxt, pad, todayStr, DISCRETO, fmtBRL, fmtDatePt, IconTrash, IconChevronDown, RangeTabs, useArrasto, SvgBarChart, DonutAtivos, InteractiveDonut, PerfBars, IconRefresh, prefersReducedMotion, fmtQty, avisar, vibrar, comCentavos, useGv, useVoltar, _sb, MoneyInput, EyeBtn, iniciais, pctTxt, PROV_CATS, resultadoVendas, LIMITE_ISENCAO_ACOES, impostoVendas, anlVal, diaBahia, minBRT } from "../app.jsx";
 let BENCH_MEM = null; // índices (CDI, IPCA, Ibovespa) guardados enquanto o app está aberto
 
 function AssetInput({ value, onChange, onPick, options, placeholder, showAllOnEmpty }) {
@@ -101,16 +101,17 @@ function benchIndice(b, k) {
 
 // ===== só no computador (13/12/2026): rentabilidade da carteira mês a mês, ao lado do CDI =====
 // mesma conta da curva da Evolução: rendimento de cada dia sem o dinheiro novo, encadeado dentro de cada mês
-function RentMensal({ hist = [], totalValue = 0, totalBought = null, totalSold = 0 }) {
+function RentMensal({ hist = [], investments = [], totalValue = 0, totalBought = null, totalSold = 0 }) {
   const hoje = todayStr();
-  const pts = useMemo(() => [...hist.filter((h) => h.d < hoje && h.v > 0), { d: hoje, v: Number(totalValue) || 0, b: totalBought, s: totalSold }].map((h) => ({ d: h.d, v: h.v, b: h.b, s: h.s })), [hist, totalValue, totalBought, totalSold, hoje]);
+  const pts = useMemo(() => [...hist.filter((h) => h.d < hoje && h.v > 0), { d: hoje, v: Number(totalValue) || 0, b: totalBought, s: totalSold, g: (hist.find((h) => h.d === hoje) || {}).g }].map((h) => ({ d: h.d, v: h.v, b: h.b, s: h.s, g: h.g })), [hist, totalValue, totalBought, totalSold, hoje]);
   const [bench, setBench] = useState(BENCH_MEM);
   const d0 = pts.length ? pts[0].d : hoje;
   useEffect(() => { let vivo = true; carregarBench(d0).then((b) => { if (vivo) setBench(b); }).catch(() => {}); return () => { vivo = false; }; }, [d0]);
   if (pts.length < 2) return null;
   const custo = (x) => (x.b != null ? x.b - (x.s || 0) : x.v);
+  const velhos = diasAntigos(investments); // dias em que a pessoa lançou o que já tinha
   const mes = {}; // "AAAA-MM" -> fator do mês
-  pts.forEach((x, k) => { if (k === 0) return; const a = pts[k - 1]; const r = a.v > 0 ? (x.v - (custo(x) - custo(a))) / a.v : 1; const mk = x.d.slice(0, 7); mes[mk] = (mes[mk] || 1) * (isFinite(r) && r > 0 ? r : 1); });
+  pts.forEach((x, k) => { if (k === 0) return; const a = pts[k - 1]; const r = a.v > 0 ? (x.v - (custo(x) - custo(a)) - prontoEntre(a, x, velhos, custo)) / a.v : 1; const mk = x.d.slice(0, 7); mes[mk] = (mes[mk] || 1) * (isFinite(r) && r > 0 ? r : 1); });
   const cdi = benchIndice(bench, "cdi");
   // CDI no mesmo pedaço de cada mês em que a carteira tem histórico
   const cdiMes = (mk) => { if (!cdi) return null; const dias = pts.filter((x) => x.d.slice(0, 7) === mk); if (!dias.length) return null; const k0 = pts.indexOf(dias[0]); const ini = k0 > 0 ? pts[k0 - 1].d : dias[0].d, fim = dias[dias.length - 1].d; if (cdi.ini > addDaysIso(ini, 7)) return null; return cdi.em(fim) / cdi.em(ini); };
@@ -171,7 +172,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const [ativo, setAtivo] = useState(null);
   const hoje = todayStr();
   const serie = useMemo(() => {
-    const real = [...hist.filter((h) => h.d < hoje && h.v > 0), { d: hoje, v: Number(totalValue) || 0, b: totalBought, s: totalSold }].map((h) => ({ d: h.d, v: h.v, b: h.b, s: h.s }));
+    const real = [...hist.filter((h) => h.d < hoje && h.v > 0), { d: hoje, v: Number(totalValue) || 0, b: totalBought, s: totalSold, g: (hist.find((h) => h.d === hoje) || {}).g }].map((h) => ({ d: h.d, v: h.v, b: h.b, s: h.s, g: h.g }));
     const ini = real[0].d;
     // antes do primeiro registro diário: o valor aplicado no fim de cada mês (estimativa)
     const invs = investments.filter((i) => i.date && i.tipo !== "ajuste").sort((a, b) => String(a.date).localeCompare(String(b.date)));
@@ -202,7 +203,8 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   if (pts.length === 1) pts = [{ ...pts[0], d: corte }, pts[0]];
   // quanto a carteira rendeu sem contar o dinheiro novo (rendimento de cada dia, encadeado) e quanto rendeu cada índice
   const custo = (x) => (x.b != null ? x.b - (x.s || 0) : x.v);
-  const rent = pts.reduce((acc, x, k) => { if (k === 0) return [0]; const a = pts[k - 1]; const r = a.v > 0 && !a.est ? (x.v - (custo(x) - custo(a))) / a.v - 1 : 0; acc.push((1 + acc[k - 1] / 100) * (1 + (isFinite(r) ? r : 0)) * 100 - 100); return acc; }, []);
+  const velhos = diasAntigos(investments);
+  const rent = pts.reduce((acc, x, k) => { if (k === 0) return [0]; const a = pts[k - 1]; const r = a.v > 0 && !a.est ? (x.v - (custo(x) - custo(a)) - prontoEntre(a, x, velhos, custo)) / a.v - 1 : 0; acc.push((1 + acc[k - 1] / 100) * (1 + (isFinite(r) ? r : 0)) * 100 - 100); return acc; }, []);
   const idx = useMemo(() => Object.fromEntries(BENCHS.map(([k]) => [k, benchIndice(bench, k)])), [bench]);
   // comparação: tudo começa onde começa o histórico de verdade da carteira (os meses antes dele são só estimativa)
   const kReal0 = comparar ? Math.max(0, pts.findIndex((x) => !x.est)) : 0;
@@ -891,7 +893,7 @@ function BuscaPapel({ positions = [], onAbrir }) {
       fetch("https://brapi.dev/api/v2/tickers?search=" + encodeURIComponent(termo) + "&limit=12")
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((j) => { if (!vivo) return; setSemNet(false); setRes((j.results || []).filter((x) => /^[A-Z0-9]{4}\d{1,2}B?$/.test(x.symbol || "") && x.assetType !== "index").slice(0, 10).map((x) => ({ t: x.symbol, nome: x.longName || x.name || "", tipo: BUSCA_TIPO(x), preco: x.quote && Number(x.quote.lastPrice) || 0, varia: x.quote && x.quote.changePercent != null ? Number(x.quote.changePercent) : null }))); })
-        .catch(() => { if (!vivo) return; setSemNet(true); const T = termo.toUpperCase().replace(/\s+/g, ""); const loc = [...LOGOS].filter((t) => t.startsWith(T)).slice(0, 10); if (/^[A-Z]{4}\d{1,2}B?$/.test(T) && !loc.includes(T)) loc.unshift(T); setRes(loc.map((t) => ({ t, nome: "", tipo: /11B?$/.test(t) ? "" : /3[2-9]$/.test(t) ? "BDR" : "Ação", preco: 0, varia: null }))); })
+        .catch(() => { if (!vivo) return; setSemNet(true); const T = termo.toUpperCase().replace(/\s+/g, ""); const loc = [...LOGOS].filter((t) => t.startsWith(T)).slice(0, 10); if ((/^[A-Z]{4}\d{1,2}B?$/.test(T) || ehCodigo(T)) && !loc.includes(T)) loc.unshift(T); setRes(loc.map((t) => ({ t, nome: "", tipo: /11B?$/.test(t) ? "" : /3[2-9]$/.test(t) ? "BDR" : "Ação", preco: 0, varia: null }))); })
         .finally(() => { if (vivo) setCarregando(false); });
     }, 350);
     return () => { vivo = false; clearTimeout(id); };
@@ -957,7 +959,7 @@ function ApagarLancSheet({ i, onCancel, onOk }) {
         <div className="apg-inv-box">
           <b>{i.description}</b>
           <span>{tipo} · {fmtDatePt(i.date)}</span>
-          <span className="mono">{i.qty > 0 ? `${fmtQty(i.qty)} × ${fm(i.price)} = ` : ""}<b>{i.saldoRF !== undefined ? fmtBRL(i.saldoRF || 0) : i.tipo === "ajuste" ? fmtBRL(Math.abs(i.ajuste || 0)) : fm(Math.abs(Number(i.amount) || 0))}</b></span>
+          <span className="mono">{i.qty > 0 ? `${fmtQty(i.qty)} × ${fm(i.price)} = ` : ""}<b>{i.saldoRF !== undefined ? fmtBRL(i.saldoRF || 0) : i.tipo === "ajuste" ? (invCatMeta(i.category).moeda === "USD" ? fmtUSD : fmtBRL)(Math.abs(i.ajuste || 0)) : fm(Math.abs(Number(i.amount) || 0))}</b></span>
         </div>
         <div className="apg-inv-bts">
           <button type="button" className="btn btn-ghost" onClick={onCancel} autoFocus>Cancelar</button>
@@ -1062,7 +1064,9 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const byAsset = (isTicker && scope === "ativo") || category === "Exterior"; // exterior também por quantidade e preço médio
   const needsDesc = !isTicker || byAsset;
   const useQty = byAsset && entry === "qtd";
-  const criptoPreco = isCripto && numQtd(qty, isCripto) > 0 ? numOf(amount) / numQtd(qty, isCripto) : 0;
+  // quantidade digitada: em cripto e no exterior o ponto é decimal ("2.125" = 2 ações e pouco); na B3, "1.500" = mil e quinhentos
+  const qtdF = numQtd(qty, isCripto || invCatMeta(category).moeda === "USD");
+  const criptoPreco = isCripto && qtdF > 0 ? numOf(amount) / qtdF : 0;
   const rfCat = ehRendaFixa(category);
   const tdFam = null;
   const tdOpcoes = tdFam ? tdHoje.filter((t) => t.titulo === tdFam) : [];
@@ -1076,7 +1080,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     return [];
   }, [category]);
   const pickCategory = (id) => { setCatAberta(false); setCategory(id); if (id === "Cripto") { setDescription("BTC"); setAssetName("Bitcoin"); } else { setDescription(""); setAssetName(""); } };
-  const formTotal = useQty ? numQtd(qty, isCripto) * numOf(price) : numOf(amount);
+  const formTotal = useQty ? qtdF * numOf(price) : numOf(amount);
 
   // 25/12/2026: Salvar com campo vazio não fazia nada. Agora diz o que falta, ao lado do botão
   const [erroInv, setErroInv] = useState("");
@@ -1087,7 +1091,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
     else if (isTicker) { desc = desc.toUpperCase(); name = name || ASSET_NAME[desc] || ""; }
     else if (category === "Exterior") desc = desc.toUpperCase().trim();
     if (!desc) { setErroInv(isTicker || isCripto || category === "Exterior" ? "Escolha o papel." : "Escreva o nome."); return; }
-    if (useQty && numQtd(qty, isCripto) <= 0) { setErroInv("Diga a quantidade."); return; }
+    if (useQty && qtdF <= 0) { setErroInv("Diga a quantidade."); return; }
     if (formTotal <= 0) { setErroInv(useQty ? "Diga o preço." : "Diga o valor."); return; }
     if (rfCat && !isTicker) {
       const extra = {};
@@ -1095,14 +1099,16 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       setDescription(""); setAssetName(""); setAmount(""); setTdVenc(""); setCdiPctF(""); setInicial(false); setShowForm(false); setTab("ativos");
       return;
     }
+    // vendeu mais do que tem: entra só o que a pessoa tem (o aviso está na tela)
+    const qV = qtdVende(), totV = qtdF > 0 && qV < qtdF ? Math.round(formTotal * (qV / qtdF) * 100) / 100 : formTotal;
     if (isCripto) {
-      if (numQtd(qty, isCripto) <= 0) return;
+      if (qtdF <= 0) return;
       desc = desc.toUpperCase(); name = (CRIPTO_MAP[desc] || {}).n || name;
-      addInvestment({ description: desc, assetName: name, category, date, tipo, qty: numQtd(qty, isCripto), price: formTotal / numQtd(qty, isCripto), amount: tipo === "venda" ? -formTotal : formTotal, ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
+      addInvestment({ description: desc, assetName: name, category, date, tipo, qty: qV, price: formTotal / qtdF, amount: tipo === "venda" ? -totV : totV, ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
       setQty(""); setPrice(""); setAmount(""); setInicial(false); setShowForm(false); setTab("ativos");
       return;
     }
-    addInvestment({ description: desc, assetName: name, category, date, tipo, qty: useQty ? numQtd(qty, isCripto) : 0, price: useQty ? numOf(price) : 0, amount: tipo === "venda" ? -formTotal : formTotal, ...(emDolar ? { moeda: "USD" } : {}), ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
+    addInvestment({ description: desc, assetName: name, category, date, tipo, qty: useQty ? qV : 0, price: useQty ? numOf(price) : 0, amount: tipo === "venda" ? -totV : totV, ...(emDolar ? { moeda: "USD" } : {}), ...(inicial && tipo === "compra" ? { posicaoInicial: true } : {}) });
     setDescription(""); setAssetName(""); setQty(""); setPrice(""); setAmount(""); setInicial(false); setShowForm(false); setTab("ativos");
   };
 
@@ -1160,10 +1166,12 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const held0 = needsDesc && description.trim() && !(tdFam && tdVenc) ? positions.find((p) => p.category === category && p.description.toUpperCase() === description.trim().toUpperCase()) : null;
   const held = held0 && held0.usd ? { ...held0, cost: held0.costUsd, value: held0.valueUsd, cotacao: held0.cotacaoUsd } : held0;
   const emDolar = invCatMeta(category).moeda === "USD", fmtM = emDolar ? fmtUSD : fmtBRL, simb = emDolar ? "US$" : "R$";
+  const qtdVende = () => (tipo === "venda" && held && held.isQty && (useQty || isCripto) ? Math.min(qtdF, held.qty) : qtdF);
   // abas: quando não cabem (letra grande), rolam; o esmaecido na ponta mostra que há mais, e a aba escolhida vem para a vista
   const abasRef = useRef(null);
   const marcarRolagem = () => { const e = abasRef.current; if (!e) return; const rola = e.scrollWidth > e.clientWidth + 2; e.classList.toggle("rola", rola); e.classList.toggle("fim", rola && e.scrollLeft + e.clientWidth >= e.scrollWidth - 4); };
   useEffect(() => { marcarRolagem(); const e = abasRef.current; const at = e && e.querySelector(".subtab.active"); if (at && e.scrollWidth > e.clientWidth + 2) { try { at.scrollIntoView({ block: "nearest", inline: "center" }); } catch (er) {} } window.addEventListener("resize", marcarRolagem); return () => window.removeEventListener("resize", marcarRolagem); }, [tab]);
+  const totalF = qtdF > 0 && qtdVende() < qtdF ? formTotal * (qtdVende() / qtdF) : formTotal; // total que vai ser gravado
   const abrirNovo = () => { setShowForm(true); setTimeout(() => { try { formRef.current.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); } catch (e) {} }, 60); };
   const startTrade = (p, kind) => {
     setTipo(kind); setCategory(p.category); setScope("ativo"); setEntry(p.isQty ? "qtd" : "valor");
@@ -1270,7 +1278,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             <div className="field"><label>Data</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           </div>
           {held && (() => {
-            const q = numQtd(qty, isCripto), pr = isCripto ? criptoPreco : numOf(price);
+            const q = qtdF, pr = isCripto ? criptoPreco : numOf(price);
             const buying = tipo !== "venda";
             const newQty = held.qty + q, newAvg = newQty > 0 ? (held.cost + q * pr) / newQty : 0;
             const sellQty = Math.min(q, held.qty), sellResult = (pr - held.avg) * sellQty;
@@ -1324,7 +1332,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
               <input type="checkbox" role="switch" checked={inicial} onChange={(e) => setInicial(e.target.checked)} />
             </label>
           )}
-          {formTotal > 0 && <div className="total-line">Total: <b className="mono">{fmtM(formTotal)}</b>{emDolar && <span className="total-sub"> · cerca de {fmtBRL(formTotal * dolarHoje(cotacoes))} pelo dólar de hoje</span>}</div>}
+          {formTotal > 0 && <div className="total-line">Total: <b className="mono">{fmtM(totalF)}</b>{emDolar && <span className="total-sub"> · cerca de {fmtBRL(totalF * dolarHoje(cotacoes))} pelo dólar de hoje</span>}</div>}
           {erroInv && <div className="note-bad" id="inv-erro" role="alert" style={{ marginBottom: 10 }}>{erroInv}</div>}
           <button className={`btn btn-primary inv-salvar ${tipo === "venda" ? "venda" : ""}`} id="inv-salvar" onClick={submit}>{tipo === "venda" ? "Salvar venda" : inicial ? "Salvar na carteira inicial" : "Salvar compra"}</button>
           </>)}
@@ -1528,7 +1536,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                             <small>Corrige a carteira inicial. Não conta como aporte nem mexe no seu caixa.</small>
                           </div>
                         )}
-                        {p.isQty && ajustarQtd && qtdDraft[p.key] !== undefined && Math.abs(numQtd(qtdDraft[p.key], p.category === "Cripto") - p.qty) > 1e-9 && (() => { const nq = numQtd(qtdDraft[p.key], p.category === "Cripto"), mo = p.usd ? fmtUSD : fmtBRL, av = p.usd ? p.avgUsd : p.avg, limpa = () => setQtdDraft((d) => { const n = { ...d }; delete n[p.key]; return n; }); return (
+                        {p.isQty && ajustarQtd && qtdDraft[p.key] !== undefined && Math.abs(numQtd(qtdDraft[p.key], p.usd || p.category === "Cripto") - p.qty) > 1e-9 && (() => { const nq = numQtd(qtdDraft[p.key], p.usd || p.category === "Cripto"), mo = p.usd ? fmtUSD : fmtBRL, av = p.usd ? p.avgUsd : p.avg, limpa = () => setQtdDraft((d) => { const n = { ...d }; delete n[p.key]; return n; }); return (
                           <div className="pm-bar" data-qtd-bar>
                             <p>{String(qtdDraft[p.key]).trim() !== "" && nq >= 0 ? <>Quantidade passa de {fmtQty(p.qty)} para <b>{fmtQty(nq)}</b>. O preço médio continua {mo(av)}; total investido fica {mo(nq * av)}.</> : "Digite a quantidade."}</p>
                             <div className="pm-btns">
@@ -1582,8 +1590,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                                 <div key={i.id} className="ac-hist" data-ajuste>
                                   <span className="ah-date">{fmtDatePt(i.date)}</span>
                                   <span className="ah-kind" style={{ color: "var(--text-dim)" }}>{i.qtyAj ? "Ajuste da quantidade" : ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste do preço médio"}</span>
-                                  <span className="ah-qty mono">{i.qtyAj ? (i.qtyAj > 0 ? "+" : "−") + fmtQty(Math.abs(i.qtyAj)) : "para " + fmtBRL(i.price)}</span>
-                                  <b className="mono">{Number(i.ajuste) >= 0 ? "+" : "−"} {fmtBRL(Math.abs(i.ajuste))}</b>
+                                  <span className="ah-qty mono">{i.qtyAj ? (i.qtyAj > 0 ? "+" : "−") + fmtQty(Math.abs(i.qtyAj)) : "para " + (invCatMeta(i.category).moeda === "USD" ? fmtUSD : fmtBRL)(i.price)}</span>
+                                  <b className="mono">{Number(i.ajuste) >= 0 ? "+" : "−"} {(invCatMeta(i.category).moeda === "USD" ? fmtUSD : fmtBRL)(Math.abs(i.ajuste))}</b>
                                 </div>
                               );
                               return (
@@ -1640,8 +1648,8 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                         <td className="grow"><b>{i.description}</b><span className="cell-sub">{i.category}</span></td>
                         <td><span className={`badge ${i.posicaoInicial || i.tipo === "ajuste" ? "" : sell ? "badge-pending" : "badge-paid"}`} style={{ cursor: "default" }}>{i.tipo === "ajuste" ? (i.saldoRF !== undefined ? (Number(i.saldoRF) > 0 ? "Saldo informado" : i.rende !== undefined ? "Rendimento estimado" : "Vencimento") : i.qtyAj ? "Ajuste de quantidade" : ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste de preço médio") : i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span></td>
                         <td className="num mono hide-sm">{i.qty > 0 ? Number(i.qty) : "—"}</td>
-                        <td className="num mono hide-sm">{i.saldoRF !== undefined ? "—" : i.qty > 0 || i.tipo === "ajuste" ? (i.moeda === "USD" ? fmtUSD(i.price) : fmtBRL(i.price)) : "—"}</td>
-                        <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.saldoRF !== undefined ? (Number(i.saldoRF) > 0 ? fmtBRL(i.saldoRF) : i.rende !== undefined ? (rendeOk(i.rende) ? rendeTxt(i.rende) : "desligado") : "—") : i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}{vendaDe[i.id] && (() => { const r = vendaDe[i.id]; if (r.sem && !(r.custo > 0)) return <span className="cell-sub vd-lanc">falta o preço de compra</span>; const pcv = r.custo > 0 ? (r.lucro / r.custo) * 100 : 0; return <span className={`cell-sub vd-lanc ${r.lucro >= 0 ? "up" : "down"}`}>{r.lucro >= 0 ? "lucro " : "prejuízo "}{(r.usd ? fmtUSD : fmtBRL)(Math.abs(r.lucro))} ({(pcv >= 0 ? "+" : "−") + Math.abs(pcv).toFixed(1).replace(".", ",")}%)</span>; })()}</td>
+                        <td className="num mono hide-sm">{i.saldoRF !== undefined ? "—" : i.qty > 0 || i.tipo === "ajuste" ? (invCatMeta(i.category).moeda === "USD" ? fmtUSD(i.price) : fmtBRL(i.price)) : "—"}</td>
+                        <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.saldoRF !== undefined ? (Number(i.saldoRF) > 0 ? fmtBRL(i.saldoRF) : i.rende !== undefined ? (rendeOk(i.rende) ? rendeTxt(i.rende) : "desligado") : "—") : i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + (invCatMeta(i.category).moeda === "USD" ? fmtUSD : fmtBRL)(Math.abs(i.ajuste)) : (invCatMeta(i.category).moeda === "USD" ? fmtUSD : fmtBRL)(Math.abs(i.amount))}{vendaDe[i.id] && (() => { const r = vendaDe[i.id]; if (r.sem && !(r.custo > 0)) return <span className="cell-sub vd-lanc">falta o preço de compra</span>; const pcv = r.custo > 0 ? (r.lucro / r.custo) * 100 : 0; return <span className={`cell-sub vd-lanc ${r.lucro >= 0 ? "up" : "down"}`}>{r.lucro >= 0 ? "lucro " : "prejuízo "}{(r.usd ? fmtUSD : fmtBRL)(Math.abs(r.lucro))} ({(pcv >= 0 ? "+" : "−") + Math.abs(pcv).toFixed(1).replace(".", ",")}%)</span>; })()}</td>
                         <td className="num"><button className="btn-icon" aria-label={"Apagar lançamento de " + i.description} onClick={() => setApagarInv(i)}><IconTrash size={15} /></button></td>
                       </tr>
                     );
@@ -1657,7 +1665,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {tab === "vendas" && <VendasTab vendas={vendasRes} viewYear={viewYear} viewMonth={viewMonth} onNovo={() => { setTipo("venda"); abrirNovo(); }} />}
       {tab === "dividendos" && <DividendosTab desk={desk} inicio={provInicio} lista={proventos} positions={positions} nosRecebimentos={provNosRec} setNosRecebimentos={setProvNosRec} meta={provMeta} setMeta={setProvMeta} tirar={tirarProvento} foraN={provForaN} voltarFora={voltarProventos} onNovo={abrirNovo} />}
       {tab === "evolucao" && positions.length > 0 && <PatrimonioCard modo="comparar" cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} />}
-      {tab === "evolucao" && desk && positions.length > 0 && <RentMensal hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} />}
+      {tab === "evolucao" && desk && positions.length > 0 && <RentMensal investments={investments} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} />}
       {tab === "evolucao" && (
         <div>
           <div className="card">

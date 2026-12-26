@@ -137,7 +137,11 @@ const mesDito = (t0, hojeIso) => {
   if (/\b(mes que vem|proximo mes|mes seguinte)\b/.test(t0)) return 1;
   if (/\b(mes passado|ultimo mes)\b/.test(t0)) return -1;
   const i = MESES_DITOS.findIndex((m) => new RegExp("\\b" + m + "\\b").test(t0)); if (i < 0) return 0;
-  let d = (((i - (Number(String(hojeIso).slice(5, 7)) - 1)) % 12) + 12) % 12; if (d > 5) d -= 12; // o mês mais perto de hoje: até 5 à frente, senão para trás
+  let d = (((i - (Number(String(hojeIso).slice(5, 7)) - 1)) % 12) + 12) % 12;
+  // 26/12/2026: verbo no passado procura para trás ("quanto gastei em maio?"), no futuro, para a frente
+  if (/\b(gastei|gastamos|recebi|recebemos|ganhei|ganhamos|faturei|paguei|pagamos|trabalhei|investi|aportei|apliquei|sobrou|entrou|caiu|cairam|saiu|sairam|fiz|dei|peguei)\b/.test(t0)) return d > 0 ? d - 12 : 0;
+  if (/\b(vou|vai|vao|farei|terei|receberei)\b/.test(t0)) return d;
+  if (d > 5) d -= 12; // o mês mais perto de hoje: até 5 à frente, senão para trás
   return d;
 };
 const RE_PERG = /^(qual|quais|quando|quanto|quantos|quantas|quem|o que|oque|que horas|que dia|cade|onde|tenho plantao|tem plantao)\b/;
@@ -163,14 +167,18 @@ function resolverReceber(r, q, ctx) {
     else if (q.soPlantao) l = rec.filter((i) => i.tipo === "plantao");
   }
   let porDia = false;
-  if (q.data) { const l2 = l.filter((i) => i.trab === q.data || i.dateIso === q.data); if (l2.length) { l = l2; porDia = true; } }
+  // 26/12/2026: "caiu hoje" é o dia do pagamento, não o do plantão; o dia do plantão só vale se a frase disser ("o plantão de hoje")
+  const pagou = q.data && !q.diaPlantao && q.data >= mais(hoje, -1);
+  if (q.data) { const l2 = l.filter((i) => (!pagou && i.trab === q.data) || i.dateIso === q.data); if (l2.length) { l = l2; porDia = true; } }
   let marc;
   if (porDia || q.todos) marc = l;
   else { const venc = l.filter((i) => i.dateIso <= hoje); marc = venc.length ? venc : l.filter((i, k) => k === 0 || (l[0].tipo === "plantao" && i.tipo === "plantao" && i.vinculoId === l[0].vinculoId && i.dateIso === l[0].dateIso)); if (!quem && marc.length !== 1) marc = []; }
   if (q.valor && !porDia) {
     const um = l.filter((i) => perto(i.net, q.valor) || perto(i.gross, q.valor));
     if (um.length === 1) marc = um;
-    else { let a = 0, k = 0; while (k < l.length && a < q.valor - 1) a += l[k++].net; if (k && perto(a, q.valor)) marc = l.slice(0, k); }
+    else { let a = 0, k = 0; while (k < l.length && a < q.valor - 1) a += l[k++].net; if (k && perto(a, q.valor)) marc = l.slice(0, k);
+      // o valor dito não fecha com nada: fica marcado só o recebimento mais parecido (até 10% de diferença) e a janela mostra a diferença
+      else { const p = l.filter((i) => Math.abs(i.net - q.valor) <= q.valor * 0.1).sort((x, y) => Math.abs(x.net - q.valor) - Math.abs(y.net - q.valor))[0]; if (p) marc = [p]; } }
   }
   r.acao = "receber"; r.cands = l.slice(0, 40).map((i) => i.key); r.marc = marc.slice(0, 40).map((i) => i.key); r.valor = q.valor || 0;
   r.vid = q.vids && q.vids.length === 1 ? q.vids[0] : null;
@@ -306,7 +314,9 @@ export function interpretarFala(texto, ctx) {
       let t = t0.replace(RE_RECEBI, " ").replace(/\bpagou\b/, " ").replace(/\s+/g, " ").trim();
       const h = acharHospital(t, hosp); t = h.resto; const cg = h.ids.length ? [] : acharCargo(t, cargos);
       const v = acharValor(t, false); t = v.resto; const d = acharData(t, hoje, -1); t = d.resto;
-      const quem = resolverReceber(r, { vids: h.ids.length ? h.ids : cg, nome: t, data: d.data, valor: v.valor, todos: /\b(tudo|todos|todas)\b/.test(t0), soPlantao: temPl }, ctx);
+      // "a UPA me pagou 1.500": número sem "reais" também é o valor (de 100 para cima, que não seja um ano)
+      if (!v.valor) { const s2 = acharValor(t, true); if (s2.valor >= 100 && !/\b20[2-3]\d\b/.test(t)) { v.valor = s2.valor; t = s2.resto; } }
+      const quem = resolverReceber(r, { vids: h.ids.length ? h.ids : cg, nome: t, data: d.data, valor: v.valor, todos: /\b(tudo|todos|todas)\b/.test(t0), soPlantao: temPl, diaPlantao: temPl }, ctx);
       r.data = d.data; r.dito = h.dito || "";
       const nomesC = new Set(cargos.filter((c) => cg.includes(c.id)).flatMap((c) => limpar(c.nome).split(" ")));
       r.sobra = quem ? sig(t).filter((w) => !nomesC.has(w) && !/^(plantao|plantoes|salario|diarismo)$/.test(w) && !(ctx.abertos.rec || []).some((i) => limpar(i.nome).split(" ").includes(w))).join(" ") : "";
@@ -412,7 +422,7 @@ export function deFicha(f, frase, ctx) {
   }
   if (f.acao === "receber" && ctx.abertos) {
     const nomeR = limpar(String(f.hospital || "")), h = acharHospital(nomeR, hosp), cg = h.ids.length ? [] : acharCargo(nomeR, ctx.cargos || []);
-    resolverReceber(r, { vids: h.ids.length ? h.ids : cg, nome: limpar(String(f.descricao || "")) || nomeR, data: dOk(f.dia), valor: num(f.valor, 1e6), todos: false, soPlantao: false }, ctx);
+    resolverReceber(r, { vids: h.ids.length ? h.ids : cg, nome: limpar(String(f.descricao || "")) || nomeR, data: dOk(f.dia), valor: num(f.valor, 1e6), todos: false, soPlantao: false, diaPlantao: /\bplanta(o|oes)\b/.test(limpar(r.frase || "")) }, ctx);
     r.data = dOk(f.dia); return r;
   }
   if ((f.acao === "pagar" || (f.acao === "despesa" && f.pago !== false)) && ctx.abertos) {
@@ -690,7 +700,9 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     if (lista.some((x) => x.acao === "cargo") && !cargos.length) { setItens(null); setErro("Você ainda não tem cargo fixo cadastrado.\nCadastre pelo botão + › Cargo fixo."); return; }
     if (!lista.length) { setItens(null); setErro("Não entendi. Diga o que aconteceu, o hospital e o dia." + (MOTIVOS[iaMotivo.current] ? "\n" + MOTIVOS[iaMotivo.current] : "")); return; }
     if (session && iaMotivo.current && iaMotivo.current !== "conta" && lista === regras) setNota(MOTIVOS[iaMotivo.current] || "");
-    setItens(lista.map(completar));
+    // 26/12/2026: o mesmo plantão dito duas vezes na frase aparece (e entra) uma vez só
+    const visto = new Set();
+    setItens(lista.map(completar).filter((x) => { if (x.acao !== "novo" || x.cada > 0 || !x.data) return true; const k = [x.vid || limpar(x.nomeNovo), x.data, x.periodo || x.horas].join("|"); if (visto.has(k)) return false; visto.add(k); return true; }));
   };
   // foto do comprovante, recibo, boleto ou holerite (14/12/2026): a inteligência lê e devolve fichas para conferir
   const fotoRef = useRef(null);
@@ -1050,6 +1062,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
             <div className="fala-cks" id="voz-rec">{x.cands.map((key) => { const i = recMap[key]; if (!i) return null; const on = x.marc.includes(key); return (
               <button key={key} type="button" role="checkbox" aria-checked={on} className={`fala-ck ${on ? "on" : ""}`} onClick={() => marcar(k, key)}><i aria-hidden="true">{on && <IconCheck size={13} color="#fff" />}</i><span><b>{i.nome}</b><small>{i.trab ? "plantão " + dm(i.trab) + " · " : ""}{quandoCai(i)}</small></span><em>{fmtBRL(i.net)}</em></button>); })}</div>
             {x.marc.length > 1 && <div className="fala-tot"><span>{x.marc.length} marcados</span><b>{fmtBRL(somaRec(x))}</b></div>}
+            {x.valor > 0 && x.marc.length > 0 && !perto(somaRec(x), x.valor) && !perto(x.marc.reduce((a, q) => a + ((recMap[q] || {}).gross || 0), 0), x.valor) && <div className="fala-bate" id="voz-valor-nao-bate">Você disse {fmtBRL(x.valor)}, e o marcado soma {fmtBRL(somaRec(x))}. Confira.</div>}
           </>
         )}
         {x.acao === "pagar" && (

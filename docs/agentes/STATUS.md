@@ -2,6 +2,10 @@
 
 Atualizado em 20/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
+## Pronto, esperando o ok do João (26/12/2026): os 28 erros médios da revisão
+
+- Nº 15 a 43 de `docs/testes/revisao-2026-12-26.md`, consertados e testados (`medios-dez26.cjs`). Detalhes no `CLAUDE.md`. O João precisa publicar de novo as funções `proventos` e `noticias`. Falta aparelho de verdade.
+
 ## Publicado em 20/12/2026 (versão 202612201546, com o ok do João)
 
 - Letra sempre no tamanho do app (não acompanha a letra grande do celular), cobrança por celular ou e-mail e "Continuar com o Google" na tela de entrar. O botão do Google só aparece depois que o João ligar o Google no Supabase. Detalhes no `CLAUDE.md`. Falta conferir em aparelho (S24 para a letra; Android e iPhone para o Google).

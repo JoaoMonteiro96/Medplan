@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { juntarPag, PagPartes, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { ehCodigo, juntarPag, PagPartes, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -205,7 +205,7 @@ function BuscaGeral({ itens = [], ano, onMes, onPapel, onClose }) {
     if (mi >= 0 && onMes) { const y = pm ? (pm[2] ? Number(pm[2]) : ano) : Number(nm[2]); if (y >= 2000 && y <= 2100) achados.unshift({ g: "Mês", t: `${MONTHS_PT[mi]} de ${y}`, ic: "calendario", run: () => onMes(y, mi) }); }
     // um papel pelo código: "PETR4", "HGLG11"
     const T = b.toUpperCase();
-    if (onPapel && /^[A-Z]{4}\d{1,2}B?$/.test(T) && !achados.some((x) => x.papel === T)) achados.push({ g: "Investimentos", t: T, s: "Ver a análise completa", papel: T });
+    if (onPapel && (/^[A-Z]{4}\d{1,2}B?$/.test(T) || ehCodigo(T)) && !achados.some((x) => x.papel === T)) achados.push({ g: "Investimentos", t: T, s: "Ver a análise completa", papel: T });
     return BG_ORDEM.flatMap((g) => achados.filter((x) => x.g === g));
   }, [b, itens]);
   useEffect(() => { setSel(0); }, [b]);
