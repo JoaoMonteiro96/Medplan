@@ -2108,7 +2108,7 @@ function DSide({ active, onPick, onNovo, onVale, ocultar = [], modo, onModo, onA
       <nav className="dsb-nav">
         <div className="dsb-sec"><span className="dsb-lb">Dia a dia</span>{grupo(["inicio", "faturamento", "deve", "calendario", "despesas", "ano"])}</div>
         {["investimentos", "metas"].some((id) => !ocultar.includes(id)) && <div className="dsb-sec"><span className="dsb-lb">Patrimônio</span>{grupo(["investimentos", "metas"])}</div>}
-        <div className="dsb-sec"><span className="dsb-lb">Ferramentas</span>{grupo(["contabilidade", "importar"])}</div>
+        {["contabilidade", "importar"].some((id) => !ocultar.includes(id)) && <div className="dsb-sec"><span className="dsb-lb">Ferramentas</span>{grupo(["contabilidade", "importar"])}</div>}
       </nav>
       {onModo && <ModoTroca valor={modo} onTrocar={onModo} />}
       <div className="dsb-pe">
