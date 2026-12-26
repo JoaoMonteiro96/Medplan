@@ -84,9 +84,16 @@ cartoes = "".join(cartao(i, a) for i, a in enumerate(ABAS))
 LEQUE = [('g-07', 'Plantões'), ('g-08', 'Hoje'), ('t-deve', 'Quem me deve'), ('g-11', 'Contas'), ('g-15', 'Investimentos')]
 leque = "".join(f'<div class="cel" style="--k:{i - 2}"><img src="img/{f}.webp"{" fetchpriority=high" if i == 2 else ""} width="780" height="1688" alt="Tela {e(n)} (dados de exemplo)"></div>' for i, (f, n) in enumerate(LEQUE))
 luzes = "".join(f'<i class="{"on" if i == 2 else ""}"></i>' for i in range(len(LEQUE)))
-# mural curvo: 9 colunas de 4 miniaturas (mural-webp.py), só enfeite
-MURAL = 12
-mural = "".join(f'<div style="--c:{c - 4}">' + "".join(f'<img data-src="img/m-{(c * 5 + l * 7) % MURAL:02d}.webp" width="300" height="649" alt="">' for l in range(4)) + '</div>' for c in range(9))
+# história: um plantão de 12 horas; cada hora traz uma situação e a tela do app que resolve (hora, situação, solução, foto)
+PLANTAO = [
+ ('07h', 'Assumiu o plantão', 'Está na agenda', 'g-07'), ('10h', 'Caiu um pagamento', 'Marque Recebi', 'g-08'), ('13h', 'Boleto vencendo', 'Contas avisa', 'g-11'),
+ ('16h', 'Hospital atrasou', 'Quem me deve mostra', 't-deve'), ('19h', 'Saiu do plantão', 'É só falar', 't-voz'),
+]
+vtelas = "".join(f'<img src="img/{f}.webp" loading="lazy" width="780" height="1688" alt="">' for *_, f in PLANTAO)
+vira = "".join(f'<li><i>{h}</i><span>{e(x)}</span><b>{e(t)}</b></li>' for h, x, t, _ in PLANTAO) + '<li class="ult">Feito por médico, para médico.</li>'
+horas = "".join(f'<b style="--i:{i}">{7 + i:02d}</b>' for i in range(12)) + "".join(f'<i style="--i:{i / 4}"></i>' for i in range(48))
+# convite: o mês dos plantões das conversas do começo (paga dia 5 e dia 10; hoje é dia 20)
+mes = "".join('<i></i>' if not 1 <= d <= 30 else f'<i data-d="{d}">{d}</i>' for d in range(-3, 32))
 historia = "".join(f'<li><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in HISTORIA)
 donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i aria-hidden="true">{e(s)}</i><span><b>{e(n)}</b>{e(q)}</span></figcaption></figure>' for f, n, q, s in DONOS)
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)
@@ -97,7 +104,7 @@ for g, (n, q, ps, f) in zip(guia["etapas"], ETAPAS): assert len(g["pts"]) == len
 passos = {"t": guia["telas"], "e": [{"n": n, "q": q, "i": g["telas"], "p": [[r, a, b] for r, (a, b) in zip(g["pts"], ps)], "f": f} for g, (n, q, ps, f) in zip(guia["etapas"], ETAPAS)]}
 telas_l = "".join(f'<img {"src" if i == 0 else "data-src"}="img/g-{i:02d}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt=""{" class=on" if i == 0 else ""}>' for i in range(len(guia["telas"])))
 etapas = "".join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}"><i>{i + 1}</i><span>{e(x[0])}<small>{e(x[1])}</small></span></button>' for i, x in enumerate(ETAPAS))
-for k, v in {"<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--CARTOES-->": cartoes, "<!--LEQUE-->": leque, "<!--LUZES-->": luzes, "<!--MURAL-->": mural, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
+for k, v in {"<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--CARTOES-->": cartoes, "<!--LEQUE-->": leque, "<!--LUZES-->": luzes, "<!--HORAS-->": horas, "<!--VTELAS-->": vtelas, "<!--VIRA-->": vira, "<!--MES-->": mes, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 open(sys.argv[2], "w", encoding="utf-8").write(tpl)

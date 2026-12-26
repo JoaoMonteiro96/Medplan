@@ -18,7 +18,7 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     const alt = await p.evaluate(() => document.body.scrollHeight);
     for (let y = 0; y < alt; y += 700) { await p.evaluate((y) => scrollTo(0, y), y); await p.waitForTimeout(60); }
     await p.waitForTimeout(700);
-    const r = await p.evaluate(() => ({ vaza: document.documentElement.scrollWidth - innerWidth, fora: [...document.querySelectorAll("body *")].filter((e) => { const q = e.getBoundingClientRect(); return q.width && !e.closest(".tabs,.h,.trilho,.mural,.bag") && (q.right > innerWidth + 1 || q.left < -1); }).length, img: [...document.images].filter((i) => !i.hidden && i.src && !i.naturalWidth).map((i) => i.src) }));
+    const r = await p.evaluate(() => ({ vaza: document.documentElement.scrollWidth - innerWidth, fora: [...document.querySelectorAll("body *")].filter((e) => { const q = e.getBoundingClientRect(); return q.width && !e.closest(".tabs,.h,.trilho,.mural,.bag,.mes") && (q.right > innerWidth + 1 || q.left < -1); }).length, img: [...document.images].filter((i) => !i.hidden && i.src && !i.naturalWidth).map((i) => i.src) }));
     ok(r.vaza <= 0 && !r.fora && !r.img.length, w + " " + JSON.stringify(r));
     await p.evaluate(() => { for (const [i, v] of [["pl", 14], ["va", 1600], ["pr", 60]]) { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event("input")); } });
     ok(/44\.800/.test(await p.textContent("#fim")) && (await p.textContent("#np")) === "28 plantões", w + " conta");
