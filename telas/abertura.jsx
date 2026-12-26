@@ -1,7 +1,7 @@
 // BoasVindas: guia de abertura (tela separada do app.jsx, baixada só quando a pessoa abre). Edite aqui.
 // Refeito em 15/12/2026 a pedido do João: tela cheia, régua do plantão (07h às 19h) no topo, desenho grande,
 // título com marca-texto, uma frase só e, embaixo, Voltar e Continuar. Estilos em app.jsx (bloco "guia de abertura", classes gb-*).
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { IconCheck, IconLogo, ModoEscolha, IconChevronLeft, IconChevronRight, IconTrending } from "../app.jsx";
 
 const Mic = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><line x1="12" y1="17" x2="12" y2="21" /></svg>;
@@ -182,6 +182,23 @@ function BoasVindas({ onFim, rever = false }) {
   const ini = (e) => { const t = e.touches[0]; toque.current = { x: t.clientX, y: t.clientY }; };
   const fim = (e) => { const a = toque.current; toque.current = null; if (!a) return; const t = e.changedTouches[0]; const dx = t.clientX - a.x, dy = t.clientY - a.y; if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return; if (dx < 0 && !ult) seguir(); if (dx > 0) ir(i - 1); };
   const p = BV_PASSOS[i] || [];
+  // 25/12/2026, última tela: os dois cartões têm de caber acima da frase e dos botões. O app mede e só aperta o que precisa, nesta ordem:
+  // espaços ("justo"), espaços menores ainda ("mini"), sem a linha "Bom para quem..." ("aperto"); se nem assim couber, os cartões rolam ("rola")
+  const modoRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!ult) return;
+    const NIVEIS = [[], ["justo"], ["justo", "mini"], ["justo", "aperto"], ["justo", "aperto", "mini"], ["justo", "aperto", "mini", "rola"]];
+    const medir = () => {
+      const el = modoRef.current; if (!el) return;
+      const c = el.classList;
+      for (const n of NIVEIS) { c.remove("justo", "mini", "aperto", "rola"); n.forEach((x) => c.add(x)); if (n.includes("rola") || el.scrollHeight <= el.clientHeight + 1) break; }
+    };
+    medir();
+    const t = setTimeout(medir, 700);
+    window.addEventListener("resize", medir);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(medir).catch(() => {});
+    return () => { clearTimeout(t); window.removeEventListener("resize", medir); };
+  }, [ult]);
   return (
     <div className={`gb ${ult ? "ult" : ""}`} role="dialog" aria-modal="true" aria-label="Boas-vindas ao Sallos" id="boas-vindas" onTouchStart={ini} onTouchEnd={fim}>
       <div className="gb-topo">
@@ -190,11 +207,14 @@ function BoasVindas({ onFim, rever = false }) {
       </div>
       <Regua i={i} total={total} rotulo={ult ? "Último passo" : p[1]} />
       {ult ? (
-        <div key="ult" className="gb-corpo gb-modo">
-          <Titulo antes="Como você quer " palavra="começar" depois="?" />
-          <ModoEscolha valor={modo} onEscolher={setModo} />
+        <>
+          <div key="ult" className="gb-corpo gb-modo" ref={modoRef}>
+            <Titulo antes="Como você quer " palavra="começar" depois="?" />
+            <ModoEscolha valor={modo} onEscolher={setModo} />
+          </div>
+          {/* 25/12/2026: a frase fica fora da parte que rola; em tela baixa ela ficava escondida atrás do botão */}
           <p className="gb-nota">Dá para trocar depois, na engrenagem. Nada se perde.</p>
-        </div>
+        </>
       ) : (
         <>
           <div key={"d" + i} className={`gb-palco ${dir < 0 ? "volta" : ""}`}><Desenho id={p[0]} /></div>

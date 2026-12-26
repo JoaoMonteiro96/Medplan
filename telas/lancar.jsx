@@ -2,7 +2,7 @@
 // 1º passo: onde, que dias, repete e turno. 2º passo: quanto e como a pessoa recebe (hospital novo passa por ele; os outros já vêm prontos).
 // Quem grava é o App (ops.plantao, ops.cargoNovo, ops.cargoDias), sempre com Desfazer.
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { MONTHS_PT, MONTHS_ABBR_PT, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, uid, useVoltar, vibrar } from "../app.jsx";
+import { MONTHS_PT, MONTHS_ABBR_PT, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, turnoChave, uid, useVoltar, vibrar } from "../app.jsx";
 
 const Ic = ({ d, s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const IC = {
@@ -46,6 +46,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const [valor, setValor] = useState(""), [forma, setForma] = useState("pj"), [taxa, setTaxa] = useState(""), [taxaS, setTaxaS] = useState(""), [clt13, setClt13] = useState(true);
   const [prazo, setPrazo] = useState(null), [diaCai, setDiaCai] = useState(null), [prazoMes, setPrazoMes] = useState(0), [outroDia, setOutroDia] = useState(false);
   const [erro, setErro] = useState("");
+  const [antes, setAntes] = useState(null); // como o hospital escolhido paga hoje: { forma, tx, prazo }
   const corpo = useRef(null), nomeRef = useRef(null);
   useVoltar(passo === 2, () => setPasso(1));
   useVoltar(editar, () => setEditar(false));
@@ -54,13 +55,14 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
 
   const escolher = (x) => {
     setErro(""); setMuda({});
-    if (!x) { setVid(null); setValor(""); setForma("pj"); setTaxa(txPad); setTaxaS(""); setPrazo(null); setDiaCai(null); setPrazoMes(0); if (cg) { setTurno("manha"); setHoras(6); if (!dias.length) setDias(doDia); } return; }
+    if (!x) { setAntes(null); setVid(null); setValor(""); setForma("pj"); setTaxa(txPad); setTaxaS(""); setPrazo(null); setDiaCai(null); setPrazoMes(0); if (cg) { setTurno("manha"); setHoras(6); if (!dias.length) setDias(doDia); } return; }
     setVid(x.id);
     if (x.tipo === "mensal") { if (dia && !presencas.some((p) => p.vinculoId === x.id && p.date === dia) && !escalaDoMes(x, Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1).some((e) => e.date === dia && !e.off)) setMuda({ [dia]: true }); setDias([]); setRep(0); setHoras(Number(((x.escala || []).find((s) => Number(s.horas) > 0) || {}).horas) || 6); return; }
     const u = ultimo(x), h = u ? Number(u.hours) || 12 : 12;
     setValor(u ? Number(u.gross) : ""); setTurno(u && u.periodo ? u.periodo : h === 24 ? "24" : h === 12 ? "SD" : "outro"); setHoras(h);
     setForma(formaDe(x)); setTaxa(x.taxOverride !== null && x.taxOverride !== undefined && formaDe(x) === "pj" ? String(x.taxOverride).replace(".", ",") : txPad);
     setTaxaS(Number(x.taxSocio) > 0 ? String(x.taxSocio).replace(".", ",") : ""); setPrazo(Number(x.prazoPadrao) || 0);
+    const f0 = formaDe(x); setAntes({ forma: f0, tx: f0 === "pj" ? num(x.taxOverride !== null && x.taxOverride !== undefined ? x.taxOverride : txPad) : f0 === "socio" ? Math.min(99, Number(x.taxSocio) || 0) : 0, prazo: Number(x.prazoPadrao) || 0 });
   };
   useEffect(() => { setDias(doDia); setRep(0); setNome(""); setPasso(1); escolher(lugares[0] || null); }, [tipo]);
 
@@ -92,11 +94,19 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
     else if (rep && noGrupo(d)) return; // já entra pela repetição
     else setDias([...dias, d]);
   };
-  const ate = (() => { const d = new Date((primeiro || hoje) + "T12:00:00"); d.setDate(d.getDate() + 180); return dateStr(d.getFullYear(), d.getMonth(), d.getDate()); })();
+  // 25/12/2026: a repetição vai até 6 meses depois de hoje (ou do primeiro dia, se ele ainda vem): é o que o app mantém criado.
+  // Antes contava do primeiro dia: começando no passado, o botão dizia 26 e o app criava 38.
+  const ate = (() => { const d = new Date((primeiro > hoje ? primeiro : hoje) + "T12:00:00"); d.setDate(d.getDate() + 180); return dateStr(d.getFullYear(), d.getMonth(), d.getDate()); })();
   const fixos = !cg && rep ? grupos.map((g) => ({ ...g, datas: fixoDatas({ ...g, ordem: 1 }, g.inicio, ate) })) : [];
-  const nDatas = rep && !cg ? fixos.reduce((a, f) => a + f.datas.length, 0) : dias.length;
-
   const h = turno === "SD" || turno === "SN" ? 12 : turno === "24" ? 24 : horas;
+  // o mesmo plantão (hospital, dia e turno) não entra duas vezes: o que já está na agenda fica de fora da conta e do botão
+  const tk = turnoChave({ periodo: turno === "SD" || turno === "SN" ? turno : "", hours: h });
+  const naAgenda = useMemo(() => new Set(v && !cg ? shifts.filter((x) => x.vinculoId === v.id).map((x) => x.date + "|" + turnoChave(x)) : []), [shifts, vid, cg]);
+  const livre = (d) => !naAgenda.has(d + "|" + tk);
+  const todas = cg ? dias : rep ? fixos.flatMap((f) => f.datas).sort() : dias.slice().sort();
+  const nDatas = cg ? dias.length : todas.filter(livre).length, nJa = cg ? 0 : todas.length - nDatas;
+  const ateTxt = rep && !cg && todas.length ? fmtDatePt(todas[todas.length - 1]).slice(0, 5) : "";
+
   const tx = forma === "pj" ? num(taxa) : forma === "socio" ? Math.min(99, num(taxaS)) : 0;
   const bruto = Number(valor) || 0, liq = bruto * (1 - tx / 100);
   const semTxt = () => { const l = [1, 2, 3, 4, 5, 6, 0].filter((d) => grupos.some((g) => g.dias.includes(d))).map((d) => DIA[d]); return l.join() === "seg,ter,qua,qui,sex" ? "seg a sex" : l.join(", ").replace(/, ([^,]*)$/, " e $1"); };
@@ -107,23 +117,32 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const repetido = !v && nome.trim() && vinculos.some((x) => (cg ? x.tipo === "mensal" : x.tipo === "plantao") && stripAcc(x.nome).trim() === stripAcc(nome).trim());
 
   // rodapé: resumo à esquerda, um botão só à direita
+  const jaNaAgenda = { t: "Já está na agenda", s: `${nJa > 1 ? "esses plantões" : "esse plantão"}, no mesmo turno`, b: "Lançar", ok: false, f: () => {} };
+  const mudaPrazo = !!v && !cg && antes && (prazo || 0) !== antes.prazo, nMuda2 = mudaPrazo ? shifts.filter((x) => x.vinculoId === v.id && !x.recebido && Number(x.prazoDias || 0) !== (prazo || 0)).length : 0;
   const pe = (() => {
     if (cg && v) { const off = Object.values(muda).filter((x) => !x).length, on = nMuda - off; return { t: nMuda ? `${nMuda} ${nMuda > 1 ? "dias mudados" : on ? "dia a mais" : "dia a menos"}` : "Toque num dia", s: nMuda ? "O salário não muda" : "para pôr ou tirar", b: "Salvar", ok: nMuda > 0, f: () => { ops.cargoDias(v.id, muda, horas); onClose(); } }; }
     if (passo === 1) {
       const d = !dias.length ? "" : rep ? maius(`${semTxt()}, ${repTxt}`) : dias.length > 1 ? `${dias.length} dias marcados` : fmtDatePt(dias[0]).slice(0, 5);
-      if (!v) { const ok = !!nome.trim() && !repetido && (dias.length > 0 || cg); return { t: !nome.trim() ? "Escreva o nome" : repetido ? "Esse já existe" : !dias.length ? (cg ? "Sem dias por enquanto" : "Toque nos dias") : d, s: ok ? "Falta só o pagamento" : repetido ? "Escolha na lista de cima" : cg ? "do cargo" : "do hospital", b: "Continuar", ok, f: () => { setPasso(2); } }; }
-      return { t: !dias.length ? "Toque nos dias" : semMoeda(liq * nDatas), s: !dias.length ? "pode marcar vários" : `${nDatas} ${nDatas > 1 ? "plantões" : "plantão"}${rep ? " em 6 meses" : ""}${tx > 0 ? ", já sem imposto" : ""}`, b: nDatas > 1 ? `Lançar ${nDatas}` : "Lançar", ok: dias.length > 0 && bruto > 0 && h > 0, f: gravar };
+      if (!v) { const ok = !!nome.trim() && !repetido && (dias.length > 0 || cg); return { t: !nome.trim() ? "Escreva o nome" : repetido ? "Esse já existe" : !dias.length ? (cg ? "Sem dias por enquanto" : "Toque nos dias") : d, s: ok ? (ateTxt ? `${nDatas} plantões, até ${ateTxt}` : "Falta só o pagamento") : repetido ? "Escolha na lista de cima" : cg ? "do cargo" : "do hospital", b: "Continuar", ok, f: () => { setPasso(2); } }; }
+      if (dias.length && !nDatas) return jaNaAgenda;
+      return { t: !dias.length ? "Toque nos dias" : semMoeda(liq * nDatas), s: !dias.length ? "pode marcar vários" : `${nDatas} ${nDatas > 1 ? "plantões" : "plantão"}${ateTxt ? " até " + ateTxt : ""}${nJa ? ` · ${nJa} já ${nJa > 1 ? "estavam" : "estava"} na agenda` : tx > 0 ? ", já sem imposto" : ""}`, b: nDatas > 1 ? `Lançar ${nDatas}` : "Lançar", ok: dias.length > 0 && bruto > 0 && h > 0, f: gravar };
     }
     const falta = !(bruto > 0) ? "Escreva o valor" : (cg ? !diaCai : prazo === null) ? "Escolha quando cai" : "";
-    return { t: falta || semMoeda(liq), s: falta ? (cg ? "do cargo fixo" : "do plantão") : forma === "pj" && tx > 0 ? "fica com você" + (cg ? ", por mês" : ", por plantão") : cg ? "por mês" : "por plantão", b: v || cg ? (cg ? "Salvar" : dias.length ? (nDatas > 1 ? `Lançar ${nDatas}` : "Lançar") : "Pronto") : nDatas > 1 ? `Lançar ${nDatas}` : "Lançar", ok: !falta, f: () => (v && !dias.length ? setPasso(1) : gravar()) };
+    const lanca = dias.length > 0 && nDatas > 0; // tem plantão novo para lançar; se os dias marcados já estão na agenda, "Pronto" só guarda como o hospital paga
+    return { t: falta || semMoeda(liq), s: falta ? (cg ? "do cargo fixo" : "do plantão") : forma === "pj" && tx > 0 ? "fica com você" + (cg ? ", por mês" : ", por plantão") : cg ? "por mês" : "por plantão", b: v || cg ? (cg ? "Salvar" : lanca ? (nDatas > 1 ? `Lançar ${nDatas}` : "Lançar") : "Pronto") : nDatas > 1 ? `Lançar ${nDatas}` : "Lançar", ok: !falta, f: () => (v && !lanca ? pronto() : gravar()) };
   })();
+  // 25/12/2026: "Mudar" e "Pronto" sem marcar dia: o que mudou na forma de pagar do hospital fica salvo (antes se perdia)
+  function pronto() {
+    if (v && !cg && antes && (forma !== antes.forma || Math.abs(tx - antes.tx) > 0.004 || (prazo || 0) !== antes.prazo)) { ops.hospital(v.id, { prazoDias: prazo || 0, forma, taxa: tx }); setAntes({ forma, tx, prazo: prazo || 0 }); }
+    setPasso(1);
+  }
   function gravar() {
     if (cg) {
       const cal = { manha: "manha", tarde: "tarde", noite: "noite", dia: "dia" }[turno] || "manha";
       ops.cargoNovo({ nome: nome.trim(), forma, taxOverride: forma === "pj" ? num(taxa) : 0, taxSocio: forma === "socio" ? num(taxaS) : 0, clt13: forma === "clt" && clt13, valorMensal: bruto, diaRecebimento: diaCai, prazoMeses: prazoMes, startMonth: (primeiro || hoje).slice(0, 7),
         escala: rep ? grupos.map((g) => ({ id: uid(), dias: g.dias, turno: cal, horas, cada: g.cada, ...(g.cada > 1 ? { inicio: g.inicio } : {}) })) : [], datas: rep ? [] : dias, horas, primeiro });
-    } else ops.plantao({ local: v ? v.nome : nome, gross: bruto, hours: h, prazoDias: prazo || 0, datas: rep ? fixos.flatMap((f) => f.datas).sort() : dias.slice().sort(), taxa: tx, forma, periodo: turno === "SD" || turno === "SN" ? turno : "",
-      fixos: fixos.map(({ datas, ...f }) => ({ f: { ...f, ordem: 1, id: uid(), gross: bruto, hours: h, prazo: prazo || 0, ate: datas[datas.length - 1] || ate, ...(turno === "SD" || turno === "SN" ? { periodo: turno } : {}) }, datas })) });
+    } else ops.plantao({ local: v ? v.nome : nome, gross: bruto, hours: h, prazoDias: prazo || 0, datas: todas.filter(livre), taxa: tx, forma, periodo: turno === "SD" || turno === "SN" ? turno : "", refazPrazo: mudaPrazo,
+      fixos: fixos.map(({ datas, ...f }) => ({ f: { ...f, ordem: 1, id: uid(), gross: bruto, hours: h, prazo: prazo || 0, ate: datas[datas.length - 1] || ate, ...(turno === "SD" || turno === "SN" ? { periodo: turno } : {}) }, datas: datas.filter(livre) })) });
     onClose();
   }
 
@@ -192,11 +211,12 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
           <div className="lz-t"><span>O trabalho de {MONTHS_PT[mesTrab].toLowerCase()} cai em</span></div>
           <Seg ops={[0, 1, 2, 3].map((n) => [n, MONTHS_ABBR_PT[(mesTrab + n) % 12]])} v={prazoMes} on={setPrazoMes} rot="Mês em que cai" data-grupo="mes" />
         </> : <div id="lz-prazo"><PrazoPicker key={vid || "novo"} unit="dias" value={prazo} onChange={(x) => { setPrazo(x); setErro(""); }} />
-          {prazo !== null && primeiro && <div className="lz-cai">O primeiro cai em <b>{fmtDatePt(pagEm(primeiro, prazo))}</b></div>}</div>}
+          {prazo !== null && primeiro && <div className="lz-cai">O primeiro cai em <b>{fmtDatePt(pagEm(primeiro, prazo))}</b></div>}
+          {nMuda2 > 0 && <div className="lz-cai" id="lz-prazo-todos">Vale também para {nMuda2 > 1 ? <>os <b>{nMuda2} plantões</b> que ainda não caíram</> : <>o <b>plantão</b> que ainda não caiu</>}</div>}</div>}
       </div>
     </>
   );
-  const tit = editar ? v.nome : passo === 2 ? (v ? v.nome : nome.trim()) : comeco ? "Lance seu 1º plantão" : "Lançar";
+  const tit = editar ? v.nome : passo === 2 ? (v ? v.nome : nome.trim()) : comeco ? (cg ? "Lance seu cargo fixo" : "Lance seu 1º plantão") : "Lançar";
   const volta = editar ? () => setEditar(false) : passo === 2 ? () => setPasso(1) : onVoltar;
   return (
     <div className="sheet-backdrop" onClick={onClose}>

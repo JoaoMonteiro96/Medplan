@@ -5,7 +5,7 @@ import { ultimoDiaUtil, MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, toda
 const ANO_TABELAS = 2026; // ano das tabelas de imposto do app (INSS, IR, Simples, presumido). Ao atualizar as tabelas, mude aqui.
 // ================= Contabilidade (aba opcional): agenda de impostos, caixinha, notas e o ano =================
 
-function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setContab, app, taxRateGeral, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], yearIncomeItems = [], yearExpenseItems = [], pagarGuia, desfazerGuia }) {
+function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setContab, app, taxRateGeral, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], dadosAno, pagarGuia, desfazerGuia }) {
   const [dedVerTodas, setDedVerTodas] = useState(false);
   const [avForm, setAvForm] = useState(false), [avDesc, setAvDesc] = useState(""), [avValor, setAvValor] = useState(""), [avData, setAvData] = useState(todayStr()), [avCat, setAvCat] = useState("saude"), [avAnexos, setAvAnexos] = useState([]);
   const salvarAvulsa = () => {
@@ -55,7 +55,11 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const toggleNota = (n) => setContab((p) => ({ ...p, notas: { ...(p.notas || {}), [notaKey(n)]: !(p.notas || {})[notaKey(n)] } }));
   const semPag = tomadores.filter((t) => notasMap[notaKey(t.nome)] && t.pend > 0);
   const semNota = tomadores.filter((t) => !notasMap[notaKey(t.nome)]);
-  // o ano
+  // o ano. 25/12/2026: de janeiro a maio (até o fim do prazo da declaração), "IR do ano" abre no ano que a pessoa vai declarar; os dois botões trocam
+  const anoHoje = Number(hoje.slice(0, 4)), declarando = viewYear === anoHoje && Number(hoje.slice(5, 7)) <= 5;
+  const [anoPick, setAnoPick] = useState(null);
+  const anoIr = anoPick === viewYear || anoPick === viewYear - 1 ? anoPick : declarando ? viewYear - 1 : viewYear;
+  const dAno = dadosAno ? dadosAno(anoIr) : { inc: [], exp: [], pgbl: 0 }, yearIncomeItems = dAno.inc, yearExpenseItems = dAno.exp;
   const ir = contab.ir || {};
   const setIr = (k, v) => setContab((p) => ({ ...p, ir: { ...(p.ir || {}), [k]: v } }));
   const pl = numOf(contab.proLabore);
@@ -69,7 +73,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const anoAluguel = yearIncomeItems.filter((i) => i.forma === "aluguel");
   // valores automáticos do IR, montados com o que já está no app (cada um diz de onde veio)
   const irAuto = ir.auto !== false; // "Preencher com os dados do app" (pode desligar)
-  const sug = irAuto ? { rend: pl * 12 + somaG(anoNaoPJ), inss: vItem("inss") * 12, retido: vItem("irrf") * 12 + somaT(anoClt) + somaT(anoAluguel), pgbl: Number(app.pgblAno) || 0 } : {};
+  const sug = irAuto ? { rend: pl * 12 + somaG(anoNaoPJ), inss: vItem("inss") * 12, retido: vItem("irrf") * 12 + somaT(anoClt) + somaT(anoAluguel), pgbl: Number(dAno.pgbl) || 0 } : {};
   const fontes = {
     rend: [pl > 0 && `pró-labore 12 × ${fmtBRL(pl)}`, somaG(anoClt) > 0 && `carteira assinada ${fmtBRL(somaG(anoClt))}`, somaG(anoAluguel) > 0 && `aluguel ${fmtBRL(somaG(anoAluguel))}`].filter(Boolean),
     retido: [vItem("irrf") > 0 && `imposto do pró-labore 12 × ${fmtBRL(vItem("irrf"))}`, somaT(anoClt) > 0 && `descontado na carteira ${fmtBRL(somaT(anoClt))}`, somaT(anoAluguel) > 0 && `carnê-leão do aluguel ${fmtBRL(somaT(anoAluguel))}`].filter(Boolean),
@@ -78,9 +82,9 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   };
   const val = (k) => (ir[k] === undefined || ir[k] === "" || ir[k] === null ? sug[k] || 0 : numOf(ir[k]));
   // gastos registrados só para o IR (não entram em ganhos e custos do app)
-  const avulsas = (contab.dedAvulsas || []).filter((x) => String(x.data || "").slice(0, 4) === String(viewYear))
+  const avulsasDe = (ano) => (contab.dedAvulsas || []).filter((x) => String(x.data || "").slice(0, 4) === String(ano))
     .map((x) => ({ key: "av-" + x.id, avId: x.id, soIR: true, description: x.descricao || "Gasto dedutível", amount: Number(x.valor) || 0, category: x.categoria || "saude", dateIso: x.data, anexos: x.anexos || [], dedutivel: true }));
-  const dedAno = [...yearExpenseItems.filter(ehDedutivel), ...avulsas];
+  const dedAno = [...yearExpenseItems.filter(ehDedutivel), ...avulsasDe(anoIr)];
   const somaCat = (c) => dedAno.filter((e) => e.category === c).reduce((a, e) => a + e.amount, 0);
   const dep = Math.max(0, Math.round(numOf(ir.dependentes)));
   const rend = val("rend");
@@ -96,7 +100,8 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const porCat = Object.values(dedAno.reduce((m, e) => { const c = EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros; (m[c.id] = m[c.id] || { nome: c.label, cor: c.color, v: 0, n: 0 }).v += e.amount; m[c.id].n += 1; return m; }, {})).sort((a, b) => b.v - a.v);
   // relatório
   const relatorio = (ano) => {
-    const inc = ano ? yearIncomeItems : monthIncomeItems, exps = ano ? dedAno : yearExpenseItems.filter((e) => e.dateIso && e.dateIso.slice(0, 7) === mk && ehDedutivel(e));
+    const dV = anoIr === viewYear || !dadosAno ? dAno : dadosAno(viewYear);
+    const inc = ano ? dV.inc : monthIncomeItems, exps = ano ? [...dV.exp.filter(ehDedutivel), ...avulsasDe(viewYear)] : dV.exp.filter((e) => e.dateIso && e.dateIso.slice(0, 7) === mk && ehDedutivel(e));
     const L = [["Sallos · relatório para o contador", ano ? "ano de " + viewYear : mes + " de " + viewYear], [], ["RECEITAS"], ["Data", "Tomador", "Valor bruto", "Imposto estimado", "Líquido", "Recebido", "Nota emitida"]];
     inc.forEach((i) => L.push([fmtDatePt(i.dateIso), i.nome, Number(i.gross) || 0, (Number(i.gross) || 0) - (Number(i.net) || 0), Number(i.net) || 0, i.recebido ? "sim" : "não", notasMap[(i.dateIso || "").slice(0, 7) + "|" + i.nome] ? "sim" : "não"]));
     L.push([], ["Total bruto", "", inc.reduce((a, i) => a + (Number(i.gross) || 0), 0)]);
@@ -113,7 +118,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
       <DKpi label={"Impostos de " + mes} value={fmtBRL(totGuias)} sub={guias.length ? `${guias.length} ${guias.length === 1 ? "guia" : "guias"} · ${guias.filter((g) => pagos[g.id]).length} paga(s)` : "nada a pagar"} />
       <DKpi label="Caixinha do imposto" value={fmtBRL(guardado)} sub={alvo - guardado > 0.004 ? "falta separar " + fmtBRL(alvo - guardado) : "tudo separado"} subTone={alvo - guardado > 0.004 ? "#B45309" : "#15803D"} />
       <DKpi label="Notas sem pagamento" value={String(semPag.length)} sub={semPag.length ? fmtBRL(semPag.reduce((a, t) => a + t.bruto, 0)) + " a receber" : semNota.length ? semNota.length + " sem nota marcada" : "tudo em dia"} subTone={semPag.some((t) => t.atras) ? "#B91C1C" : "#64748B"} />
-      <DKpi label={"IR de " + viewYear + " (estimativa)"} value={rend > 0 ? (saldoIr >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(saldoIr)) : "—"} tone={rend > 0 ? (saldoIr >= 0 ? "#15803D" : "#B91C1C") : null} sub={rend > 0 ? (saldoIr >= 0 ? "você recebe de volta" : "você ainda paga") : "preencha quanto recebeu"} />
+      <DKpi label={"IR de " + anoIr + " (estimativa)"} value={rend > 0 ? (saldoIr >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(saldoIr)) : "—"} tone={rend > 0 ? (saldoIr >= 0 ? "#15803D" : "#B91C1C") : null} sub={rend > 0 ? (saldoIr >= 0 ? "você recebe de volta" : "você ainda paga") : "preencha quanto recebeu"} />
     </div>
   );
   const GRUPOS = [
@@ -209,7 +214,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   };
   const irBody = (
     <div className="ct-ir">
-      {viewYear > ANO_TABELAS && <span className="ct-hero-ano" id="ct-ano-tabela">Conta feita com as tabelas de {ANO_TABELAS}. As de {viewYear} ainda não entraram no app.</span>}
+      {anoIr > ANO_TABELAS && <span className="ct-hero-ano" id="ct-ano-tabela">Conta feita com as tabelas de {ANO_TABELAS}. As de {anoIr} ainda não entraram no app.</span>}
       <div className="form-grid">
         <label className="vib-op ir-auto" htmlFor="ir-auto" style={{ gridColumn: "1 / -1", marginTop: 0 }}>
           <span>Preencher com os dados do app</span>
@@ -218,7 +223,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
         {irAuto && <div className="field ir-campo" data-ir="pl">
           <label htmlFor="ir-pl">Seu pró-labore por mês (R$)</label>
           <MoneyInput id="ir-pl" value={contab.proLabore || ""} onChange={(v) => setContab((p) => ({ ...p, proLabore: v === "" ? "" : String(v) }))} />
-          <div className="field-hint">{pl > 0 ? "O mesmo de Impostos › Ajustar o imposto." : "O “salário” que a sua empresa paga a você. Com ele, o app calcula o resto."}</div>
+          {!(pl > 0) && <div className="field-hint">O “salário” que a sua empresa paga a você. Com ele, o app calcula o resto.</div>}
         </div>}
         {irCampo("rend", "Quanto você recebeu no ano (R$)")}
         {irCampo("retido", "Imposto já pago no ano (R$)")}
@@ -237,7 +242,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
         <div className="kv-line"><span>Imposto do ano</span><b className="mono">{fmtBRL(irr.devido)}</b></div>
         <div className="kv-line"><span>Declaração mais vantajosa</span><b>{irr.usaSimp ? "Simplificada" : "Completa"}</b></div>
         {rend > 600000 && <div className="field-hint" id="ir-minimo">Renda acima de R$ 600 mil no ano tem imposto mínimo, que o app não calcula. Confirme com seu contador.</div>}
-        <div className={`ct-ir-box ${saldoIr >= 0 ? "ok" : "bad"}`}><small>Declaração de {viewYear + 1}</small><b className="mono">{rend <= 0 ? "Preencha quanto você recebeu" : Math.abs(saldoIr) < 0.5 ? "Nada a pagar nem a receber" : (saldoIr >= 0 ? "Você recebe de volta " : "Você ainda paga ") + fmtBRL(Math.abs(saldoIr))}</b></div>
+        <div className={`ct-ir-box ${saldoIr >= 0 ? "ok" : "bad"}`}><small>Declaração de {anoIr + 1}</small><b className="mono">{rend <= 0 ? "Preencha quanto você recebeu" : Math.abs(saldoIr) < 0.5 ? "Nada a pagar nem a receber" : (saldoIr >= 0 ? "Você recebe de volta " : "Você ainda paga ") + fmtBRL(Math.abs(saldoIr))}</b></div>
       </div>
     </div>
   );
@@ -250,12 +255,12 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
     <div>
       <div className={`ded-dev ${devolucaoDed > 0 ? "ok" : ""}`}>
         {rend <= 0 ? (<><small>Economia no imposto de renda</small><b className="mono">—</b><span>Preencha “Quanto você recebeu no ano” no quadro do imposto de renda.</span></>)
-          : devolucaoDed > 0 ? (<><small>Economia no imposto de renda</small><b className="mono">{fmtBRL(devolucaoDed)}</b><span>É quanto você deixa de pagar em {viewYear} por causa dos gastos com saúde e escola.</span></>)
+          : devolucaoDed > 0 ? (<><small>Economia no imposto de renda</small><b className="mono">{fmtBRL(devolucaoDed)}</b><span>É quanto você deixa de pagar em {anoIr} por causa dos gastos com saúde e escola.</span></>)
           : (<><small>Economia no imposto de renda</small><b className="mono">R$ 0,00</b><span>Por enquanto seus gastos ainda não diminuem o imposto. Continue guardando as notas.</span></>)}
       </div>
       <div className="ded-tot"><span>Saúde <b className="mono">{fmtBRL(somaSaude)}</b></span><span>Escola <b className="mono">{fmtBRL(somaEscola)}</b></span></div>
       {somaEscola > IR_EDU_LIMITE * (1 + dep) && <div className="field-hint" style={{ margin: "-6px 2px 12px" }}>Escola desconta no máximo {fmtBRL(IR_EDU_LIMITE)} por pessoa no ano. O cálculo acima já considera isso.</div>}
-      <button type="button" className={`btn btn-primary sm ded-add ${avForm ? "on" : ""}`} onClick={() => setAvForm(!avForm)}><IconPlus size={14} color="#fff" /> Adicionar gasto com nota</button>
+      <button type="button" className={`btn btn-primary sm ded-add ${avForm ? "on" : ""}`} onClick={() => { if (!avForm) setAvData(anoIr < anoHoje ? anoIr + "-12-31" : todayStr()); setAvForm(!avForm); }}><IconPlus size={14} color="#fff" /> Adicionar gasto com nota</button>
       {avForm && (
         <div className="ded-av">
           <p className="line-sub" style={{ margin: "0 0 10px" }}>Use para gastos de saúde ou escola que você quer guardar para o imposto de renda, inclusive de meses antes de usar o app. Não muda o seu saldo.</p>
@@ -272,7 +277,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
           </div>
         </div>
       )}
-      {dedAteHoje.length === 0 ? <div className="empty-state">Nenhum gasto de saúde ou escola em {viewYear}. Plano de saúde e escola lançados em Despesas aparecem aqui sozinhos.</div> : (<>
+      {dedAteHoje.length === 0 ? <div className="empty-state">Nenhum gasto de saúde ou escola em {anoIr}. Plano de saúde e escola lançados em Despesas aparecem aqui sozinhos.</div> : (<>
         <div className="ded-lista">
           {dedLista.map((e) => (
             <div key={e.key} className="ded-it"><span><b>{e.description}</b><small>{fmtDatePt(e.dateIso)} · {e.category === "educacao" ? "Escola" : e.category === "saude" ? "Saúde" : (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).label}</small></span>
@@ -312,7 +317,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
     </div>
   );
   const gFormas = <DGv id="ct-formas" icon={<IconReceipt size={18} />} tone="#0F766E" title="De onde vem o imposto" sub="cada forma de receber, explicada" val="">{quadro}</DGv>;
-  const gIr = <DGv id="ct-ir" open icon={<IconCalc size={18} />} tone="#15803D" title={"Imposto de renda de " + viewYear} sub="valor aproximado" val={rend > 0 && Math.abs(saldoIr) < 0.5 ? "nada a pagar" : rend > 0 ? (saldoIr >= 0 ? "recebe " : "paga ") + fmtBRL(Math.abs(saldoIr)) : ""}>{irBody}</DGv>;
+  const gIr = <DGv id="ct-ir" open icon={<IconCalc size={18} />} tone="#15803D" title={"Imposto de renda de " + anoIr} sub="valor aproximado" val={rend > 0 && Math.abs(saldoIr) < 0.5 ? "nada a pagar" : rend > 0 ? (saldoIr >= 0 ? "recebe " : "paga ") + fmtBRL(Math.abs(saldoIr)) : ""}>{irBody}</DGv>;
   const gDed = <DGv id="ct-ded" open icon={<IconReceipt size={18} />} tone="#6D28D9" title="Gastos que descontam no IR" sub="saúde e escola, com as notas" val={fmtBRL(somaSaude + somaEscola)}>{dedBody}</DGv>;
   const gRel = <DGv id="ct-rel" open icon={<IconDownload size={18} />} tone="#1D4ED8" title="Relatório para o contador" sub="planilha do mês ou do ano" val="">{relBody}</DGv>;
   const gCalc = <DGv id="ct-calc" icon={<IconCalc size={18} />} tone="#334155" title="Ajustar o imposto" sub="a porcentagem de cada hospital" val="">
@@ -328,7 +333,10 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
         <div className="dgvs">{gCalc}{gFormas}</div>
       </>}
       {abaCt === "notas" && <>{notas}<div className="dgvs">{gRel}</div></>}
-      {abaCt === "ir" && <div className={desk ? "dgrid" : "dgvs"} style={desk ? { gridTemplateColumns: "1.3fr 1fr", alignItems: "start" } : null}>{gIr}{gDed}</div>}
+      {abaCt === "ir" && <>
+        <div className="ir-anos" id="ir-anos"><span>Ano</span><div className="segmented sm" role="group" aria-label="Ano do imposto de renda">{[viewYear - 1, viewYear].map((a) => <button key={a} type="button" className={`seg-btn ${anoIr === a ? "active" : ""}`} aria-pressed={anoIr === a} data-ir-ano={a} onClick={() => setAnoPick(a)}>{a}</button>)}</div></div>
+        <div className={desk ? "dgrid" : "dgvs"} style={desk ? { gridTemplateColumns: "1.3fr 1fr", alignItems: "start" } : null}>{gIr}{gDed}</div>
+      </>}
     </div>
   );
 }
