@@ -16,3 +16,8 @@ Nada aqui foi testado num iPhone neste ambiente. "Confirmado" quer dizer que o J
 - O pedido de permissão do microfone e o indicador laranja.
 - O elástico da tela, a área do entalhe e a barra de início.
 - Avisos (resumo da manhã) e o app guardado sem internet.
+
+
+## Aviso "Não deu para abrir o Sallos" por cima do app (26/12/2026)
+
+No Safari do iPhone, com a janela "Complete seu cadastro" aberta, o aviso de erro da abertura ficou preso por cima do app que já estava funcionando. Causa: o aviso não sumia depois que o app abria. Conserto no `index.html` (o aviso só fica quando o app não está na tela). O erro que disparou naquele aparelho não foi identificado. Teste: `node ferramentas/testes/aviso-erro.cjs`.

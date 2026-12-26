@@ -39,7 +39,7 @@ const { HOJE, D } = require('./guia-dados.cjs');
     await p.getByPlaceholder('Escolha ou digite o título').fill('CDB do banco'); await p.keyboard.press('Tab'); await p.waitForTimeout(400); await p.evaluate(() => document.activeElement.blur());
     await passo('.app input[placeholder="0,00"]', async () => { await p.getByPlaceholder('0,00').locator('visible=true').first().fill('400000'); await p.evaluate(() => document.activeElement.blur()); });
     await passo('#inv-salvar'); await p.waitForTimeout(700); await p.evaluate(() => scrollTo(0, 0)); await passo('.dk-btn[data-tab="inicio"]'); await p.evaluate(() => scrollTo(0, 0)); await passo(null);
-    // Voice com o mesmo médico da história: vira conheca/img/t-voz.webp (guia-webp.py)
+    // Voice com o mesmo médico da história (voz.png): a página não usa mais esta foto desde 26/12/2026
     await p.evaluate(() => scrollTo(0, 0)); await p.waitForFunction(() => window.__voz, null, { timeout: 9000 }).catch(() => {}); await p.locator('button[aria-label="Novo lançamento"]:visible').first().click(); await p.click('#add-falar'); await p.waitForSelector('#voz-sheet');
     await p.fill('#voz-txt', 'faço SD quinzenal na UPA Norte a partir de segunda e SN toda sexta no Hospital Central'); await p.click('#voz-entender'); await p.waitForTimeout(1500); await p.screenshot({ path: path.join(OUT, 'voz.png') });
   } catch (e) { console.log('ERRO', e.message); await p.screenshot({ path: OUT + '/erro.png' }); }
