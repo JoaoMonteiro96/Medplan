@@ -3,7 +3,7 @@ B = sys.argv[1]
 LOGO = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#34D399"/><g transform="translate(50 50) scale(.86) translate(-50 -46)"><rect x="32" y="44" width="13" height="34" rx="6.5" fill="#0B3D2E"/><rect x="55" y="28" width="13" height="50" rx="6.5" fill="#0B3D2E"/><circle cx="61.5" cy="17" r="7" fill="#FFFFFF"/></g></svg>'
 CONTATO = os.environ.get("CONTATO") or 'sallossuporte@gmail.com'
 RESP = os.environ.get("RESP") or 'a equipe do Sallos'
-DATA = "22 de dezembro de 2026"
+DATA = "26 de dezembro de 2026"
 
 CSS = """
   :root { --deep: #0B3D2E; --deep-2: #0E5640; --mint: #6EE7B7; --ink: #0F1A16; --dim: #5E6F69; --paper: #F3F5F4; --card: #FFFFFF; --line: rgba(15,26,22,0.09); --link: #0E6B4D; }
@@ -87,7 +87,7 @@ priv = f"""
     <div class="tabela">
       <div><b>O que você lança</b><span>Plantões, hospitais e cargos, valores recebidos, contas, impostos, notas fiscais que você anexar, investimentos, metas, férias, eventos do calendário e o WhatsApp ou o e-mail do financeiro dos hospitais, se você salvar. Esse contato é de outra pessoa: salve só o contato de trabalho do financeiro.</span></div>
       <div><b>O que você fala ou escreve no Fale ou escreva</b><span>As últimas 30 frases ficam no histórico Feito por voz, junto com os seus dados (no aparelho e, com conta, na nuvem e no backup). Se você citar o nome de um colega, numa troca de plantão, esse nome fica guardado ali. Não cite pacientes.</span></div>
-      <div><b>Sua conta</b><span>Se você criar conta: nome completo, e-mail, data de nascimento, especialidade e senha. A senha é guardada embaralhada pelo serviço de login; ninguém do Sallos consegue vê-la. Guardamos também a data em que você aceitou os Termos e esta Política, e a versão aceita. Se você entrar com o Google, não há senha no Sallos: o Google nos informa seu nome, seu e-mail e a foto do perfil, e nada mais da sua conta do Google.</span></div>
+      <div><b>Sua conta</b><span>Se você criar conta: nome, e-mail e senha. A senha é guardada embaralhada pelo serviço de login; ninguém do Sallos consegue vê-la. Guardamos também a data em que você aceitou os Termos e esta Política, e a versão aceita. Se você entrar com o Google, não há senha no Sallos: o Google nos informa seu nome, seu e-mail e a foto do perfil, e nada mais da sua conta do Google. Entre 18 e 26 de dezembro de 2026, o cadastro também pedia data de nascimento e especialidade. Não pedimos mais; se você informou, pode pedir para apagar pelo contato acima.</span></div>
       <div><b>Seus papéis, para as cotações</b><span>Com conta, o servidor guarda a lista dos códigos dos seus investimentos (por exemplo, PETR4), ligada à sua conta, para buscar os preços. Não vai quantidade nem valor.</span></div>
       <div><b>Avisos no celular</b><span>Se você ligar os lembretes, o navegador cria um endereço de aviso para o seu aparelho. No iPhone, e no Android sem o app instalado, esse endereço fica guardado no servidor do Sallos para o aviso da manhã chegar; ele não fica ligado à sua conta e não leva nenhum valor. O texto do aviso é montado no próprio aparelho.</span></div>
       <div><b>Uso do app</b><span>Quais telas são abertas e quantas vezes por dia, o modo usado (Simples ou Completo) e se os primeiros passos já foram feitos, tudo ligado a um código sorteado no aparelho. Não vai nenhum valor, nome ou e-mail. Essa contagem não fica ligada à sua conta, por isso não é apagada quando você exclui a conta; ela é apagada sozinha depois de cerca de 13 meses. Dá para desligar em Configurações, Privacidade e trava.</span></div>
@@ -107,7 +107,6 @@ priv = f"""
     <div class="tabela">
       <div><b>Fazer o app funcionar</b><span>Mostrar suas contas, plantões, impostos e investimentos, guardar tudo entre seus aparelhos e buscar cotações. Base: prestar o serviço que você contratou (LGPD, art. 7º, V).</span></div>
       <div><b>Avisos no celular</b><span>Só se você ligar. Base: seu consentimento (art. 7º, I). Você desliga quando quiser em Configurações, Lembretes no celular.</span></div>
-      <div><b>Conhecer quem usa o Sallos</b><span>Com o nome, a data de nascimento e a especialidade informados no cadastro, contamos quantas pessoas são de cada especialidade e faixa de idade, para decidir o que melhorar no app e como divulgá-lo. Esses números são vistos somados, nunca vendidos nem passados para anunciantes. Base: interesse legítimo (art. 7º, IX). Você pode pedir para corrigir ou apagar esses dados pelo contato acima.</span></div>
       <div><b>Contagem de uso</b><span>Entender quais telas são mais usadas, para melhorar o app. Base: interesse legítimo (art. 7º, IX), com a opção de desligar.</span></div>
       <div><b>Segurança e cópia de proteção</b><span>Guardar por 60 dias a versão anterior do que foi mudado ou apagado, para recuperar dados em caso de erro. Base: prestar o serviço e proteger seus dados.</span></div>
       <div><b>Obrigações legais</b><span>Guardar registros de acesso pelo tempo que a lei exigir (art. 7º, II).</span></div>
@@ -144,7 +143,7 @@ priv = f"""
     <p>Pela LGPD (art. 18), você pode a qualquer momento:</p>
     <ul>
       <li>saber se tratamos dados seus e quais são, e ver tudo direto no app;</li>
-      <li>corrigir o que estiver errado, direto no app (nome, data de nascimento e especialidade, pelo contato acima);</li>
+      <li>corrigir o que estiver errado, direto no app (o nome do cadastro, pelo contato acima);</li>
       <li>baixar uma cópia dos seus lançamentos, em Configurações, Seus dados. Os arquivos das notas fiscais não vão nessa cópia: peça pelo contato e enviamos em até 15 dias;</li>
       <li>excluir sua conta e seus dados, em Configurações, Nuvem e conta, Excluir minha conta e meus dados;</li>
       <li>desligar os avisos e a contagem de uso (retirar o consentimento ou se opor), em Configurações;</li>
