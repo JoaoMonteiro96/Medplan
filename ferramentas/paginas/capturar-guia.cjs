@@ -32,7 +32,7 @@ const LIMPA = '#splash,.aviso{display:none!important}*,*::before,*::after{animat
     await grupo('lancar'); await irPara(p, 'calendario'); await p.waitForTimeout(700);
     await passo('.dk-novo'); await passo('[data-add="plantao"]'); await p.waitForSelector('#lancar-sheet'); await passo('#lancar-sheet [data-local="UPA Norte"]'); await passo('[data-turno="SN"]');
     await passo('.lz-dias [data-dia="2026-12-26"]'); await passo('.lz-dias [data-dia="2026-12-27"]'); await passo('#lz-ir'); await passo(null);
-    await grupo('abertura'); await irPara(p, 'inicio'); await p.evaluate(() => scrollTo(0, 0));
+    await abre(D); await grupo('abertura'); await irPara(p, 'inicio'); await p.evaluate(() => scrollTo(0, 0));
     for (let i = 0; i < 3; i++) await passo('.hj-perg .hj-bt.v'); await passo(null);
     await abre(D2); await grupo('cobrar'); await irPara(p, 'calendario'); await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim() === 'Recebimentos').click()); await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 0));
     await passo('.pl-cob', async () => { await p.evaluate(() => [...document.querySelectorAll('.pl-cob')].find((x) => x.getClientRects().length).click()); await p.waitForTimeout(700); await p.evaluate(() => document.activeElement && document.activeElement.blur()); });

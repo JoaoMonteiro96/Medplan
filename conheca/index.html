@@ -77,6 +77,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 @media(max-width:380px){.ac{gap:8px 12px}.ac .bt{padding:0 18px;font-size:16px}.ac small{font-size:13px;line-height:1.25}.hv .balg{left:7px;right:7px;padding:9px 11px 8px}}
 .h .s{order:4;margin:24px auto 0;text-align:center;font-size:17px;max-width:20em}}
 @media(max-width:380px),(max-height:700px){.hv .balg small span{display:none}}
+@media(min-width:861px) and (max-height:760px){.gui .balg b{font-size:16px}}
 /* a página sobe por cima da abertura */
 main{position:relative;z-index:1;background:#fff;border-radius:36px 36px 0 0;overflow:clip}
 .sec{padding:clamp(54px,6.6vw,100px) 0}h2{font-size:clamp(32px,4.7vw,64px)}.sec>.w>h2{max-width:14em;margin:0 auto clamp(28px,3.4vw,52px);text-align:center}
@@ -186,7 +187,7 @@ const ht=$('ht'),ha=$('ha'),hb=$('hb'),hgd=$('hgd'),h1=hh.querySelector('h1'),hi
 function hbal(lido=''){const f=hn>=A.p.length;ha.hidden=f;hb.hidden=false;
 if(f){const [a,b,c]=A.f;hb.className='balg acaba';hb.style.cssText='top:var(--fim,46%)';hb.innerHTML=`${lido}<b>${a}</b>${b}<a href="#dor">${c}</a>`;return}
 const [r,a,b]=A.p[hn];if(hn){ha.classList.remove('de');void ha.offsetWidth;ha.classList.add('de')}ha.style.cssText=caixa(r);ha.setAttribute('aria-label',a+' '+b);
-hb.className='balg cima';hb.style.cssText=`bottom:calc(${(844-r[1])/8.44}% + 16px)`;hb.innerHTML=`${lido}${seta(r,ht.clientWidth)}<b>${a}</b>${b}<small>${hn+1} de ${A.p.length}<span> · exemplo</span></small>`}
+hb.className='balg cima';hb.style.cssText=`bottom:calc(${(844-r[1])/8.44}% + 16px)`;hb.innerHTML=`${lido}${seta(r,ht.clientWidth)}<b>${a}</b>${b}<small><span>${hn+1} de ${A.p.length} · </span>exemplo</small>`}
 async function htoca(){if(hz||hn>=A.p.length)return;hz=1;const foco=document.activeElement===ha&&ha.matches(':focus-visible');ht.classList.remove('bate','erro');void ht.offsetWidth;ht.classList.add('bate');if(!await pronta(hi[hn+1])){hz=0;return}
 const r=A.p[hn][0],a=G.t[A.i[hn]],t=G.t[A.i[++hn]],d=t.v-a.v,L=ht.clientWidth/390;poe(hi,hn);hi.forEach(baixar);{const s=ht.getBoundingClientRect().top+t.r[1]*L;if(s<74)scrollBy({top:s-90,behavior:calmo.matches?'auto':'smooth'})}
 const [x,y]=selo(hgd,d,t,L);hgd.style.cssText+=`;--dx:${(r[0]-x)*L}px;--dy:${(r[1]+20-y)*L}px`;void hgd.offsetWidth;hgd.classList.add('vai');h1.toggleAttribute('data-saiu',d<0);

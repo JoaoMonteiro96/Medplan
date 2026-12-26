@@ -96,9 +96,9 @@ const saida = path.join(__dirname, "..", "saida", "conheca-pagina");
     nova({ viewport: { width: 1440, height: 900 } }, async (p) => { // teclado de volta: a abertura não fica com o foco escondido atrás da página
       await p.goto(u); await p.waitForTimeout(400); await p.focus("#ge button"); await p.waitForTimeout(800); await p.keyboard.press("Shift+Tab"); await p.waitForTimeout(1200);
       ok(await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return e && document.activeElement.contains(e); }), "teclado: foco à vista"); }),
-    ...[[932, 430], [915, 330], [1229, 584], [1280, 600]].map(([l, a]) => nova({ viewport: { width: l, height: a } }, async (p) => { // celular deitado e notebook baixo
+    ...[[344, 640], [390, 664], [932, 430], [915, 330], [1229, 584], [1280, 600]].map(([l, a]) => nova({ viewport: { width: l, height: a } }, async (p) => { // celular deitado e notebook baixo
       await p.goto(u); await p.waitForTimeout(500); const r = await p.evaluate(() => { const q = (i) => document.getElementById(i).getBoundingClientRect(), t = q("ht"), g = q("hb"); return { larg: Math.round(t.width), saldo: g.top >= t.top + t.height * 236 / 844 - 1, dentro: g.left >= t.left - 1 && g.right <= t.right + 1, sim: q("ha").width }; });
-      ok(r.larg >= 215 && r.saldo && r.dentro && r.sim >= 30, l + "x" + a + " abertura " + JSON.stringify(r)); })),
+      ok(await p.evaluate(() => document.querySelector("#hb small").innerText.includes("exemplo")), l + "x" + a + " a abertura diz que é exemplo"); ok(r.larg >= 215 && r.saldo && r.dentro && r.sim >= 30, l + "x" + a + " abertura " + JSON.stringify(r)); })),
     nova({ viewport: { width: 390, height: 664 } }, async (p) => { // a barra do navegador some no meio da conta: o número continua
       await p.goto(u); await p.waitForTimeout(500); await p.evaluate(() => document.getElementById("gt").scrollIntoView({ block: "center", behavior: "instant" })); await p.click("#ge button:nth-child(3)"); await p.waitForTimeout(400);
       for (let i = 0; i < 6; i++) { await p.evaluate(() => document.getElementById("ga").click()); await p.waitForTimeout(i === 4 ? 1400 : i === 5 ? 250 : 480); } await p.setViewportSize({ width: 390, height: 740 }); await p.waitForTimeout(100);
