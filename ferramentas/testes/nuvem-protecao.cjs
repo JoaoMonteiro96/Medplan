@@ -68,6 +68,18 @@ async function rota(r) {
   dB = await pB.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')));
   const pmB = dB.recurringExpenses.find((r) => String(r.id) === String(r0.id)).paidMonths || {};
   ok(pmB['2030-02'] && pmB['2030-03'], 'o aparelho também');
+  // 2b) 26/12/2026: igual ao 2, mas baixando antes de enviar (o app fechado e aberto de novo) e com o aparelho parado há mais de 30 dias
+  for (const [nome, dias, lá, aqui] of [['ao reabrir', 0, '2030-04', '2030-05'], ['parado há 40 dias', 40, '2030-06', '2030-07']]) {
+    await pB.goto(s.url + 'manifest.json');
+    const x = { ...DB.get('recurringExpenses|' + r0.id).data }; x.paidMonths = { ...x.paidMonths, [lá]: { paid: true, paidDate: lá + '-05' } };
+    DB.set('recurringExpenses|' + r0.id, { ...DB.get('recurringExpenses|' + r0.id), data: x, updated_at: agora() });
+    const cf = DB.get('settings|main').data; DB.set('settings|main', { ...DB.get('settings|main'), data: { ...cf, limits: { ...(cf.limits || {}), ['la' + dias]: 1 } }, updated_at: agora() });
+    await mexe(([id, mes, d0]) => { const d = JSON.parse(localStorage.getItem('mediplan-data-v2')); const r = d.recurringExpenses.find((y) => String(y.id) === String(id)); r.paidMonths = { ...r.paidMonths, [mes]: { paid: true, paidDate: mes + '-05' } }; d.limits = { ...(d.limits || {}), ['aqui' + d0]: 2 }; d.__sujos = [...(d.__sujos || []), 'recurringExpenses|' + id]; localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); if (d0) { const c = JSON.parse(localStorage.getItem('mediplan-sync-cursor')); c.t = new Date(Date.now() - d0 * 864e5).toISOString(); localStorage.setItem('mediplan-sync-cursor', JSON.stringify(c)); } }, [r0.id, aqui, dias]);
+    pB = await B.newPage(); await pB.goto(s.url); await pB.waitForTimeout(4500);
+    const m = DB.get('recurringExpenses|' + r0.id).data.paidMonths || {}, lim = DB.get('settings|main').data.limits || {};
+    ok(m[lá] && m[aqui], nome + ': as contas pagas nos dois aparelhos ficam (' + Object.keys(m).filter((k) => k > '2030').join(',') + ')');
+    ok(lim['la' + dias] === 1 && lim['aqui' + dias] === 2, nome + ': os ajustes dos dois aparelhos ficam');
+  }
   // 3) apagar aqui algo que mudou lá: não apaga
   await pB.goto(s.url + 'manifest.json');
   const e0 = dados.expenses[0];

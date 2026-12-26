@@ -437,6 +437,7 @@ function ImpostoVendasCard({ vendas, viewYear, viewMonth }) {
           <small className={r.isento ? "ok" : "over"}>{r.isento ? <>Dentro do limite: o lucro de swing trade em ações é isento. Faltam {fmtBRL(LIMITE_ISENCAO_ACOES - r.vendasAcoes)} para chegar ao limite de {fmtBRL(LIMITE_ISENCAO_ACOES)} de vendas no mês.</> : <>Passou do limite: se houve lucro em swing trade de ações, ele paga 15%.</>}</small>
         </div>
       )}
+      {r.semCompra > 0 && <div className="vd-falta" data-ir-falta>{r.semCompra === 1 ? "1 venda deste mês está" : r.semCompra + " vendas deste mês estão"} sem preço de compra: o imposto pode ser maior. Lance a compra para completar.</div>}
       {lin.map(([g, x]) => (
         <div key={g} className="vd-ir-l" data-ir-grupo={g}>
           <span><b>{NOMES[g]}</b><small>{x.lucro >= 0 ? "lucro" : "prejuízo"} {fmtBRL(Math.abs(x.lucro))}{x.abatido > 0 ? ` · abate ${fmtBRL(x.abatido)} de prejuízo anterior` : ""}{g === "acoes" && r.isento && x.lucro > 0 ? " · isento" : ""}{x.compensa > 0.004 ? ` · compensado com prejuízo de ${g === "acoes" ? "ETF" : "ações"} no mês: ${fmtBRL(x.compensa)}` : ""}{x.prejDepois > 0.004 && (!x.comum || g === ultComum) ? ` · prejuízo para abater depois${x.comum ? " (ações e ETF)" : ""}: ${fmtBRL(x.prejDepois)}` : ""}</small></span>
@@ -466,7 +467,7 @@ function VendasTab({ vendas = [], viewYear, viewMonth, onNovo }) {
   const noPer = vendas.filter((x) => (periodo === "mes" ? String(x.data).slice(0, 7) === mk : periodo === "ano" ? String(x.data).slice(0, 4) === String(viewYear) : true));
   const lista = noPer.filter((x) => filtro === "todos" || x.tipo === filtro);
   const brl = (x) => !x.usd; // totais só em reais (exterior aparece na lista em dólar)
-  const soma = (l) => { const r = l.filter(brl); const lu = r.reduce((a, x) => a + x.lucro, 0), cu = r.reduce((a, x) => a + x.custo, 0); return { lu, cu, pct: cu > 0 ? (lu / cu) * 100 : 0, n: l.length, ganhos: l.filter((x) => x.lucro > 0.004).length }; };
+  const soma = (l) => { const r = l.filter(brl); const lu = r.reduce((a, x) => a + x.lucro, 0), cu = r.reduce((a, x) => a + x.custo, 0), sc = l.filter((x) => x.semCompra).length; return { sc, lu, cu, pct: cu > 0 ? (lu / cu) * 100 : 0, n: l.length, ganhos: l.filter((x) => x.lucro > 0.004).length }; };
   const tot = soma(lista), day = soma(noPer.filter((x) => x.tipo === "day")), sw = soma(noPer.filter((x) => x.tipo === "swing"));
   const sinal = (v) => (v >= 0 ? "+ " : "− ");
   const pc = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2).replace(".", ",") + "%";
@@ -479,6 +480,7 @@ function VendasTab({ vendas = [], viewYear, viewMonth, onNovo }) {
         <span className="vd-l">Resultado das vendas · {nomePer}</span>
         <b className={`vd-big mono ${tot.lu >= 0 ? "up" : "down"}`}>{sinal(tot.lu)}{fmtBRL(Math.abs(tot.lu))}</b>
         <span className={`vd-pc ${tot.lu >= 0 ? "up" : "down"}`}>{pc(tot.pct)} sobre o custo · {tot.n} {tot.n === 1 ? "venda" : "vendas"}{tot.n ? ` · ${tot.ganhos} com lucro` : ""}</span>
+        {tot.sc > 0 && <span className="vd-falta" data-vd-falta>{tot.sc === 1 ? "1 venda está" : tot.sc + " vendas estão"} sem preço de compra e fora desse resultado.</span>}
         <div className="vd-tipos">
           <button type="button" className={`vd-tp ${filtro === "day" ? "on" : ""}`} onClick={() => setFiltro(filtro === "day" ? "todos" : "day")} aria-pressed={filtro === "day"}><small>Day trade</small><b className={`mono ${day.lu >= 0 ? "up" : "down"}`}>{day.n ? sinal(day.lu) + fmtBRL(Math.abs(day.lu)) : "—"}</b><em>{day.n ? `${day.n} ${day.n === 1 ? "venda" : "vendas"} · ${pc(day.pct)}` : "nenhuma"}</em></button>
           <button type="button" className={`vd-tp ${filtro === "swing" ? "on" : ""}`} onClick={() => setFiltro(filtro === "swing" ? "todos" : "swing")} aria-pressed={filtro === "swing"}><small>Swing trade</small><b className={`mono ${sw.lu >= 0 ? "up" : "down"}`}>{sw.n ? sinal(sw.lu) + fmtBRL(Math.abs(sw.lu)) : "—"}</b><em>{sw.n ? `${sw.n} ${sw.n === 1 ? "venda" : "vendas"} · ${pc(sw.pct)}` : "nenhuma"}</em></button>
@@ -491,8 +493,8 @@ function VendasTab({ vendas = [], viewYear, viewMonth, onNovo }) {
         {lista.map((x) => { const fm = x.usd ? fmtUSD : fmtBRL; return (
           <div key={x.key} className="vd-it" data-venda={x.ativo}>
             <AtivoLogo t={x.ativo} ticker={invCatMeta(x.cat).kind === "ticker"} cor={invCatMeta(x.cat).color} />
-            <span className="vd-it-n"><b>{x.ativo}<em className={`vd-tag ${x.tipo}`}>{x.tipo === "day" ? "Day trade" : "Swing"}</em></b><small>{fmtDatePt(x.data).slice(0, 5)} · {fmtQty(x.qtd)} × {fm(x.precoVenda)} (médio {fm(x.pm)})</small><small>vendeu {fm(x.valor)} · custou {fm(x.custo)}</small></span>
-            <span className="vd-it-r"><b className={`mono ${x.lucro >= 0 ? "up" : "down"}`}>{sinal(x.lucro)}{fm(Math.abs(x.lucro))}</b><em className={`vd-pill ${x.lucro >= 0 ? "up" : "down"}`}>{pc(x.pct)}</em></span>
+            <span className="vd-it-n"><b>{x.ativo}<em className={`vd-tag ${x.tipo}`}>{x.tipo === "day" ? "Day trade" : "Swing"}</em></b><small>{fmtDatePt(x.data).slice(0, 5)} · {fmtQty(x.qtd)} × {fm(x.precoVenda)} {x.semCompra ? "" : <> (médio {fm(x.pm)})</>}</small><small>vendeu {fm(x.valor)}{x.semCompra ? "" : <> · custou {fm(x.custo)}</>}</small></span>
+            {x.semCompra ? <span className="vd-it-r vd-sem"><em>Falta o preço de compra</em></span> : <span className="vd-it-r"><b className={`mono ${x.lucro >= 0 ? "up" : "down"}`}>{sinal(x.lucro)}{fm(Math.abs(x.lucro))}</b><em className={`vd-pill ${x.lucro >= 0 ? "up" : "down"}`}>{pc(x.pct)}</em></span>}
           </div>); })}
       </div>
     </div>
@@ -1029,7 +1031,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
   const [analise, setAnalise] = useState(null);
   const [apagarInv, setApagarInv] = useState(null);
   const vendasRes = useMemo(() => resultadoVendas(investments), [investments]);
-  const vendaDe = useMemo(() => { const m = {}; vendasRes.forEach((v) => { const a = m[v.id] || (m[v.id] = { lucro: 0, custo: 0, usd: v.usd }); a.lucro += v.lucro; a.custo += v.custo; }); return m; }, [vendasRes]); // lançamento com a confirmação de excluir aberta
+  const vendaDe = useMemo(() => { const m = {}; vendasRes.forEach((v) => { const a = m[v.id] || (m[v.id] = { lucro: 0, custo: 0, usd: v.usd }); if (v.semCompra) a.sem = (a.sem || 0) + 1; a.lucro += v.lucro; a.custo += v.custo; }); return m; }, [vendasRes]); // lançamento com a confirmação de excluir aberta
   const [tirar, setTirar] = useState(null); // ativo com a confirmação de "Remover da carteira" aberta
   const [catsAbertas, setCatsAbertas] = useState(null); // null = só a maior classe aberta
   const [catsTodas, setCatsTodas] = useState({});
@@ -1564,7 +1566,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                               {!p.semFx && <div className="kv-line"><span>Efeito do dólar</span><b className="mono" style={{ color: p.efeitoCambio >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(p.efeitoCambio)} {fmtBRL(Math.abs(p.efeitoCambio))}</b></div>}
                             </> : <div className="kv-line"><span>Total investido</span><b className="mono">{fmtBRL(p.cost)}</b></div>}
                             {!ehRendaFixa(p.category) && <div className="kv-line"><span>Valor atual</span><b className="mono">{fmtBRL(p.value)}</b></div>}
-                            {Math.abs(p.realized) > 0.005 && <div className="kv-line"><span>Resultado de vendas</span><b className="mono" style={{ color: p.realized >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(p.realized)} {fmtBRL(Math.abs(p.realized))}</b></div>}
+                            {Math.abs(p.realized) > 0.005 && <div className="kv-line"><span>{ehRendaFixa(p.category) ? "Ganho já resgatado" : "Resultado de vendas"}</span><b className="mono" style={{ color: p.realized >= 0 ? "var(--verde-t)" : "var(--brick)" }}>{sgn(p.realized)} {fmtBRL(Math.abs(p.realized))}</b></div>}
                             <div className="ac-hist-title">{hist.length} {hist.length === 1 ? "lançamento" : "lançamentos"}</div>
                             {hist.map((i) => {
                               const sell = i.tipo === "venda" || Number(i.amount) < 0;
@@ -1639,7 +1641,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                         <td><span className={`badge ${i.posicaoInicial || i.tipo === "ajuste" ? "" : sell ? "badge-pending" : "badge-paid"}`} style={{ cursor: "default" }}>{i.tipo === "ajuste" ? (i.saldoRF !== undefined ? (Number(i.saldoRF) > 0 ? "Saldo informado" : i.rende !== undefined ? "Rendimento estimado" : "Vencimento") : i.qtyAj ? "Ajuste de quantidade" : ehRendaFixa(i.category) ? "Ajuste do valor investido" : "Ajuste de preço médio") : i.posicaoInicial ? "Posição inicial" : sell ? "Venda" : "Compra"}</span></td>
                         <td className="num mono hide-sm">{i.qty > 0 ? Number(i.qty) : "—"}</td>
                         <td className="num mono hide-sm">{i.saldoRF !== undefined ? "—" : i.qty > 0 || i.tipo === "ajuste" ? (i.moeda === "USD" ? fmtUSD(i.price) : fmtBRL(i.price)) : "—"}</td>
-                        <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.saldoRF !== undefined ? (Number(i.saldoRF) > 0 ? fmtBRL(i.saldoRF) : i.rende !== undefined ? (rendeOk(i.rende) ? rendeTxt(i.rende) : "desligado") : "—") : i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}{vendaDe[i.id] && (() => { const r = vendaDe[i.id], pcv = r.custo > 0 ? (r.lucro / r.custo) * 100 : 0; return <span className={`cell-sub vd-lanc ${r.lucro >= 0 ? "up" : "down"}`}>{r.lucro >= 0 ? "lucro " : "prejuízo "}{(r.usd ? fmtUSD : fmtBRL)(Math.abs(r.lucro))} ({(pcv >= 0 ? "+" : "−") + Math.abs(pcv).toFixed(1).replace(".", ",")}%)</span>; })()}</td>
+                        <td className="num mono" style={{ color: sell ? "var(--brick)" : "var(--text)" }}>{i.saldoRF !== undefined ? (Number(i.saldoRF) > 0 ? fmtBRL(i.saldoRF) : i.rende !== undefined ? (rendeOk(i.rende) ? rendeTxt(i.rende) : "desligado") : "—") : i.tipo === "ajuste" ? (Number(i.ajuste) >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(i.ajuste)) : fmtBRL(Math.abs(i.amount))}{vendaDe[i.id] && (() => { const r = vendaDe[i.id]; if (r.sem && !(r.custo > 0)) return <span className="cell-sub vd-lanc">falta o preço de compra</span>; const pcv = r.custo > 0 ? (r.lucro / r.custo) * 100 : 0; return <span className={`cell-sub vd-lanc ${r.lucro >= 0 ? "up" : "down"}`}>{r.lucro >= 0 ? "lucro " : "prejuízo "}{(r.usd ? fmtUSD : fmtBRL)(Math.abs(r.lucro))} ({(pcv >= 0 ? "+" : "−") + Math.abs(pcv).toFixed(1).replace(".", ",")}%)</span>; })()}</td>
                         <td className="num"><button className="btn-icon" aria-label={"Apagar lançamento de " + i.description} onClick={() => setApagarInv(i)}><IconTrash size={15} /></button></td>
                       </tr>
                     );

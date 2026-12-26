@@ -377,7 +377,7 @@ function ImpostoAjuste({ contab, setContab, taxRateGeral, impostoPadrao = taxRat
           <label key={v.id} className="imp-h" data-imp-hosp={v.nome}>
             <span className="imp-h-n"><i style={{ background: v.cor }} />{v.nome}</span>
             <span className="imp-h-in"><CampoNum inputMode="decimal" step="0.1" aria-label={"Imposto de " + v.nome + " (%)"} value={proprio ? v.taxOverride : geral} onGrava={(n) => onTaxaHosp && onTaxaHosp(v.id, n)}
-              aoSair={(antes) => { const agora = taxaRef.current[v.id]; if (Number(antes) !== Number(agora)) avisar("Imposto de " + v.nome + ": " + String(agora).replace(".", ",") + "%", () => onTaxaHosp && onTaxaHosp(v.id, antes)); }} /><i>%</i></span>
+              aoSair={(antes) => { const agora = taxaRef.current[v.id]; if (Number(antes) !== Number(agora)) avisar("Imposto de " + v.nome + ": " + String(agora).replace(".", ",") + "% daqui em diante", () => onTaxaHosp && onTaxaHosp(v.id, antes)); }} /><i>%</i></span>
           </label>
         ); })}
         <label className="imp-h novo" htmlFor="ct-fixa">

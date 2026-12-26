@@ -129,6 +129,12 @@ const limpaLoja = (desc) => {
   return d.replace(/[^a-z0-9&]+/g, " ").replace(/\s+/g, " ").trim();
 };
 // chave da loja para lembrar a categoria que a pessoa escolheu
+// a loja da fatura é a mesma conta que a pessoa já tem? ("NETFLIX.COM" e "Netflix", "SMARTFIT" e "Smart Fit"): só o valor igual não basta
+const LOJA_VAGA = new Set(["conta", "contas", "cartao", "mensal", "compra", "compras", "pagamento", "plano", "loja", "casa", "brasil", "mercado", "servico", "servicos", "despesa", "gasto"]);
+const mesmaLoja = (loja, conta) => {
+  const p = (x) => limpaLoja(x).split(" ").filter((w) => w.length > 2 && !/^\d+$/.test(w)), a = p(loja), b = p(conta).filter((w) => !LOJA_VAGA.has(w));
+  return b.some((w) => a.includes(w)) || (b.length > 1 && a.join("").includes(b.join("")));
+};
 const chaveLoja = (desc) => limpaLoja(desc).replace(/\d+/g, " ").replace(/\s+/g, " ").trim().split(" ").filter((w) => w.length > 1).slice(0, 3).join(" ");
 const REGRAS_COMPRA = [
   ["restaurante", ["ifood", "ifd", "uber eats", "ubereats", "rappi", "aiqfome", "ze delivery", "zedelivery", "james delivery", "delivery", "restaurante", "rest", "churrascaria", "churrasco", "pizzaria", "pizza*", "burger*", "burguer*", "hamburgueria", "mcdonalds", "mc donalds", "mcdonald*", "burger king", "bk brasil", "subway", "outback", "habibs", "habib s", "giraffas", "spoleto", "madero", "coco bambu", "starbucks", "cafe", "cafeteria", "coffee", "lanchonete", "lanche*", "bar", "boteco", "choperia", "chopp*", "cervejaria", "sorveteria", "sorvete*", "acai*", "doceria", "confeitaria", "sushi*", "temaki*", "japones*", "comida*", "espetinho", "pastelaria", "pastel*", "food*", "grill", "bistro", "cantina", "kfc", "popeyes", "dominos", "pizza hut", "bobs", "vivenda do camarao", "galeto*", "tapioca*", "cacau show", "kopenhagen", "creperia", "petiscaria", "cozinha", "gastronomia", "buffet", "self service", "marmita*", "quiosque", "beach", "barraca", "fast food", "jeronimo", "abbraccio", "paris 6", "fogo de chao", "china in box", "gendai", "nakombi", "frango*", "cachorro quente", "hot dog", "salgado*", "esfiha*", "kebab"]],
@@ -530,19 +536,6 @@ function buildMonthlyReport(doc, D) {
   return n;
 }
 
-// Soma dos ajustes de preço médio que de fato valeram (os lançados com a posição zerada são ignorados, como em computePortfolio)
-function ajustesPM(investments) {
-  const q = {}; let tot = 0;
-  [...investments].sort((a, b) => (a.date || "").localeCompare(b.date || "") || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id))).forEach((i) => {
-    const k = (i.category || "Outro") + "|" + i.description, n = Number(i.qty || 0);
-    const st = q[k] = q[k] || { qty: 0, cost: 0 };
-    if (i.tipo === "ajuste" && i.qtyAj) { const d = Math.max(-st.cost, Number(i.ajuste || 0)); st.qty = Math.max(0, st.qty + Number(i.qtyAj)); st.cost += d; tot += d; return; }
-    if (i.tipo === "ajuste") { if (st.qty > 0 || ehRendaFixa(i.category)) { const d = Math.max(-st.cost, Number(i.ajuste || 0)); st.cost += d; tot += d; } return; }
-    if (n > 0) { if (i.tipo === "venda") { const avg = st.qty > 0 ? st.cost / st.qty : 0, sq = Math.min(n, st.qty); st.cost -= avg * sq; st.qty -= sq; } else { st.qty += n; st.cost += Math.abs(Number(i.amount || 0)); } }
-    else st.cost += Number(i.amount || 0);
-  });
-  return tot;
-}
 // dólar oficial (PTAX de venda do Banco Central) de cada dia, para o custo em reais das compras no exterior.
 // Busca o período de uma vez; se o Banco Central não responder, usa a AwesomeAPI. Fim de semana e feriado: o último dia útil antes.
 const ptaxIso = (d) => d.toISOString().slice(0, 10);
@@ -572,7 +565,17 @@ function ptaxDoDia(tab, iso) {
 // valor de um lançamento em reais: no exterior, o valor em dólar × dólar do dia dele (ou o de hoje, enquanto não buscou)
 const valorInvBRL = (i, cotacoes) => { const v = Number(i && i.amount) || 0; return invCatMeta(i && i.category).moeda === "USD" ? v * (Number(i.fx) > 0 ? Number(i.fx) : dolarHoje(cotacoes)) : v; };
 // ordem dentro do mesmo dia: compras e aportes, depois vendas, depois ajustes de preço médio
-const ordemNoDia = (i) => (i.tipo === "ajuste" ? 2 : i.tipo === "venda" || Number(i.amount) < 0 ? 1 : 0);
+const ordemNoDia = (i) => (i.tipo === "ajuste" ? (i.saldoRF !== undefined ? 3 : 2) : i.tipo === "venda" || Number(i.amount) < 0 ? 1 : 0);
+// 26/12/2026: a hora em que o lançamento foi feito está no começo do código dele (uid); 0 = não dá para saber
+const horaLanc = (i) => { const k = String((i && i.id) || "").slice(0, 8), t = /^[a-z0-9]{8}$/.test(k) ? parseInt(k, 36) : 0; return t > 1.75e12 && t < Date.now() + 864e5 ? t : 0; };
+// lançamentos na ordem certa: por dia e, no dia, compras, vendas e ajustes. Um ajuste vale só para o que já estava lançado:
+// quem corrige o preço médio e depois vende no mesmo dia vende pelo preço corrigido
+function emOrdem(investments) {
+  const k = (i) => (i.category || "Outro") + "|" + i.description + "|" + (i.date || ""), aj = {}, vez = new Map();
+  investments.forEach((i) => { if (i.tipo === "ajuste") (aj[k(i)] = aj[k(i)] || []).push(horaLanc(i)); });
+  investments.forEach((i) => { const l = aj[k(i)], h = l ? horaLanc(i) : 0; vez.set(i, h && l.every(Boolean) ? l.filter((x) => x < h).length : 0); });
+  return [...investments].sort((a, b) => (a.date || "").localeCompare(b.date || "") || vez.get(a) - vez.get(b) || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id)));
+}
 // Calcula posições da carteira (preço médio, valor atual, rentabilidade) a partir dos lançamentos
 const DOLAR_PADRAO = 5.3;
 const dolarHoje = (cotacoes) => numOf(cotacoes && cotacoes.__USD) || numOf(cotacoes && cotacoes.__USDauto) || DOLAR_PADRAO;
@@ -582,7 +585,10 @@ const fmtUSD = (v) => DISCRETO ? "US$ ••••" : "US$ " + (Number(v) || 0).
 function computePortfolio(investments, cotacoes) {
   const groups = {};
   const fxHoje = dolarHoje(cotacoes);
-  [...investments].sort((a, b) => (a.date || "").localeCompare(b.date || "") || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id))).forEach((i) => {
+  // renda fixa com "quanto rende" ligado: o resgate usa o saldo estimado do dia dele
+  const rendeG = {};
+  investments.forEach((i) => { if (i.tipo !== "ajuste" || i.rende === undefined) return; const k = (i.category || "Outro") + "|" + i.description, o = rendeG[k], em = Number(i.em) || 0; if (!o || (i.date || "") > o.d || ((i.date || "") === o.d && em >= o.em)) rendeG[k] = { d: i.date || "", em, r: i.rende }; });
+  emOrdem(investments).forEach((i) => {
     const cat = i.category || "Outro";
     const key = cat + "|" + i.description;
     const g = groups[key] = groups[key] || { key, category: cat, description: i.description, assetName: i.assetName || ASSET_NAME[i.description] || "", qty: 0, cost: 0, realized: 0, bought: 0, sold: 0, legacyCost: 0, entries: 0, costBrl: 0, boughtBrl: 0, soldBrl: 0, realizedBrl: 0, semFx: 0 };
@@ -592,13 +598,21 @@ function computePortfolio(investments, cotacoes) {
     if (usdCat && !numOf(i.fx) && i.tipo !== "ajuste") g.semFx += 1;
     const c0 = g.cost, q0 = g.qty, b0 = g.bought, s0 = g.sold, cb0 = g.costBrl;
     if (i.assetName && !g.assetName) g.assetName = i.assetName;
+    // renda fixa: além do investido (cost), acompanha o saldo do título (sal) a partir do último saldo informado
+    const rfCat = ehRendaFixa(cat);
+    const noSaldo = (v) => { g.lin = (g.lin || 0) + v; if (g.sal !== undefined) g.sal = Math.max(0, g.sal + v); (g.mov = g.mov || []).push({ h: horaLanc(i), v }); (g.ev = g.ev || []).push({ d: i.date, dc: v }); };
     // ajuste manual do preço médio: muda só o custo da posição, sem compra, venda nem movimento de caixa
     if (i.tipo === "ajuste" && i.saldoRF !== undefined) {
       // renda fixa: saldo de hoje informado (como a corretora mostra), vencimento e quanto rende; de cada um vale o mais novo.
       // Lançamento com saldo zero só carrega o vencimento ou o "quanto rende": não apaga o saldo informado antes.
       const novo = (r) => !r || (i.date || "") > r.d || ((i.date || "") === r.d && (Number(i.em) || 0) >= (r.em || 0));
       const marca = { d: i.date || "", em: Number(i.em) || 0 };
-      if (Number(i.saldoRF) > 0 && novo(g.saldoReg)) { g.saldoReg = { v: Number(i.saldoRF), c: Number(i.base) || 0, ...marca }; (g.ev = g.ev || []).push({ d: i.date, v: Number(i.saldoRF), dc: g.cost - (Number(i.base) || 0) }); }
+      if (Number(i.saldoRF) > 0 && novo(g.saldoReg)) {
+        const v = Number(i.saldoRF), base = Number(i.base) || 0, h = horaLanc(i), mov = g.mov || [];
+        // aporte ou resgate com data de antes, mas lançado depois de informar o saldo, ainda entra por cima dele
+        const dif = h && mov.every((m) => m.h) ? mov.reduce((a, m) => a + (m.h > h ? m.v : 0), 0) : Math.abs(g.cost - base) < 0.01 ? 0 : (g.lin || 0) - base;
+        g.saldoReg = { v, c: base, ...marca }; g.sal = Math.max(0, v + dif); (g.ev = g.ev || []).push({ d: i.date, v, dc: dif });
+      }
       if (i.venc && novo(g.vencReg)) g.vencReg = { venc: i.venc, ...marca };
       if (i.rende !== undefined && novo(g.rendeReg)) g.rendeReg = { r: i.rende, ...marca };
       return;
@@ -612,7 +626,8 @@ function computePortfolio(investments, cotacoes) {
     if (i.tipo === "ajuste") {
       if (g.qty > 0) { const antes = g.cost; g.cost = Math.max(0, g.cost + Number(i.ajuste || 0)); if (usdCat) g.costBrl = Math.max(0, g.costBrl + (g.cost - antes) * fxI); }
       // renda fixa: corrige o valor investido (conta como carteira inicial, não como aporte nem como ganho)
-      else if (ehRendaFixa(cat)) { const d = Math.max(-g.cost, Number(i.ajuste || 0)); g.cost += d; g.legacyCost += d; if (d > 0) g.bought += d; else g.sold -= d; (g.ev = g.ev || []).push({ d: i.date, dc: d }); }
+      // (depois de um resgate, vale o total que a pessoa escreveu, guardado em price)
+      else if (rfCat) { const d = g.resg && Number(i.price) >= 0 ? Number(i.price) - g.cost : Math.max(-g.cost, Number(i.ajuste || 0)); g.cost += d; g.legacyCost += d; if (d > 0) g.bought += d; else g.sold -= d; noSaldo(d); }
       return;
     }
     const amt = Number(i.amount || 0);
@@ -621,34 +636,41 @@ function computePortfolio(investments, cotacoes) {
       if (i.tipo === "venda") {
         const avg = g.qty > 0 ? g.cost / g.qty : 0;
         const sellQty = Math.min(q, g.qty);
-        g.realized += Math.abs(amt) - avg * sellQty;
+        g.realized += Math.abs(amt) * (sellQty / q) - avg * sellQty; // o que foi vendido sem ter compra lançada não é lucro: falta o preço de compra
         g.cost -= avg * sellQty; g.qty -= sellQty; g.sold += Math.abs(amt);
       } else { g.qty += q; g.cost += Math.abs(amt); g.bought += Math.abs(amt); }
     } else if (amt >= 0) { g.cost += amt; g.legacyCost += amt; g.bought += amt; }
-    else { g.cost += amt; g.legacyCost += amt; g.sold += Math.abs(amt); }
+    else {
+      // resgate ou venda só pelo valor: na renda fixa, sai do investido a parte que o resgate representa do saldo; o investido nunca fica negativo
+      const r = Math.abs(amt); let saldo = g.cost;
+      if (rfCat) { const e = rendeG[key] && cat !== "Fundos" && rendeOk(rendeG[key].r) && g.ev ? rfEstimar(g.ev, rendeG[key].r, i.date || todayStr()) : null; saldo = e && e.valor > 0 ? e.valor : g.sal !== undefined ? g.sal : g.cost; g.resg = true; }
+      const tira = saldo > 0 ? g.cost * Math.min(1, r / saldo) : g.cost;
+      g.cost -= tira; g.legacyCost += g.qty > 0 ? amt : -tira; g.realized += r - tira; g.sold += r;
+    }
+    if (rfCat) noSaldo(q > 0 ? g.cost - c0 : amt);
     if (usdCat) {
       // em reais: compra soma pelo dólar da data; venda tira a parte proporcional do custo em reais
       g.boughtBrl += (g.bought - b0) * fxI; g.soldBrl += (g.sold - s0) * fxI;
-      if (q > 0 && i.tipo === "venda" && q0 > 0) { const parte = (q0 - g.qty) / q0; const tira = cb0 * parte; g.costBrl -= tira; g.realizedBrl += Math.abs(amt) * fxI - tira; }
+      if (q > 0 && i.tipo === "venda" && q0 > 0) { const parte = (q0 - g.qty) / q0; const tira = cb0 * parte; g.costBrl -= tira; g.realizedBrl += Math.abs(amt) * ((q0 - g.qty) / q) * fxI - tira; }
+      else if (amt < 0) { const fica = c0 > 0 ? cb0 * (g.cost / c0) : 0; g.costBrl = fica; g.realizedBrl += Math.abs(amt) * fxI - (cb0 - fica); }
       else g.costBrl += (g.cost - c0) * fxI;
     }
-    if (ehRendaFixa(cat)) (g.ev = g.ev || []).push({ d: i.date, dc: g.cost - c0 });
   });
   const hojeRF = todayStr();
-  const positions = Object.values(groups).filter((g) => g.qty > 0.0000001 || g.cost > 0.005).map((g) => {
+  const positions = Object.values(groups).filter((g) => g.qty > 0.0000001 || g.cost > 0.005 || g.sal > 0.005).map((g) => {
     const meta = invCatMeta(g.category);
     const rf = ehRendaFixa(g.category); // renda fixa: só o valor investido (sem valor atual nem cotação)
     const isQty = !rf && g.qty > 0.0000001;
     const cot = !rf && cotacoes ? numOf(cotacoes[g.description]) : 0;
     // renda fixa: saldo de hoje digitado pela pessoa (ou lido do print da corretora); aportes e resgates depois dele entram pela diferença do investido
     const sRF = rf ? g.saldoReg || (cotacoes && cotacoes.__RF ? cotacoes.__RF[g.description] : null) : null;
-    const saldoInf = sRF && Number(sRF.v) > 0 ? Math.max(0, Number(sRF.v) + (g.cost - (Number(sRF.c) || 0))) : 0;
+    const saldoInf = g.saldoReg ? g.sal : sRF && Number(sRF.v) > 0 ? Math.max(0, Number(sRF.v) + (g.cost - (Number(sRF.c) || 0))) : 0;
     // estimativa ligada pela pessoa neste título (fundos não têm taxa combinada): o valor de hoje cresce todo dia a partir do investido ou do último saldo informado
     const rende = rf && g.category !== "Fundos" && g.rendeReg && rendeOk(g.rendeReg.r) ? g.rendeReg.r : null;
     const est = rende && g.ev ? rfEstimar(g.ev, rende, hojeRF) : null;
     const saldoRF = est ? est.valor : saldoInf;
     const value = rf ? (saldoRF > 0 ? saldoRF : g.cost) : isQty ? (cot > 0 ? g.qty * cot + g.legacyCost : g.cost) : (cot > 0 ? cot : g.cost);
-    const base = { ...g, meta, isQty, cotacao: cot, ...(rf ? { saldoRF: saldoRF > 0, saldoInf: saldoInf > 0, saldoEm: sRF && sRF.d, venc: (g.vencReg && g.vencReg.venc) || (sRF && sRF.venc) || "", rende, estimado: !!est && saldoRF > 0, estAte: est ? est.ate : "", ev: undefined } : {}), avg: isQty ? g.cost / g.qty : 0, value, profit: value - g.cost, profitPct: g.cost > 0 ? ((value - g.cost) / g.cost) * 100 : 0 };
+    const base = { ...g, meta, isQty, cotacao: cot, ...(rf ? { saldoRF: saldoRF > 0, saldoInf: saldoInf > 0, saldoEm: sRF && sRF.d, venc: (g.vencReg && g.vencReg.venc) || (sRF && sRF.venc) || "", rende, resg: undefined, mov: undefined, lin: undefined, sal: undefined, estimado: !!est && saldoRF > 0, estAte: est ? est.ate : "", ev: undefined } : {}), avg: isQty ? g.cost / g.qty : 0, value, profit: value - g.cost, profitPct: g.cost > 0 ? ((value - g.cost) / g.cost) * 100 : 0 };
     if (meta.moeda !== "USD") return base;
     // exterior: rentabilidade em dólar (como na corretora); em reais, custo pelo dólar de cada compra e valor pelo de hoje
     const fx = fxHoje, valorBrl = value * fx, custoBrl = g.costBrl;
@@ -775,15 +797,17 @@ function parseCSV(text, refYear, today) {
     const ai = ais.find((i) => /r\$|reais|brl/.test(hdr[i])) ?? ais.find((i) => !/us\$|usd|dolar|cotac/.test(hdr[i])) ?? (ais.length ? ais[0] : -1);
     const ci = hdr.findIndex((c) => H.credit.test(c) && !H.saldo.test(c));
     const bi = hdr.findIndex((c) => H.debit.test(c) && !H.saldo.test(c));
+    const pi = hdr.findIndex((c) => /^parcela/.test(c)); // o C6 manda a parcela numa coluna própria ("2/10") e repete a data da compra em todos os meses
     const ti = hdr.findIndex((c) => H.cat.test(c)); // categoria que o banco manda (C6, Inter e outros)
-    const dIdx = hdr.map((c, i) => (H.desc.test(c) && i !== di && i !== ti && !/nome no cart|titular|portador|final do cart|nome do cliente/.test(c) ? i : -1)).filter((i) => i >= 0);
+    const dIdx = hdr.map((c, i) => (H.desc.test(c) && i !== di && i !== ti && i !== pi && !/nome no cart|titular|portador|final do cart|nome do cliente/.test(c) ? i : -1)).filter((i) => i >= 0);
     rows.slice(hi + 1).forEach((r) => {
       const dt = fixYear(parseDateAny(r[di] || "", refYear), today);
       let amount;
       if (ai >= 0) amount = parseAmountBR(r[ai]);
       else { const cr = parseAmountBR(r[ci]), db = parseAmountBR(r[bi]); amount = (isNaN(cr) ? 0 : Math.abs(cr)) - (isNaN(db) ? 0 : Math.abs(db)); }
       const desc = (dIdx.length ? dIdx.map((i) => r[i]).filter(Boolean).join(" · ") : r.filter((c, i) => i !== di && i !== ai).join(" ")).replace(/\s+/g, " ").trim();
-      if (dt && !isNaN(amount) && amount !== 0) out.push({ date: dt, desc: desc || "Lançamento", amount, fmt: "csv", banco: ti >= 0 ? String(r[ti] || "").trim() : "" });
+      const mp = pi >= 0 ? String(r[pi] || "").match(/(\d{1,3})\s*(?:\/|de)\s*(\d{1,3})/) : null;
+      if (dt && !isNaN(amount) && amount !== 0) out.push({ date: dt, desc: desc || "Lançamento", amount, fmt: "csv", ...(mp && Number(mp[2]) > 1 ? { parc: Number(mp[1]) + "/" + Number(mp[2]) } : {}), banco: ti >= 0 ? String(r[ti] || "").trim() : "" });
     });
   } else {
     rows.forEach((r) => {
@@ -1585,11 +1609,13 @@ function Aviso() {
     window.addEventListener("sallos-aviso", h); return () => { window.removeEventListener("sallos-aviso", h); clearTimeout(tm.current); clearTimeout(tmSai.current); };
   }, []);
   const [pausa, setPausa] = useState(false);
+  const usado = useRef(null); // aviso cujo botão já foi tocado: enquanto ele desce, um segundo toque não desfaz de novo
   if (!a) return null;
+  const umaVez = (f) => () => { if (usado.current === a) return; usado.current = a; f(); };
   const segura = () => { clearTimeout(tm.current); setPausa(true); };
   const solta = () => { if (!a.fixo) { clearTimeout(tm.current); tm.current = setTimeout(fechar, 2500); } };
-  const btOutro = a.outro ? <button type="button" className="aviso-outro" id="aviso-outro" onClick={() => { a.outro(); fechar(); }}>Outro valor?</button> : null;
-  const btDesf = a.desfazer ? <button type="button" onClick={() => { a.desfazer(); vibrar(6); fechar(); }}>{a.acao || "Desfazer"}</button> : null;
+  const btOutro = a.outro ? <button type="button" className="aviso-outro" id="aviso-outro" onClick={umaVez(() => { a.outro(); fechar(); })}>Outro valor?</button> : null;
+  const btDesf = a.desfazer ? <button type="button" onClick={umaVez(() => { a.desfazer(); vibrar(6); fechar(); })}>{a.acao || "Desfazer"}</button> : null;
   // 25/12/2026: com dois botões (Outro valor? e Desfazer) o texto ficava "Recebido: U…" no celular. Agora os botões andam juntos
   // e descem para a linha de baixo quando o texto não cabe ao lado; no computador continua tudo numa linha
   const dois = !!(btOutro && btDesf);
@@ -3258,6 +3284,13 @@ function juntar3(base, remoto, local) {
   new Set([...Object.keys(remoto), ...Object.keys(local)]).forEach((k) => { const v = juntar3(b[k], remoto[k], local[k]); if (v !== undefined) out[k] = v; });
   return out;
 }
+// o mesmo plantão da repetição criado em dois aparelhos (mesmo id, sem versão em comum): vale o da nuvem, e "Recebi" de qualquer um fica
+const daRepeticao = (x) => !!(x && x.serie && String(x.id) === x.serie + "-" + x.date);
+function juntarCriado(remoto, local) {
+  const out = { ...local, ...remoto };
+  if (local.recebido && !remoto.recebido) ["recebido", "recebidoEm", "recebidoValor"].forEach((k) => { if (local[k] !== undefined) out[k] = local[k]; });
+  return out;
+}
 // primeira vez que este aparelho entra numa conta que já tem ajustes (25/12/2026): soma os dois. A conta vale onde os dois têm algo;
 // o que só existe no aparelho (ou onde a conta está no padrão) fica; listas (férias, eventos) se juntam
 function juntarPrimeira(remoto, local, padrao) {
@@ -3961,7 +3994,7 @@ function App() {
             if (r.deleted) { tirar.add(n); if (sj !== null) { trazer.push([c, r.id, sj]); after.push([c, r.id, sj]); } return; }
             if (sj === null) return; // apagado lá e mudado aqui: fica o daqui
             let b = null; try { b = base ? JSON.parse(base) : null; } catch (e) {}
-            const junto = juntar3(b, x.data, r.data), jj = stableStr(junto);
+            const junto = !b && daRepeticao(r.data) ? juntarCriado(x.data, r.data) : juntar3(b, x.data, r.data), jj = stableStr(junto);
             rows[n] = { ...r, data: junto }; trazer.push([c, r.id, jj]);
             const iA = after.findIndex((a) => a[0] === c && a[1] === r.id); if (iA >= 0) after[iA] = [c, r.id, jj];
           });
@@ -4019,9 +4052,11 @@ function App() {
       server[c].forEach((it) => {
         const id = String(it.id);
         if (snap[id] !== undefined) {
-          const mexido = sujosRef.current.has(c + "|" + id);
-          if (!localMap[id] && mexido) return;                                  // apagado neste aparelho sem internet
-          if (localMap[id] && mexido && stableStr(localMap[id]) !== snap[id]) { result.push(localMap[id]); return; } // editado sem internet
+          // 26/12/2026: o que mudou aqui sem internet se junta com o que mudou na nuvem, campo a campo (antes passava por cima);
+          // apagado aqui e mudado lá: volta, como no envio
+          const mexido = sujosRef.current.has(c + "|" + id), mudouLa = synced[c][id] !== snap[id];
+          if (!localMap[id] && mexido) { if (!mudouLa) return; sujosRef.current.delete(c + "|" + id); }
+          else if (localMap[id] && mexido && stableStr(localMap[id]) !== snap[id]) { result.push(mudouLa ? juntar3(JSON.parse(snap[id]), it, localMap[id]) : localMap[id]); return; }
         }
         result.push(it);
       });
@@ -4029,7 +4064,8 @@ function App() {
       settersRef.current[c](result);
     });
     if (settings && mergeLocal && !prev) settersRef.current.settings(juntarPrimeira(settings, local.settings, { taxRateGeral: 15, contab: CONTAB_DEFAULT }));
-    else if (settings && !(mergeLocal && prev && prev.__settings && stableStr(local.settings) !== prev.__settings)) settersRef.current.settings(settings);
+    else if (settings && mergeLocal && prev && prev.__settings && stableStr(local.settings) !== prev.__settings) { let base = null; try { base = JSON.parse(prev.__settings); } catch (e) {} settersRef.current.settings(juntarConfig(base, settings, local.settings)); }
+    else if (settings) settersRef.current.settings(settings);
     pulledRef.current = true;
     lsSet(OWNER_KEY, sessionRef.current.user.id);
     salvarCursor(rows, null, syncedRef.current);
@@ -4078,7 +4114,13 @@ function App() {
       const editadoAqui = antes !== undefined ? j !== antes && sujosRef.current.has(c + "|" + id) : j !== undefined;
       if (r.deleted) { delete snap[c][id]; if (!editadoAqui && it) (muda[c] = muda[c] || []).push([id, null]); return; }
       const sj = stableStr(r.data); snap[c][id] = sj;
-      if (!editadoAqui && j !== sj) (muda[c] = muda[c] || []).push([id, r.data]);
+      if (editadoAqui) {
+        // 26/12/2026: mudou aqui e lá: junta campo a campo e sobe depois (antes a mudança do outro aparelho se perdia)
+        let n = null;
+        if (antes === undefined) { if (daRepeticao(it)) n = juntarCriado(r.data, it); }
+        else if (sj !== antes) { if (it) n = juntar3(JSON.parse(antes), r.data, it); else { n = r.data; sujosRef.current.delete(c + "|" + id); } } // apagado aqui e mudado lá: volta
+        if (n && stableStr(n) !== j) (muda[c] = muda[c] || []).push([id, n]);
+      } else if (j !== sj) (muda[c] = muda[c] || []).push([id, r.data]);
     });
     COLLECTIONS.forEach((c) => {
       const l = muda[c]; if (!l) return;
@@ -4266,6 +4308,8 @@ function App() {
 
   // quanto fica com você: nota da sua empresa (o app calcula), Pix como sócio (imposto que a outra empresa já pagou, se informado) ou carteira
   const liquidoVinc = (v, gross) => liquidoDeVinc(v, gross, netOf);
+  const liqPl = (v, s) => liquidoPlantao(v, s, netOf); // líquido de um plantão (o já recebido guarda a porcentagem da época)
+  const liqMes = (v, ck) => { const b = valorNoMes(v, "valorMensal", ck), t = taxaDoMes(v, ck); return t === null ? liquidoVinc(v, b) : b * (1 - t / 100); };
   // dividendos: busca os proventos da B3 de cada ação/FII/ETF (guardado 12 h no aparelho) e cruza com a quantidade na data com
   const [provDados, setProvDados] = useState(() => { try { const c = JSON.parse(localStorage.getItem("mediplan-prov") || "null"); return c && c.dados ? c.dados : {}; } catch (e) { return {}; } });
   const provTks = useMemo(() => provTickers(investments).sort().join(","), [investments]);
@@ -4323,7 +4367,7 @@ function App() {
   const provNosRecebimentos = contab.provRecebimentos !== false;
 
   // 25/12/2026: desmarcar um plantão recebido e tocar em Desfazer devolve o dia em que caiu e o valor que a pessoa escreveu
-  const voltaRecebido = (s) => () => setShifts((prev) => prev.map((x) => (x.id === s.id ? { ...x, recebido: true, ...(s.recebidoEm ? { recebidoEm: s.recebidoEm } : {}), ...(Number(s.recebidoValor) > 0 ? { recebidoValor: s.recebidoValor } : {}) } : x)));
+  const voltaRecebido = (s) => () => setShifts((prev) => prev.map((x) => (x.id === s.id ? { ...x, recebido: true, ...(s.recebidoEm ? { recebidoEm: s.recebidoEm } : {}), ...(Number(s.recebidoValor) > 0 ? { recebidoValor: s.recebidoValor } : {}), ...(temTaxa(s.taxaRec) ? { taxaRec: s.taxaRec } : {}) } : x)));
   const buildIncomeItems0 = (y, m) => {
     const mk = monthKeyOf(y, m);
     const items = [];
@@ -4332,7 +4376,7 @@ function App() {
       const delayed = payDateOf(s) !== s.date;
       items.push({ key: "shift-" + s.id, vinculoId: s.vinculoId, forma: formaDe(v), nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : GOLD,
         tipo: "plantao", dateIso: payDateOf(s), dateLabel: delayed ? `plantão ${fmtDatePt(s.date).slice(0, 5)} · paga em ${fmtDatePt(payDateOf(s))}` : fmtDatePt(s.date), gross: Number(s.gross || 0),
-        net: s.recebido && Number(s.recebidoValor) > 0 ? Number(s.recebidoValor) : liquidoVinc(v, s.gross), esperado: liquidoVinc(v, s.gross), recebidoEm: s.recebidoEm || "",
+        net: s.recebido && Number(s.recebidoValor) > 0 ? Number(s.recebidoValor) : liqPl(v, s), esperado: liqPl(v, s), recebidoEm: s.recebidoEm || "",
         recebido: !!s.recebido, passado: s.passado || "", toggle: () => toggleShiftReceived(s.id), volta: s.recebido ? voltaRecebido(s) : null, removable: true, remove: () => removeShift(s.id), ref: { t: "shift", id: s.id }, marca: { t: "shift", id: s.id }, trab: s.date });
     });
     const refLabel = (ck) => { const [cy, cm] = ck.split("-").map(Number); return MONTHS_ABBR_PT[cm - 1] + "/" + cy; };
@@ -4341,8 +4385,8 @@ function App() {
       const ck = shiftMonthKey(mk, -d);
       if (v.startMonth > ck || !ativoAte(v, ck)) return;
       items.push({ key: "mensal-" + v.id + "-" + ck, vinculoId: v.id, forma: formaDe(v), nome: v.nome, cor: v.cor, tipo: "mensal", dateIso: dateStr(y, m, clampDay(y, m, v.diaRecebimento || 5)),
-        dateLabel: d > 0 ? `dia ${v.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${v.diaRecebimento || 5} · mensal fixo`, gross: valorNoMes(v, "valorMensal", ck), net: liquidoVinc(v, valorNoMes(v, "valorMensal", ck)),
-        recebido: !!(v.recebidoMonths && v.recebidoMonths[ck]), toggle: () => toggleVinculoMensalRecebido(v.id, ck), removable: false, ref: { t: "vinculo", id: v.id }, marca: { t: "mensal", id: v.id, ck } });
+        dateLabel: d > 0 ? `dia ${v.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${v.diaRecebimento || 5} · mensal fixo`, gross: valorNoMes(v, "valorMensal", ck), net: liqMes(v, ck),
+        recebido: !!(v.recebidoMonths && v.recebidoMonths[ck]), volta: taxaDoMes(v, ck) !== null ? () => setVinculos((prev) => prev.map((x) => (x.id === v.id ? { ...x, recebidoMonths: { ...x.recebidoMonths, [ck]: true }, taxaMes: { ...(x.taxaMes || {}), [ck]: v.taxaMes[ck] } } : x))) : null, toggle: () => toggleVinculoMensalRecebido(v.id, ck), removable: false, ref: { t: "vinculo", id: v.id }, marca: { t: "mensal", id: v.id, ck } });
       if (formaDe(v) === "clt") {
         const sal = valorNoMes(v, "valorMensal", mk);
         const extraClt = (k, nome, valor, dia) => items.push({ key: "clt-" + v.id + "-" + mk + "-" + k, vinculoId: v.id, forma: "clt", nome: v.nome + " · " + nome, cor: v.cor, tipo: "mensal", dateIso: dateStr(y, m, clampDay(y, m, dia)),
@@ -4357,7 +4401,7 @@ function App() {
       const ck = shiftMonthKey(mk, -d);
       if (e.startMonth > ck || !ativoAte(e, ck)) return;
       items.push({ key: "extra-" + e.id + "-" + ck, vinculoId: null, forma: e.tipoReceita === "dividendos" ? "div" : e.tipoReceita === "prolabore" ? "clt" : e.tipoReceita === "aluguel" ? "aluguel" : e.tipoReceita ? "outro" : formaDe(e), nome: e.description, cor: SLATE, tipo: "extra", dateIso: dateStr(y, m, clampDay(y, m, e.diaRecebimento || 5)),
-        dateLabel: d > 0 ? `dia ${e.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${e.diaRecebimento || 5} · recorrente`, gross: valorNoMes(e, "amount", ck), net: e.tipoReceita ? liquidoReceita(e, valorNoMes(e, "amount", ck), netOf) : netOf(valorNoMes(e, "amount", ck), e.taxOverride), tipoReceita: e.tipoReceita,
+        dateLabel: d > 0 ? `dia ${e.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${e.diaRecebimento || 5} · recorrente`, gross: valorNoMes(e, "amount", ck), net: taxaDoMes(e, ck) !== null ? valorNoMes(e, "amount", ck) * (1 - taxaDoMes(e, ck) / 100) : e.tipoReceita ? liquidoReceita(e, valorNoMes(e, "amount", ck), netOf) : netOf(valorNoMes(e, "amount", ck), e.taxOverride), tipoReceita: e.tipoReceita,
         recebido: !!(e.recebidoMonths && e.recebidoMonths[ck]), toggle: () => toggleExtraIncomeRecebido(e.id, ck), removable: true, remove: () => removeExtraRecurringIncome(e.id, ck), ref: { t: "extra", id: e.id }, marca: { t: "extra", id: e.id, ck } });
     });
     oneOffIncomes.filter((o) => inMonth(o.date, y, m)).forEach((o) => {
@@ -4615,7 +4659,15 @@ function App() {
   })();
   const guardarImposto = (n, forma) => { const x = Number(n); if ((forma || "pj") === "pj" && x > 0 && Math.abs(x - impostoPadrao) > 0.004) setContab((c) => ({ ...c, impostoPadrao: x })); };
   // Configurações › Hospitais e Impostos › "Hospital novo começa com"
-  const mudarImpostoPadrao = (v) => { if (Math.abs(impostoPadrao - impostoGeral) < 0.005) setTaxRateGeral(v); setContab((c) => ({ ...c, impostoPadrao: v })); };
+  // (26/12/2026: só isso mesmo: não mexe nos hospitais que já existem)
+  const mudarImpostoPadrao = (v) => setContab((c) => ({ ...c, impostoPadrao: v }));
+  // a porcentagem nova de um hospital vale daí em diante: o que já caiu guarda a de antes
+  const taxaDeAgora = (v) => Math.round((100 - liquidoVinc(v, 100)) * 1e6) / 1e6;
+  const congelarRecebidos = (v0, novo) => {
+    if (!v0) return; const taxa = taxaDeAgora(v0); if (Math.abs(taxaDeAgora({ ...v0, ...novo }) - taxa) < 0.004) return;
+    setShifts((prev) => prev.some((s) => s.vinculoId === v0.id && s.recebido && !temTaxa(s.taxaRec)) ? prev.map((s) => (s.vinculoId === v0.id && s.recebido && !temTaxa(s.taxaRec) ? { ...s, taxaRec: taxa } : s)) : prev);
+    if (v0.tipo === "mensal") setVinculos((prev) => prev.map((v) => (v.id === v0.id ? guardaTaxaMes(v, taxa) : v)));
+  };
   const comImposto = (l) => l.map((v) => (formaDe(v) === "pj" && (v.taxOverride === null || v.taxOverride === undefined || v.taxOverride === "") ? { ...v, taxOverride: impostoGeral } : v)); // a tela de lançar mostra o imposto que vale de verdade em cada um
   const taxaPropria = (t) => { if (t === "" || t === null || t === undefined) return null; const n = Number(String(t).replace(",", ".")); if (!isFinite(n)) return null; const emp = contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0; return Math.abs(n - emp) < 0.005 ? null : n; };
   const addVinculo = (data) => {
@@ -4656,6 +4708,7 @@ function App() {
   };
   const updateVinculo = (id, data) => { const v0 = vinculos.find((v) => v.id === id);
     if (v0 && v0.tipo === "plantao" && data.prazoPadrao !== undefined && Number(data.prazoPadrao || 0) !== Number(v0.prazoPadrao || 0)) setShifts((prev) => prev.map((s) => s.vinculoId === id && !s.recebido ? { ...s, prazoDias: Number(data.prazoPadrao) || 0, payDate: pagEm(s.date, Number(data.prazoPadrao) || 0) } : s));
+    if (v0) congelarRecebidos(v0, { forma: data.forma || v0.forma || "pj", taxOverride: taxaPropria(data.taxOverride), taxSocio: data.taxSocio === undefined ? v0.taxSocio || 0 : Number(data.taxSocio) || 0 });
     updateVinculo0(id, data); };
   const updateVinculo0 = (id, data) => setVinculos((prev) => prev.map((v) => {
     if (v.id !== id) return v;
@@ -4666,7 +4719,9 @@ function App() {
   }));
   // valor de receita de todo mês: valorDesde "AAAA-MM" (a partir do mês), "" (todos os meses) ou ausente (valor não mudou)
   const comValorExtra = (e, data, n) => { if (data.valorDesde === undefined) return n; const c = comValorDesde(n, "amount", data.amount, data.valorDesde, e); const o = { ...n }; delete o.valores; delete o.valorMes; return { ...o, ...c }; };
-  const updateExtra = (id, data) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? comValorExtra(e, data, { ...e, forma: data.forma || e.forma || "pj", tipoReceita: data.tipoReceita || e.tipoReceita, description: data.description, diaRecebimento: Number(data.diaRecebimento) || 5, prazoMeses: Number(data.prazoMeses) || 0, taxOverride: data.taxOverride === "" || data.taxOverride === null || data.taxOverride === undefined ? null : Number(data.taxOverride) }) : e));
+  const taxaExtra = (e) => (e.tipoReceita === "aluguel" ? null : Math.round((100 - (e.tipoReceita ? liquidoReceita(e, 100, netOf) : netOf(100, e.taxOverride))) * 1e6) / 1e6);
+  const taxaExtraMuda = (e, data) => { const a = taxaExtra(e), b = taxaExtra({ ...e, tipoReceita: data.tipoReceita || e.tipoReceita, taxOverride: data.taxOverride === "" || data.taxOverride === undefined ? null : data.taxOverride }); return a !== null && b !== null && Math.abs(a - b) > 0.004; };
+  const updateExtra = (id, data) => setExtraRecurringIncomes((prev) => prev.map((e0) => { if (e0.id !== id) return e0; const e = taxaExtraMuda(e0, data) ? guardaTaxaMes(e0, taxaExtra(e0)) : e0; return comValorExtra(e, data, { ...e, forma: data.forma || e.forma || "pj", tipoReceita: data.tipoReceita || e.tipoReceita, description: data.description, diaRecebimento: Number(data.diaRecebimento) || 5, prazoMeses: Number(data.prazoMeses) || 0, taxOverride: data.taxOverride === "" || data.taxOverride === null || data.taxOverride === undefined ? null : Number(data.taxOverride) }); }));
   const updateShift = (id, data) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, gross: Number(data.gross) || 0, hours: Number(data.hours) || 0, date: data.date, prazoDias: Number(data.prazoDias) || 0, payDate: pagEm(data.date, Number(data.prazoDias) || 0) } : s));
   const updateOneOff = (id, data) => setOneOffIncomes((prev) => prev.map((o) => o.id === id ? { ...o, description: data.description, amount: Number(data.amount) || 0, date: data.date, taxOverride: Number(data.taxOverride) || 0, recebido: !!data.recebido, forma: data.forma || o.forma || "pf", tipoReceita: data.tipoReceita || o.tipoReceita } : o));
   const addOneOff = (data) => setOneOffIncomes((prev) => [...prev, { id: uid(), description: data.description, amount: Number(data.amount) || 0, date: data.date, taxOverride: Number(data.taxOverride) || 0, recebido: !!data.recebido, forma: data.forma || "pf", tipoReceita: data.tipoReceita || "outro", source: "manual" }]);
@@ -4691,8 +4746,8 @@ function App() {
     if (modo === "mes") return prev.map((x) => x.id === id ? { ...x, ajustes: { ...(x.ajustes || {}), [mk]: novo } } : x);
     if (mk <= r.startMonth) return prev.map((x) => x.id === id ? { ...x, ...novo, ajustes: {} } : x);
     const pick = (o, f) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => f(k)));
-    const velho = { ...r, endMonth: shiftMonthKey(mk, -1), paidMonths: pick(r.paidMonths, (k) => k < mk), ajustes: pick(r.ajustes, (k) => k < mk) };
-    const nova = { ...r, ...novo, id: uid(), startMonth: mk, paidMonths: pick(r.paidMonths, (k) => k >= mk), ajustes: {} };
+    const velho = { ...r, endMonth: shiftMonthKey(mk, -1), paidMonths: pick(r.paidMonths, (k) => k < mk), ajustes: pick(r.ajustes, (k) => k < mk), ...(r.anexosMes ? { anexosMes: pick(r.anexosMes, (k) => k < mk) } : {}) };
+    const nova = { ...r, ...novo, id: uid(), startMonth: mk, paidMonths: pick(r.paidMonths, (k) => k >= mk), ajustes: {}, ...(r.anexosMes ? { anexosMes: pick(r.anexosMes, (k) => k >= mk) } : {}) }; // cada nota fica com a conta do mês dela
     if (!r.endMonth) delete nova.endMonth;
     return prev.map((x) => x.id === id ? velho : x).concat(nova);
   });
@@ -4752,8 +4807,9 @@ function App() {
     if (Math.abs((Number(taxRateGeral) || 0) - taxa) > 0.005) setTaxRateGeral(taxa); // no Simples/Presumido, a conta da tela vira a porcentagem de todos
     avisar(`Todos os hospitais com ${String(taxa).replace(".", ",")}%`, () => { setTaxRateGeral(geralAntes); setVinculos((prev) => prev.map((v) => { const a = antes.find((x) => x[0] === v.id); return a ? { ...v, taxOverride: a[1] } : v; })); });
   };
-  const updateVinculoTax = (id, val) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, taxOverride: val === "" ? null : Number(val) } : v));
-  const toggleVinculoMensalRecebido = (id, mk) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, recebidoMonths: { ...v.recebidoMonths, [mk]: !(v.recebidoMonths && v.recebidoMonths[mk]) } } : v));
+  const updateVinculoTax = (id, val) => { const t = val === "" ? null : Number(val); congelarRecebidos(vinculos.find((v) => v.id === id), { taxOverride: t }); setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, taxOverride: t } : v)); };
+  const viraMes = (o, mk) => { const n = { ...o, recebidoMonths: { ...o.recebidoMonths, [mk]: !(o.recebidoMonths && o.recebidoMonths[mk]) } }; if (n.taxaMes && mk in n.taxaMes) { n.taxaMes = { ...n.taxaMes }; delete n.taxaMes[mk]; } return n; };
+  const toggleVinculoMensalRecebido = (id, mk) => setVinculos((prev) => prev.map((v) => v.id === id ? viraMes(v, mk) : v));
 
   const addShift = (day, vinculoId, gross, hours, prazoDias) => {
     const date = dateStr(viewYear, viewMonth, day);
@@ -4784,6 +4840,7 @@ function App() {
     if (!itens.length) { if (!baseDado) avisar(todos.length > 1 ? "Esses plantões já estão na agenda" : "Esse plantão já está na agenda"); return null; }
     const mudaPrazo = !!(ja && refazPrazo && prazo !== Number(ja.prazoPadrao || 0));
     const antigos = mudaPrazo ? shifts.filter((x) => x.vinculoId === vid && !x.recebido && Number(x.prazoDias || 0) !== prazo) : []; // voltam ao prazo de antes no Desfazer
+    if (ja) congelarRecebidos(ja, { ...extra, ...txCampo });
     if (ja) setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...extra, prazoPadrao: prazo, ...txCampo, ...(lf.length || (mudaPrazo && v.fixos) ? { fixos: [...(mudaPrazo ? fixosComPrazo(v.fixos, prazo) : v.fixos || []), ...lf] } : {}) } : v)));
     else setVinculos((prev) => prev.some((v) => v.id === vid) ? prev : [...prev, { id: vid, nome, cor: PALETTE[prev.length % PALETTE.length], tipo: "plantao", ...extra, taxOverride: socio ? null : taxaPropria(tx !== undefined ? tx : impostoPadrao), ...(socio && tx !== undefined ? { taxSocio: tx } : {}), prazoPadrao: prazo, ...(lf.length ? { fixos: lf } : {}) }]);
     setShifts((prev) => [...(mudaPrazo ? prev.map((x) => (x.vinculoId === vid && !x.recebido ? { ...x, prazoDias: prazo, payDate: pagEm(x.date, prazo) } : x)) : prev),
@@ -4816,6 +4873,7 @@ function App() {
       const prazo = Number(prazoDias) < 0 ? Math.round(Number(prazoDias)) : Math.max(0, Number(prazoDias) || 0), socio = forma === "socio";
       const campos = { forma, prazoPadrao: prazo, ...(socio ? { taxSocio: Number(taxa) || 0 } : { taxOverride: taxaPropria(Number(taxa) || 0) }) };
       const mudaPrazo = prazo !== Number(v0.prazoPadrao || 0), antigos = mudaPrazo ? shifts.filter((x) => x.vinculoId === vid && !x.recebido && Number(x.prazoDias || 0) !== prazo) : [];
+      congelarRecebidos(v0, campos);
       setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, ...campos, ...(mudaPrazo && v.fixos ? { fixos: fixosComPrazo(v.fixos, prazo) } : {}) } : v)));
       if (mudaPrazo) setShifts((prev) => prev.map((x) => (x.vinculoId === vid && !x.recebido ? { ...x, prazoDias: prazo, payDate: pagEm(x.date, prazo) } : x)));
       const n = antigos.length, volta = Object.fromEntries(antigos.map((x) => [x.id, x]));
@@ -4876,6 +4934,7 @@ function App() {
   // plantão fixo: mantém os próximos 6 meses criados no Calendário
   useEffect(() => {
     if (!vinculos.some((v) => (v.fixos || []).length)) return;
+    if (cloudCfg && !cloudSkip && !pulledRef.current) return; // com conta, espera baixar da nuvem: outro aparelho pode já ter criado (ou encerrado) a repetição
     const hoje = todayStr(), alvo = isoDe(new Date(Date.now() + 180 * 864e5)), limite = isoDe(new Date(Date.now() + 120 * 864e5));
     const novos = [], ates = {};
     vinculos.forEach((v) => (v.fixos || []).forEach((f) => {
@@ -4889,12 +4948,12 @@ function App() {
     setShifts((prev) => { const ja = new Set(prev.flatMap((s) => [s.serie + "|" + s.date, s.vinculoId + "|" + s.date + "|" + turnoChave(s)]));
       return [...prev, ...novos.filter((s) => { const k = s.vinculoId + "|" + s.date + "|" + turnoChave(s); if (ja.has(s.serie + "|" + s.date) || ja.has(k)) return false; ja.add(k); return true; })]; });
     setVinculos((prev) => prev.map((v) => (v.fixos || []).some((f) => ates[f.id]) ? { ...v, fixos: v.fixos.map((f) => ates[f.id] ? { ...f, ate: ates[f.id] } : f) } : v));
-  }, [vinculos.length, loaded]);
+  }, [vinculos.length, loaded, cloud.status === "synced"]);
   // 14/12/2026: guarda quando caiu (prazo real de cada hospital) e, se a pessoa disser, quanto caiu de fato (recebidoValor)
-  const toggleShiftReceived = (id) => setShifts((prev) => prev.map((s) => { if (s.id !== id) return s; if (s.recebido) { const { recebidoEm, recebidoValor, ...r } = s; return { ...r, recebido: false }; } return { ...s, recebido: true, recebidoEm: todayStr() }; }));
+  const toggleShiftReceived = (id) => setShifts((prev) => prev.map((s) => { if (s.id !== id) return s; if (s.recebido) { const { recebidoEm, recebidoValor, taxaRec, ...r } = s; return { ...r, recebido: false }; } return { ...s, recebido: true, recebidoEm: todayStr() }; }));
   // "Recebi" no dia aberto da Agenda: o mesmo aviso dos outros lugares, com Desfazer e "Outro valor?"
   const receberPlantao = (id) => { const s = shifts.find((x) => x.id === id); if (!s) return; const v = vinculoMap[s.vinculoId], nome = v ? v.nome : "Plantão";
-    comAviso(() => toggleShiftReceived(id), !!s.recebido, "rec", nome, () => setValorCaiu({ id, nome, esperado: liquidoVinc(v, s.gross) }), s.recebido ? voltaRecebido(s) : null)(); };
+    comAviso(() => toggleShiftReceived(id), !!s.recebido, "rec", nome, () => setValorCaiu({ id, nome, esperado: liqPl(v, s) }), s.recebido ? voltaRecebido(s) : null)(); };
   const [valorCaiu, setValorCaiu] = useState(null);
   const [semanaAb, setSemanaAb] = useState(false);
   const salvarValorCaiu = (id, valor) => setShifts((prev) => prev.map((s) => { if (s.id !== id) return s; const { recebidoValor, ...r } = s; return valor > 0 ? { ...r, recebido: true, recebidoEm: s.recebidoEm || todayStr(), recebidoValor: valor } : { ...r, recebido: true, recebidoEm: s.recebidoEm || todayStr() }; }));
@@ -4916,7 +4975,7 @@ function App() {
     else setExtraRecurringIncomes((prev) => prev.filter((e) => e.id !== id));
     avisar(mk && e0.startMonth && mk > e0.startMonth ? `Encerrada a partir de ${mesRotulo(mk)}` : `${e0.description} excluída`, () => setExtraRecurringIncomes((prev) => [...prev.filter((e) => e.id !== id), e0]));
   };
-  const toggleExtraIncomeRecebido = (id, mk) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, recebidoMonths: { ...e.recebidoMonths, [mk]: !(e.recebidoMonths && e.recebidoMonths[mk]) } } : e));
+  const toggleExtraIncomeRecebido = (id, mk) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? viraMes(e, mk) : e));
 
   // 25/12/2026: salvar a despesa confirma com o nome, o valor e Desfazer (antes o formulário só fechava, sem dizer nada)
   const addExpense = (description, amount, dueDate, category, extra) => { const id = uid();
@@ -4929,7 +4988,7 @@ function App() {
       const v = vid ? vinculos.find((x) => x.id === vid) : null, local = v ? v.nome : nome, chave = stripAcc(local).replace(/\s+/g, " ").trim();
       const ja = vinculos.find((x) => x.tipo === "plantao" && stripAcc(x.nome).replace(/\s+/g, " ").trim() === chave);
       const ult = v ? shifts.filter((x) => x.vinculoId === v.id).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0] : null;
-      const pz = v ? (ult ? Number(ult.prazoDias) || 0 : Number(v.prazoPadrao) || 0) : prazo; // igual ao último plantão do hospital
+      const pz = v ? Number(v.prazoPadrao ?? (ult ? ult.prazoDias : 0)) || 0 : prazo; // o prazo de agora do hospital (o último plantão pode ter o antigo)
       // dois plantões no mesmo hospital novo, na mesma frase: o hospital é criado uma vez só
       const base = uid(), vidNovo = ja ? undefined : (lote.novos[chave] = lote.novos[chave] || uid()), criou = !ja && !lote.criados[chave]; lote.criados[chave] = 1;
       const id = addPlantao({ local, gross: valor, hours: horas || 12, prazoDias: pz, datas: [data], periodo: periodo || undefined, base, vidNovo });
@@ -5149,7 +5208,9 @@ function App() {
   // (se a conta voltou, a nota fica)
   const apagarNotasDepois = (anexos, colecao, id) => {
     const l = (anexos || []).filter((a) => a && (a.path || a.id)); if (!l.length) return;
-    setTimeout(() => { const d = latestRef.current || {}; if ((d[colecao] || []).some((x) => x && x.id === id)) return; l.forEach((a) => apagarAnexo(a)); }, 20000);
+    setTimeout(() => { const d = latestRef.current || {}; if ((d[colecao] || []).some((x) => x && x.id === id)) return;
+      const emUso = new Set([...(d.expenses || []), ...(d.recurringExpenses || [])].flatMap((x) => (x ? [...(x.anexos || []), ...Object.values(x.anexosMes || {}).flat()] : [])).filter(Boolean).flatMap((a) => [a.path, a.id]).filter(Boolean));
+      l.forEach((a) => { if (!emUso.has(a.path) && !emUso.has(a.id)) apagarAnexo(a); }); }, 20000);
   };
   const removeExpense = (id, comDesfazer = false) => {
     const e0 = expenses.find((e) => e.id === id);
@@ -5521,7 +5582,7 @@ function App() {
     shifts.forEach((s) => {
       if (!inMonth(s.date, y, m)) return;
       if (s.passado) return; // passado à vista (Voice): não foi trabalhado
-      const v = vinculoMap[s.vinculoId], h = Number(s.hours || 0), net = liquidoVinc(v, s.gross);
+      const v = vinculoMap[s.vinculoId], h = Number(s.hours || 0), net = liqPl(v, s);
       if (h <= 0) { semHoras += 1; semHorasNet += net; return; }
       const o = slot(s.vinculoId || "?", v); o.net += net; o.hours += h; o.turnos += 1; dias.add(s.date);
     });
@@ -5539,7 +5600,7 @@ function App() {
         const s = slot(v.id, v); s.hours += e.hours; s.turnos += 1; dias.add(e.date);
       });
       const o = by[v.id];
-      if (o && o.hours > 0) o.net += liquidoVinc(v, valorNoMes(v, "valorMensal", mk));
+      if (o && o.hours > 0) o.net += liqMes(v, mk);
       else if (v.startMonth <= mk && ativoAte(v, mk)) mensalSemHoras.push(v.nome);
     });
     const byVinculo = Object.values(by).filter((o) => o.hours > 0).map((o) => ({ ...o, hourly: o.net / o.hours })).sort((a, b) => b.hourly - a.hourly);
@@ -5552,7 +5613,7 @@ function App() {
     const slot = (id, v) => (by[id] = by[id] || { id, nome: v ? v.nome : "(hospital removido)", cor: v ? v.cor : SLATE, cargo: false, n: 0, horas: 0, sd: 0, sn: 0, fds: 0, bruto: 0, liq: 0, rec: 0 });
     shifts.forEach((s) => {
       if (!inMonth(s.date, y, m)) return;
-      const v = vinculoMap[s.vinculoId], o = slot(s.vinculoId || "?", v), net = liquidoVinc(v, s.gross), d = new Date(s.date + "T12:00:00").getDay();
+      const v = vinculoMap[s.vinculoId], o = slot(s.vinculoId || "?", v), net = liqPl(v, s), d = new Date(s.date + "T12:00:00").getDay();
       o.n += 1; o.horas += Number(s.hours || 0); if (s.periodo === "SD") o.sd += 1; if (s.periodo === "SN") o.sn += 1; if (d === 0 || d === 6) o.fds += 1; o.bruto += Number(s.gross || 0); o.liq += net; if (s.recebido) o.rec += net;
     });
     workStats(y, m).byVinculo.forEach((w) => { const v = vinculoMap[w.id]; if (!v || v.tipo !== "mensal") return; by["c" + w.id] = { id: "c" + w.id, nome: v.nome, cor: v.cor, cargo: true, n: w.turnos, horas: w.hours, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", mk), liq: w.net, rec: v.recebidoMonths && v.recebidoMonths[mk] ? w.net : 0 }; });
@@ -5570,7 +5631,7 @@ function App() {
   // férias: o que muda no período escolhido
   const feriasLista = contab.ferias || [];
   const resumoFerias = (ini, fim) => {
-    const pl = shifts.filter((s) => s.date >= ini && s.date <= fim).sort((a, b) => a.date.localeCompare(b.date)).map((s) => {
+    const pl = shifts.filter((s) => s.date >= ini && s.date <= fim && !s.passado && !s.recebido).sort((a, b) => a.date.localeCompare(b.date)).map((s) => {
       const v = vinculos.find((x) => x.id === s.vinculoId);
       return { id: s.id, date: s.date, nome: v ? v.nome : "Plantão", cor: v ? v.cor : GOLD, horas: Number(s.hours) || 0, liq: liquidoVinc(v, s.gross), pay: payDateOf(s) };
     });
@@ -5592,7 +5653,7 @@ function App() {
   };
   const salvarFerias = (f) => { setContab((p) => ({ ...p, ferias: [...(p.ferias || []).filter((x) => x.id !== f.id), f].sort((a, b) => a.ini.localeCompare(b.ini)) })); avisar("Férias marcadas no calendário"); };
   const apagarFerias = (id) => { const antes = contab.ferias || []; setContab((p) => ({ ...p, ferias: (p.ferias || []).filter((x) => x.id !== id) })); avisar("Férias apagadas", () => setContab((p) => ({ ...p, ferias: antes }))); };
-  const tirarPlantoes = (ids) => { const tirados = shifts.filter((s) => ids.includes(s.id)); setShifts((p) => p.filter((s) => !ids.includes(s.id))); avisar(tirados.length === 1 ? "Plantão tirado da agenda" : `${tirados.length} plantões tirados da agenda`, () => setShifts((p) => [...p, ...tirados])); };
+  const tirarPlantoes = (ids) => { const tirados = shifts.filter((s) => ids.includes(s.id) && !s.recebido && !s.passado), sai = new Set(tirados.map((s) => s.id)); if (!tirados.length) return; setShifts((p) => p.filter((s) => !sai.has(s.id))); avisar(tirados.length === 1 ? "Plantão tirado da agenda" : `${tirados.length} plantões tirados da agenda`, () => setShifts((p) => { const ja = new Set(p.map((x) => x.id)); return [...p, ...tirados.filter((x) => !ja.has(x.id))]; })); };
   // eventos do calendário (fora dos plantões): { id, data: AAAA-MM-DD, titulo, hora, nota }
   const eventosLista = contab.eventos || [];
   const salvarEvento = (ev) => { const novo = !eventosLista.some((x) => x.id === ev.id); setContab((p) => ({ ...p, eventos: [...(p.eventos || []).filter((x) => x.id !== ev.id), ev].sort((a, b) => (a.data + (a.hora || "")).localeCompare(b.data + (b.hora || ""))) })); avisar(novo ? "Evento salvo no calendário" : "Evento atualizado"); };
@@ -5687,7 +5748,8 @@ function App() {
     const hist = (cotacoes && Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []).filter((x) => x && String(x.d || "").startsWith(ano + "-"));
     const patIni = hist.length ? Number(hist[0].v) || 0 : 0, patFim = hist.length ? Number(hist[hist.length - 1].v) || 0 : 0;
     return { ano, ate, plantoes, horas, dias: diasSet.size, entrou, contas, nContas, investiu, sobra: entrou - contas - (simples ? 0 : investiu), meses, hosp, topHora,
-      nLocais: hosp.length, mesPl: mesPl && mesPl.plantoes > 0 ? mesPl : null, mesNet: mesNet && mesNet.net > 0 ? mesNet : null, mediaMes: entrou / (ate + 1), patFim, cresceu: patIni > 0 && patFim > 0 ? patFim - patIni : null };
+      nLocais: hosp.length, mesPl: mesPl && mesPl.plantoes > 0 ? mesPl : null, mesNet: mesNet && mesNet.net > 0 ? mesNet : null, mediaMes: entrou / Math.max(1, ate + 1 - Math.max(0, meses.findIndex((x) => x.net > 0))), // do primeiro mês com ganho em diante (quem começou em outubro não divide por 12)
+      patFim, cresceu: patIni > 0 && patFim > 0 ? patFim - patIni : null };
   })();
   const fecharRetro = () => { if (retro) { lsSet("mediplan-retro-visto", String(retro.ano)); setRetroVisto(String(retro.ano)); } };
   // recebimentos de meses anteriores que ainda não caíram (até 6 meses para trás): não podem sumir quando o mês vira
@@ -5824,8 +5886,6 @@ function App() {
   const totalPagoAllTime = caixaTodos.pag;
 
   const totalInvestedAllTime = investments.filter((i) => !i.posicaoInicial).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0);
-  // os ajustes de preço médio entram aqui para o patrimônio não mudar quando o custo da posição é corrigido
-  const posicaoInicialTotal = investments.filter((i) => i.posicaoInicial).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) + ajustesPM(investments);
   // dólar do dia para a carteira no exterior (uma vez por dia, só se houver investimento em dólar)
   useEffect(() => {
     if (!investments.some((i) => i.moeda === "USD" || invCatMeta(i.category).moeda === "USD")) return;
@@ -5909,7 +5969,11 @@ function App() {
   }, [loaded, portfolio.totalValue, portfolio.totalBought, portfolio.totalSold]);
   // meta: valor informado à mão, o valor atual dos investimentos ou o patrimônio total (os dois últimos mudam sozinhos)
   // ---- patrimônio total (recebido - pago, independente de estar em caixa ou investido) ----
-  const patrimonioTotal = totalRecebidoAllTime - totalPagoAllTime + posicaoInicialTotal + portfolio.unrealized + (inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0);
+  // investimento com data antes do primeiro mês de uso já era carteira: não saiu do caixa do app
+  const invAntesDoUso = inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0;
+  const saldoRealizado = totalRecebidoAllTime - totalPagoAllTime - (totalInvestedAllTime - invAntesDoUso);
+  // patrimônio = o que está em caixa + o que a carteira vale hoje (26/12/2026: antes o lucro de cada venda ficava de fora)
+  const patrimonioTotal = saldoRealizado + portfolio.totalValue;
   const valorDaMeta = (g) => (g.fonte === "carteira" ? (portfolio.totalValue || 0) : g.fonte === "patrimonio" ? Math.max(0, patrimonioTotal) : Number(g.valorAtual) || 0);
   // ---- "Vale a pena esse plantão?": média por hora dos últimos 3 meses e o hospital que paga melhor ----
   const valeInfo = (() => {
@@ -5971,9 +6035,6 @@ function App() {
     for (let i = 1; i <= 6; i++) { const d = new Date(h.getFullYear(), h.getMonth() - i, 1); const v = monthStats(d.getFullYear(), d.getMonth()).expTotal; if (v > 0) vals.push(v); }
     return vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : 0;
   }, [recurringExpenses, expenses]);
-  // investimento com data antes do primeiro mês de uso já era carteira: não saiu do caixa do app
-  const invAntesDoUso = inicioUsoInv ? investments.filter((i) => !i.posicaoInicial && i.date && String(i.date).slice(0, 7) < inicioUsoInv).reduce((a, i) => a + valorInvBRL(i, cotacoes), 0) : 0;
-  const saldoRealizado = totalRecebidoAllTime - totalPagoAllTime - (totalInvestedAllTime - invAntesDoUso);
   // Caixa dos próximos 30 dias (14/12/2026): saldo de hoje + o que está marcado para cair − as contas em aberto, dia a dia.
   // "Folga" = o que sobra do saldo depois das contas que vencem antes da próxima entrada. Dinheiro que já devia ter caído
   // e ainda não foi marcado fica de fora (a conta só confia no que caiu).
@@ -5984,7 +6045,7 @@ function App() {
     const dd = (a, b) => Math.round((new Date(a + "T12:00") - new Date(b + "T12:00")) / 864e5), por = {};
     shifts.filter((x) => x.recebido && x.recebidoEm && !x.passado && vinculoMap[x.vinculoId]).sort((a, b) => String(b.date).localeCompare(String(a.date))).forEach((x) => {
       const l = (por[x.vinculoId] = por[x.vinculoId] || []); if (l.length >= 8) return;
-      const pr = payDateOf(x), esp = liquidoVinc(vinculoMap[x.vinculoId], x.gross);
+      const pr = payDateOf(x), esp = liqPl(vinculoMap[x.vinculoId], x);
       // marcado como recebido muito depois (pondo o app em dia) ou antes do plantão: não diz nada sobre o hospital
       const at0 = dd(x.recebidoEm, pr); if (at0 > 60 || dd(x.recebidoEm, x.date) < 0) return;
       l.push({ real: dd(x.recebidoEm, x.date), dito: dd(pr, x.date), atraso: dd(x.recebidoEm, pr), dif: Number(x.recebidoValor) > 0 ? Number(x.recebidoValor) - esp : 0 });
@@ -6135,12 +6196,12 @@ function App() {
         const [y, m] = mAgo(k);
         shifts.filter((x) => inMonth(x.date, y, m) && Number(x.hours) > 0).forEach((x) => {
           const v = vinculoMap[x.vinculoId]; if (!v) return;
-          const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liquidoVinc(v, x.gross); o.h += Number(x.hours);
+          const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liqPl(v, x); o.h += Number(x.hours);
         });
         vinculos.filter((v) => v.tipo === "mensal" && v.startMonth <= monthKeyOf(y, m) && ativoAte(v, monthKeyOf(y, m))).forEach((v) => {
           const h = (workStats(y, m).byVinculo.find((o) => o.id === v.id) || { hours: 0 }).hours;
           if (h <= 0) return;
-          const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liquidoVinc(v, valorNoMes(v, "valorMensal", monthKeyOf(y, m))); o.h += h;
+          const o = (hv[v.id] = hv[v.id] || { nome: v.nome, net: 0, h: 0 }); o.net += liqMes(v, monthKeyOf(y, m)); o.h += h;
         });
       });
       return Object.values(hv).filter((o) => o.h > 0);
@@ -6276,8 +6337,8 @@ function App() {
     rows.forEach((r) => {
       if (r.action === "ignorar") return;
       keys.push(r.key);
-      if (r.action === "novo" && fat) fatItens.push({ d: cleanDesc(r.desc), v: Math.abs(r.amount), dt: r.date, c: r.category });
-      else if (r.action === "novo") newExp.push({ id: uid() + newExp.length, description: cleanDesc(r.desc), category: r.category, amount: Math.abs(r.amount), dueDate: r.date, paid: true, paidDate: r.date, imported: true, batch: bid });
+      if (r.action === "novo" && fat) fatItens.push({ d: cleanDesc(r.desc) + (r.parc ? " " + r.parc : ""), v: Math.abs(r.amount), dt: r.date, c: r.category });
+      else if (r.action === "novo") newExp.push({ id: uid() + newExp.length, description: cleanDesc(r.desc) + (r.parc ? " " + r.parc : ""), category: r.category, amount: Math.abs(r.amount), dueDate: r.date, paid: true, paidDate: r.date, imported: true, batch: bid });
       else if (r.action === "receita") newInc.push({ id: uid() + newInc.length, description: cleanDesc(r.desc), amount: Math.abs(r.amount), date: r.date, recebido: true, batch: bid });
       else if (r.action === "baixar" && r.matchItem) { if (!r.matchItem.paid) { r.matchItem.toggle(); voltas.push(r.matchItem.toggle); } baixas++; }
       else if (r.action === "receber" && r.matchItem) { if (!r.matchItem.recebido) { r.matchItem.toggle(); voltas.push(r.matchItem.toggle); } baixas++; }
@@ -10020,6 +10081,10 @@ button.hj-lin{cursor:pointer}
 .vd-ir-tot > span{display:flex;flex-direction:column;gap:2px;font-weight:700}.vd-ir-tot small{font-size:12px;color:var(--text-dim);font-weight:500}
 .vd-ir-tot > b{font:700 20px Manrope,system-ui,sans-serif}.vd-ir-tot.pagar > b{color:#B91C1C}
 .vd-ir-obs{display:block;margin-top:10px;font-size:12px;color:var(--text-dim)}
+.vd-falta{display:block;margin:8px 0;padding:9px 12px;border-radius:12px;background:#FFFBEB;color:#92400E;font-size:13px;line-height:1.4}
+:root[data-theme="dark"] .vd-falta{background:rgba(245,158,11,.14);color:#FCD34D}
+.vd-sem em{font-style:normal;font-size:12px;font-weight:600;color:#92400E;text-align:right;max-width:92px;line-height:1.3}
+:root[data-theme="dark"] .vd-sem em{color:#FCD34D}
 @media (min-width:1000px){.vd-res{grid-column:1;grid-row:1}.vd-ir{grid-column:1;grid-row:2}.vd-lista{grid-column:2;grid-row:1 / span 3}}
 /* movimento (dez/2026): saída das janelas, alça de arrastar, aviso com tempo, gaveta abrindo, esqueleto das telas */
 .saindo{pointer-events:none!important;animation:fadeSai .24s ease forwards!important}.saindo .sheet{animation:sheetSai .24s cubic-bezier(.4,0,1,1) forwards!important}
@@ -11307,6 +11372,12 @@ const FORMAS = [
 const formaDe = (x) => { const f = x && x.forma === "pf" ? "socio" : x && x.forma; return FORMAS.some((y) => y[0] === f) ? f : "pj"; };
 // quanto fica com você: nota da sua empresa (o app calcula), Pix como sócio (imposto que a outra empresa já pagou, se informado) ou carteira
 const liquidoDeVinc = (v, gross, netOf) => { const f = formaDe(v), g = Number(gross || 0); if (f === "pj") return netOf(g, v ? v.taxOverride : null); if (f === "socio") return g * (1 - Math.min(99, Math.max(0, Number(v && v.taxSocio) || 0)) / 100); return g; };
+// 26/12/2026: o que já caiu não muda quando a porcentagem do hospital muda. Ao mudar, os já recebidos guardam a porcentagem que
+// valia: taxaRec no plantão e taxaMes { "AAAA-MM": % } no cargo e na receita de todo mês
+const temTaxa = (t) => t !== undefined && t !== null && isFinite(Number(t));
+const liquidoPlantao = (v, s, netOf) => (s.recebido && temTaxa(s.taxaRec) ? Number(s.gross || 0) * (1 - Number(s.taxaRec) / 100) : liquidoDeVinc(v, s.gross, netOf));
+const taxaDoMes = (o, ck) => (o.recebidoMonths && o.recebidoMonths[ck] && o.taxaMes && temTaxa(o.taxaMes[ck]) ? Number(o.taxaMes[ck]) : null);
+const guardaTaxaMes = (o, taxa) => { const l = Object.keys(o.recebidoMonths || {}).filter((k) => /^\d{4}-\d{2}$/.test(k) && o.recebidoMonths[k] && !(o.taxaMes && temTaxa(o.taxaMes[k]))); return l.length ? { ...o, taxaMes: { ...(o.taxaMes || {}), ...Object.fromEntries(l.map((k) => [k, taxa])) } } : o; };
 const FORMA_CURTA = { pj: "", socio: "Pix como sócio", clt: "carteira assinada" };
 // "Como o dinheiro chega até você?" (29/11/2026): o mesmo jeito em todo o app, três opções curtas
 const FORMAS_BREVE = { pj: ["Nota da minha empresa", "Você emite a nota e paga o imposto. O app calcula."], socio: ["Pix como sócio", "Outra empresa paga sua parte no CPF, com o imposto já pago."], clt: ["Carteira assinada", "Já cai líquido na conta, com 13º e férias."] };
@@ -13759,7 +13830,7 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
 
   const metaG = goals[0] ? (() => { const g = goals[0]; const at = g.fonte === "carteira" ? (portfolio.totalValue || 0) : g.fonte === "patrimonio" ? Math.max(0, patrimonioTotal) : Number(g.valorAtual) || 0; return { nome: g.nome, cor: g.cor, pct: Math.min(100, (at / Math.max(g.valorAlvo, 1)) * 100) }; })() : null;
   const brutoMesH = monthIncomeItems.reduce((a, i) => a + (Number(i.gross) || 0), 0), jaCaiuH = monthIncomeItems.filter((i) => i.recebido).reduce((a, i) => a + (Number(i.net) || 0), 0);
-  const dBlocos = { hora: workCur ? workCur.hourly : 0, horaAnt: workPrev ? workPrev.hourly : 0, imposto: impostoAPagar(monthIncomeItems), prox: ehMesAtual ? proxReceber : null, patrimonio: patrimonioTotal, carteira: portfolio.totalValue || totalInvestedAllTime, meta: metaG,
+  const dBlocos = { hora: workCur ? workCur.hourly : 0, horaAnt: workPrev ? workPrev.hourly : 0, imposto: impostoAPagar(monthIncomeItems), prox: ehMesAtual ? proxReceber : null, patrimonio: patrimonioTotal, carteira: portfolio.totalValue, meta: metaG,
     saldo: saldoRealizado, sobra: curStats.net - curStats.expTotal, receitas: curStats.net, receitasAnt: prevStats.net, despesas: curStats.expTotal, despesasAnt: prevStats.expTotal, investido: curStats.invested || 0,
     reservaMeses: (insights.find((x) => x.id === "reserva") || {}).meses ?? null,
     carteiraDia, feitos: plantoesFeitos,
@@ -13861,7 +13932,7 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
         <div className="greet"><h2>{hello}!</h2></div>
         {guia}
         <div className="dhero">
-          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
+          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
           <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} ant={{ receita: prevStats.net, despesas: prevStats.expTotal, nome: prevNome.slice(0, 3) }} />
         </div>
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
@@ -13917,7 +13988,7 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
       <div className="balance-card">
         <div className="bc-top">Saldo em caixa</div>
         <div className="bc-value mono" style={saldoRealizado < 0 ? { color: "var(--brick)" } : null}><CountUp value={saldoRealizado} /></div>
-        <div className="bc-sub">Patrimônio total <b className="mono">{fmtBRL(patrimonioTotal)}</b> · investido <b className="mono">{fmtBRL(portfolio.totalValue || totalInvestedAllTime)}</b></div>
+        <div className="bc-sub">Patrimônio total <b className="mono">{fmtBRL(patrimonioTotal)}</b> · investido <b className="mono">{fmtBRL(portfolio.totalValue)}</b></div>
         <div className="bc-flows">
           <div className="flow"><span className="flow-ico in"><IconArrowIn size={18} /></span><div><span>Receitas do mês</span><b className="mono">{fmtBRL(curStats.net)}</b><Delta now={curStats.net} prev={prevStats.net} /></div></div>
           <div className="flow"><span className="flow-ico out"><IconArrowOut size={18} /></span><div><span>Despesas do mês</span><b className="mono">{fmtBRL(curStats.expTotal)}</b><Delta now={curStats.expTotal} prev={prevStats.expTotal} invert /></div></div>
@@ -14146,7 +14217,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   // atalhos do dia (29/11/2026): um toque lança um plantão igual ao último de cada hospital
   const rapidos = useMemo(() => vinculos.filter((v) => v.tipo === "plantao").map((v) => {
     const ult = (shifts || []).filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-    return ult ? { v, gross: Number(ult.gross), hours: Number(ult.hours) || 12, periodo: ult.periodo || "", prazoDias: Number(ult.prazoDias) || 0, n: (shifts || []).filter((x) => x.vinculoId === v.id).length } : null;
+    return ult ? { v, gross: Number(ult.gross), hours: Number(ult.hours) || 12, periodo: ult.periodo || "", prazoDias: Number(v.prazoPadrao ?? ult.prazoDias) || 0, n: (shifts || []).filter((x) => x.vinculoId === v.id).length } : null;
   }).filter(Boolean).sort((a, b) => b.n - a.n).slice(0, 4), [vinculos, shifts]);
   const lancarRapido = (r, iso) => {
     const base = uid();
@@ -14172,7 +14243,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
         <Kpi label="Horas" value={totHoras.toFixed(0) + "h"} sub={mesAtualAg && totHoras ? `${hFeitas.toFixed(0)}h feitas` : null} />
         <Kpi label="Dias" value={Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length} />
         {desk && (calMostra === "plantoes"
-          ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoDeVinc(vinculoMap[e.vinculoId], e.gross, netOf), 0))} sub="o que você recebe, já sem o imposto" />
+          ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoPlantao(vinculoMap[e.vinculoId], e, netOf), 0))} sub="o que você recebe, já sem o imposto" />
           : <Kpi label="Sobra do mês" value={fmtBRL(Object.values(fluxoDia).reduce((a, f) => a + f.entra - f.sai, 0))} sub="o que entra menos as contas" />)}
       </div>
       {onFerias && (
@@ -14237,9 +14308,9 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                 const v = vinculoMap[e.vinculoId];
                 const cor = v ? v.cor : SLATE, nome = v ? v.nome : "?";
                 if (e._kind === "plantao") {
-                  const liq = liquidoDeVinc(v, e.gross, netOf), aberto = diaAberto === e.id;
+                  const liq = liquidoPlantao(v, e, netOf), aberto = diaAberto === e.id;
                   // 26/12/2026: o hospital paga tudo junto: o plantão que cai com outros não mostra o valor dele (nem Recebi); o total está no dia em que cai
-                  const cai = payDateOf(e), junto = e.passado ? [] : (shifts || []).filter((x) => x.vinculoId === e.vinculoId && !x.passado && payDateOf(x) === cai), soma = junto.some((x) => x.date !== e.date) ? junto.reduce((a, x) => a + liquidoDeVinc(v, x.gross, netOf), 0) : null;
+                  const cai = payDateOf(e), junto = e.passado ? [] : (shifts || []).filter((x) => x.vinculoId === e.vinculoId && !x.passado && payDateOf(x) === cai), soma = junto.some((x) => x.date !== e.date) ? junto.reduce((a, x) => a + liquidoPlantao(v, x, netOf), 0) : null;
                   return arrasta(e, (
                     <div key={e.id} className={`dia-it pl ${aberto ? "aberto" : ""}`}>
                       <button type="button" className="dia-row" aria-expanded={aberto} onClick={() => setDiaAberto(aberto ? null : e.id)}>
@@ -14773,13 +14844,15 @@ function resultadoVendas(investments) {
   Object.values(porAtivo).forEach((lista) => {
     let qtd = 0, custo = 0;
     const diaCompra = {}; // dia -> { q, v } comprado no dia, ainda não usado em day trade
-    lista.sort((a, b) => (a.date || "").localeCompare(b.date || "") || ordemNoDia(a) - ordemNoDia(b) || String(a.id).localeCompare(String(b.id))).forEach((i) => {
+    emOrdem(lista).forEach((i) => {
       if (i.tipo === "ajuste" && i.qtyAj) { qtd = Math.max(0, qtd + Number(i.qtyAj)); custo = Math.max(0, custo + Number(i.ajuste || 0)); return; }
       if (i.tipo === "ajuste") { if (qtd > 0) custo = Math.max(0, custo + Number(i.ajuste || 0)); return; }
       const q = Number(i.qty) || 0, v = Math.abs(Number(i.amount) || 0);
       if (i.tipo !== "venda") { qtd += q; custo += v; if (!i.posicaoInicial) { const d = diaCompra[i.date] || (diaCompra[i.date] = { q: 0, v: 0 }); d.q += q; d.v += v; } return; }
-      const vend = Math.min(q, qtd); if (!(vend > 0)) return;
-      const pv = v / q; // preço de venda por unidade
+      const vend = Math.min(q, qtd), pv = v / q; // preço de venda por unidade
+      // 26/12/2026: vendeu mais do que tem de compra lançada: a venda aparece e conta no limite de R$ 20 mil, mas sem lucro (falta o preço de compra)
+      if (q - vend > 1e-8) out.push({ id: i.id, key: i.id + "x", data: i.date, ativo: i.description, cat: i.category, usd: invCatMeta(i.category).moeda === "USD", precoVenda: pv, tipo: "swing", semCompra: true, qtd: q - vend, custo: 0, valor: pv * (q - vend), lucro: 0, pct: 0, pm: 0 });
+      if (!(vend > 0)) return;
       const dc = diaCompra[i.date];
       const qDay = dc ? Math.min(vend, dc.q) : 0, custoDay = qDay > 0 ? (dc.v / dc.q) * qDay : 0;
       const qSw = vend - qDay, avg = qtd > 0 ? custo / qtd : 0;
@@ -14852,7 +14925,7 @@ function impostoVendas(vendas, ano, mes0) {
     const devido = total + sobra;
     const pagar = devido >= 10 ? devido : 0;
     sobra = devido >= 10 ? 0 : devido;
-    if (m === alvo) { const [y, mm] = m.split("-").map(Number); res = { mes: m, vendasAcoes, isento, linhas, total, deAntes: devido - total, pagar, guardado: sobra, vence: ultimoDiaUtil(mm === 12 ? y + 1 : y, mm === 12 ? 0 : mm), temVenda: doMes.length > 0 }; }
+    if (m === alvo) { const [y, mm] = m.split("-").map(Number); res = { mes: m, vendasAcoes, isento, linhas, total, deAntes: devido - total, pagar, guardado: sobra, vence: ultimoDiaUtil(mm === 12 ? y + 1 : y, mm === 12 ? 0 : mm), temVenda: doMes.length > 0, semCompra: doMes.filter((x) => x.semCompra).length }; }
   }
   return res;
 }
@@ -15020,7 +15093,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { juntarPag, pagTxt, PagPartes, turnoChave, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { mesmaLoja, juntarPag, pagTxt, PagPartes, turnoChave, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
