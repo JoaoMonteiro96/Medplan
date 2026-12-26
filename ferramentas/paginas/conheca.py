@@ -20,7 +20,7 @@ MAIS = [
  ('Contas', 'O que vence hoje e na semana.', '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15.5 14.5h2.5"/>'),
  ('Impostos', 'Estimativa de quanto separar.', '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 9.5h.01M14.5 14.5h.01M15 9l-6 6"/>'),
  ('Investimentos', 'Cotação a cada 5 min no pregão.', '<path d="M4 20h16M5.5 15.5l4.5-4.5 3 3 5.5-6.5"/><path d="M15 7.5h3.5V11"/>'),
- ('Férias', 'Se as contas fecham sem você.', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>'),
+ ('Férias', 'Veja se as contas fecham.', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>'),
  ('Sallos Voice', 'Lance o plantão só falando.', '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>'),
  ('No computador', 'O ano inteiro, mês a mês.', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
 ]
@@ -34,9 +34,9 @@ DONOS = [
 # Abertura (26/12/2026): três toques na Hoje, os dois hospitais que pagaram e o boleto. A pessoa só marca; o app faz a conta.
 ABERTURA = ([
  ('O Hospital Central pagou?', 'Toque em Sim.'),
- ('E a UPA Norte?', 'Toque em Sim de novo.'),
- ('E o boleto da escola?', 'Pagou? Toque em Sim.'),
-], ('O Sallos fez a conta.', 'Entrou R$ 5.440.<br>Saiu R$ 2.900.<br>Você só marcou.', 'Continuar o teste'))
+ ('E a UPA Norte?', 'Toque em Sim.'),
+ ('E o boleto da escola?', 'Toque em Sim.'),
+], ('O Sallos fez a conta.', 'Entrou R$ 5.440.<br>Saiu R$ 2.900.<br>Você só marcou.', 'E quem não pagou?'))
 
 # "Teste agora": três etapas que continuam a história da abertura (lançar, cobrar quem não pagou, investir), em telas do app de verdade.
 # Receber e Pagar saíram daqui em 26/12/2026: repetiam os três toques da abertura.
@@ -63,7 +63,7 @@ ETAPAS = [
   ('Quanto foi?', 'Toque para colocar R$ 4.000.'),
   ('Confira e salve', 'Toque em Salvar compra.'),
   ('Entrou na carteira', 'Volte para Hoje e veja o caixa.'),
- ], ('Do caixa para a carteira', 'Você só marcou. O Sallos fez a conta.', 'Fazer de novo')),
+ ], ('Do caixa para a carteira', 'O caixa e a carteira já mostram os R$ 4.000.', 'Fazer de novo')),
 ]
 
 FAQ = [
