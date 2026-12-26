@@ -7,12 +7,12 @@ e = lambda x: html.escape(x, quote=False)
 # O botão leva para criar a conta.
 LINK_COMECAR = "/"
 
-# As três telas que o médico mais abre (pelo relatório de uso) são o foco da página: (foto, nome, pergunta do colega, resposta, frase).
+# As três telas que o médico mais abre (pelo relatório de uso) são o foco da página: (foto, nome, o que a pessoa passa a saber, frase). O título da parte é "Com o Sallos, você sabe."
 # Fotos conheca/img/p-*.webp: node ferramentas/paginas/capturar-pilares.cjs
 PILARES = [
- ('agenda', 'Agenda', 'Quem pega sexta e domingo?', 'Pegou? Já está na agenda.', 'Plantão e cargo fixo num calendário só, com o valor e o dia em que cai.'),
- ('recebimentos', 'Recebimentos', 'A UPA já pagou?', 'Saiba quem te deve.', 'Cada plantão tem o dia de cair. Atrasou? Você cobra num toque.'),
- ('hoje', 'Hoje', 'Sobrou quanto esse mês?', 'Seu mês numa tela.', 'O que já caiu, o que vence e quanto sobra.'),
+    ('agenda', 'Agenda', 'Quando é o plantão.', 'Plantão e cargo fixo num calendário só, com o valor e o dia em que cai.'),
+    ('recebimentos', 'Recebimentos', 'Quem te deve.', 'Cada plantão tem o dia de cair. Atrasou? Você cobra num toque.'),
+    ('hoje', 'Hoje', 'Quanto sobra.', 'O que já caiu, o que vence e quanto sobra no mês.'),
 ]
 
 # "E ele ainda faz isso por você": o resto do app, só citado (nome, uma frase, desenho do ícone). Sem telas, para a página não ficar comprida.
@@ -76,7 +76,7 @@ GRUPO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.
 TRIO = [('agenda', -1), ('hoje', 0), ('recebimentos', 1)]
 nome = {p[0]: p[1] for p in PILARES}
 trio = "".join(f'<div class="cel" style="--k:{k}"><img src="img/p-{f}.webp"{" fetchpriority=high" if k == 0 else ""} width="780" height="1688" alt="Tela {e(nome[f])} (dados de exemplo)"></div>' for f, k in TRIO)
-pilares = "".join(f'<article class="pil p{i + 1}" id="{f}"><div class="pt"><p class="pq">{GRUPO}<span>{e(q)}</span></p><h3>{e(t)}</h3><p class="ps">{e(x)}</p></div><div class="cel"><img src="img/p-{f}.webp" loading="lazy" width="780" height="1688" alt="Tela {e(n)} (dados de exemplo)"></div></article>' for i, (f, n, q, t, x) in enumerate(PILARES))
+pilares = "".join(f'<article class="pil p{i + 1}" id="{f}"><div class="pt"><p class="pq">{e(n)}</p><h3>{e(t)}</h3><p class="ps">{e(x)}</p></div><div class="cel"><img src="img/p-{f}.webp" loading="lazy" width="780" height="1688" alt="Tela {e(n)} (dados de exemplo)"></div></article>' for i, (f, n, t, x) in enumerate(PILARES))
 mais = "".join(f'<li><svg viewBox="0 0 24 24" aria-hidden="true">{d}</svg><div><b>{e(n)}</b>{e(x)}</div></li>' for n, x, d in MAIS)
 donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i aria-hidden="true">{e(s)}</i><span><b>{e(n)}</b>{e(q)}</span></figcaption></figure>' for f, n, q, s in DONOS)
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)

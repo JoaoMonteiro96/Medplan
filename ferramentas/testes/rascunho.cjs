@@ -31,11 +31,11 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   // partes, cor, imagem, recado
   await bt(p, 'partes'); await p.locator('#ed [aria-label^="Subir: E ele ainda"]').click(); await p.locator('#ed [aria-label^="Subir: E ele ainda"]').click(); await p.locator('#ed li', { hasText: 'A gente criou' }).getByText('Esconder').click();
   const ordem = () => p.$$eval('main > section', (l) => l.filter((s) => s.offsetHeight).map((s) => s.querySelector('h2').textContent.slice(0, 12)));
-  const o1 = await ordem(); ok(o1.findIndex((x) => x.startsWith('E ele ainda ')) < o1.findIndex((x) => x.startsWith('Você deu o p')) && !o1.some((x) => x.startsWith('A gente crio')), 'ordem e parte escondida: ' + o1);
+  const o1 = await ordem(); ok(o1.findIndex((x) => x.startsWith('E ele ainda ')) < o1.findIndex((x) => x.startsWith('Com o Sallos')) && !o1.some((x) => x.startsWith('A gente crio')), 'ordem e parte escondida: ' + o1);
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-partes.png') });
   await bt(p, 'cores'); await p.locator('#ed #cor-verde').fill('#77cc88'); ok(await p.locator('#ed .av').isVisible(), 'avisa letra difícil de ler');
   await p.locator('#ed #cor-verde').fill('#0b5c8a'); ok(!(await p.locator('#ed .av').isVisible()), 'cor boa sem aviso');
-  ok((await p.locator('#agenda .pq svg').evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página');
+  ok((await p.locator('.bag .gr svg').first().evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página');
   await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0)); await p.locator('#trio .cel img[data-f=p-agenda]').click(); await p.locator('#ed #arquivo').setInputFiles(path.join(RAIZ, 'conheca/img/compartilhar.jpg')); await p.waitForTimeout(500);
   ok((await p.evaluate(() => Object.keys(window.__rascunho.estado().g))).join() === 'p-agenda', 'imagem trocada');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
