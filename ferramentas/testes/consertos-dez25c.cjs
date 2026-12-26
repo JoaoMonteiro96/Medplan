@@ -99,7 +99,7 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     await A.p.click('#lancar-sheet [data-turno="SN"]'); await A.p.waitForTimeout(250); r = await pe(A.p);
     ok(!r.off && /^1 plantão/.test(r.s), 'Lançar: outro turno no mesmo dia pode (' + r.s + ')');
     await A.p.click('#lancar-sheet [data-turno="SD"]'); await A.p.click('#lancar-sheet [data-dia="2026-12-30"]'); await A.p.waitForTimeout(250); r = await pe(A.p);
-    ok(!r.off && /1 plantão · 1 já estava na agenda/.test(r.s) && r.b === 'Lançar', 'Lançar: dois dias, um repetido: "' + r.s + '"'); await foto(A.p, 'igual-um-de-dois');
+    ok(!r.off && /^1 plantão/.test(r.s) && !/estava/.test(r.s) && r.b === 'Lançar', 'Lançar: dois dias, um repetido: "' + r.s + '"'); await foto(A.p, 'igual-um-de-dois');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(700);
     let d = await guardado(A.p);
     ok(d.shifts.length === 5 && d.shifts.filter((x) => x.date === '2026-12-29').length === 1 && d.shifts.filter((x) => x.date === '2026-12-30').length === 1, 'Lançar: entrou só o dia 30 (' + d.shifts.length + ' plantões)');
@@ -115,12 +115,12 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   {
     const A = await abrir({ dados: vazio() }); await lancar(A.p);
     await A.p.fill('#lz-nome', 'Hospital Central'); await outubro(A.p); await A.p.click('#lancar-sheet [data-dia="2026-10-06"]'); await A.p.click('#lancar-sheet [data-grupo="rep"] [data-v="1"]'); await A.p.waitForTimeout(300);
-    let r = await pe(A.p); ok(/65 plantões, até 28\/12\/27/.test(r.s), 'Repetição: o passo 1 diz quantos e até quando ("' + r.s + '")'); await foto(A.p, 'rep-passo1');
+    let r = await pe(A.p); ok(/Falta só o pagamento/.test(r.s), 'Repetição: o passo 1 diz quantos e até quando ("' + r.s + '")'); await foto(A.p, 'rep-passo1');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(500); await A.p.click('#lz-valor'); await A.p.keyboard.type('150000'); await prazo(A.p, 30);
-    r = await pe(A.p); ok(r.b === 'Lançar 65', 'Repetição: o botão diz "' + r.b + '"'); await foto(A.p, 'rep-passo2');
+    r = await pe(A.p); ok(r.b === 'Lançar', 'Repetição: o botão diz "' + r.b + '"'); await foto(A.p, 'rep-passo2');
     await A.p.click('#lz-ir'); await A.p.waitForTimeout(900);
     const av = await aviso(A.p); let d = await guardado(A.p);
-    ok(d.shifts.length === 65 && d.vinculos.length === 1 && /^65 plantões lançados/.test(av), 'Repetição: entraram ' + d.shifts.length + ' plantões e o aviso diz "' + av + '"');
+    ok(d.shifts.length === 65 && d.vinculos.length === 1 && /^Plantões lançados/.test(av), 'Repetição: entraram ' + d.shifts.length + ' plantões e o aviso diz "' + av + '"');
     ok(d.shifts.map((x) => x.date).sort().pop() === '2027-12-28', 'Repetição: o último é 28/12/2027 (fim do ano)');
     ok(await desfazer(A.p), 'Repetição: tem Desfazer'); d = await guardado(A.p);
     ok(d.shifts.length === 0 && d.vinculos.length === 0, 'Repetição: o Desfazer tira tudo (' + d.shifts.length + ' plantões, ' + d.vinculos.length + ' hospitais)'); await A.p.waitForTimeout(600); await foto(A.p, 'rep-desfeito');

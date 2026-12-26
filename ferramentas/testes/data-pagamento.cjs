@@ -41,13 +41,14 @@ const somaMes = (iso, n, dia) => { const [y, m] = iso.split('-').map(Number); re
     const { p, ctx, erros } = await abrirApp(nav, s.url, { escala: FOTOS ? 2 : 1, mexer: (d) => { d.vinculos.find((v) => v.id === 'v5').prazoPadrao = -100030; d.shifts = [{ id: 'a', vinculoId: 'v5', date: hoje, gross: 1200, hours: 12, periodo: 'SD', recebido: false, prazoDias: -100030, payDate: '2099-01-30' }]; } });
     await irPara(p, 'calendario'); await p.evaluate(() => { const c = document.querySelector('.cal-cell.hoje, .cal-cell.today') || [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === String(new Date().getDate())); c.click(); }); await p.waitForTimeout(600);
     await p.evaluate(() => { const b = [...document.querySelectorAll('.sheet button')].find((x) => /UPA Norte/.test(x.textContent) && !/Recebi/.test(x.textContent)); b.click(); }); await p.waitForTimeout(500);
+    const salva = async () => { await p.click('[data-salvar]'); await p.waitForTimeout(500); }, reabre = async () => { await p.evaluate(() => document.querySelector('.dia-row').click()); await p.waitForTimeout(400); await t(p, '[data-mudar-prazo]'); };
     ok(await p.locator('[data-mudar-prazo]').count() === 1, 'plantão aberto mostra a data que cai, com Mudar'); await t(p, '[data-mudar-prazo]');
     ok(/30 dias depois do fim do mês/.test(await p.innerText('[data-prazo-hoje]')), 'prazo antigo continua valendo e aparece como está hoje'); await foto(p, '412-8-antigo', '.ph');
-    await p.fill('[data-prazo-dia]', '10'); await p.fill('[data-prazo-corte]', '15'); const x = (await dados(p)).shifts[0], d0 = Number(hoje.slice(8));
+    await p.fill('[data-prazo-dia]', '10'); await p.fill('[data-prazo-corte]', '15'); await salva(); const x = (await dados(p)).shifts[0], d0 = Number(hoje.slice(8));
     ok(x.prazoDias === -1510 && x.payDate === somaMes(hoje, d0 > 15 ? 2 : 1, 10), 'trocou para dia 10, contando até o dia 15: ' + x.payDate);
-    await p.selectOption('[data-prazo-mes]', '2'); ok((await dados(p)).shifts[0].payDate === somaMes(hoje, d0 > 15 ? 4 : 3, 10), 'e 3 meses depois: ' + (await dados(p)).shifts[0].payDate); await foto(p, '412-9-trocado', '.ph');
-    await t(p, '[data-prazo-outro]'); await p.fill('[data-prazo-num]', '0'); ok((await dados(p)).shifts[0].payDate === hoje, 'paga de outro jeito: 0 dias = no dia do plantão');
-    await p.fill('[data-prazo-num]', '45'); ok((await dados(p)).shifts[0].prazoDias === 45, 'ou 45 dias depois');
+    await reabre(); await p.selectOption('[data-prazo-mes]', '2'); await foto(p, '412-9-trocado', '.ph'); await salva(); ok((await dados(p)).shifts[0].payDate === somaMes(hoje, d0 > 15 ? 4 : 3, 10), 'e 3 meses depois: ' + (await dados(p)).shifts[0].payDate);
+    await reabre(); await t(p, '[data-prazo-outro]'); await p.fill('[data-prazo-num]', '0'); await salva(); ok((await dados(p)).shifts[0].payDate === hoje, 'paga de outro jeito: 0 dias = no dia do plantão');
+    await reabre(); if (!(await p.locator('[data-prazo-num]').count())) await t(p, '[data-prazo-outro]'); await p.fill('[data-prazo-num]', '45'); await salva(); ok((await dados(p)).shifts[0].prazoDias === 45, 'ou 45 dias depois');
     ok(!erros.length, 'sem erros ' + erros.join(' | ')); await ctx.close();
   }
   await nav.close(); s.fechar(); console.log(ruins ? ruins + ' erro(s)' : 'Tudo certo'); process.exit(ruins ? 1 : 0);

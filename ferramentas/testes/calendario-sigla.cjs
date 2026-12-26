@@ -65,11 +65,11 @@ const medidas = (p) => p.evaluate(() => { const g = document.querySelector('.cal
     if (!(await campo.count())) falha('sem o campo da sigla na edição do plantão');
     else {
       if ((await campo.getAttribute('placeholder')) !== 'UPA') falha('campo da sigla sem a sugestão do app');
-      await campo.fill('un1x'); await p.waitForTimeout(500);
+      await campo.fill('un1x'); await p.click('[data-salvar]'); await p.waitForTimeout(500);
       const d1 = await dia(p, DOM), g1 = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).vinculos.find((v) => v.id === 'v5').sigla);
       if (!d1 || d1.tags[0].s !== 'UN1X' || g1 !== 'UN1X') falha(`sigla trocada: esperava UN1X no dia e guardada: ${JSON.stringify(d1)} / ${g1}`);
       if (FOTOS) await p.screenshot({ path: path.join(OUT, 'cel-sigla.png') });
-      await campo.fill(''); await p.waitForTimeout(500);
+      await p.click('.dia-it.pl .dia-row'); await p.waitForTimeout(500); await campo.fill(''); await p.click('[data-salvar]'); await p.waitForTimeout(500);
       const d2 = await dia(p, DOM); if (!d2 || d2.tags[0].s !== 'UPA') falha('sigla apagada: esperava voltar para UPA: ' + JSON.stringify(d2));
     }
     if (erros.length) falha('erro na página (412): ' + erros.join(' | '));

@@ -48,10 +48,8 @@ const foto = async (p, n) => { if (FOTOS) { await p.waitForTimeout(350); await p
     ok(cen.length === 1 && /3 plantões/.test(cen[0]) && num((cen[0].match(/R\$\s?[\d.,]+/) || [''])[0]) === 2805, `${L}: Hospital Central numa linha só, com a soma (${cen.join(' | ')})`);
     await p.evaluate(() => document.querySelector('#fat-plantoes').scrollIntoView({ block: 'start' })); await p.evaluate(() => scrollBy(0, -160));
     await foto(p, `${L}-3-recebimentos`);
-    // abrir: os três plantões
-    await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => /Hospital Central/.test(x.innerText)).querySelector('.pl-t').click()); await p.waitForTimeout(400);
-    ok(await p.locator('.pg-partes .pg-p').count() === 3, `${L}: tocar mostra os 3 plantões`);
-    await foto(p, `${L}-4-aberto`);
+    // 26/12/2026: só o total, sem a lista de plantões
+    ok(!(await p.locator('#fat-plantoes [data-grupo="Hospital Central"] button.pl-t').count()), `${L}: não abre lista de plantões`);
     ok(await sobra(p) === 0, `${L}: nada sai da tela em Recebimentos`);
     // Recebi marca os três; Outro valor divide; Desfazer volta
     await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => /Hospital Central/.test(x.innerText)).querySelector('.pl-rb').click()); await p.waitForTimeout(900);
@@ -84,8 +82,7 @@ const foto = async (p, n) => { if (FOTOS) { await p.waitForTimeout(350); await p
     const lin = await p.evaluate(() => [...document.querySelectorAll('#fat-tabela .rc-l')].filter((x) => /Hospital Central/.test(x.innerText)).map((x) => x.innerText.replace(/\s+/g, ' ')));
     ok(lin.length === 1 && /3 plantões/.test(lin[0]) && /2\.805,00/.test(lin[0]) && /36h/.test(lin[0]), `1440: tabela com um valor por hospital (${lin.join(' | ')})`);
     await foto(p, '1440-1-recebimentos');
-    await p.evaluate(() => [...document.querySelectorAll('#fat-tabela .rc-l')].find((x) => /Hospital Central/.test(x.innerText)).querySelector('.fz-pen').click()); await p.waitForTimeout(400);
-    ok(await p.locator('#fat-tabela .pg-p').count() === 3, '1440: abrir mostra os 3 plantões'); await foto(p, '1440-2-aberto');
+    ok(await p.evaluate(() => !([...document.querySelectorAll('#fat-tabela .rc-l')].find((x) => /Hospital Central/.test(x.innerText)).querySelector('.fz-pen'))), '1440: sem lápis para abrir os plantões');
     ok(await sobra(p) === 0 && erros.length === 0, '1440: nada sai da tela, sem erro ' + erros.join('; ')); await ctx.close();
   }
   await nav.close(); s.fechar(); console.log(virou ? '(virada de mês)' : '', ruins ? ruins + ' erro(s)' : 'Tudo certo'); process.exit(ruins ? 1 : 0);

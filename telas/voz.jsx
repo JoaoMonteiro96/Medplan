@@ -2,7 +2,7 @@
 // Etapa 1: regras no aparelho (interpretarFala). Etapa 2: se as regras não ficam seguras e a pessoa está logada, a função "voz"
 // do Supabase devolve só uma ficha. Etapa 3: o app confere a ficha e mostra a confirmação. Nada é gravado sem "Confirmar".
 import React, { useState, useEffect, useRef } from "react";
-import { fimRepeticao, MONTHS_PT, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
+import { fimRepeticao, MONTHS_PT, diasAtivos, EXP_CATS, EXP_CAT_MAP, IconCheck, IconX, MoneyInput, chaveLoja, PrazoPicker, _sb, fmtBRL, fmtDatePt, escalaDoMes, fmtHoras, guessExpCat, pagEm, registrarUso, todayStr, useVoltar } from "../app.jsx";
 
 const VOZ_URL = "https://hhqxkizvcgnohklztkef.supabase.co/functions/v1/voz";
 const pad = (n) => String(n).padStart(2, "0");
@@ -864,7 +864,6 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const jaTem = (x, d) => !!(x.vid && shifts.some((s) => s.vinculoId === x.vid && s.date === d && (!x.periodo || !s.periodo || s.periodo === x.periodo)));
   const serieNovas = (x) => datasSerie(x).filter((d) => !jaTem(x, d));
   // 25/12/2026: plantão novo no mesmo horário de outro trabalho: a confirmação avisa, sem travar
-  const bateDe = (x) => (x && x.acao === "novo" && x.data && !x.dup ? mesmoHorarioTxt(mesmoHorario({ datas: x.cada > 0 ? serieNovas(x) : [x.data], faixa: faixaTurno({ periodo: x.periodo, hours: x.horas }), shifts, presencas, vinculos })) : "");
   // o que falta para poder confirmar
   const faltaDe = (x) => {
     if (!x || x.acao === "pergunta") return "";
@@ -943,7 +942,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   const resumoDe = (x) => {
     const alvo = alvoDe(x);
     if (x.acao === "troca") return [`Troca${x.colega ? " com " + x.colega : ""}`, `${(vMap[x.deVid] || {}).nome || "?"} ${x.data ? dm(x.data) : ""} → ${x.paraVid ? (vMap[x.paraVid] || {}).nome : x.paraNome || "?"} ${x.para ? dm(x.para) : ""}`];
-    if (x.acao === "novo" && x.cada > 0) { const n = serieNovas(x).length; return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [x.data && x.cada % 7 === 0 ? `${new Date(x.data + "T12:00:00").getDay() % 6 ? "Toda" : "Todo"} ${DIAS_ROT[new Date(x.data + "T12:00:00").getDay()]}${x.cada === 14 ? ", quinzenal" : x.cada > 14 ? `, a cada ${x.cada / 7} semanas` : ""}` : `A cada ${x.cada} dias`, x.periodo || "", `${n} ${n === 1 ? "plantão" : "plantões"}${x.data ? " desde " + dm(x.data) : ""}`, x.valor ? fmtBRL(x.valor) + " cada" : ""].filter(Boolean).join(" · ")]; }
+    if (x.acao === "novo" && x.cada > 0) { return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [x.data && x.cada % 7 === 0 ? `${new Date(x.data + "T12:00:00").getDay() % 6 ? "Toda" : "Todo"} ${DIAS_ROT[new Date(x.data + "T12:00:00").getDay()]}${x.cada === 14 ? ", quinzenal" : x.cada > 14 ? `, a cada ${x.cada / 7} semanas` : ""}` : `A cada ${x.cada} dias`, x.periodo || "", x.data ? "desde " + dm(x.data) : "", x.valor ? fmtBRL(x.valor) + " cada" : ""].filter(Boolean).join(" · ")]; }
     if (x.acao === "novo") return [x.vid ? (vMap[x.vid] || {}).nome : x.nomeNovo || "Hospital?", [x.data ? diaRot(x.data) : "sem dia", x.periodo || fmtHoras(x.horas || 12), x.valor ? fmtBRL(x.valor) : ""].filter(Boolean).join(" · ")];
     if (x.acao === "despesa") return [x.desc || "Gasto", [fmtBRL(x.valor), x.data === hoje ? "hoje" : dm(x.data), (EXP_CAT_MAP[catDe(x)] || {}).label, x.pago ? "" : "a pagar"].filter(Boolean).join(" · ")];
     if (x.acao === "receber") { const n = x.marc.length, p = recMap[x.marc[0]] || recMap[x.cands[0]] || {}; return [n > 1 ? `${n} recebimentos` : p.nome || "Recebimento", n ? fmtBRL(somaRec(x)) : ""]; }
@@ -1015,10 +1014,9 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
             {x.cada > 0 && (() => { const ds = datasSerie(x), novas = serieNovas(x), ja = ds.length - novas.length; return (
               <>
                 <label className="fala-l"><span>Até</span><input type="date" id="voz-ate" value={x.ate || ""} min={x.data || undefined} onChange={(e) => set({ ate: e.target.value })} /></label>
-                <div className="fala-serie" id="voz-serie"><b>{novas.length} {novas.length === 1 ? "plantão" : "plantões"}{ja > 0 ? ` · ${ja} já ${ja === 1 ? "estava" : "estavam"} na agenda` : ""}</b><span>{ds.slice(0, 10).map((d) => <i key={d} className={jaTem(x, d) ? "ja" : ""}>{dm(d)}</i>)}{ds.length > 10 && <i>+{ds.length - 10}</i>}</span>{ds.length >= SERIE_MAX && <small>No máximo {SERIE_MAX} de uma vez.</small>}</div>
+                <div className="fala-serie" id="voz-serie" data-n={novas.length} data-ja={ja}><span>{ds.slice(0, 4).map((d) => <i key={d} className={jaTem(x, d) ? "ja" : ""}>{dm(d)}</i>)}{ds.length > 4 && <i>…</i>}</span>{ds.length >= SERIE_MAX && <small>No máximo {SERIE_MAX} de uma vez.</small>}</div>
               </>); })()}
             <div className="fala-l"><span>Turno</span><div className="fala-chips">{TURNOS.map(([p, rot, h]) => { const on = p ? x.periodo === p : !x.periodo && x.horas === h; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => set({ periodo: p, horas: h })}>{rot}</button>; })}{!x.periodo && x.horas !== 24 && <b className="fala-h">{fmtHoras(x.horas)}</b>}</div></div>
-            {bateDe(x) && <div className="fala-bate" id="voz-bate" role="status"><IconClock size={16} /><span>{bateDe(x)}</span></div>}
             <label className="fala-l"><span>Valor do plantão (R$)</span><MoneyInput id="voz-valor" value={x.valor || ""} onChange={(v) => setR((y) => ({ ...y, valor: Number(v) || 0 }))} /></label>
             {!x.vid && x.nomeNovo.trim() && <div className="fala-l" id="voz-prazo"><PrazoPicker unit="dias" refIso={x.data || undefined} value={prazoDe(x)} onChange={(v) => setR((y) => ({ ...y, prazo: v }))} /></div>}
           </>

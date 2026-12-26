@@ -89,7 +89,7 @@ const pagEm = (iso, prazo) => {
   const t = new Date(y, m - 1 + fecha + (corte && mesmo && dia > corte ? 0 : 1) + extra, 1);
   return dateStr(t.getFullYear(), t.getMonth(), clampDay(t.getFullYear(), t.getMonth(), dia));
 };
-const fixoTxt = (v) => { const fim = prazoFim(v); if (fim !== null) return fim ? `${fim} dias depois do fim do mês` : "no fim do mês"; const { dia, corte, extra } = prazoFixo(v); return "todo dia " + dia + (extra ? `, ${extra + 1} meses depois` : "") + (corte ? ` (mês de ${corte} a ${corte})` : ""); };
+const fixoTxt = (v) => { const fim = prazoFim(v); if (fim !== null) return fim ? `${fim} dias depois do fim do mês` : "no fim do mês"; const { dia, corte, extra } = prazoFixo(v); return "todo dia " + dia + (extra ? `, ${extra + 1} meses depois` : "") + (corte ? ` (fecha dia ${corte})` : ""); };
 const prazoText = (unit, v) => unit === "dias" ? (v === 0 ? "No dia" : prazoFim(v) !== null ? fixoTxt(v).replace(/^./, (c) => c.toUpperCase()) : v < 0 ? "Todo dia " + fixoTxt(v).slice(9) : v + " dias depois do plantão") : (v === 0 ? "No mesmo mês" : v === 1 ? "1 mês depois" : v + " meses depois");
 const PRAZO_OPTIONS = [["0", "No dia"], ["30", "30 dias"], ["60", "60 dias"], ["90", "90 dias"], ["custom", "Outro prazo…"]];
 
@@ -1103,12 +1103,13 @@ const IconLogo = (p) => (<svg width={p.size||22} height={p.size||22} viewBox="0 
 // ---- self-contained SVG charts (no external charting library) ----
 
 // 26/12/2026 (pedido do João): o hospital paga num dia certo do mês, não "30 dias depois". A pessoa escreve, sem botões para escolher:
-// "Paga todo dia" 10, "Do mês" seguinte (ou tantos meses depois, para quem atrasa sempre) e "Plantões até o dia" 25 (vazio = fim do mês).
-// Plantão até o dia 25 cai no mês seguinte; do dia 26 em diante já é do mês que vem e cai um mês depois.
+// "Paga todo dia" 10, "Do mês" seguinte, 2, 3, 4 meses depois ou Outro (escreve o número) e "Fecha a conta no dia" 25 (vazio = fim do mês).
+// O resultado diz por extenso de que dia a que dia são os plantões de cada pagamento. Plantão até o dia 25 cai no mês seguinte; do dia 26 em diante já é do mês que vem e cai um mês depois.
 // "Paga de outro jeito" = dias depois do plantão (0 = no próprio dia). Prazo antigo continua valendo até a pessoa escrever o dia.
 function PrazoHospital({ value, onChange, refIso }) {
   const sem = value === null || value === undefined, v = Number(value || 0), fixo = !sem && v < 0 && prazoFim(v) === null, f = fixo ? prazoFixo(v) : null;
   const [dia, setDia] = useState(f ? String(f.dia) : ""), [corte, setCorte] = useState(f && f.corte ? String(f.corte) : ""), [mes, setMes] = useState(f ? (f.mesmo ? -1 : f.extra) : 0);
+  const [nMes, setNMes] = useState(f && f.extra > 3 ? String(f.extra + 1) : null); // "Outro": quantos meses depois, escrito
   const [outro, setOutro] = useState(false), [dias, setDias] = useState(!sem && v >= 0 ? String(v) : "");
   const [antigo] = useState(sem || fixo ? "" : v === 0 ? "no dia do plantão" : v > 0 ? `${v} dias depois do plantão` : fixoTxt(v));
   const ref = refIso || todayStr(), so2 = (t) => t.replace(/\D/g, "").slice(0, 2);
@@ -1116,18 +1117,20 @@ function PrazoHospital({ value, onChange, refIso }) {
   const poe = (d, c, m) => { const n = Number(d) || 0, k = nCorte(c); if (n < 1 || n > 31) return; onChange(prazoFixoNum(n, k, m < 0 && n > k, Math.max(0, m))); };
   const n = Number(dia) || 0, nc = nCorte(corte), mesmo = nc > 0 && n > nc;
   const curto = (iso) => fmtDatePt(iso).slice(0, 5), atr = sem ? 0 : prazoAtraso(v);
-  const entra = (() => { if (!f || !f.corte) return null; const [y, m, d] = ref.split("-").map(Number), k = d > f.corte ? 0 : -1; const em = (q) => { const t = new Date(y, m - 1 + q, 1); return dateStr(t.getFullYear(), t.getMonth(), clampDay(t.getFullYear(), t.getMonth(), f.corte)); }; return [addDaysIso(em(k), 1), em(k + 1)].map(curto); })();
+  // de que dia a que dia são os plantões que caem junto com este
+  const entra = (() => { if (!f) return null; const [y, m, d] = ref.split("-").map(Number), k = !f.corte || d > f.corte ? 0 : -1; if (!f.corte) return [dateStr(y, m - 1, 1), dateStr(y, m - 1, new Date(y, m, 0).getDate())].map(curto); const em = (q) => { const t = new Date(y, m - 1 + q, 1); return dateStr(t.getFullYear(), t.getMonth(), clampDay(t.getFullYear(), t.getMonth(), f.corte)); }; return [addDaysIso(em(k), 1), em(k + 1)].map(curto); })();
   return (
     <div className="ph" data-prazo-fixo-caixa>
       <div className="ph-t">Quando esse hospital paga?</div>
       <div className="ph-lin">
         {!outro ? <>
           <label><span>Paga todo dia</span><input inputMode="numeric" value={dia} placeholder="10" aria-label="Dia do mês em que o hospital paga" data-prazo-dia onChange={(e) => { const t = so2(e.target.value); setDia(t); poe(t, corte, mes); }} onBlur={() => { if (n < 1 || n > 31) setDia(f ? String(f.dia) : ""); }} /></label>
-          <label><span>Do mês</span><select value={mes < 0 && !mesmo ? 0 : mes} aria-label="Em que mês o dinheiro cai" data-prazo-mes onChange={(e) => { const m = Number(e.target.value); setMes(m); poe(dia, corte, m); }}>{mesmo && <option value={-1}>mesmo mês</option>}<option value={0}>seguinte</option>{Array.from({ length: 11 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 2} meses depois</option>)}</select></label>
-          <label><span>Plantões até o dia</span><input className="lg" inputMode="numeric" value={corte} placeholder="fim do mês" aria-label="Até que dia os plantões contam no mês do hospital (vazio: fim do mês)" data-prazo-corte onChange={(e) => { const t = so2(e.target.value); setCorte(t); poe(dia, t, mes); }} onBlur={() => { if (corte && !nc) setCorte(""); }} /></label>
+          <label><span>Do mês</span><select value={nMes !== null ? "outro" : mes < 0 && !mesmo ? 0 : mes} aria-label="Em que mês o dinheiro cai" data-prazo-mes onChange={(e) => { if (e.target.value === "outro") { setNMes(""); return; } setNMes(null); const m = Number(e.target.value); setMes(m); poe(dia, corte, m); }}>{mesmo && <option value={-1}>mesmo mês</option>}<option value={0}>seguinte</option>{[1, 2, 3].map((i) => <option key={i} value={i}>{i + 1} meses depois</option>)}<option value="outro">outro</option></select></label>
+          {nMes !== null && <label><span>Quantos meses depois</span><input inputMode="numeric" value={nMes} placeholder="5" autoFocus={nMes === ""} aria-label="Quantos meses depois o hospital paga" data-prazo-mes-num onChange={(e) => { const t = so2(e.target.value), k = Number(t) || 0; setNMes(t); if (k >= 1 && k <= 24) { setMes(k - 1); poe(dia, corte, k - 1); } }} /></label>}
+          <label><span>Fecha a conta no dia<small>até que dia os plantões contam</small></span><input className="lg" inputMode="numeric" value={corte} placeholder="fim do mês" aria-label="Dia em que o hospital fecha a conta (vazio: fim do mês)" data-prazo-corte onChange={(e) => { const t = so2(e.target.value); setCorte(t); poe(dia, t, mes); }} onBlur={() => { if (corte && !nc) setCorte(""); }} /></label>
         </> : <label><span>Dias depois do plantão</span><input inputMode="numeric" value={dias} placeholder="0" aria-label="Dias depois do plantão" data-prazo-num onChange={(e) => { const t = e.target.value.replace(/\D/g, "").slice(0, 3); setDias(t); if (t) onChange(Number(t)); }} /></label>}
       </div>
-      {fixo && !outro ? <div className="ph-res" data-prazo-ex><span>Plantão de {curto(ref)} cai em</span><b>{fmtDatePt(pagEm(ref, v))}</b>{entra && <small>entra no mês de {entra[0]} a {entra[1]}</small>}{atr > 0 && <em data-prazo-atraso>Paga {atr} meses depois. Fica marcado em Quem me deve.</em>}</div>
+      {fixo && !outro ? <div className="ph-res" data-prazo-ex><span>Plantões de {entra[0]} a {entra[1]} caem em</span><b>{fmtDatePt(pagEm(ref, v))}</b>{atr > 0 && <em data-prazo-atraso>Paga {atr} meses depois. Fica marcado em Quem me deve.</em>}</div>
         : outro && !sem && v >= 0 && dias !== "" ? <div className="ph-res" data-prazo-ex><span>Plantão de {curto(ref)} cai em</span><b>{fmtDatePt(pagEm(ref, v))}</b></div>
           : antigo && !outro ? <div className="ph-res" data-prazo-hoje><span>Hoje está: <strong>{antigo}</strong></span></div>
             : outro ? <div className="ph-res" data-prazo-falta><span>{sem ? "Escreva quantos dias." : <>Escreva quantos dias. Até lá vale: <strong>{fixo ? fixoTxt(v) : antigo}</strong></>}</span></div> : null}
@@ -2259,8 +2262,8 @@ const AJUDA = [
   { t: 1, q: "Dá para lançar falando?", r: "Dá. Segure o botão + e diga, por exemplo: peguei um plantão sexta na UPA Norte. Você confere antes de salvar.", k: "voz voice microfone perguntar" },
   { t: 1, q: "Qual a diferença entre o modo Simples e o Completo?", r: "O Simples tem plantões, recebimentos, contas e quem te deve. O Completo soma investimentos, metas e impostos. Troque na engrenagem, em Modo do app: nada se perde.", ir: "backup", k: "sumiu tela impostos metas" },
   { q: "Como coloco um cargo fixo, com salário?", r: "Toque no + e em Cargo fixo. Marque os dias, o salário e quando ele cai. Depois entra sozinho todo mês.", ir: "calendario", k: "diarismo coordenação rotina não trabalhei" },
-  { q: "O hospital paga num dia certo do mês. Como coloco?", r: "Ao lançar, escreva o dia em que ele paga e até que dia os plantões contam no mês dele. Se ele sempre atrasa, mude o mês para 2 ou 3 meses depois. Se o hospital já existe, toque antes em Mudar.", ir: "calendario", k: "fim do mês fechamento prazo pagamento 30 dias fechamento" },
-  { q: "O valor do plantão ou o salário mudou. E agora?", r: "Abra o plantão, escreva o valor novo e escolha Só este ou todos daquele dia da semana. No cargo, escolha Daqui em diante. O que passou não muda.", ir: "calendario", k: "aumento reajuste imposto" },
+  { q: "O hospital paga num dia certo do mês. Como coloco?", r: "Ao lançar, escreva o dia em que ele paga e em que dia ele fecha a conta dos plantões. Se ele sempre atrasa, mude o mês para 2, 3 ou 4 meses depois. Se o hospital já existe, toque antes em Mudar.", ir: "calendario", k: "fim do mês fechamento prazo pagamento 30 dias fechamento" },
+  { q: "O valor do plantão ou o salário mudou. E agora?", r: "Abra o plantão, escreva o valor novo e toque em Salvar: só este ou todos daquele dia da semana. No cargo, escolha Daqui em diante. O que passou não muda.", ir: "calendario", k: "aumento reajuste imposto" },
   { q: "Passei ou troquei um plantão. Como anoto?", r: "Segure o + e diga: passei o plantão do dia 20, ou troquei com o Fernando. O app pergunta o que faltar e você confirma.", ir: "calendario", k: "colega à vista troca" },
   { q: "Vou tirar férias. O app ajuda?", r: "Sim. Na Agenda, toque em Férias e escolha os dias. Ele mostra os plantões para passar e se as contas continuam pagas.", ir: "calendario" },
   { q: "Como paro uma conta de todo mês?", r: "Vá ao mês em que ela acaba, arraste a conta para a esquerda e toque em Apagar (no computador, lápis e Excluir). Os meses de antes ficam.", ir: "despesas", k: "apagar excluir conta fixa" },
@@ -2664,7 +2667,7 @@ function FolgaLinha({ c, onAbrir, desk = false }) {
 }
 // "O hospital pagou certo?" (14/12/2026): depois do Recebi, a pessoa diz quanto caiu de fato; o saldo passa a usar esse valor
 // 26/12/2026 (pedido do João): o hospital paga um valor só. Os plantões do mesmo hospital que caem juntos viram um pagamento, com a soma;
-// cada plantão fica em `partes` e só aparece ao tocar. Só para mostrar: as contas do app continuam plantão por plantão.
+// cada plantão fica em `partes`, mas não aparece em lista (26/12/2026: só o total, quantos plantões e Recebi ou Cobrar). Só para mostrar: as contas do app continuam plantão por plantão.
 // porDia: junta só o que cai no mesmo dia (agenda, próximos lançamentos, aviso da manhã). Sem ele, junta o mês do pagamento (Recebimentos, Hoje, Quem me deve).
 // Recebido, já era para ter caído e ainda vai cair nunca se misturam; plantão passado à vista fica sozinho.
 function juntarPag(itens, { porDia = false, sempre = false } = {}) {
@@ -2694,26 +2697,6 @@ function pagTxt(it) {
   if (it.partes) return `${it.n} ${it.n === 1 ? "plantão" : "plantões"} · ${q}`;
   const sem = it.trab ? ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(it.trab + "T12:00:00").getDay()] : "";
   return `Plantão ${dm(it.trab || a)}${sem ? " " + sem : ""}${it.trab === a && (it.recebido || a > hoje) ? "" : " · " + q}`;
-}
-// os plantões de um pagamento, atrás de um toque: dia, valor e Recebi de cada um (o hospital que paga só uma parte)
-function PagPartes({ it, editor, editKey, setEditKey }) {
-  const dm = (x) => fmtDatePt(x).slice(0, 5), sem = (x) => ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(x + "T12:00:00").getDay()];
-  return (
-    <div className="pg-partes">
-      {it.partes.map((x) => { const ab = editKey === x.key; return (
-        <React.Fragment key={x.key}>
-          <div className={`pg-p ${ab ? "aberta" : ""}`} data-parte={x.key}>
-            <button type="button" className="pg-t" aria-expanded={ab} aria-label={`Editar plantão de ${dm(x.trab)}`} onClick={() => setEditKey(ab ? null : x.key)}>{dm(x.trab)}<small>{sem(x.trab)}</small></button>
-            <span className="mono">{fmtBRL(x.net)}</span>
-            {x.recebido
-              ? <button type="button" className="pl-ok" onClick={x.toggle} aria-label={`Desmarcar plantão de ${dm(x.trab)}`}><IconCheck size={13} color="currentColor" /> recebido</button>
-              : <button type="button" className="pl-rb" onClick={x.toggle} aria-label={`Marcar só o plantão de ${dm(x.trab)} como recebido`}>Recebi</button>}
-          </div>
-          {ab && editor && <div className="fz-ed pl-ed">{editor(x)}</div>}
-        </React.Fragment>
-      ); })}
-    </div>
-  );
 }
 function ValorCaiuSheet({ v, onSalvar, onClose }) {
   useVoltar(true, onClose);
@@ -4816,28 +4799,39 @@ function App() {
   });
   const updateExtraPrazo = (id, val) => setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, prazoMeses: Number(val) || 0 } : e));
   const ajustarPlantao = (id, patch) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, ...patch } : s));
-  // Edição de plantão: "todas as quartas, deste em diante" (26/12/2026, pedido do João; antes levava para o hospital inteiro).
+  // Edição de plantão no dia: "todas as quartas, deste em diante" (26/12/2026, pedido do João; antes levava para o hospital inteiro).
   // Só os plantões lançados juntos com este, no mesmo dia da semana: a quarta e a sexta do mesmo hospital são coisas separadas.
-  // antes = o plantão como estava ao abrir (o turno já pode ter mudado). Lançado avulso: os avulsos do mesmo dia da semana e turno.
-  const irmaosDoPlantao = (id, antes) => {
+  // Lançado avulso: os avulsos do mesmo dia da semana e turno. novo = como o plantão vai ficar (quem ficaria repetido na agenda fica de fora).
+  const irmaosDoPlantao = (id, novo) => {
     const s0 = shifts.find((x) => x.id === id); if (!s0 || s0.passado) return [];
-    const wd = semanaDe(s0.date), tk = turnoChave(antes && antes.id === id ? antes : s0);
-    return shifts.filter((x) => x.vinculoId === s0.vinculoId && x.id !== id && !x.recebido && !x.passado && x.date > s0.date && semanaDe(x.date) === wd && (s0.serie ? x.serie === s0.serie : !x.serie && turnoChave(x) === tk) && !shiftRepete(shifts, x, { hours: s0.hours, periodo: s0.periodo }));
+    const wd = semanaDe(s0.date), tk = turnoChave(s0), n = novo || s0;
+    return shifts.filter((x) => x.vinculoId === s0.vinculoId && x.id !== id && !x.recebido && !x.passado && x.date > s0.date && semanaDe(x.date) === wd && (s0.serie ? x.serie === s0.serie : !x.serie && turnoChave(x) === tk) && !shiftRepete(shifts, x, { hours: n.hours, periodo: n.periodo }));
   };
-  const aplicarATodos = (id, orig) => {
-    const s0 = shifts.find((x) => x.id === id), alvo = irmaosDoPlantao(id, orig); if (!alvo.length) return;
-    const wd = semanaDe(s0.date), ids = new Set(alvo.map((x) => x.id)), v0 = vinculos.find((v) => v.id === s0.vinculoId), f0 = v0 && s0.serie ? (v0.fixos || []).find((f) => f.id === s0.serie && !f.fim && (f.dias || []).includes(wd)) : null;
-    const prazo = Number(s0.prazoDias) || 0, novoF = { gross: s0.gross, hours: s0.hours, prazo, periodo: s0.periodo || undefined };
+  // Nada muda na agenda até tocar em Salvar (26/12/2026, pedido do João: não ficava claro se tinha mudado). patch = plantão; doHosp = cor e sigla.
+  const salvarPlantao = (id, patch, todos, doHosp = {}) => {
+    const s0 = shifts.find((x) => x.id === id); if (!s0) return;
+    const prazo = Number("prazoDias" in patch ? patch.prazoDias : s0.prazoDias) || 0, novo = { ...s0, ...patch, ...("prazoDias" in patch || patch.date ? { prazoDias: prazo, payDate: pagEm(patch.date || s0.date, prazo) } : {}) };
+    const alvo = todos ? irmaosDoPlantao(id, novo) : [], wd = semanaDe(s0.date), ids = new Set(alvo.map((x) => x.id)), v0 = vinculos.find((v) => v.id === s0.vinculoId);
+    const f0 = todos && v0 && s0.serie ? (v0.fixos || []).find((f) => f.id === s0.serie && !f.fim && (f.dias || []).includes(wd)) : null;
+    const novoF = { gross: novo.gross, hours: novo.hours, prazo, periodo: novo.periodo || undefined };
     // a repetição tinha outros dias da semana: este dia vira uma repetição só dele, e os outros seguem como estavam
     const separa = !!(f0 && (f0.dias || []).some((d) => d !== wd)), nId = separa ? uid() : s0.serie, daSerie = (x) => separa && x.serie === s0.serie && semanaDe(x.date) === wd;
-    const mudados = Object.fromEntries(shifts.filter((x) => ids.has(x.id) || daSerie(x)).map((x) => [x.id, x]));
-    setShifts((prev) => prev.map((x) => { const y = daSerie(x) ? { ...x, serie: nId } : x; return ids.has(x.id) ? { ...y, gross: s0.gross, hours: s0.hours, periodo: s0.periodo || undefined, prazoDias: prazo, payDate: pagEm(x.date, prazo) } : y; }));
-    if (f0) setVinculos((prev) => prev.map((v) => (v.id !== v0.id ? v : { ...v, fixos: (v.fixos || []).flatMap((f) => (f.id !== f0.id ? [f] : separa ? [{ ...f, dias: f.dias.filter((d) => d !== wd) }, { ...f, ...novoF, id: nId, dias: [wd] }] : [{ ...f, ...novoF }])) })));
-    avisar(`${DIAS_TODOS[wd]}: ${alvo.length + 1} plantões atualizados`, () => { setShifts((prev) => prev.map((x) => (ids.has(x.id) ? mudados[x.id] : mudados[x.id] ? { ...x, serie: s0.serie } : x))); if (f0) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, fixos: v0.fixos } : v))); });
+    const antes = Object.fromEntries(shifts.filter((x) => x.id === id || ids.has(x.id) || daSerie(x)).map((x) => [x.id, x])), mexeV = !!f0 || Object.keys(doHosp).length > 0;
+    setShifts((prev) => prev.map((x) => { const y = daSerie(x) ? { ...x, serie: nId } : x; return x.id === id ? { ...novo, ...(daSerie(x) ? { serie: nId } : {}) } : ids.has(x.id) ? { ...y, gross: novo.gross, hours: novo.hours, periodo: novo.periodo || undefined, prazoDias: prazo, payDate: pagEm(x.date, prazo) } : y; }));
+    if (mexeV) setVinculos((prev) => prev.map((v) => (v.id !== v0.id ? v : { ...v, ...doHosp, ...(f0 ? { fixos: (v.fixos || []).flatMap((f) => (f.id !== f0.id ? [f] : separa ? [{ ...f, dias: f.dias.filter((d) => d !== wd) }, { ...f, ...novoF, id: nId, dias: [wd] }] : [{ ...f, ...novoF }])) } : {}) })));
+    vibrar(8);
+    avisar(todos ? `Salvo: ${DIAS_TODOS[wd].toLowerCase()}` : !Object.keys(patch).length ? `Salvo: ${v0 ? v0.nome : "hospital"}` : patch.date ? `Plantão mudou para ${patch.date.slice(8)}/${patch.date.slice(5, 7)}` : "gross" in patch ? `Plantão salvo: ${fmtBRL(novo.gross)}` : "Plantão salvo", () => {
+      setShifts((prev) => prev.map((x) => (x.id === id || ids.has(x.id) ? antes[x.id] : antes[x.id] ? { ...x, serie: s0.serie } : x)));
+      if (mexeV) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? voltaCampos(v, v0, ["fixos", "cor", "sigla"]) : v)));
+    });
   };
-  const corDoVinculo = (id, cor) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cor } : v));
-  const siglaDoVinculo = (id, sigla) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, sigla: siglaLimpa(sigla) } : v));
-  const updateShiftPrazo = (id, val) => setShifts((prev) => prev.map((s) => s.id === id ? { ...s, prazoDias: Number(val) || 0, payDate: pagEm(s.date, Number(val) || 0) } : s));
+  const voltaCampos = (v, v0, ks) => { const n = { ...v }; ks.forEach((k) => { if (v0[k] === undefined) delete n[k]; else n[k] = v0[k]; }); return n; };
+  const salvarEscalaDia = (e, patch, doHosp = {}) => {
+    const v0 = vinculos.find((v) => v.id === e.vinculoId); if (!v0) return;
+    if (Object.keys(patch).length) ajustarEscalaDia(e.vinculoId, e.slotId, e.date, patch);
+    if (Object.keys(doHosp).length) setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, ...doHosp } : v)));
+    vibrar(8); avisar(Object.keys(patch).length ? "Salvo só neste dia" : `Salvo: ${v0.nome}`, () => setVinculos((prev) => prev.map((v) => (v.id === v0.id ? voltaCampos(v, v0, ["escalaAjuste", "cor", "sigla"]) : v))));
+  };
   const salvarNumeroCobranca = (id, num) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, cobrarWhats: num } : v));
   const salvarContatoCobranca = (id, d) => setVinculos((prev) => prev.map((v) => v.id === id ? { ...v, ...(d || {}) } : v)); // cobrarEmail, cobrarVia
   // tudo que esse hospital ainda deve (este mês e o anterior), para a mensagem de cobrança
@@ -4925,7 +4919,7 @@ function App() {
       ...itens.map(([date, serie], n) => ({ id: base + "-" + n, date, vinculoId: vid, gross: Number(gross) || 0, hours: Number(hours) || 0, recebido: false, prazoDias: prazo, payDate: pagEm(date, prazo), ...(serie ? { serie } : {}), ...(periodo ? { periodo } : {}) }))]);
     // 13/12/2026: um plantão só: o aviso já diz o dia em que o dinheiro cai
     const n = itens.length; // quantos entraram de verdade (a tela Lançar já disse, antes, quantos estavam na agenda)
-    if (!baseDado) avisar(n > 1 ? `${n} plantões lançados · ${nome}` : `Plantão lançado · cai dia ${fmtDatePt(pagEm(itens[0][0], prazo)).slice(0, 5)}`, () => {
+    if (!baseDado) avisar(n > 1 ? `${lf.length ? "" : n + " p"}${lf.length ? "P" : ""}lantões lançados · ${nome}` : `Plantão lançado · cai dia ${fmtDatePt(pagEm(itens[0][0], prazo)).slice(0, 5)}`, () => {
       // tira o que este lançamento criou, inclusive o que a repetição já tenha criado a mais (ids com outro começo)
       const volta = Object.fromEntries(antigos.map((x) => [x.id, x])); if (aoDesfazer) aoDesfazer();
       setShifts((prev) => prev.filter((x) => !String(x.id).startsWith(base + "-") && !(x.serie && lfIds.has(x.serie))).map((x) => (volta[x.id] && !x.recebido ? { ...x, prazoDias: volta[x.id].prazoDias, payDate: volta[x.id].payDate } : x)));
@@ -8336,6 +8330,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .pat-l .pat-l-s { display: block; font-size: 12px; font-weight: 500; color: var(--text-dim); margin-top: 2px; }
         .dia-apagar { color: #B91C1C; display: inline-flex; align-items: center; gap: 6px; }
         .pl-ed { display: grid; gap: 10px; margin: 4px 0 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+        .pl-ed-2 { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 10px; } html.ios .app .pl-ed-l input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; box-sizing: border-box; min-height: 44px; }
         .pl-ed-l { display: block; font-size: 12px; font-weight: 600; color: var(--text-dim); } .pl-ed-l input { display: block; width: 100%; margin-top: 5px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font: 600 15px Inter, sans-serif; color: var(--text); background: var(--surface, #fff); } .pl-ed-l .preset-row { margin-top: 6px; }
         .pl-cores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; } .pl-cores button { width: 28px; height: 28px; border-radius: 50%; border: 0; cursor: pointer; box-shadow: inset 0 0 0 2px rgba(255,255,255,.6); } .pl-cores button.on { box-shadow: 0 0 0 2px var(--surface, #fff), 0 0 0 4px var(--text); }
 
@@ -9926,8 +9921,8 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .olho-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); display: inline-grid; place-items: center; cursor: pointer; padding: 0; flex: none; transition: background .15s, color .15s; }
         .olho-btn:hover { color: var(--text); background: var(--surface-2); } .olho-btn[aria-pressed="true"] { color: var(--text); background: var(--surface-2); }
         @media (min-width: 1100px) { .hj-ola .olho-btn { display: none; } }
-        .pl-todos { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); }
-        .pl-todos span { display: flex; flex-direction: column; } .pl-todos b { font-size: 14px; } .pl-todos small { font-size: 12px; color: var(--text-dim); }
+        .pl-salvar { margin: 12px -12px 0; padding: 12px; border-radius: 12px; } .pl-salvar b { display: block; font-size: 14px; margin-bottom: 8px; } .pl-salvar.on { position: sticky; bottom: calc(-1 * env(safe-area-inset-bottom)); z-index: 3; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 -10px 24px -18px rgba(15,30,24,.45); }
+        .app .pl-salvar .btn { min-height: 48px; font-size: 15px; } .app .pl-salvar .btn[disabled] { background: var(--surface-3); color: var(--text-dim); border-color: transparent; opacity: 1; }
         .pl-todos-bts { display: flex; gap: 8px; flex-wrap: wrap; } .pl-todos-bts .btn { flex: 1 1 auto; justify-content: center; }
         .cal-mostra { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
         .cal-mostra-ops { display: flex; flex-direction: column; gap: 6px; }
@@ -10694,8 +10689,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root .app.app .dsb .dsb-pe .dsb-i{padding-left:8px;padding-right:6px;gap:7px;font-size:13px}
 }
 /* 26/12/2026: pagamento do hospital num valor só; os plantões atrás de um toque */
-.pg-partes{margin:0 0 10px 18px;border-left:2px solid var(--border);padding-left:12px}.pg-p{display:flex;align-items:center;gap:10px;min-height:46px;font-size:14px;color:var(--text)}.pg-p+.pg-p,.pg-partes .fz-ed+.pg-p{border-top:1px solid var(--hair,var(--border))}
-.pg-t{flex:1;min-width:0;text-align:left;background:none;border:0;padding:10px 0;font:inherit;font-weight:600;color:var(--text);cursor:pointer}.pg-t small{margin-left:6px;font-size:12px;font-weight:400;color:var(--text-dim)}
 :root[data-theme="dark"] .conf-atr{color:#FBBF24}.pl-prev{font-size:12px;color:var(--text-dim);white-space:nowrap}.dia-junto small{font-size:12px;color:var(--text-dim);white-space:nowrap}
 /* 13/12/2026: prazo e repetição em botões iguais; escala do cargo com o dia em cima e o resto embaixo; edição do cargo sem caixa dentro de caixa */
 .pz{display:grid;gap:6px}.pz.meses{grid-template-columns:repeat(5,minmax(0,1fr))}.pz.dias{grid-template-columns:repeat(3,minmax(0,1fr))}:root .app .pz.dias .pz-b{min-height:58px;padding:8px 3px}:root .app .pz.dias .pz-b small{white-space:normal;text-align:center;line-height:1.2}.prazo-ex.so{margin-top:10px}
@@ -10703,7 +10696,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .ph{margin-top:4px;font-size:15px;color:var(--text)}.app .lz .ph{margin-top:20px}.ph-t{font-size:14px;font-weight:600;margin-bottom:8px}
 .ph-lin{border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden}.app .ph-lin label{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:0 14px;min-height:56px;font:500 15px Inter,sans-serif;color:var(--text);letter-spacing:0;text-transform:none;cursor:text}.app .ph-lin label+label{border-top:1px solid var(--hair,var(--border))}.app .ph-lin label:focus-within{background:var(--surface-2)}
 .app .ph-lin input,.app .ph-lin select{width:auto;height:44px;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;outline:0;color:var(--verde-t);font:600 18px Manrope,sans-serif;text-align:right}.app .ph-lin input{width:64px}.app .ph-lin input.lg{width:112px}.app .ph-lin input::placeholder{color:var(--text-dim);opacity:1;font-weight:500;font-size:16px}.app .ph-lin input:not(.lg)::placeholder{opacity:.55}.app .ph-lin select{max-width:170px;font-size:16px;text-align-last:right;cursor:pointer;padding-right:20px}
-.ph-res{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:10px;font-size:14px;color:var(--text-dim)}.ph-res b{font:700 18px Manrope,sans-serif;color:var(--text)}.ph-res strong{font-weight:600;color:var(--text)}.ph-res small{flex-basis:100%;font-size:13px}.ph-res em{flex-basis:100%;font-style:normal;font-size:13px;font-weight:600;color:#92400E;margin-top:4px}:root[data-theme="dark"] .ph-res em{color:#FCD34D}
+.app .ph-lin label>span small{display:block;font:400 12px/1.35 Inter,sans-serif;color:var(--text-dim);margin-top:2px}.ph-res{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:10px;font-size:14px;color:var(--text-dim)}.ph-res b{font:700 18px Manrope,sans-serif;color:var(--text)}.ph-res strong{font-weight:600;color:var(--text)}.ph-res small{flex-basis:100%;font-size:13px}.ph-res em{flex-basis:100%;font-style:normal;font-size:13px;font-weight:600;color:#92400E;margin-top:4px}:root[data-theme="dark"] .ph-res em{color:#FCD34D}
 .app .ph-link{min-height:40px;padding:0;border:0;background:none;color:var(--text-dim);font:500 13px Inter,sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .esc-sum{position:relative;display:block;padding:10px 12px}.esc-sum .esc-sum-b{display:block;width:100%;padding:0}.esc-sum .esc-sum-b b{padding-right:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.esc-sum .esc-sum-b small{margin-top:3px}
 .esc-sum>.btn-icon{position:absolute;top:4px;right:40px}.esc-sum>.btn-icon+.btn-icon{right:4px}
@@ -11019,11 +11012,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .lz-conta{margin:12px 0 0;padding:6px 16px;border-radius:18px;background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--hair)}.lz-conta div{display:flex;justify-content:space-between;padding:6px 0;font-size:14px;color:var(--text-dim)}.lz-conta dd{margin:0;font:500 14px Manrope,sans-serif;font-variant-numeric:tabular-nums}.lz-conta .t{border-top:1px solid var(--hair);margin-top:2px;padding:9px 0;color:var(--text);font-weight:600}.lz-conta .t dd{font:700 16px Manrope,sans-serif;color:var(--verde-t)}
 .lz-dd{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) 1.35fr;gap:7px}.lz-dd button{height:46px;border:0;border-radius:14px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);font:600 15px Manrope,sans-serif;padding:0}.lz-dd .on{box-shadow:inset 0 0 0 2px #15803D;background:color-mix(in srgb,#15803D 5%,var(--surface));color:var(--verde-t)}
 .app .lz-sub input:focus{outline:0;box-shadow:inset 0 0 0 2px #15803D}.lz-cai{font-size:14px;color:var(--text-dim);margin-top:10px}
-.lz-bate,.app .fala-bate{display:flex;align-items:flex-start;gap:8px;background:#FFFBEB;color:#92400E;font-size:13px;line-height:1.35;font-weight:500}
-.lz-bate{padding:10px 18px;border-top:1px solid #FDE68A;flex-shrink:0}.app .fala-bate{padding:10px 12px;border-radius:12px;border:1px solid #FDE68A;margin:2px 0 10px}
-.lz-bate svg,.app .fala-bate svg{flex-shrink:0;margin-top:1px}
-:root[data-theme="dark"] .lz-bate,:root[data-theme="dark"] .app .fala-bate{background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#FBBF24}
-@media (min-width:1000px){.lz-bate{padding-inline:28px}}@media (max-width:374px){.lz-bate{padding-inline:14px}}.lz-cai b{color:var(--text);font-weight:600}
+.lz-cai b{color:var(--text);font-weight:600}
 .lz .pz .plf-t{border:0;box-shadow:inset 0 0 0 1px var(--border);border-radius:14px}.lz .pz .plf-t.on{box-shadow:inset 0 0 0 2px #15803D}
 .lz.ed .lz-corpo{padding-bottom:calc(24px + env(safe-area-inset-bottom))}.lz.ed .mini-form{background:none;border:0;padding:0;margin:0}
 @media (max-width:374px){.lz-corpo{padding-inline:14px}.lz-lug{margin-inline:-14px;padding-inline:14px}.lz-seg button{font-size:12px}.lz-dias button{height:39px}.lz-dias b{width:34px;height:34px}.lz-tur{gap:6px}.lz-pe{padding-inline:14px;gap:10px}.app .lz-pe .btn{min-width:116px}.lz-sub{font-size:13px}}
@@ -11169,7 +11158,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
           <CalendarTab onFalar={() => setVozAberta(true)} onLancarDia={(iso) => setQuickOpen({ k: "plantao", dia: iso })}
             cells={cells} entriesByDay={treinoDias || entriesByDay} selectedDay={selectedDay} setSelectedDay={setSelectedDay}
             viewYear={viewYear} viewMonth={viewMonth} vinculos={treinoDias && treinoUpa === TREINO_VINC[1] ? [...vinculos, treinoUpa] : vinculos}
-            aplicarATodos={aplicarATodos} irmaosDoPlantao={irmaosDoPlantao} addPlantao={addPlantao} apagarDoDia={apagarDoDia} iguaisDoDia={iguaisDoDia} shifts={shifts} removeShift={removeShift} toggleShiftReceived={receberPlantao} ajustarPlantao={ajustarPlantao} ajustarEscalaDia={ajustarEscalaDia} corDoVinculo={corDoVinculo} siglaDoVinculo={siglaDoVinculo} updateShiftPrazo={updateShiftPrazo}
+            salvarPlantao={salvarPlantao} salvarEscalaDia={salvarEscalaDia} irmaosDoPlantao={irmaosDoPlantao} addPlantao={addPlantao} apagarDoDia={apagarDoDia} iguaisDoDia={iguaisDoDia} shifts={shifts} removeShift={removeShift} toggleShiftReceived={receberPlantao} ajustarEscalaDia={ajustarEscalaDia}
             addPresenca={addPresenca} removePresenca={removePresenca} updateVinculo={updateVinculo} toggleEscalaOff={toggleEscalaOff} toggleEscalaFeito={toggleEscalaFeito}
             vinculoMap={treinoDias ? { ...vinculoMap, [treinoUpa.id]: treinoUpa } : vinculoMap} netOf={netOf} setActiveTab={goTab} fluxoDia={fluxoCal} calMostra={calMostra} desk={desk} resumoPc={desk ? resumoPlantoes(viewYear, viewMonth) : null}
             ferias={feriasLista} onFerias={() => setFeriasAberto(true)}
@@ -11279,37 +11268,6 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 
 // ================= adicionar: uma só porta de entrada (plantão, cargo, receitas, despesa) =================
 // turno de um plantão, para saber se é "o mesmo": SD com SD, SN com SN; sem turno marcado, vale o número de horas
-// 25/12/2026 (pedido do João): avisar quando dois trabalhos caem no mesmo horário. Cada turno vira horas do dia (a noite passa da meia-noite).
-// Plantão "Outro" (só as horas, sem turno) não tem horário conhecido: não avisa. Plantão passado a um colega e dia não trabalhado ficam de fora.
-const faixaTurno = (e) => {
-  if (!e || e.off || e.passado) return null;
-  if (e.periodo === "SD") return [7, 19]; if (e.periodo === "SN") return [19, 31];
-  if (e.turno === "manha") return [7, 13]; if (e.turno === "tarde") return [13, 19]; if (e.turno === "noite") return [19, 31]; if (e.turno === "dia") return [7, 19];
-  return Number(e.hours || e.previsto) >= 24 ? [7, 31] : null;
-};
-const TURNO_DITO = { manha: "manhã", tarde: "tarde", noite: "noite", dia: "dia todo" };
-function mesmoHorario({ datas, faixa, shifts = [], presencas = [], vinculos = [] }) {
-  if (!faixa || !datas || !datas.length) return [];
-  const dias = new Set(datas), nome = Object.fromEntries(vinculos.map((v) => [v.id, v.nome])), out = [];
-  const bate = (f) => !!f && f[0] < faixa[1] && faixa[0] < f[1];
-  shifts.forEach((x) => { if (dias.has(x.date) && bate(faixaTurno(x))) out.push({ date: x.date, nome: nome[x.vinculoId] || "", rot: x.periodo || "24h" }); });
-  const meses = [...new Set(datas.map((d) => d.slice(0, 7)))];
-  vinculos.forEach((v) => {
-    if (v.tipo !== "mensal") return;
-    const t0 = ((v.escala || []).find((x) => Number(x.horas) > 0) || {}).turno;
-    presencas.forEach((p) => { if (p.vinculoId === v.id && dias.has(p.date) && Number(p.hours) > 0 && bate(faixaTurno({ turno: t0, hours: p.hours }))) out.push({ date: p.date, nome: v.nome, rot: TURNO_DITO[t0] || "" }); });
-    meses.forEach((mk) => escalaDoMes(v, Number(mk.slice(0, 4)), Number(mk.slice(5, 7)) - 1).forEach((e) => {
-      if (!e.off && dias.has(e.date) && !presencas.some((p) => p.vinculoId === v.id && p.date === e.date) && bate(faixaTurno(e))) out.push({ date: e.date, nome: v.nome, rot: TURNO_DITO[e.turno] || "" });
-    }));
-  });
-  return out.sort((x, y) => x.date.localeCompare(y.date));
-}
-const mesmoHorarioTxt = (l) => {
-  if (!l || !l.length) return "";
-  const dm = (d) => d.slice(8) + "/" + d.slice(5, 7), dias = [...new Set(l.map((x) => x.date))];
-  if (dias.length === 1) return `Em ${dm(dias[0])} você já tem ${l[0].nome}${l[0].rot ? " " + l[0].rot : ""} nesse horário`;
-  return `Em ${dias.length} dias você já tem trabalho nesse horário: ${dias.slice(0, 3).map(dm).join(", ")}${dias.length > 3 ? "…" : ""}`;
-};
 const turnoChave = (s) => (s && s.periodo) || "h" + (Number(s && (s.passado ? s.horasAntes : s.hours)) || 0);
 // o plantão s, com a mudança m, fica igual a outro que já está na agenda? (mesmo hospital, dia e turno; só quando muda o dia ou o turno)
 const shiftRepete = (lista, s, m) => { const n = { ...s, ...m }, k = turnoChave(n); return (n.date !== s.date || k !== turnoChave(s)) && lista.some((x) => x.id !== s.id && x.vinculoId === s.vinculoId && x.date === n.date && turnoChave(x) === k); };
@@ -11844,7 +11802,7 @@ function FaturamentoTab({
     const r = it.ref || {};
     if (r.t === "vinculo") { const v = vinculos.find((x) => x.id === r.id); return v ? <><div className="fz-tit">Editar {v.nome}</div>{editorVinculo(v)}</> : null; }
     if (r.t === "extra") { const e = extraRecurringIncomes.find((x) => x.id === r.id); return e ? <><div className="fz-tit">Editar {e.description}</div>{editorExtra(e)}</> : null; }
-    if (r.t === "shift") { const s = shifts.find((x) => x.id === r.id); return s ? <><div className="fz-tit">Editar plantão de {fmtDatePt(s.date)} · {it.nome}</div><ShiftEditForm key={s.id} shift={s} outros={shifts} onSubmit={(d) => { updateShift(s.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir este plantão?")) { it.remove(); fechar(); } }} /></> : null; }
+    if (r.t === "shift") { const s = shifts.find((x) => x.id === r.id); return s ? <><div className="fz-tit">Editar plantão de {fmtDatePt(s.date)} · {it.nome}</div><ShiftEditForm key={s.id} shift={s} outros={shifts} onSubmit={(d) => { updateShift(s.id, d); fechar(); avisar("Plantão salvo", () => updateShift(s.id, s)); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir este plantão?")) { it.remove(); fechar(); } }} /></> : null; }
     if (r.t === "avulsa") { const o = oneOffIncomes.find((x) => x.id === r.id); return o ? <><div className="fz-tit">Editar receita extra</div><OneOffEditForm key={o.id} item={o} onSubmit={(d) => { updateOneOff(o.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir esta entrada?")) { it.removeOne(); fechar(); } }} /></> : null; }
     return null;
   };
@@ -11951,11 +11909,10 @@ function FaturamentoTab({
   const grupoPlSel = gruposPl.find((g) => g.key === filtroPl) || null;
   // uma lista só (12/12/2026): o que falta receber vem primeiro (atrasados de meses anteriores no topo), depois os recebidos; "Caiu na conta?" ficou só na Hoje
   const antPl = grupoPlSel ? [] : (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).map((it) => ({ it, g: { nome: String(it.nome || "").split(" · ")[0], cor: it.cor }, ant: true }));
-  // 26/12/2026: uma linha por pagamento do hospital, com a soma (os plantões aparecem ao tocar)
+  // 26/12/2026: uma linha por pagamento do hospital, com a soma e quantos plantões; para mexer num plantão, a Agenda
   const feitoPl = (it) => !it.partes || it.partes.every((x) => String(x.trab || "") <= hojeIso); // pagamento com plantão que ainda vai acontecer não tem Recebi na linha
   const linhasPl = (() => { const junta = (l) => { const de = new Map(l.map((x) => [x.it.key, x])); return juntarPag(l.map((x) => x.it)).map((it) => ({ ...de.get(it.partes ? it.partes[0].key : it.key), it })); };
     return junta(antPl).concat(junta((grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g }))))); })().sort((a, b) => (a.it.recebido ? 1 : 0) - (b.it.recebido ? 1 : 0) || (a.it.recebido ? diaPl(a.it).localeCompare(diaPl(b.it)) : String(a.it.dateIso || "").localeCompare(String(b.it.dateIso || ""))));
-  const aberta = (it) => editKey === it.key || (!!it.partes && it.partes.some((x) => x.key === editKey));
   const pendPl = linhasPl.filter((x) => !x.it.recebido);
   const pendHoje = pendPl.filter((x) => !x.it.dateIso || x.it.dateIso <= todayStr()); // só o que já era para ter caído
   const atrasadoPl = (it) => !it.recebido && String(it.dateIso || "") < hojeIso;
@@ -11971,16 +11928,16 @@ function FaturamentoTab({
       <div className="pl-lista">
         {(verPl ? linhasPl : linhasPl.slice(0, Math.max(8, pendPl.length))).map(({ it, g, ant }) => (
           <React.Fragment key={(ant ? "ant-" : "") + it.key}>
-            <div className={`pl-it ${aberta(it) ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""}`} data-grupo={g.nome}>
+            <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""}`} data-grupo={g.nome}>
               <span className="legend-dot" style={{ background: it.cor }} />
-              <button type="button" className="pl-t" aria-expanded={aberta(it)} aria-label={(it.partes ? "Ver os plantões de " : "Editar ") + it.nome} onClick={() => setEditKey(aberta(it) ? null : it.key)}>{(() => { const atr = atrasadoPl(it) ? <em className="conf-atr"> · atrasado</em> : null; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const tx = pagTxt(it), i = tx.indexOf(" · atrasado desde"); return <><b>{g.nome}</b><small className="quebra">{i > 0 ? tx.slice(0, i) : tx}{i > 0 ? <em className="conf-atr">{tx.slice(i)}</em> : null}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}</small></>; })()}</button>
+              {((tx0) => (it.partes ? <span className="pl-t">{tx0}</span> : <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{tx0}</button>))((() => { const atr = atrasadoPl(it) ? <em className="conf-atr"> · atrasado</em> : null; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const tx = pagTxt(it), i = tx.indexOf(" · atrasado desde"); return <><b>{g.nome}</b><small className="quebra">{i > 0 ? tx.slice(0, i) : tx}{i > 0 ? <em className="conf-atr">{tx.slice(i)}</em> : null}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}</small></>; })())}
               {onCobrar && it.vinculoId && atrasadoPl(it) && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
               <b className="mono pl-v">{fmtBRL(it.net)}</b>
               {it.recebido
                 ? <button type="button" className="pl-ok" onClick={it.toggle} aria-label={"Desmarcar " + it.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>
                 : feitoPl(it) ? <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>}
             </div>
-            {it.partes ? aberta(it) && <PagPartes it={it} editor={editor} editKey={editKey} setEditKey={(k) => setEditKey(k || it.key)} /> : editKey === it.key && <div className="fz-ed pl-ed">{editor(it)}</div>}
+            {!it.partes && editKey === it.key && <div className="fz-ed pl-ed">{editor(it)}</div>}
           </React.Fragment>
         ))}
       </div>
@@ -14311,8 +14268,67 @@ function parsePrintCarteira(texto) {
 
 
 
-function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, siglaDoVinculo, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos,
-  aplicarATodos, irmaosDoPlantao, addPlantao, apagarDoDia, iguaisDoDia, shifts, removeShift, toggleShiftReceived, updateShiftPrazo, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
+// Plantão ou dia de cargo aberto na Agenda (26/12/2026, pedido do João): a pessoa muda e só vale ao tocar em Salvar, preso no pé da janela
+function CorSigla({ v, nome, desk, sigla, m, muda }) {
+  if (!v) return null;
+  const cor = m.cor || v.cor;
+  return <>
+    <div className="pl-ed-l">Cor de {nome}<div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={cor === c} onClick={() => muda({ cor: c })} />)}</div></div>
+    {!desk && <label className="pl-ed-l">Sigla de {nome} no calendário<input type="text" className="pl-sigla" maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false} data-sigla={v.id} value={"sigla" in m ? m.sigla : v.sigla || ""} placeholder={sigla} onChange={(ev) => muda({ sigla: siglaLimpa(ev.target.value) })} /></label>}
+  </>;
+}
+// só o que ficou diferente do que estava guardado
+const soMudou = (m, base) => Object.fromEntries(Object.entries(m).filter(([k, x]) => (x || "") !== ((base || {})[k] || "")));
+function PlantaoDia({ shifts, e, v, nome, desk, sigla, netOf, irmaos, sujo, onSalvar }) {
+  const [m, setM] = useState({}), [h, setH] = useState({}), [prazoAb, setPrazoAb] = useState(false);
+  const d = { ...e, ...m }, dif = soMudou(m, e), difH = soMudou(h, v), nP = Object.keys(dif).length, mudou = nP + Object.keys(difH).length > 0;
+  useEffect(() => { sujo.current = mudou; }, [mudou]);
+  const poe = (p) => setM((x) => ({ ...x, ...p }));
+  const liq = liquidoPlantao(v, d, netOf), wd = new Date(e.date + "T12:00:00").getDay(), igual = !!d.date && shiftRepete(shifts, e, d), varios = nP > 0 && !dif.date && !e.passado && irmaos(e.id, d).length > 0, vale = mudou && !!d.date && !igual;
+  return <>
+    <div className="pl-ed" data-editar-plantao={e.id}>
+      <label className="pl-ed-l">Valor do plantão (R$)<MoneyInput value={d.gross} onChange={(x) => poe({ gross: Number(x) || 0 })} /></label>
+      <div className="pl-ed-l">Turno
+        <div className="preset-row">
+          {[["SD", "SD · dia", 12], ["SN", "SN · noite", 12], ["", "24h", 24], ["", "6h", 6]].map(([per, rot, hr]) => { const on = per ? d.periodo === per : !d.periodo && Number(d.hours) === hr; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => poe({ hours: hr, periodo: per || undefined })}>{rot}</button>; })}
+        </div>
+      </div>
+      <div className="pl-ed-2"><label className="pl-ed-l">Dia<input type="date" data-dia-plantao value={d.date} onChange={(ev) => poe({ date: ev.target.value })} /></label>
+      <label className="pl-ed-l">Horas<input type="number" inputMode="decimal" value={d.hours || ""} onChange={(ev) => poe({ hours: Number(ev.target.value) || 0, periodo: undefined })} /></label></div>
+      {igual && <div className="note-bad" id="pl-repete" role="alert">Esse plantão já está neste dia.</div>}
+      <CorSigla v={v} nome={nome} desk={desk} sigla={sigla} m={h} muda={(p) => setH((x) => ({ ...x, ...p }))} />
+    </div>
+    <div className="stub-row"><span className="k">{formaDe(v) === "socio" ? "Imposto pago pela empresa" : "Imposto"}</span><span className="v mono" style={{ color: "var(--brick)" }}>− {fmtBRL(d.gross - liq)}</span></div>
+    <div className="stub-row"><span className="k">Prazo de pagamento</span>
+      <span className="v"><b className="mono" data-cai-em>cai {fmtDatePt(pagEm(d.date || e.date, d.prazoDias || 0))}</b> <button type="button" className="btn btn-ghost sm" data-mudar-prazo aria-expanded={prazoAb} onClick={() => setPrazoAb(!prazoAb)}>{prazoAb ? "Fechar" : "Mudar"}</button></span></div>
+    {prazoAb && <PrazoPicker unit="dias" value={d.prazoDias || 0} refIso={d.date || e.date} onChange={(x) => poe({ prazoDias: Number(x) || 0 })} />}
+    <div className={`pl-salvar${mudou ? " on" : ""}`} data-salvar-plantao={e.id}>
+      {varios && <b>Salvar em quais plantões?</b>}
+      <div className="pl-todos-bts"><button type="button" className={`btn ${varios ? "btn-ghost" : "btn-primary"}`} data-salvar disabled={!vale} onClick={() => onSalvar(dif, false, difH)}>{varios ? "Só este" : "Salvar"}</button>
+        {varios && <button type="button" className="btn btn-primary" data-todos={e.vinculoId} disabled={!vale} onClick={() => onSalvar(dif, true, difH)}>{DIAS_TODOS[wd]}</button>}</div>
+    </div>
+  </>;
+}
+function EscalaDia({ e, v, nome, desk, sigla, sujo, normal, onSalvar }) {
+  const [m, setM] = useState({}), [h, setH] = useState({});
+  const base = { turno: e.turno, horas: e.previsto || e.hours }, dif = soMudou(m, base), difH = soMudou(h, v), mudou = Object.keys(dif).length + Object.keys(difH).length > 0, turno = m.turno || e.turno;
+  useEffect(() => { sujo.current = mudou; }, [mudou]);
+  return <>
+    <div className="pl-ed" data-editar-escala={e.id}>
+      {e.slotId && <>
+        <div className="pl-ed-l">Turno neste dia
+          <div className="preset-row">{Object.entries(TURNOS).map(([k, rot]) => <button key={k} type="button" className={`preset-btn ${turno === k ? "on" : ""}`} aria-pressed={turno === k} onClick={() => setM((x) => ({ ...x, turno: k }))}>{rot}</button>)}</div>
+        </div>
+        <label className="pl-ed-l">Horas neste dia<CampoNum inputMode="decimal" step="0.5" min={0.5} max={24} data-horas-dia={e.date} value={m.horas || base.horas || ""} onGrava={(n) => setM((x) => ({ ...x, horas: n }))} /></label>
+        {e.ajustado && <button type="button" className="link-btn" onClick={normal}>Voltar ao horário normal deste dia</button>}
+      </>}
+      <CorSigla v={v} nome={nome} desk={desk} sigla={sigla} m={h} muda={(p) => setH((x) => ({ ...x, ...p }))} />
+    </div>
+    <div className={`pl-salvar${mudou ? " on" : ""}`}><div className="pl-todos-bts"><button type="button" className="btn btn-primary" data-salvar disabled={!mudou} onClick={() => onSalvar(dif, difH)}>Salvar</button></div></div>
+  </>;
+}
+function CalendarTab({ onFalar, ajustarEscalaDia, cells, entriesByDay, selectedDay, setSelectedDay, viewYear, viewMonth, vinculos,
+  salvarPlantao, salvarEscalaDia, irmaosDoPlantao, addPlantao, apagarDoDia, iguaisDoDia, shifts, removeShift, toggleShiftReceived, addPresenca, removePresenca, updateVinculo, vinculoMap, netOf, setActiveTab, toggleEscalaOff, toggleEscalaFeito, fluxoDia = {}, desk, ferias = [], onFerias,
   eventos = [], onSalvarEvento, onApagarEvento, goMonth, onApagarPlantoes, semanaSeg = false, calMostra = "tudo", taxaPadrao, resumoPc = null, onLancarDia }) {
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
@@ -14327,12 +14343,13 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
   const emFerias = (iso) => ferias.some((f) => iso >= f.ini && iso <= f.fim);
   const iniMes = dateStr(viewYear, viewMonth, 1), fimMes = dateStr(viewYear, viewMonth, new Date(viewYear, viewMonth + 1, 0).getDate());
   const feriasMes = ferias.filter((f) => f.fim >= iniMes && f.ini <= fimMes);
-  const [prazoAb, setPrazoAb] = useState(null); // plantão com a data do pagamento aberta para mudar
+  const sujo = useRef(false); // mudou algo no plantão aberto e ainda não salvou
   const [diaAberto, setDiaAberto] = useState(null); // lançamento com detalhes abertos
   const [addAberto, setAddAberto] = useState(false); // cadastro de evento
   const [lancarAb, setLancarAb] = useState(false); // dia com trabalho: atalhos de lançar ficam atrás de um botão
   useVoltar(!!selectedDay, () => setSelectedDay(null));
   useVoltar(addAberto, () => setAddAberto(false));
+  useEffect(() => () => { if (sujo.current) { sujo.current = false; avisar("A mudança não foi salva"); } }, [diaAberto, selectedDay]);
   const abrirAoTrocar = useRef(null); // plantão clicado no calendário do computador: abre já na edição
   useEffect(() => { setDiaAberto(abrirAoTrocar.current || null); abrirAoTrocar.current = null; setAddAberto(false); setLancarAb(false); }, [selectedDay]);
   const fxMax = Object.values(fluxoDia).reduce((a, f) => Math.max(a, Math.abs(f.entra - f.sai)), 0);
@@ -14360,17 +14377,11 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
     const ult = (shifts || []).filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
     return ult ? { v, gross: Number(ult.gross), hours: Number(ult.passado ? ult.horasAntes : ult.hours) || 12, periodo: ult.periodo || "", prazoDias: Number(v.prazoPadrao) || Number(ult.prazoDias) || 0, n: (shifts || []).filter((x) => x.vinculoId === v.id).length } : null;
   }).filter(Boolean).sort((a, b) => b.n - a.n).slice(0, 4), [vinculos, shifts]);
-  // o plantão como estava quando foi aberto para editar (o turno muda na hora): serve para achar os iguais a ele
-  const antesEd = useRef(null); if (!diaAberto) antesEd.current = null; else if (!antesEd.current || antesEd.current.id !== diaAberto) antesEd.current = (shifts || []).find((x) => x.id === diaAberto) || null;
   const lancarRapido = (r, iso) => {
     const base = uid();
     if (!addPlantao({ local: r.v.nome, gross: r.gross, hours: r.hours, prazoDias: r.prazoDias, datas: [iso], periodo: r.periodo || undefined, base })) { avisar(`${r.v.nome}${r.periodo ? " " + r.periodo : ""} já está neste dia`); return; }
     vibrar && vibrar(10);
-    // mesmo horário de outro trabalho do dia (25/12/2026): lança igual, mas o aviso diz com quem bate
-    const fx = faixaTurno({ periodo: r.periodo, hours: r.hours }), turnoDe = (e) => (e._kind === "presenca" ? ((((vinculoMap || {})[e.vinculoId] || {}).escala || []).find((x) => Number(x.horas) > 0) || {}).turno : e.turno);
-    const bt = fx ? (entriesByDay[Number(iso.slice(8))] || []).find((e) => { const f = faixaTurno({ ...e, turno: turnoDe(e) }); return !!f && f[0] < fx[1] && fx[0] < f[1]; }) : null;
-    const btNome = bt ? `${((vinculoMap || {})[bt.vinculoId] || {}).nome || "outro trabalho"}${bt.periodo ? " " + bt.periodo : TURNO_DITO[turnoDe(bt)] ? " " + TURNO_DITO[turnoDe(bt)] : ""}` : "";
-    avisar(bt ? `Lançado · bate com ${btNome}` : `Plantão no ${r.v.nome} lançado`, () => removeShift(base + "-0"));
+    avisar(`Plantão no ${r.v.nome} lançado`, () => removeShift(base + "-0"));
   };
   // cargo fixo no dia (29/11/2026): um toque anota as horas daquele dia; a edição do cargo abre no próprio dia
   const mkDia = `${viewYear}-${pad2(viewMonth + 1)}`; // cargo encerrado (ou que ainda não começou) neste mês não aparece no dia (26/12/2026)
@@ -14464,28 +14475,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                       {soma !== null ? <span className="dia-dir dia-junto" data-dia-junto={v ? v.id : ""}><b className="dia-v mono">{fmtBRL(soma)}</b><small>total de {junto.length} plantões</small></span> : <span className="dia-dir"><b className="dia-v mono">{fmtBRL(liq)}</b><button type="button" className={`dia-chk ${e.recebido ? "on" : ""}`} aria-pressed={!!e.recebido} title={e.recebido ? "Desmarcar recebido" : "Marcar como recebido"} onClick={() => toggleShiftReceived(e.id)}><IconCheck size={14} />{e.recebido ? "Recebido" : "Recebi"}</button></span>}
                       {aberto && (
                         <div className="dia-det">
-                          {ajustarPlantao ? (
-                            <div className="pl-ed" data-editar-plantao={e.id}>
-                              <label className="pl-ed-l">Valor do plantão (R$)<MoneyInput value={e.gross} onChange={(v) => ajustarPlantao(e.id, { gross: Number(v) || 0 })} /></label>
-                              <div className="pl-ed-l">Turno
-                                <div className="preset-row">
-                                  {[["SD", "SD · dia", 12], ["SN", "SN · noite", 12], ["", "24h", 24], ["", "6h", 6]].map(([per, rot, h]) => { const on = per ? e.periodo === per : !e.periodo && Number(e.hours) === h; return <button key={rot} type="button" className={`preset-btn ${on ? "on" : ""}`} aria-pressed={on} onClick={() => ajustarPlantao(e.id, { hours: h, periodo: per || undefined })}>{rot}</button>; })}
-                                </div>
-                              </div>
-                              <label className="pl-ed-l">Horas<input type="number" inputMode="decimal" value={e.hours || ""} onChange={(ev) => ajustarPlantao(e.id, { hours: Number(ev.target.value) || 0, periodo: undefined })} /></label>
-                              {v && corDoVinculo && <div className="pl-ed-l">Cor de {nome}<div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={v.cor === c ? "on" : ""} style={{ background: c }} aria-label={"Usar esta cor"} aria-pressed={v.cor === c} onClick={() => corDoVinculo(v.id, c)} />)}</div></div>}
-                              {v && siglaDoVinculo && !desk && <label className="pl-ed-l">Sigla de {nome} no calendário<input type="text" className="pl-sigla" maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false} data-sigla={v.id} value={v.sigla || ""} placeholder={siglas[v.id]} onChange={(ev) => siglaDoVinculo(v.id, ev.target.value)} /></label>}
-                            </div>
-                          ) : <div className="stub-row"><span className="k">Valor bruto</span><span className="v mono">{fmtBRL(e.gross)}</span></div>}
-                          <div className="stub-row"><span className="k">{formaDe(v) === "socio" ? "Imposto pago pela empresa" : "Imposto"}</span><span className="v mono" style={{ color: "var(--brick)" }}>− {fmtBRL(e.gross - liq)}</span></div>
-                          <div className="stub-row"><span className="k">Prazo de pagamento</span>
-                    <span className="v"><b className="mono" data-cai-em>cai {fmtDatePt(pagEm(e.date, e.prazoDias || 0))}</b> <button type="button" className="btn btn-ghost sm" data-mudar-prazo aria-expanded={prazoAb === e.id} onClick={() => setPrazoAb(prazoAb === e.id ? null : e.id)}>{prazoAb === e.id ? "Pronto" : "Mudar"}</button></span></div>
-                          {prazoAb === e.id && <PrazoPicker key={"pz" + e.id} unit="dias" value={e.prazoDias || 0} refIso={e.date} onChange={(x) => updateShiftPrazo(e.id, x)} />}
-                          {aplicarATodos && !e.passado && (() => { const wd = new Date(e.date + "T12:00:00").getDay(), n = irmaosDoPlantao(e.id, antesEd.current).length; return n > 0 ? (
-                            <div className="pl-todos" data-aplicar-todos>
-                              <span><b>Valer para quais plantões?</b><small>Este já está salvo. Os outros dias da semana não mudam.</small></span>
-                              <div className="pl-todos-bts"><button type="button" className="btn btn-ghost sm" onClick={() => setDiaAberto(null)}>Só este</button><button type="button" className="btn btn-primary sm" data-todos={e.vinculoId} onClick={() => { aplicarATodos(e.id, antesEd.current); setDiaAberto(null); }}>{DIAS_TODOS[wd]} ({n + 1})</button></div>
-                            </div>) : null; })()}
+                          <PlantaoDia shifts={shifts} e={e} v={v} nome={nome} desk={desk} sigla={siglas[e.vinculoId]} netOf={netOf} irmaos={irmaosDoPlantao} sujo={sujo} onSalvar={(patch, todos, h) => { sujo.current = false; salvarPlantao(e.id, patch, todos, h); setDiaAberto(null); }} />
                           <div className="dia-acoes">{onApagarPlantoes && <button type="button" className="link-btn dia-apl" onClick={() => { setSelectedDay(null); onApagarPlantoes(e.vinculoId); }}>Apagar vários de {nome}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-plantao={e.id} data-lixo-plantao={e.id} onClick={() => setApagarQ(e)}><IconTrash size={15} /> Apagar este plantão</button></div>
                         </div>
                       )}
@@ -14503,17 +14493,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
                       {e.off && <button type="button" className="dia-mini" onClick={() => toggleEscalaOff(e.vinculoId, e.date, e.slotId)}>Voltar a contar</button>}
                       {abertoE && (
                         <div className="dia-det">
-                          <div className="pl-ed" data-editar-escala={e.id}>
-                            {ajustarEscalaDia && e.slotId && <>
-                              <div className="pl-ed-l">Turno neste dia
-                                <div className="preset-row">{Object.entries(TURNOS).map(([k, rot]) => <button key={k} type="button" className={`preset-btn ${e.turno === k ? "on" : ""}`} aria-pressed={e.turno === k} onClick={() => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, { turno: k })}>{rot}</button>)}</div>
-                              </div>
-                              <label className="pl-ed-l">Horas neste dia<CampoNum inputMode="decimal" step="0.5" min={0.5} max={24} data-horas-dia={e.date} value={e.previsto || e.hours || ""} onGrava={(n) => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, { horas: n })} /></label>
-                              {e.ajustado && <button type="button" className="link-btn" onClick={() => ajustarEscalaDia(e.vinculoId, e.slotId, e.date, null)}>Voltar ao horário normal deste dia</button>}
-                            </>}
-                            {v && corDoVinculo && <div className="pl-ed-l">Cor de {nome}<div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={v.cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={v.cor === c} onClick={() => corDoVinculo(v.id, c)} />)}</div></div>}
-                              {v && siglaDoVinculo && !desk && <label className="pl-ed-l">Sigla de {nome} no calendário<input type="text" className="pl-sigla" maxLength={4} autoCapitalize="characters" autoComplete="off" spellCheck={false} data-sigla={v.id} value={v.sigla || ""} placeholder={siglas[v.id]} onChange={(ev) => siglaDoVinculo(v.id, ev.target.value)} /></label>}
-                          </div>
+                          <EscalaDia e={e} v={v} nome={nome} desk={desk} sigla={siglas[e.vinculoId]} sujo={sujo} normal={() => { sujo.current = false; ajustarEscalaDia(e.vinculoId, e.slotId, e.date, null); setDiaAberto(null); avisar("Voltou ao horário normal"); }} onSalvar={(patch, h) => { sujo.current = false; salvarEscalaDia(e, patch, h); setDiaAberto(null); }} />
                           {updateVinculo && v && <button type="button" className="link-btn dia-cargo-ed" data-editar-cargo={v.id} onClick={() => setCargoEdit(cargoEdit === v.id ? null : v.id)}>{cargoEdit === v.id ? "Fechar edição do cargo" : "Editar cargo (salário, dia que cai, escala)"}</button>}
                           {cargoEdit === v.id && v && <div className="dia-cargo-form"><VinculoForm inicial={v} fixo taxaPadrao={taxaPadrao} mesRef={monthKeyOf(viewYear, viewMonth)} onSubmit={(d) => { updateVinculo(v.id, d); setCargoEdit(null); avisar("Cargo atualizado"); }} onCancel={() => setCargoEdit(null)} /></div>}
                           <div className="dia-acoes">{!e.off && <button type="button" className="btn btn-ghost sm" data-nao-trabalhei={e.date} onClick={() => { toggleEscalaOff(e.vinculoId, e.date, e.slotId); setDiaAberto(null); }}>{dayEntries.filter((x) => x._kind === "escala" && x.vinculoId === e.vinculoId).length > 1 ? "Não trabalhei neste horário" : "Não trabalhei neste dia"}</button>}</div>
@@ -14600,7 +14580,7 @@ function CalendarTab({ onFalar, ajustarPlantao, ajustarEscalaDia, corDoVinculo, 
           </div>}
         </div></div></div>
       )}
-      {apagarQ && <ApagarDiaSheet e={apagarQ} v={vinculoMap[apagarQ.vinculoId]} iguais={iguaisDoDia(apagarQ)} onApagar={(todos) => { setDiaAberto(null); apagarDoDia(apagarQ, todos); }} onClose={() => setApagarQ(null)} />}
+      {apagarQ && <ApagarDiaSheet e={apagarQ} v={vinculoMap[apagarQ.vinculoId]} iguais={iguaisDoDia(apagarQ)} onApagar={(todos) => { sujo.current = false; setDiaAberto(null); apagarDoDia(apagarQ, todos); }} onClose={() => setApagarQ(null)} />}
     </>
   );
 }
@@ -15239,7 +15219,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, PagPartes, turnoChave, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, turnoChave, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);

@@ -54,15 +54,15 @@ const mexer = (d) => {
     // ficha da IA: série num hospital novo, começando no passado, com "até"
     await p.evaluate(([ini, ate]) => { window.__sallosVozIA = async () => ({ v: 2, fichas: [{ acao: 'novo', dia: ini, hospital: 'Hospital Aliança', turno: '', horas: 0, valor: 1850, descricao: '', pago: false, novoDia: '', novoTurno: '', novoValor: 0, pergunta: '', periodo: '', cada: 15, ate }] }); }, [ini, ate]);
     await abrir(); await dizer('quero lançar uma série de plantões de 15 em 15 dias a partir do dia 3 no Hospital Aliança pagando 1850');
-    const c = await p.evaluate(() => ({ acao: (document.querySelector('#voz-conf') || {}).dataset?.acao, serie: (document.querySelector('#voz-serie') || {}).innerText || '', datas: document.querySelectorAll('#voz-serie i').length, cada: (document.querySelector('#voz-repete .on') || {}).dataset?.cada, ate: (document.querySelector('#voz-ate') || {}).value, prazo: !!document.querySelector('#voz-prazo'), falta: (document.querySelector('#voz-falta') || {}).textContent || '', rot: [...document.querySelectorAll('#voz-conf .fala-l > span')].map((e) => e.textContent) }));
+    const c = await p.evaluate(() => ({ acao: (document.querySelector('#voz-conf') || {}).dataset?.acao, serie: (document.querySelector('#voz-serie') || {}).innerText || '', n: Number((document.querySelector('#voz-serie') || {}).dataset?.n), datas: Number((document.querySelector('#voz-serie') || {}).dataset?.n), cada: (document.querySelector('#voz-repete .on') || {}).dataset?.cada, ate: (document.querySelector('#voz-ate') || {}).value, prazo: !!document.querySelector('#voz-prazo'), falta: (document.querySelector('#voz-falta') || {}).textContent || '', rot: [...document.querySelectorAll('#voz-conf .fala-l > span')].map((e) => e.textContent) }));
     const esperadas = Math.floor((40 + 12) / 14) + 1;
-    ok(c.acao === 'novo' && c.cada === '14' && c.ate === ate && c.datas === esperadas && new RegExp('^' + esperadas + ' plantões').test(c.serie), w + ': confirmação da série: a cada 15 dias, até, ' + esperadas + ' datas ' + JSON.stringify(c));
+    ok(c.acao === 'novo' && c.cada === '14' && c.ate === ate && c.datas === esperadas && c.n === esperadas, w + ': confirmação da série: a cada 15 dias, até, ' + esperadas + ' datas ' + JSON.stringify(c));
     ok(c.rot.includes('Primeiro plantão') && c.prazo && /costuma pagar/.test(c.falta), w + ': hospital novo pede o prazo; "Primeiro plantão" no lugar de "Dia"');
     ok(await sobra(p) <= 1, w + ': a janela não sai da tela');
     if (FOTOS) { await p.fill('#voz-prazo [data-prazo-dia]', '10'); await p.waitForTimeout(200); await (await p.$('#voz-sheet .sheet, #voz-sheet')).screenshot({ path: path.join(OUT, `voz-serie-${larg}-${tema}.png`) }); }
     // muda o "Até": a lista encolhe
     await p.fill('#voz-ate', isoDaqui(10)); await p.waitForTimeout(300);
-    const n2 = await p.$$eval('#voz-serie i', (l) => l.length);
+    const n2 = await p.$eval('#voz-serie', (l) => Number(l.dataset.n) + Number(l.dataset.ja));
     ok(n2 === Math.floor(22 / 14) + 1, w + ': mudar o "Até" muda a lista (' + n2 + ')');
     await p.fill('#voz-ate', ate); await p.waitForTimeout(200);
     // responde o prazo e confirma
@@ -83,8 +83,8 @@ const mexer = (d) => {
     // série num hospital que já tem um plantão numa das datas: ele é pulado
     await p.evaluate((dia) => { window.__sallosVozIA = async () => ({ v: 2, fichas: [{ acao: 'novo', dia, hospital: 'Hospital Central', turno: 'SD', horas: 12, valor: 1600, descricao: '', pago: false, novoDia: '', novoTurno: '', novoValor: 0, pergunta: '', periodo: '', cada: 7, ate: '' }] }); }, isoDaqui(-4));
     await abrir(); await dizer('plantão toda semana no Hospital Central desde quinta');
-    const c2 = await p.evaluate(() => ({ serie: (document.querySelector('#voz-serie') || {}).innerText || '', ja: document.querySelectorAll('#voz-serie i.ja').length, ate: (document.querySelector('#voz-ate') || {}).value }));
-    ok(c2.ja === 1 && /1 já estava na agenda/.test(c2.serie) && !!c2.ate, w + ': plantão que já existe é riscado e pulado; "Até" vem preenchido ' + JSON.stringify(c2));
+    const c2 = await p.evaluate(() => ({ serie: (document.querySelector('#voz-serie') || {}).innerText || '', n: (document.querySelector('#voz-serie') || {}).dataset?.ja, ja: document.querySelectorAll('#voz-serie i.ja').length, ate: (document.querySelector('#voz-ate') || {}).value }));
+    ok(c2.ja === 1 && c2.n === '1' && !!c2.ate, w + ': plantão que já existe é riscado e pulado; "Até" vem preenchido ' + JSON.stringify(c2));
     // trocar para "Não" volta a ser um plantão só
     await p.click('#voz-repete [data-cada="0"]'); await p.waitForTimeout(200);
     ok(!(await p.$('#voz-serie')) && !(await p.$('#voz-ate')), w + ': "Repete: Não" volta a ser um plantão só');
