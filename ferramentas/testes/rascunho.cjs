@@ -23,7 +23,7 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-texto.png') });
   await p.locator('.h .s b').click(); await p.locator('#ed #texto').fill('Cada hospital, uma data <teste>');
   ok((await p.locator('.h .s').innerText()).includes('O Sallos mostra o que cai'), 'o resto da frase ficou');
-  await p.locator('[role=tab]').nth(1).click(); ok(await p.locator('.pal h3', { hasText: 'Planeja suas férias' }).isVisible(), 'aba troca no modo de edição');
+  await p.locator('#t1').click(); ok(await p.locator('.cart h3', { hasText: 'Planeja suas férias' }).isVisible(), 'aba troca no modo de edição');
   await p.locator('.faq summary').first().click(); await p.locator('#ed #texto').fill('Quanto custa?');
   ok(await p.locator('.faq details').first().evaluate((d) => d.open), 'respostas abertas para editar');
   // o final não é sobrescrito pela conta enquanto edita
@@ -36,8 +36,8 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-partes.png') });
   await bt(p, 'cores'); await p.locator('#ed #cor-verde').fill('#77cc88'); ok(await p.locator('#ed .av').isVisible(), 'avisa letra difícil de ler');
   await p.locator('#ed #cor-verde').fill('#0b5c8a'); ok(!(await p.locator('#ed .av').isVisible()), 'cor boa sem aviso');
-  ok((await p.locator('.h').evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página');
-  await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0)); await p.locator('.hg .cel img').click(); await p.locator('#ed #arquivo').setInputFiles(path.join(RAIZ, 'conheca/img/compartilhar.jpg')); await p.waitForTimeout(500);
+  ok((await p.locator('.tmp').evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página');
+  await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0)); await p.locator('#leque .cel img[data-f=t-deve]').click(); await p.locator('#ed #arquivo').setInputFiles(path.join(RAIZ, 'conheca/img/compartilhar.jpg')); await p.waitForTimeout(500);
   ok((await p.evaluate(() => Object.keys(window.__rascunho.estado().g))).join() === 't-deve', 'imagem trocada');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
   // desfazer: o recado e depois a imagem
@@ -59,7 +59,7 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   ok(['para: Quanto custa?', 'cor verde -> #0B5C8A', 'Teste de recado</script>'].every((x) => l.includes(x)) && !l.includes('ATENÇÃO'), 'leitura da volta:\n' + l);
   // sem mudar nada, é igual à página do site
   const z = await abre(arq); await bt(z, 'ver'); const txt = () => document.querySelector('main').innerText;
-  const s = await (await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage(); await s.goto('file://' + path.join(RAIZ, 'conheca/index.html')); await s.waitForTimeout(400);
+  const s = await (await b.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })).newPage(); await s.goto('file://' + path.join(RAIZ, 'conheca/index.html')); await s.waitForTimeout(400); await s.evaluate(() => document.querySelectorAll('.eco').forEach((x) => x.remove())); // vizinhos repetidos só do site
   ok((await z.evaluate(txt)) === (await s.evaluate(txt)), 'mesmos textos do site');
   if (fotos) await z.screenshot({ path: path.join(fotos, 'ras-pronto.png') });
   await b.close(); fs.rmSync(T, { recursive: true }); console.log(falhas ? falhas + ' falhas' : 'Tudo certo'); process.exit(falhas ? 1 : 0);

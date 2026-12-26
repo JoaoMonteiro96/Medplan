@@ -71,13 +71,22 @@ FAQ = [
  ('O Sallos usa inteligência artificial?', 'Só no Sallos Voice e em Sua semana. No Voice vão a sua frase e os nomes dos seus hospitais; em Sua semana, só números. Nada entra no app sem você confirmar.'),
 ]
 
-h = lambda i: "" if i == 0 else " hidden"
-abas = "".join(f'<button type="button" role="tab" id="t{i}" aria-controls="tela" aria-selected="{"true" if i == 0 else "false"}">{e(a[1])}</button>' for i, a in enumerate(ABAS))
-fotos = [(i, k, f, n) for i, a in enumerate(ABAS[:-1]) for k, (f, n) in enumerate([(x[0], x[1]) for x in a[3]] if isinstance(a[3], list) else [(a[0], a[1])])]
-telas = "".join(f'<img {"src" if i == 0 else "data-src"}="img/t-{f}.webp"{" loading=lazy" if i == 0 else ""} data-a="{i}" data-k="{k}" width="780" height="1688" alt="Tela {e(n)} (dados de exemplo)"{h(i)}>' for i, k, f, n in fotos)
-aba_pc = f'<img class="pcv" data-a="{len(ABAS) - 1}" data-k="0" data-src="img/t-{ABAS[-1][0]}.webp" width="2160" height="1350" alt="A Visão do ano no computador (dados de exemplo)" hidden>'
+# "E ele ainda faz isso por você" em cartões que deslizam; cada cartão tem a frase e a tela inteira (26/12/2026)
+abas = "".join(f'<button type="button" id="t{i}" aria-controls="c{i}" aria-pressed="{"true" if i == 0 else "false"}">{e(a[1])}</button>' for i, a in enumerate(ABAS))
 duas = lambda l: '<div class="duo" role="group" aria-label="Trocar a tela">' + "".join(f'<button type="button" aria-pressed="{"true" if k == 0 else "false"}"><b>{e(x[1])}</b><small>{e(x[2])}</small></button>' for k, x in enumerate(l)) + '</div>'
-textos = "".join(f'<div data-l{h(i)}><h3>{e(a[2])}</h3>{duas(a[3]) if isinstance(a[3], list) else "<p>" + e(a[3]) + "</p>"}</div>' for i, a in enumerate(ABAS))
+def cartao(i, a):
+    l = a[3] if isinstance(a[3], list) else [(a[0], a[1])]
+    if i == len(ABAS) - 1: tela = f'<img class="pcv" data-src="img/t-{a[0]}.webp" width="2160" height="1350" alt="A Visão do ano no computador (dados de exemplo)">'
+    else: tela = '<div class="cel">' + "".join(f'<img data-src="img/t-{x[0]}.webp" width="780" height="1688" alt="Tela {e(x[1])} (dados de exemplo)"{" hidden" if k else ""}>' for k, x in enumerate(l)) + '</div>'
+    return f'<article class="cart k{i}" id="c{i}"><div class="ci"><div class="txt"><h3>{e(a[2])}</h3>{duas(a[3]) if isinstance(a[3], list) else "<p>" + e(a[3]) + "</p>"}</div>{tela}</div></article>'
+cartoes = "".join(cartao(i, a) for i, a in enumerate(ABAS))
+# abertura: as telas que se revezam no leque, a do meio primeiro na leitura (foto, nome, luz de fundo)
+LEQUE = [('g-07', 'Plantões'), ('g-08', 'Hoje'), ('t-deve', 'Quem me deve'), ('g-11', 'Contas'), ('g-15', 'Investimentos')]
+leque = "".join(f'<div class="cel" style="--k:{i - 2}"><img src="img/{f}.webp"{" fetchpriority=high" if i == 2 else ""} width="780" height="1688" alt="Tela {e(n)} (dados de exemplo)"></div>' for i, (f, n) in enumerate(LEQUE))
+luzes = "".join(f'<i class="{"on" if i == 2 else ""}"></i>' for i in range(len(LEQUE)))
+# mural curvo: 9 colunas de 4 miniaturas (mural-webp.py), só enfeite
+MURAL = 12
+mural = "".join(f'<div style="--c:{c - 4}">' + "".join(f'<img data-src="img/m-{(c * 5 + l * 7) % MURAL:02d}.webp" width="300" height="649" alt="">' for l in range(4)) + '</div>' for c in range(9))
 historia = "".join(f'<li><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in HISTORIA)
 donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i aria-hidden="true">{e(s)}</i><span><b>{e(n)}</b>{e(q)}</span></figcaption></figure>' for f, n, q, s in DONOS)
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)
@@ -88,7 +97,7 @@ for g, (n, q, ps, f) in zip(guia["etapas"], ETAPAS): assert len(g["pts"]) == len
 passos = {"t": guia["telas"], "e": [{"n": n, "q": q, "i": g["telas"], "p": [[r, a, b] for r, (a, b) in zip(g["pts"], ps)], "f": f} for g, (n, q, ps, f) in zip(guia["etapas"], ETAPAS)]}
 telas_l = "".join(f'<img {"src" if i == 0 else "data-src"}="img/g-{i:02d}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt=""{" class=on" if i == 0 else ""}>' for i in range(len(guia["telas"])))
 etapas = "".join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}"><i>{i + 1}</i><span>{e(x[0])}<small>{e(x[1])}</small></span></button>' for i, x in enumerate(ETAPAS))
-for k, v in {"<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--ABAS-TELAS-->": telas, "<!--ABA-PC-->": aba_pc, "<!--ABAS-TEXTO-->": textos, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
+for k, v in {"<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--CARTOES-->": cartoes, "<!--LEQUE-->": leque, "<!--LUZES-->": luzes, "<!--MURAL-->": mural, "<!--HISTORIA-->": historia, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 open(sys.argv[2], "w", encoding="utf-8").write(tpl)
