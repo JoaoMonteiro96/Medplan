@@ -34,7 +34,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   await p.evaluate((DIA) => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === String(+DIA)); c.click(); }, DIA); await p.waitForTimeout(500);
   const vid = await p.evaluate(() => { const b = document.querySelector('.dia-it.pl .dia-row'); b.click(); return null; }); await p.waitForTimeout(400);
   await p.fill('[data-editar-plantao] input', '175000'); await p.waitForTimeout(300);
-  await p.evaluate(() => { const sh = document.querySelector('.sheet.tall'); const el = document.querySelector('[data-aplicar-todos]'); if (el) el.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const sh = document.querySelector('.sheet.tall'); const el = document.querySelector('.pl-salvar'); if (el) el.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(300);
   await p.screenshot({ path: path.join(OUT, 'editar-todos.png') });
   const info = await p.evaluate(() => { const b = document.querySelector('[data-todos]'); return b ? { vid: b.getAttribute('data-todos') } : null; });
   if (!info) { ok = false; console.log('sem a escolha Só este / Todos'); }

@@ -50,7 +50,7 @@ ETAPAS = [
   ('Qual turno?', 'Toque em SN, o plantão da noite.'),
   ('Que dia?', 'Toque no 26.'),
   ('Tem mais? Marque junto', 'Toque também no 27.'),
-  ('Agora é só lançar', 'Toque em Lançar 2.'),
+  ('Agora é só lançar', 'Toque em Lançar.'),
  ], ('Pronto, está na agenda', 'R$ 3.060. O Sallos já sabe o dia em que vai cair.', 'Agora, cobre quem deve')),
  ('Cobrar', 'Saiba quem te deve', [
   ('A UPA Girassol não pagou', 'Era dia 10. Toque em Cobrar.'),

@@ -58,7 +58,7 @@ const prazoEsc = async (p, g, v) => (g === 'mes' ? p.selectOption('[data-prazo-m
   const h2 = await leHint(), e2 = br(prox(prox(mes0, 1), 15));
   if (!h2.includes(e2)) { ok = false; console.log('mês de 3 a 2: data errada', h2, 'esperado', e2); }
   const ex = await p.evaluate(() => (document.querySelector('[data-prazo-ex]') || {}).textContent || '');
-  if (!/Plantão de \d\d\/\d\d cai em ?\d\d\/\d\d\/\d{4}.*entra no mês de \d\d\/\d\d a \d\d\/\d\d/.test(ex)) { ok = false; console.log('sem o exemplo do fechamento:', ex); }
+  if (!/Plantões de \d\d\/\d\d a \d\d\/\d\d caem em ?\d\d\/\d\d\/\d{4}/.test(ex)) { ok = false; console.log('sem o exemplo do fechamento:', ex); }
   await prazoEsc(p, 'mes', '-1'); await p.waitForTimeout(200);
   const h3 = await leHint(), e3 = br(prox(mes0, 15));
   if (!h3.includes(e3)) { ok = false; console.log('mesmo mês do fechamento: data errada', h3, 'esperado', e3); }

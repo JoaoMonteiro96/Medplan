@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { ehCodigo, juntarPag, PagPartes, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -260,7 +260,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
   const [det, setDet] = useState(() => { try { return localStorage.getItem("mediplan-pc-colunas") === "1"; } catch (e) { return false; } });
   const trocaDet = () => { const v = !det; setDet(v); try { localStorage.setItem("mediplan-pc-colunas", v ? "1" : "0"); } catch (e) {} if (!v && ord && ["bruto", "imp", "porHora"].includes(ord.col)) setOrd(null); };
   const porId = useMemo(() => { const m = {}; shifts.forEach((x) => { m[x.id] = x; }); return m; }, [shifts]);
-  // 26/12/2026: uma linha por pagamento do hospital, com a soma; os plantões aparecem ao abrir (a planilha baixada continua um por linha)
+  // 26/12/2026: uma linha por pagamento do hospital, com a soma e quantos plantões (a planilha baixada continua um por linha)
   const linhaDe = ({ it, ant }) => {
     const s = it.ref && it.ref.t === "shift" ? porId[it.ref.id] : null;
     const horas = it.partes ? it.partes.reduce((a, x) => a + (Number((porId[x.ref.id] || {}).hours) || 0), 0) : s ? Number(s.hours) || 0 : 0, nome = String(it.nome || "").split(" · ")[0];
@@ -345,7 +345,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
               {det && <td />}
               <td colSpan={3} className="rc-g-r">{cx.atr > 0 && <span className="rc-atr">{cx.atr} {cx.atr === 1 ? "atrasado" : "atrasados"}</span>}{cx.falta > 0.004 ? <span>falta <b>{fmtBRL(cx.falta)}</b></span> : <span className="rc-ok"><IconCheck size={13} color="currentColor" /> tudo recebido</span>}</td>
             </tr>}
-            {!fe && cx.l.map((x) => { const it = x.it, ab = editKey === it.key || (!!it.partes && it.partes.some((y) => y.key === editKey)), ed = !ab ? null : it.partes ? <PagPartes it={it} editor={editor} editKey={editKey} setEditKey={(k) => setEditKey(k || it.key)} /> : editor(it); return (
+            {!fe && cx.l.map((x) => { const it = x.it, ab = !it.partes && editKey === it.key, ed = ab ? editor(it) : null; return (
               <React.Fragment key={x.k}>
                 <tr className={`rc-l${x.est === 0 ? " atr" : x.est === 2 ? " ok" : ""}${ab ? " aberta" : ""}`} data-grupo={x.nome}>
                   <td className="rc-c-dia">{it.partes ? (x.dia === x.diaFim ? diaSem(x.dia) : `${diaCurto(x.dia)} a ${diaCurto(x.diaFim)}`) : x.temDia ? diaSem(x.dia) : <span className="rc-fraco">mês todo</span>}</td>
@@ -365,7 +365,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
                         {x.feito ? <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>}
                       </>}
                   </td>
-                  <td className="rc-c-ed">{it.tipo !== "provento" && <button type="button" className={`fz-pen ${ab ? "on" : ""}`} aria-label={(it.partes ? "Ver os plantões de " : "Editar ") + it.nome} aria-expanded={ab} onClick={() => setEditKey(ab ? null : it.key)}>{it.partes ? <IconChevronDown size={16} /> : <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>}</button>}</td>
+                  <td className="rc-c-ed">{it.tipo !== "provento" && !it.partes && <button type="button" className={`fz-pen ${ab ? "on" : ""}`} aria-label={"Editar " + it.nome} aria-expanded={ab} onClick={() => setEditKey(ab ? null : it.key)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}</td>
                 </tr>
                 {ab && ed && <tr className="rc-ed"><td colSpan={COLS.length + 1}><div className="fz-ed pl-ed">{ed}</div></td></tr>}
               </React.Fragment>

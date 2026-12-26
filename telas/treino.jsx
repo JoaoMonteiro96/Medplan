@@ -37,7 +37,7 @@ export default function Treino({ dias, lancou, onFim }) {
     ['#lancar-sheet [data-turno="SN"]', "Qual turno?", "Toque em SN, o plantão da noite."],
     [`#lancar-sheet [data-dia="${dias[0]}"]`, "Que dia?", `Toque no ${n(dias[0])}.`],
     [`#lancar-sheet [data-dia="${dias[1]}"]`, "Tem mais? Marque junto", `Toque também no ${n(dias[1])}.`],
-    ["#lancar-sheet #lz-ir", "Agora é só lançar", "Toque em Lançar 2."],
+    ["#lancar-sheet #lz-ir", "Agora é só lançar", "Toque em Lançar."],
   ];
   const fim = i >= P.length;
   useVoltar(true, () => sai.current());

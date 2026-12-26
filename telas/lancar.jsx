@@ -2,7 +2,7 @@
 // 1º passo: onde, que dias, repete e turno. 2º passo: quanto e como a pessoa recebe (hospital novo passa por ele; os outros já vêm prontos).
 // Quem grava é o App (ops.plantao, ops.cargoNovo, ops.cargoDias), sempre com Desfazer.
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { fimRepeticao, MONTHS_PT, MONTHS_ABBR_PT, faixaTurno, mesmoHorario, mesmoHorarioTxt, IconClock, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, turnoChave, uid, useVoltar, vibrar } from "../app.jsx";
+import { ApagarModeloSheet, segurar, fimRepeticao, MONTHS_PT, MONTHS_ABBR_PT, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, turnoChave, uid, useVoltar, vibrar } from "../app.jsx";
 
 const Ic = ({ d, s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const IC = {
@@ -33,7 +33,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const cg = tipo === "cargo";
   const lugares = useMemo(() => {
     const n = {}; shifts.forEach((s) => { n[s.vinculoId] = (n[s.vinculoId] || 0) + 1; });
-    return vinculos.filter((v) => (cg ? v.tipo === "mensal" && !(v.endMonth && v.endMonth < todayStr().slice(0, 7)) : v.tipo === "plantao")).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0));
+    return vinculos.filter((v) => !v.semModelo && (cg ? v.tipo === "mensal" && !(v.endMonth && v.endMonth < todayStr().slice(0, 7)) : v.tipo === "plantao")).sort((a, b) => (n[b.id] || 0) - (n[a.id] || 0));
   }, [vinculos, shifts, cg]);
   const ultimo = (v) => shifts.filter((x) => x.vinculoId === v.id && Number(x.gross) > 0).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
   const [passo, setPasso] = useState(1), [editar, setEditar] = useState(false);
@@ -48,7 +48,9 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const [valor, setValor] = useState(""), [forma, setForma] = useState("pj"), [taxa, setTaxa] = useState(""), [taxaS, setTaxaS] = useState(""), [clt13, setClt13] = useState(true);
   const [prazo, setPrazo] = useState(null), [diaCai, setDiaCai] = useState(null), [prazoMes, setPrazoMes] = useState(0), [outroDia, setOutroDia] = useState(false);
   const [erro, setErro] = useState("");
+  const [semValor, setSemValor] = useState(false); // hospital já salvo, mas sem nenhum valor: segue o passo a passo do hospital novo (26/12/2026)
   const [antes, setAntes] = useState(null); // como o hospital escolhido paga hoje: { forma, tx, prazo }
+  const [modeloQ, setModeloQ] = useState(null); // modelo segurado: pergunta se quer apagar (26/12/2026)
   const corpo = useRef(null), nomeRef = useRef(null);
   useVoltar(passo === 2, () => setPasso(1));
   useVoltar(editar, () => setEditar(false));
@@ -59,13 +61,13 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
 
   const escolher = (x) => {
     setErro(""); setMuda({});
-    if (!x) { setAntes(null); setVid(null); setValor(""); setForma("pj"); setTaxa(txPad); setTaxaS(""); setPrazo(null); setDiaCai(null); setPrazoMes(0); if (cg) { setTurno("manha"); setHoras(6); if (!dias.length) setDias(doDia); } return; }
+    if (!x) { setAntes(null); setVid(null); setSemValor(false); setValor(""); setForma("pj"); setTaxa(txPad); setTaxaS(""); setPrazo(null); setDiaCai(null); setPrazoMes(0); if (cg) { setTurno("manha"); setHoras(6); if (!dias.length) setDias(doDia); } return; }
     setVid(x.id);
     if (x.tipo === "mensal") { if (dia && !presencas.some((p) => p.vinculoId === x.id && p.date === dia) && !escalaDoMes(x, Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1).some((e) => e.date === dia && !e.off)) setMuda({ [dia]: true }); setDias([]); setRep(0); setHoras(Number(((x.escala || []).find((s) => Number(s.horas) > 0) || {}).horas) || 6); return; }
     const u = ultimo(x), h = u ? Number(u.passado ? u.horasAntes : u.hours) || 12 : 12; // passado à vista guarda as horas de antes
     setValor(u ? Number(u.gross) : ""); setTurno(u && u.periodo ? u.periodo : h === 24 ? "24" : h === 12 ? "SD" : "outro"); setHoras(h);
     setForma(formaDe(x)); setTaxa(x.taxOverride !== null && x.taxOverride !== undefined && formaDe(x) === "pj" ? String(x.taxOverride).replace(".", ",") : txPad);
-    setTaxaS(Number(x.taxSocio) > 0 ? String(x.taxSocio).replace(".", ",") : ""); setPrazo(Number(x.prazoPadrao) || 0);
+    setTaxaS(Number(x.taxSocio) > 0 ? String(x.taxSocio).replace(".", ",") : ""); setPrazo(u ? Number(x.prazoPadrao) || 0 : Number(x.prazoPadrao) || null); setSemValor(!u);
     const f0 = formaDe(x); setAntes({ forma: f0, tx: f0 === "pj" ? num(x.taxOverride !== null && x.taxOverride !== undefined ? x.taxOverride : txPad) : f0 === "socio" ? Math.min(99, Number(x.taxSocio) || 0) : 0, prazo: Number(x.prazoPadrao) || 0 });
   };
   useEffect(() => { setDias(doDia); setRep(0); setNome(""); setPasso(1); escolher(lugares[0] || null); }, [tipo]);
@@ -109,12 +111,10 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const livre = (d) => !naAgenda.has(d + "|" + tk);
   const todas = cg ? dias : rep ? fixos.flatMap((f) => f.datas).sort() : dias.slice().sort();
   const nDatas = cg ? dias.length : todas.filter(livre).length, nJa = cg ? 0 : todas.length - nDatas;
-  // 25/12/2026: plantão novo no mesmo horário de outro trabalho (plantão ou cargo): avisa, sem travar
-  const bateTxt = useMemo(() => (cg ? "" : mesmoHorarioTxt(mesmoHorario({ datas: todas.filter(livre), faixa: faixaTurno({ periodo: turno === "SD" || turno === "SN" ? turno : "", hours: h }), shifts, presencas, vinculos }))), [cg, todas.join(), tk, vid, shifts, presencas, vinculos]);
   // 26/12/2026 (pedido do João): o total do rodapé é o de um mês, nunca a soma da repetição inteira. Entre os dois primeiros
   // meses vale o mais cheio (começando no fim do mês, o primeiro teria um plantão só)
   const doMes = (() => { const c = {}; if (!cg) todas.filter(livre).forEach((d) => { const k = d.slice(0, 7); c[k] = (c[k] || 0) + 1; }); const ks = Object.keys(c).sort(); if (!ks.length) return null; const k = ks[1] && c[ks[1]] > c[ks[0]] ? ks[1] : ks[0]; return { n: c[k], nome: MONTHS_PT[Number(k.slice(5, 7)) - 1].toLowerCase(), so: ks.length === 1 }; })();
-  const ateTxt = rep && !cg && todas.length ? ((u) => fmtDatePt(u).slice(0, 5) + (u.slice(0, 4) !== hoje.slice(0, 4) ? "/" + u.slice(2, 4) : ""))(todas[todas.length - 1]) : ""; // outro ano: 28/12/27
+
 
   const tx = forma === "pj" ? num(taxa) : forma === "socio" ? Math.min(99, num(taxaS)) : 0;
   const bruto = Number(valor) || 0, liq = bruto * (1 - tx / 100);
@@ -123,6 +123,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const repTxt = { 1: "toda semana", 2: "quinzenal", 4: "a cada 4 semanas" }[rep];
   const nMuda = Object.keys(muda).length;
   const caiTxt = cg ? (diaCai ? `todo dia ${diaCai}` : "") : prazo === null ? "" : prazo > 0 ? `${prazo} dias depois do plantão` : prazo < 0 ? fixoTxt(prazo) : "no dia do plantão";
+  const guardado = !v && nome.trim() && vinculos.find((x) => x.semModelo && (cg ? x.tipo === "mensal" : x.tipo === "plantao") && stripAcc(x.nome).trim() === stripAcc(nome).trim()); // modelo que a pessoa apagou: volta como estava
   const repetido = !v && nome.trim() && vinculos.some((x) => (cg ? x.tipo === "mensal" : x.tipo === "plantao") && stripAcc(x.nome).trim() === stripAcc(nome).trim());
 
   // rodapé: resumo à esquerda, um botão só à direita
@@ -132,13 +133,15 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
     if (cg && v) { const off = Object.values(muda).filter((x) => !x).length, on = nMuda - off; return { t: nMuda ? `${nMuda} ${nMuda > 1 ? "dias mudados" : on ? "dia a mais" : "dia a menos"}` : "Toque num dia", s: nMuda ? "O salário não muda" : "para pôr ou tirar", b: "Salvar", ok: nMuda > 0, f: () => { ops.cargoDias(v.id, muda, horas); onClose(); } }; }
     if (passo === 1) {
       const d = !dias.length ? "" : rep ? maius(`${semTxt()}, ${repTxt}`) : dias.length > 1 ? `${dias.length} dias marcados` : fmtDatePt(dias[0]).slice(0, 5);
-      if (!v) { const ok = !!nome.trim() && !repetido && (dias.length > 0 || cg); return { t: !nome.trim() ? "Escreva o nome" : repetido ? "Esse já existe" : !dias.length ? (cg ? "Sem dias por enquanto" : "Toque nos dias") : d, s: ok ? (ateTxt ? `${nDatas} plantões, até ${ateTxt}` : "Falta só o pagamento") : repetido ? "Escolha na lista de cima" : cg ? "do cargo" : "do hospital", b: "Continuar", ok, f: () => { setPasso(2); } }; }
+      if (guardado) return { t: "Você já teve esse", s: "volta com valor e pagamento", b: "Trazer de volta", ok: true, f: () => { ops.voltarModelo(guardado.id); setNome(""); escolher(guardado); } };
+      if (!v) { const ok = !!nome.trim() && !repetido && (dias.length > 0 || cg); return { t: !nome.trim() ? "Escreva o nome" : repetido ? "Esse já existe" : !dias.length ? (cg ? "Sem dias por enquanto" : "Toque nos dias") : d, s: ok ? "Falta só o pagamento" : repetido ? "Escolha na lista de cima" : cg ? "do cargo" : "do hospital", b: "Continuar", ok, f: () => { setPasso(2); } }; }
       if (dias.length && !nDatas) return jaNaAgenda;
-      return { t: !dias.length ? "Toque nos dias" : doMes && !doMes.so ? <>{semMoeda(liq * doMes.n)}<small className="lz-t-mes"> em {doMes.nome}</small></> : semMoeda(liq * nDatas), s: !dias.length ? "pode marcar vários" : `${doMes && !doMes.so ? `${doMes.n} ${doMes.n > 1 ? "plantões" : "plantão"} no mês${ateTxt ? " · repete até " + ateTxt : ""}` : `${nDatas} ${nDatas > 1 ? "plantões" : "plantão"}${ateTxt ? " até " + ateTxt : ""}`}${nJa ? ` · ${nJa} já ${nJa > 1 ? "estavam" : "estava"} na agenda` : tx > 0 ? ", já sem imposto" : ""}`, b: nDatas > 1 ? `Lançar ${nDatas}` : "Lançar", ok: dias.length > 0 && bruto > 0 && h > 0, f: gravar };
+      if (semValor) return { t: d || "Toque nos dias", s: d ? "Falta só o pagamento" : "pode marcar vários", b: "Continuar", ok: !!d, f: () => setPasso(2) };
+      return { t: !dias.length ? "Toque nos dias" : doMes && !doMes.so ? <>{semMoeda(liq * doMes.n)}<small className="lz-t-mes"> em {doMes.nome}</small></> : semMoeda(liq * nDatas), s: !dias.length ? "pode marcar vários" : `${doMes ? doMes.n : nDatas} ${(doMes ? doMes.n : nDatas) > 1 ? "plantões" : "plantão"}${doMes && !doMes.so ? " no mês" : ""}${tx > 0 ? ", já sem imposto" : ""}`, b: "Lançar", ok: dias.length > 0 && bruto > 0 && h > 0, f: gravar };
     }
     const falta = !(bruto > 0) ? "Escreva o valor" : (cg ? !diaCai : prazo === null) ? (cg ? "Escolha quando cai" : "Escreva o dia que paga") : "";
     const lanca = dias.length > 0 && nDatas > 0; // tem plantão novo para lançar; se os dias marcados já estão na agenda, "Pronto" só guarda como o hospital paga
-    return { t: falta || semMoeda(liq), s: falta ? (cg ? "do cargo fixo" : "do plantão") : forma === "pj" && tx > 0 ? "fica com você" + (cg ? ", por mês" : ", por plantão") : cg ? "por mês" : "por plantão", b: v || cg ? (cg ? "Salvar" : lanca ? (nDatas > 1 ? `Lançar ${nDatas}` : "Lançar") : "Pronto") : nDatas > 1 ? `Lançar ${nDatas}` : "Lançar", ok: !falta, f: () => (v && !lanca ? pronto() : gravar()) };
+    return { t: falta || semMoeda(liq), s: falta ? (cg ? "do cargo fixo" : "do plantão") : forma === "pj" && tx > 0 ? "fica com você" + (cg ? ", por mês" : ", por plantão") : cg ? "por mês" : "por plantão", b: v || cg ? (cg ? "Salvar" : lanca ? "Lançar" : "Pronto") : "Lançar", ok: !falta, f: () => (v && !lanca ? pronto() : gravar()) };
   })();
   // 25/12/2026: "Mudar" e "Pronto" sem marcar dia: o que mudou na forma de pagar do hospital fica salvo (antes se perdia)
   function pronto() {
@@ -169,7 +172,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
         <div className="lz-t"><span>Onde</span>{lugares.length > 0 && <button type="button" id="lz-novo" className={!v ? "on" : ""} aria-pressed={!v} onClick={() => { escolher(null); setTimeout(() => nomeRef.current && nomeRef.current.focus(), 60); }}><IconPlus size={14} />{cg ? "Novo cargo" : "Novo hospital"}</button>}</div>
         {lugares.length > 0 && <div className="lz-lug" role="group" aria-label="Onde">
           {lugares.map((x) => { const u = x.tipo === "plantao" ? ultimo(x) : null, on = vid === x.id; return (
-            <button key={x.id} type="button" className={on ? "on" : ""} aria-pressed={on} data-local={x.nome} onClick={() => escolher(x)} style={{ "--k": x.cor }}><i>{siglas[x.id]}</i><span><b>{x.nome}</b></span>{on && <em><IconCheck size={12} /></em>}</button>); })}
+            <button key={x.id} type="button" className={on ? "on" : ""} aria-pressed={on} data-local={x.nome} onClick={() => escolher(x)} {...(ops.tirarModelo ? segurar(() => setModeloQ(x)) : {})} style={{ "--k": x.cor }}><i>{siglas[x.id]}</i><span><b>{x.nome}</b></span>{on && <em><IconCheck size={12} /></em>}</button>); })}
         </div>}
         {!v && <input ref={nomeRef} id="lz-nome" className="lz-in" value={nome} onChange={(e) => { setNome(e.target.value); setErro(""); }} placeholder={cg ? "Ex.: Diarismo Hospital Central" : "Nome do hospital ou da UPA"} autoComplete="off" aria-label="Nome" />}
         {!(cg && v) && <><div className="lz-t"><span>Turno</span></div>
@@ -190,7 +193,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
         {cg && v ? <div className="lz-lista"><div className="lz-li"><span>Horas em cada dia novo</span><Passo v={horas} on={setHoras} /></div>
           <button type="button" className="lz-li" id="lz-editar" onClick={() => setEditar(true)}><span>Salário, escala e imposto</span><b>{semMoeda(Number(v.valorMensal) || 0)}<small>por mês</small></b><IconChevronRight size={17} /></button></div>
           : <>
-            {!cg && v && <button type="button" className="lz-pag" id="lz-pag" onClick={() => setPasso(2)}><span><b>{bruto > 0 ? semMoeda(bruto) : "Escreva o valor"}{bruto > 0 && <small> por plantão</small>}</b><small>cai {caiTxt}{forma === "pj" ? ` · nota, imposto ${taxa || 0}%` : forma === "socio" ? " · Pix como sócio" : " · carteira assinada"}</small></span><em>Mudar</em></button>}</>}
+            {!cg && v && !semValor && <button type="button" className="lz-pag" id="lz-pag" onClick={() => setPasso(2)}><span><b>{semMoeda(bruto)}<small> por plantão</small></b><small>cai {caiTxt}{forma === "pj" ? ` · nota, imposto ${taxa || 0}%` : forma === "socio" ? " · Pix como sócio" : " · carteira assinada"}</small></span><em>Mudar</em></button>}</>}
       </div>
     </>
   );
@@ -220,7 +223,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
           <div className="lz-t"><span>O trabalho de {MONTHS_PT[mesTrab].toLowerCase()} cai em</span></div>
           <Seg ops={[0, 1, 2, 3].map((n) => [n, MONTHS_ABBR_PT[(mesTrab + n) % 12]])} v={prazoMes} on={setPrazoMes} rot="Mês em que cai" data-grupo="mes" />
         </> : <div id="lz-prazo"><PrazoPicker key={vid || "novo"} unit="dias" value={prazo} refIso={primeiro || undefined} onChange={(x) => { setPrazo(x); setErro(""); }} />
-          {nMuda2 > 0 && <div className="lz-cai" id="lz-prazo-todos">Vale também para {nMuda2 > 1 ? <>os <b>{nMuda2} plantões</b> que ainda não caíram</> : <>o <b>plantão</b> que ainda não caiu</>}</div>}</div>}
+          {nMuda2 > 0 && <div className="lz-cai" id="lz-prazo-todos">Vale também para {nMuda2 > 1 ? "os plantões que ainda não caíram" : "o plantão que ainda não caiu"}</div>}</div>}
       </div>
     </>
   );
@@ -235,10 +238,10 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
           {editar ? <VinculoForm inicial={v} fixo taxaPadrao={taxaPadrao} mesRef={hoje.slice(0, 7)} onSubmit={(d) => { ops.cargoEditar(v.id, d); onClose(); }} onCancel={() => setEditar(false)} />
             : <div className={`lz-g p${passo}`} key={tipo + passo}>{passo === 1 ? passo1 : passo2}</div>}
         </div>
-        {!editar && bateTxt && <div className="lz-bate" id="lz-bate" role="status"><IconClock size={16} /><span>{bateTxt}</span></div>}
         {!editar && <div className="lz-pe"><div aria-live="polite"><b className="mono">{pe.t}</b><small>{pe.s}</small></div><button type="button" className="btn btn-primary" id="lz-ir" disabled={!pe.ok} onClick={pe.f}>{pe.b}</button></div>}
         {erro && <div className="note-bad">{erro}</div>}
       </div>
+      {modeloQ && <ApagarModeloSheet v={modeloQ} onClose={() => setModeloQ(null)} onApagar={(id) => { ops.tirarModelo(id); if (id === vid) escolher(lugares.find((x) => x.id !== id) || null); }} />}
     </div>
   );
 }

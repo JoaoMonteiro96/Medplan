@@ -117,3 +117,5 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 
 - 26/12/2026: revisão completa do código (pedido do João, só leitura): 73 erros numerados (14 altos, 29 médios, 30 baixos) em `docs/testes/revisao-2026-12-26.md`; relatório numa página privada. Nada mudou no app; esperando o João dizer quais consertar.
 - 26/12/2026: consertados os 14 graves e a média da retrospectiva, e feita a data de pagamento escrita (dia, mês e até que dia contam) com o grupo "Pagam com atraso" em Quem me deve. Publicado em 26/12/2026, versão 202612261244.
+- 26/12/2026: sete ajustes do João (prazo com lista curta, dia em que fecha a conta, Recebimentos só com o total, Lançar sem contar o ano nem avisar horário repetido, editar plantão com Salvar, hospital salvo sem valor). Publicado em 26/12/2026, versão 202612261508.
+- 26/12/2026: segurar um modelo de lançar para apagar (plantões ficam), calendário do modo Simples só com plantões e aviso que some ao ser jogado para o lado. Publicado em 26/12/2026, versão 202612261508.

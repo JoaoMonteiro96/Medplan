@@ -26,7 +26,7 @@ const TAM = [['cel', 412, 915, 'claro'], ['escuro', 412, 915, 'escuro'], ['fold'
     await abre(); await foto('0-mais'); await p.click('[data-add=plantao]'); await p.waitForSelector('#lancar-sheet'); await foto('1-abre');
     ok(await p.isDisabled('#lz-ir'), 'botão devia esperar os dias');
     await mais(); for (const d of [5, 12, 16, 21]) await dia(d); await foto('2-marcados');
-    ok((await p.innerText('#lz-ir')).trim() === 'Lançar 4', 'texto do botão ' + await p.innerText('#lz-ir'));
+    ok((await p.innerText('#lz-ir')).trim() === 'Lançar', 'texto do botão ' + await p.innerText('#lz-ir'));
     await p.click('#lz-pag'); await foto('3-pagamento'); await p.click('.lz-topo .lz-ib'); await p.waitForTimeout(300);
     ok(await p.locator('.lz-dias .on').count() === 4, 'voltar perdeu os dias');
     await p.click('#lz-ir'); await p.waitForTimeout(700); let d = await dados();
