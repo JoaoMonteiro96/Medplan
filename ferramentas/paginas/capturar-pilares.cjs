@@ -2,10 +2,8 @@
 // Salva ferramentas/saida/pilares/*.png e grava conheca/img/p-agenda.webp, p-recebimentos.webp e p-hoje.webp (precisa do Python com PIL).
 process.env.TZ = 'America/Bahia';
 const path = require('path'), fs = require('fs'), { execFileSync } = require('child_process'); const { chromium } = require('playwright'); const { servidor, irPara } = require('../comum.cjs');
-const { HOJE, D } = require('./guia-dados.cjs');
+const { HOJE, D2: D } = require('./guia-dados.cjs'); // a UPA Girassol passou do dia de cair: a tela mostra o atraso e o botão Cobrar
 const OUT = path.join(__dirname, '..', 'saida', 'pilares'), IMG = path.join(__dirname, '../../conheca/img'); fs.mkdirSync(OUT, { recursive: true });
-// dois plantões que já passaram do dia de cair, para a tela mostrar o atraso e o botão Cobrar
-D.shifts = D.shifts.map((s) => (s.payDate === HOJE && !s.recebido ? { ...s, payDate: s.vinculoId === 'v3' ? '2026-12-09' : '2026-12-12' } : s));
 (async () => {
   const s = await servidor(), nav = await chromium.launch({ args: ['--lang=pt-BR'], env: { ...process.env, LANG: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' } });
   const abre = async () => { const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });

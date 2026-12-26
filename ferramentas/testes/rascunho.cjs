@@ -18,11 +18,10 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   const p = await abre(arq);
   ok(await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('700 20px Gabarito') && [...document.images].every((i) => i.src.startsWith('data:')); }), 'letras e imagens dentro do arquivo');
   // texto: abertura (com negrito ao lado), aba e pergunta
-  await p.locator('h1').click(); await p.locator('#ed #texto').fill('Seu plantão vira dinheiro na data certa.');
-  ok((await p.locator('h1').innerText()) === 'Seu plantão vira dinheiro na data certa.', 'título trocado na hora');
+  await p.locator('h1 .f1').click(); await p.locator('#ed #texto').fill('Seu plantão vira dinheiro na data certa.');
+  ok((await p.locator('h1 .f1').innerText()) === 'Seu plantão vira dinheiro na data certa.', 'título trocado na hora');
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-texto.png') });
-  await p.locator('.h .s b').click(); await p.locator('#ed #texto').fill('Cada hospital, uma data <teste>');
-  ok((await p.locator('.h .s').innerText()).includes('O Sallos mostra sua escala'), 'o resto da frase ficou');
+  await p.locator('.h .s').click(); await p.locator('#ed #texto').fill('Cada hospital, uma data <teste>');
   await p.locator('#agenda h3').click(); await p.locator('#ed #texto').fill('Sua escala num lugar só.'); ok((await p.locator('#agenda h3').innerText()) === 'Sua escala num lugar só.', 'título de uma das três telas');
   await p.locator('.faq summary').first().click(); await p.locator('#ed #texto').fill('Quanto custa?');
   ok(await p.locator('.faq details').first().evaluate((d) => d.open), 'respostas abertas para editar');
@@ -36,14 +35,14 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   await bt(p, 'cores'); await p.locator('#ed #cor-verde').fill('#77cc88'); ok(await p.locator('#ed .av').isVisible(), 'avisa letra difícil de ler');
   await p.locator('#ed #cor-verde').fill('#0b5c8a'); ok(!(await p.locator('#ed .av').isVisible()), 'cor boa sem aviso');
   ok((await p.locator('.bag .gr svg').first().evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página');
-  await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0)); await p.locator('#trio .cel img[data-f=p-agenda]').click(); await p.locator('#ed #arquivo').setInputFiles(path.join(RAIZ, 'conheca/img/compartilhar.jpg')); await p.waitForTimeout(500);
+  await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0)); await p.locator('#agenda img[data-f=p-agenda]').click(); await p.locator('#ed #arquivo').setInputFiles(path.join(RAIZ, 'conheca/img/compartilhar.jpg')); await p.waitForTimeout(500);
   ok((await p.evaluate(() => Object.keys(window.__rascunho.estado().g))).join() === 'p-agenda', 'imagem trocada');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
   // desfazer: o recado e depois a imagem
   await bt(p, 'desf'); await bt(p, 'desf'); ok(await p.evaluate(() => !window.__rascunho.estado().r && !window.__rascunho.estado().g['p-agenda']), 'desfazer');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
   // celular e pronto
-  await bt(p, 'cel'); const f = p.frameLocator('#ed iframe'); ok((await f.locator('h1').innerText()) === 'Seu plantão vira dinheiro na data certa.' && (await f.locator('#ed').count()) === 0, 'prévia no celular');
+  await bt(p, 'cel'); const f = p.frameLocator('#ed iframe'); ok((await f.locator('h1 .f1').innerText()) === 'Seu plantão vira dinheiro na data certa.' && (await f.locator('#ed').count()) === 0, 'prévia no celular');
   if (fotos) { await p.waitForTimeout(600); await p.screenshot({ path: path.join(fotos, 'ras-celular.png') }); }
   await bt(p, 'ver'); ok(!(await p.locator('.faq details').first().evaluate((d) => d.open)), 'pronto: perguntas fechadas'); await p.locator('.faq summary').nth(1).click(); ok(await p.locator('.faq details').nth(1).evaluate((d) => d.open), 'pronto: pergunta abre'); await bt(p, 'ver');
   await bt(p, 'lista'); ok((await p.locator('#ed .j li').count()) === 9, 'lista de mudanças: ' + (await p.locator('#ed .j li').count()));
@@ -51,7 +50,7 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   ok(!p.erros.length, 'sem erro: ' + p.erros); ok(!p.fora.length, 'nada pedido à internet: ' + p.fora);
   // reabrir o arquivo salvo em outro computador e salvar de novo
   const r = await abre(novo, { width: 390, height: 844 });
-  ok((await r.locator('h1').innerText()) === 'Seu plantão vira dinheiro na data certa.' && (await r.locator('.h .s b').innerText()) === 'Cada hospital, uma data <teste>', 'arquivo salvo reabre com as mudanças');
+  ok((await r.locator('h1 .f1').innerText()) === 'Seu plantão vira dinheiro na data certa.' && (await r.locator('.h .s').innerText()) === 'Cada hospital, uma data <teste>', 'arquivo salvo reabre com as mudanças');
   ok((await r.evaluate(() => document.querySelectorAll('#ed').length)) === 1 && !r.erros.length, 'um só modo de edição ' + r.erros);
   ok((await r.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'celular sem sair da tela');
   const l = execFileSync('python3', ['-I', PY, 'ler', novo]).toString();

@@ -37,7 +37,7 @@ def fazer(saida):
     def foto(m):
         imgs[m[1]] = "data:image/webp;base64," + b64(f"conheca/img/{m[1]}.webp")
         return f'data-f="{m[1]}"'
-    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 23, len(imgs)
+    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 20, len(imgs)  # telas iguais usam um arquivo só
     s = re.sub(r'href="/', 'href="https://sallos.com.br/', s)
     fim = '<!-- Daqui para baixo: letras, imagens e o modo de edição. Não precisa mexer. -->\n'
     fim += f'<style id="letras">{letras}</style>\n<script data-ed id="cores" type="application/json">{json.dumps(CORES, ensure_ascii=False)}</script>\n'
