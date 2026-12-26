@@ -50,5 +50,13 @@ const vinte4 = async (p) => { await p.evaluate(() => [...document.querySelectorA
     // 5) repetição antiga, que ia só 6 meses à frente, completa sozinha até o fim do ano; a encerrada não
     X = await abrir((d) => { d.vinculos = [V([{ ...F('sq', [3], QUA), ate: mais(QUA, 70) }, { ...F('fx', [5], SEX), fim: mais(SEX, 14) }])]; d.shifts = serie('sq', QUA); }); g = await G(X.p); const f5 = (h.getMonth() + 1 >= 11 ? h.getFullYear() + 1 : h.getFullYear()) + '-12-31', q5 = g.s.filter((x) => x.serie === 'sq').map((x) => x.date).sort(); ok(mais(q5[q5.length - 1], 14) > f5 && g.f.find((x) => x.id === 'sq').ate === f5 && !g.s.some((x) => x.serie === 'fx'), 'repetição que já existia vai até o fim do ano (' + q5.length + ', último ' + q5[q5.length - 1] + ')'); await X.ctx.close();
   }));
+  // 6) vale para os sete dias da semana: um plantão semanal em cada dia, no mesmo hospital; muda um dia, os outros seis ficam
+  const NOMES = ['Todos os domingos', 'Todas as segundas', 'Todas as terças', 'Todas as quartas', 'Todas as quintas', 'Todas as sextas', 'Todos os sábados'];
+  const umDia = async (wd) => {
+    const X = await abrirApp(nav, s.url, { largura: 412, altura: 915, tema: 'claro', escala: 1, mexer: (d) => { limpa(d); d.vinculos = [V([0, 1, 2, 3, 4, 5, 6].map((k) => ({ id: 'd' + k, dias: [k], cada: 1, inicio: acha(k), gross: 1500, hours: 12, prazo: -10, periodo: 'SD', ate: mais(acha(k), 900) })))]; d.shifts = [0, 1, 2, 3, 4, 5, 6].flatMap((k) => [0, 1, 2, 3].map((n) => PL('d' + k + 'n' + n, mais(acha(k), 7 * n), { serie: 'd' + k }))); } }), p = X.p;
+    await irPara(p, 'calendario'); await p.click('button[aria-label="Próximo mês"]'); await p.waitForTimeout(500); await abre(p, acha(wd)); await vinte4(p); const bt = await p.innerText('[data-todos]'); await p.click('[data-todos]'); await p.waitForTimeout(900); const g = await G(p);
+    ok(bt.startsWith(NOMES[wd]) && [0, 1, 2, 3, 4, 5, 6].every((k) => conta(g.s, k, (x) => x.hours === (k === wd ? 24 : 12)).join() === '4,4' && g.f.find((f) => f.id === 'd' + k).hours === (k === wd ? 24 : 12)), bt + ': muda só esse dia, os outros seis ficam'); await X.ctx.close();
+  };
+  for (const l of [[0, 1, 2, 3], [4, 5, 6]]) await Promise.all(l.map(umDia));
   await nav.close(); s.fechar(); console.log(ruins ? ruins + ' erro(s)' : 'Tudo certo'); process.exit(ruins ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });
