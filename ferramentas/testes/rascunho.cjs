@@ -22,32 +22,31 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   ok((await p.locator('h1').innerText()) === 'Seu plantão vira dinheiro na data certa.', 'título trocado na hora');
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-texto.png') });
   await p.locator('.h .s b').click(); await p.locator('#ed #texto').fill('Cada hospital, uma data <teste>');
-  ok((await p.locator('.h .s').innerText()).includes('O Sallos mostra o que cai'), 'o resto da frase ficou');
-  await p.locator('#t1').click(); ok(await p.locator('.cart h3', { hasText: 'Planeja suas férias' }).isVisible(), 'aba troca no modo de edição');
+  ok((await p.locator('.h .s').innerText()).includes('O Sallos mostra sua escala'), 'o resto da frase ficou');
+  await p.locator('#agenda h3').click(); await p.locator('#ed #texto').fill('Sua escala num lugar só.'); ok((await p.locator('#agenda h3').innerText()) === 'Sua escala num lugar só.', 'título de uma das três telas');
   await p.locator('.faq summary').first().click(); await p.locator('#ed #texto').fill('Quanto custa?');
   ok(await p.locator('.faq details').first().evaluate((d) => d.open), 'respostas abertas para editar');
-  // o final não é sobrescrito pela conta enquanto edita
   await p.locator('#fim').click(); await p.locator('#ed #texto').fill('Veja quem te deve.'); await p.keyboard.press('Escape');
-  await p.locator('#pl').fill('20'); ok((await p.locator('#fim').innerText()) === 'Veja quem te deve.', 'convite final mantido');
+  ok((await p.locator('#fim').innerText()) === 'Veja quem te deve.', 'convite final trocado');
   // partes, cor, imagem, recado
   await bt(p, 'partes'); await p.locator('#ed [aria-label^="Subir: E ele ainda"]').click(); await p.locator('#ed [aria-label^="Subir: E ele ainda"]').click(); await p.locator('#ed li', { hasText: 'A gente criou' }).getByText('Esconder').click();
   const ordem = () => p.$$eval('main > section', (l) => l.filter((s) => s.offsetHeight).map((s) => s.querySelector('h2').textContent.slice(0, 12)));
-  const o1 = await ordem(); ok(o1.findIndex((x) => x.startsWith('E ele ainda ')) < o1.findIndex((x) => x.startsWith('Quanto isso ')) && !o1.some((x) => x.startsWith('A gente crio')), 'ordem e parte escondida: ' + o1);
+  const o1 = await ordem(); ok(o1.findIndex((x) => x.startsWith('E ele ainda ')) < o1.findIndex((x) => x.startsWith('Você deu o p')) && !o1.some((x) => x.startsWith('A gente crio')), 'ordem e parte escondida: ' + o1);
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-partes.png') });
   await bt(p, 'cores'); await p.locator('#ed #cor-verde').fill('#77cc88'); ok(await p.locator('#ed .av').isVisible(), 'avisa letra difícil de ler');
   await p.locator('#ed #cor-verde').fill('#0b5c8a'); ok(!(await p.locator('#ed .av').isVisible()), 'cor boa sem aviso');
-  ok((await p.locator('.tmp').evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página');
-  await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0)); await p.locator('#leque .cel img[data-f=t-deve]').click(); await p.locator('#ed #arquivo').setInputFiles(path.join(RAIZ, 'conheca/img/compartilhar.jpg')); await p.waitForTimeout(500);
-  ok((await p.evaluate(() => Object.keys(window.__rascunho.estado().g))).join() === 't-deve', 'imagem trocada');
+  ok((await p.locator('#agenda .pq svg').evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página');
+  await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0)); await p.locator('#trio .cel img[data-f=p-agenda]').click(); await p.locator('#ed #arquivo').setInputFiles(path.join(RAIZ, 'conheca/img/compartilhar.jpg')); await p.waitForTimeout(500);
+  ok((await p.evaluate(() => Object.keys(window.__rascunho.estado().g))).join() === 'p-agenda', 'imagem trocada');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
   // desfazer: o recado e depois a imagem
-  await bt(p, 'desf'); await bt(p, 'desf'); ok(await p.evaluate(() => !window.__rascunho.estado().r && !window.__rascunho.estado().g['t-deve']), 'desfazer');
+  await bt(p, 'desf'); await bt(p, 'desf'); ok(await p.evaluate(() => !window.__rascunho.estado().r && !window.__rascunho.estado().g['p-agenda']), 'desfazer');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
   // celular e pronto
   await bt(p, 'cel'); const f = p.frameLocator('#ed iframe'); ok((await f.locator('h1').innerText()) === 'Seu plantão vira dinheiro na data certa.' && (await f.locator('#ed').count()) === 0, 'prévia no celular');
   if (fotos) { await p.waitForTimeout(600); await p.screenshot({ path: path.join(fotos, 'ras-celular.png') }); }
   await bt(p, 'ver'); ok(!(await p.locator('.faq details').first().evaluate((d) => d.open)), 'pronto: perguntas fechadas'); await p.locator('.faq summary').nth(1).click(); ok(await p.locator('.faq details').nth(1).evaluate((d) => d.open), 'pronto: pergunta abre'); await bt(p, 'ver');
-  await bt(p, 'lista'); ok((await p.locator('#ed .j li').count()) === 8, 'lista de mudanças: ' + (await p.locator('#ed .j li').count()));
+  await bt(p, 'lista'); ok((await p.locator('#ed .j li').count()) === 9, 'lista de mudanças: ' + (await p.locator('#ed .j li').count()));
   const [dl] = await Promise.all([p.waitForEvent('download'), bt(p, 'salvar')]); const novo = path.join(T, dl.suggestedFilename()); await dl.saveAs(novo);
   ok(!p.erros.length, 'sem erro: ' + p.erros); ok(!p.fora.length, 'nada pedido à internet: ' + p.fora);
   // reabrir o arquivo salvo em outro computador e salvar de novo

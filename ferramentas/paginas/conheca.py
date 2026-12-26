@@ -1,20 +1,28 @@
 # Gera conheca/index.html a partir de ferramentas/paginas/conheca-molde.html e das listas abaixo.
 # Uso, na raiz: python3 ferramentas/paginas/conheca.py ferramentas/paginas/conheca-molde.html conheca/index.html
-# Os textos das seções ficam no molde; aqui ficam as abas das telas, a conversa entre médicos, as falas dos sócios e as perguntas.
-# As fotos das telas (conheca/img/t-*.webp) saem de: node ferramentas/paginas/capturar-conheca.cjs
+# Os textos das seções ficam no molde; aqui ficam as três telas principais, o resto citado, a simulação, as falas dos sócios e as perguntas.
 import html, json, sys
 e = lambda x: html.escape(x, quote=False)
 
 # O botão leva para criar a conta.
 LINK_COMECAR = "/"
 
-# "E ele ainda faz isso por você": só o que a simulação e a conversa não mostram (Cobrar e Falar estão na conversa). (foto, aba, título, frase); a última é a do computador.
-ABAS = [
- ('ferias', 'Férias', 'Planeja suas férias', 'Quantos plantões passar, quanto deixa de receber e se as contas continuam pagas.'),
- # com duas telas: cada linha é (foto, título, frase) e troca a tela do celular
- ('cotacoes', 'Investimentos', 'Acompanha sua carteira', [('cotacoes', 'Cotação a cada 5 minutos', 'Sozinha, durante o pregão'), ('dividendos', 'Dividendo na sua receita', 'Entra sozinho, junto com os plantões')]),
- ('impostos', 'Impostos', 'Estima o imposto', 'Quanto separar do que já caiu, em reais.'),
- ('ano', 'Computador', 'Mostra o ano inteiro', 'Mês a mês, com calma, na tela grande.'),
+# As três telas que o médico mais abre (pelo relatório de uso) são o foco da página: (foto, nome, pergunta do colega, resposta, frase).
+# Fotos conheca/img/p-*.webp: node ferramentas/paginas/capturar-pilares.cjs
+PILARES = [
+ ('agenda', 'Agenda', 'Quem pega sexta e domingo?', 'Pegou? Já está na agenda.', 'Plantão e cargo fixo num calendário só, com o valor e o dia em que cai.'),
+ ('recebimentos', 'Recebimentos', 'A UPA já pagou?', 'Saiba quem te deve.', 'Cada plantão tem o dia de cair. Atrasou? Você cobra num toque.'),
+ ('hoje', 'Hoje', 'Sobrou quanto esse mês?', 'Seu mês numa tela.', 'O que já caiu, o que vence e quanto sobra.'),
+]
+
+# "E ele ainda faz isso por você": o resto do app, só citado (nome, uma frase, desenho do ícone). Sem telas, para a página não ficar comprida.
+MAIS = [
+ ('Contas', 'Nenhum boleto vence escondido.', '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15.5 14.5h2.5"/>'),
+ ('Impostos', 'Quanto separar do que já caiu.', '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9.5 9.5h.01M14.5 14.5h.01M15 9l-6 6"/>'),
+ ('Investimentos', 'Cotação a cada 5 minutos, durante o pregão.', '<path d="M4 20h16M5.5 15.5l4.5-4.5 3 3 5.5-6.5"/><path d="M15 7.5h3.5V11"/>'),
+ ('Férias', 'Quanto deixa de receber e se as contas fecham.', '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>'),
+ ('Sallos Voice', 'Saiu do plantão? É só falar.', '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>'),
+ ('No computador', 'O ano inteiro, mês a mês.', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'),
 ]
 
 # Quem fez: as falas dos dois, com as palavras deles. Sem textos grandes. A linha dos três pontos saiu em 26/12/2026 (repetia as falas).
@@ -63,29 +71,13 @@ FAQ = [
  ('O Sallos usa inteligência artificial?', 'Só no Sallos Voice e em Sua semana. No Voice vão a sua frase e os nomes dos seus hospitais; em Sua semana, só números. Nada entra no app sem você confirmar.'),
 ]
 
-# "E ele ainda faz isso por você" em cartões que deslizam; cada cartão tem a frase e a tela inteira (26/12/2026)
-abas = "".join(f'<button type="button" id="t{i}" aria-controls="c{i}" aria-pressed="{"true" if i == 0 else "false"}">{e(a[1])}</button>' for i, a in enumerate(ABAS))
-duas = lambda l: '<div class="duo" role="group" aria-label="Trocar a tela">' + "".join(f'<button type="button" aria-pressed="{"true" if k == 0 else "false"}"><b>{e(x[1])}</b><small>{e(x[2])}</small></button>' for k, x in enumerate(l)) + '</div>'
-def cartao(i, a):
-    l = a[3] if isinstance(a[3], list) else [(a[0], a[1])]
-    if i == len(ABAS) - 1: tela = f'<img class="pcv" data-src="img/t-{a[0]}.webp" width="2160" height="1350" alt="A Visão do ano no computador (dados de exemplo)">'
-    else: tela = '<div class="cel">' + "".join(f'<img data-src="img/t-{x[0]}.webp" width="780" height="1688" alt="Tela {e(x[1])} (dados de exemplo)"{" hidden" if k else ""}>' for k, x in enumerate(l)) + '</div>'
-    return f'<article class="cart k{(1, 2, 3, 5)[i]}" id="c{i}"><div class="ci"><div class="txt"><h3>{e(a[2])}</h3>{duas(a[3]) if isinstance(a[3], list) else "<p>" + e(a[3]) + "</p>"}</div>{tela}</div></article>'
-cartoes = "".join(cartao(i, a) for i, a in enumerate(ABAS))
-# abertura: as telas que se revezam no leque, a do meio primeiro na leitura (foto, nome, luz de fundo)
-LEQUE = [('g-07', 'Plantões'), ('g-08', 'Hoje'), ('t-deve', 'Quem me deve'), ('g-11', 'Contas'), ('g-15', 'Investimentos')]
-leque = "".join(f'<div class="cel" style="--k:{i - 2}"><img src="img/{f}.webp"{" fetchpriority=high" if i == 2 else ""} width="780" height="1688" alt="Tela {e(n)} (dados de exemplo)"></div>' for i, (f, n) in enumerate(LEQUE))
-luzes = "".join(f'<i class="{"on" if i == 2 else ""}"></i>' for i in range(len(LEQUE)))
-# história: a conversa entre médicos, com o app respondendo ao lado (pergunta do colega, resposta, tela conheca/img/c-*.webp).
-# Os plantões são os mesmos dos grupos do começo da página. Telas e o que fica aceso (conversa.json): capturar-conversa.cjs
-CONVERSA = [
- ('A UPA já pagou?', 'Só a sexta. O domingo eu já cobrei.', 'cobrar'),
- ('Dá trabalho lançar?', 'Eu falo e pronto.', 'voz'),
- ('Que app é esse?', 'Sallos. Foi um médico que fez.', 'hoje'),
-]
-aceso = json.load(open(__file__.replace("conheca.py", "conversa.json"), encoding="utf-8"))
-falas = "".join(f'<div class="bal">{e(q)}</div><div class="bal d"><span>{e(r)}</span></div>' for q, r, _ in CONVERSA)
-ctelas = "".join(f'<img src="img/c-{t}.webp" loading="lazy" width="780" height="1688" alt="">' for *_, t in CONVERSA) + "".join('<i class="ace" style="left:{}%;top:{}%;width:{}%;height:{}%"></i>'.format(*aceso[t]) for *_, t in CONVERSA if t in aceso)
+GRUPO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3 19a6 6 0 0 1 12 0M16 6.4a3 3 0 0 1 0 5.4M17.5 14a6 6 0 0 1 3.5 5"/></svg>'
+# abertura: as três telas lado a lado, a Hoje no meio
+TRIO = [('agenda', -1), ('hoje', 0), ('recebimentos', 1)]
+nome = {p[0]: p[1] for p in PILARES}
+trio = "".join(f'<div class="cel" style="--k:{k}"><img src="img/p-{f}.webp"{" fetchpriority=high" if k == 0 else ""} width="780" height="1688" alt="Tela {e(nome[f])} (dados de exemplo)"></div>' for f, k in TRIO)
+pilares = "".join(f'<article class="pil p{i + 1}" id="{f}"><div class="pt"><p class="pq">{GRUPO}<span>{e(q)}</span></p><h3>{e(t)}</h3><p class="ps">{e(x)}</p></div><div class="cel"><img src="img/p-{f}.webp" loading="lazy" width="780" height="1688" alt="Tela {e(n)} (dados de exemplo)"></div></article>' for i, (f, n, q, t, x) in enumerate(PILARES))
+mais = "".join(f'<li><svg viewBox="0 0 24 24" aria-hidden="true">{d}</svg><div><b>{e(n)}</b>{e(x)}</div></li>' for n, x, d in MAIS)
 donos = "".join(f'<figure><blockquote>“{e(f)}”</blockquote><figcaption><i aria-hidden="true">{e(s)}</i><span><b>{e(n)}</b>{e(q)}</span></figcaption></figure>' for f, n, q, s in DONOS)
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)
 
@@ -95,8 +87,8 @@ for g, (n, q, ps, f) in zip(guia["etapas"], ETAPAS): assert len(g["pts"]) == len
 passos = {"t": guia["telas"], "e": [{"n": n, "q": q, "i": g["telas"], "p": [[r, a, b] for r, (a, b) in zip(g["pts"], ps)], "f": f} for g, (n, q, ps, f) in zip(guia["etapas"], ETAPAS)]}
 telas_l = "".join(f'<img {"src" if i == 0 else "data-src"}="img/g-{i:02d}.webp"{" loading=lazy" if i == 0 else ""} width="780" height="1688" alt=""{" class=on" if i == 0 else ""}>' for i in range(len(guia["telas"])))
 etapas = "".join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}"><i>{i + 1}</i><span>{e(x[0])}<small>{e(x[1])}</small></span></button>' for i, x in enumerate(ETAPAS))
-for k, v in {"<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")), "<!--ABAS-->": abas, "<!--CARTOES-->": cartoes, "<!--LEQUE-->": leque, "<!--LUZES-->": luzes, "<!--FALAS-->": falas, "<!--CTELAS-->": ctelas, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
+for k, v in {"<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")), "<!--TRIO-->": trio, "<!--PILARES-->": pilares, "<!--MAIS-->": mais, "<!--DONOS-->": donos, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 open(sys.argv[2], "w", encoding="utf-8").write(tpl)
-print(len(ABAS), "telas,", len(FAQ), "perguntas")
+print(len(PILARES), "telas principais,", len(MAIS), "citadas,", len(FAQ), "perguntas")

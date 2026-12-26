@@ -5,7 +5,8 @@
 import base64, hashlib, json, os, re, sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-CORES = [("verde", "Verde principal", "#15803D"), ("limao", "Verde-limão (botões e destaques)", "#D4F871"), ("claro", "Fundo verde-claro", "#EAF6DD"), ("creme", "Fundo creme", "#FFF6CF"), ("texto", "Texto", "#0F2219")]
+# os nomes daqui não podem ser iguais aos das cores do molde (--v, --lm, --noite, --nevoa, --tinta), senão a cor aponta para ela mesma
+CORES = [("verde", "Verde principal", "#15803D"), ("limao", "Verde-limão (botões e destaques)", "#D4F871"), ("escuro", "Verde-escuro (fundos)", "#052419"), ("fundo", "Fundo cinza-claro", "#F1F5F2"), ("texto", "Texto", "#0F2219")]
 b64 = lambda p: base64.b64encode(open(os.path.join(RAIZ, p), "rb").read()).decode()
 
 
@@ -36,9 +37,8 @@ def fazer(saida):
     def foto(m):
         imgs[m[1]] = "data:image/webp;base64," + b64(f"conheca/img/{m[1]}.webp")
         return f'data-f="{m[1]}"'
-    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 29, len(imgs)
+    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 23, len(imgs)
     s = re.sub(r'href="/', 'href="https://sallos.com.br/', s)
-    s = troca(s, "if(e){$('fim')", "if(e&&!window.__editando){$('fim')", 1)
     fim = '<!-- Daqui para baixo: letras, imagens e o modo de edição. Não precisa mexer. -->\n'
     fim += f'<style id="letras">{letras}</style>\n<script data-ed id="cores" type="application/json">{json.dumps(CORES, ensure_ascii=False)}</script>\n'
     fim += f'<script data-ed id="imagens" type="application/json">{json.dumps(imgs)}</script>\n<script data-ed id="estado" type="application/json">{{}}</script>\n'
