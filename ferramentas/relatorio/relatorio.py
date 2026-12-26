@@ -15,6 +15,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.utils import simpleSplit
 from reportlab.pdfgen import canvas
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -229,12 +230,15 @@ def montar(r, saida, extras=None):
         y -= 20
 
     usadas = {l["tela"] for l in r["por_tela"]}
-    paradas = [n for k, n in TELAS.items() if k not in usadas and "antiga" not in n]
+    paradas = [n for k, n in TELAS.items() if k not in usadas and k[0] != "_" and "antiga" not in n]
     if paradas and y > 70:
         y -= 18
         c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, "Telas que ninguém abriu no período")
         y -= 15
-        c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, ", ".join(paradas))
+        c.setFillColor(CINZA); c.setFont("Texto", 10)
+        for linha in simpleSplit(", ".join(paradas), "Texto", 10, W - 2 * M):
+            if y < 40: break
+            c.drawString(M, y, linha); y -= 13
 
     agora = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3)))
     def rodape():
@@ -450,7 +454,7 @@ def pagina_telas(c, r30, W, H, M):
     for l in linhas:
         c.setStrokeColor(LINHA); c.line(M, y, W - M, y)
         y -= passo - 7
-        c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, TELAS.get(l["tela"], l["tela"])[:28])
+        c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, TELAS.get(l["tela"], l["tela"])[:32])
         c.setFillColor(VERDE_FUNDO); c.roundRect(bar_x, y - 1, bar_w, 8, 4, fill=1, stroke=0)
         c.setFillColor(VERDE2); c.roundRect(bar_x, y - 1, max(8, bar_w * min(1, l["aparelhos"] / max(1, tot))), 8, 4, fill=1, stroke=0)
         c.setFillColor(TINTA); c.setFont("Numero", 10)
@@ -463,7 +467,10 @@ def pagina_telas(c, r30, W, H, M):
         y -= 20
         c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, "Ninguém abriu em 30 dias")
         y -= 15
-        c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, ", ".join(paradas))
+        c.setFillColor(CINZA); c.setFont("Texto", 10)
+        for linha in simpleSplit(", ".join(paradas), "Texto", 10, W - 2 * M):
+            if y < 40: break
+            c.drawString(M, y, linha); y -= 13
 
 
 def main():
