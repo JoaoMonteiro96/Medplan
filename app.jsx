@@ -2770,61 +2770,8 @@ function ValorCaiuSheet({ v, onSalvar, onClose }) {
     </div>
   );
 }
-// 25/12/2026: data de nascimento digitada (dd/mm/aaaa, teclado de números) no lugar do calendário do celular: chegar em 1990 rolando o
-// calendário leva uns 15 s; digitar 8 números leva 4. Guarda como antes (AAAA-MM-DD) e aceita esse formato colado ou preenchido pelo celular.
-function DataDigitada({ value, onChange, ...resto }) {
-  const paraTela = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "");
-  const [txt, setTxt] = useState(() => paraTela(value));
-  useEffect(() => { if (/^\d{4}-\d{2}-\d{2}$/.test(value || "") && paraTela(value) !== txt) setTxt(paraTela(value)); }, [value]);
-  const mudar = (cru) => {
-    const iso = /^\s*(\d{4})-(\d{2})-(\d{2})\s*$/.exec(cru);
-    const d = iso ? iso[3] + iso[2] + iso[1] : String(cru).replace(/\D/g, "").slice(0, 8);
-    setTxt(d.length > 4 ? d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + d.slice(4) : d.length > 2 ? d.slice(0, 2) + "/" + d.slice(2) : d);
-    let v = "";
-    if (d.length === 8) { const dia = Number(d.slice(0, 2)), mes = Number(d.slice(2, 4)), ano = Number(d.slice(4)), x = new Date(ano, mes - 1, dia); if (x.getFullYear() === ano && x.getMonth() === mes - 1 && x.getDate() === dia) v = d.slice(4) + "-" + d.slice(2, 4) + "-" + d.slice(0, 2); }
-    onChange(v);
-  };
-  return <input {...resto} type="text" inputMode="numeric" placeholder="dd/mm/aaaa" maxLength={10} value={txt} onChange={(e) => mudar(e.target.value)} />;
-}
-// quem criou a conta antes de 18/12/2026 não tem nome, nascimento e especialidade: pede uma vez (volta em 3 dias com "Agora não")
-// conta aberta pelo Google: não passou pelos campos de "Criar conta"
+// conta aberta pelo Google (a tela do código usa: quem entrou assim não tem senha no Sallos)
 const pelaGoogle = (u) => !!u && (((u.app_metadata || {}).provider === "google") || ((u.app_metadata || {}).providers || []).includes("google") || (u.user_metadata || {}).entrou_por === "google");
-function PerfilSheet({ inicial = {}, onSalvar, onDepois: depois0, obrigatorio = false }) {
-  const onDepois = obrigatorio ? () => {} : depois0;
-  useVoltar(!obrigatorio, onDepois);
-  const [nome, setNome] = useState(inicial.nome || inicial.full_name || inicial.name || ""); // quem entrou pelo Google já vem com o nome
-  const [nasc, setNasc] = useState(inicial.nascimento || "");
-  const [espec, setEspec] = useState("");
-  const [especOutra, setEspecOutra] = useState("");
-  const [msg, setMsg] = useState("");
-  const [busy, setBusy] = useState(false);
-  const hojeISO = new Date().toISOString().slice(0, 10);
-  const nascMax = (Number(hojeISO.slice(0, 4)) - 16) + hojeISO.slice(4);
-  const salvar = async () => {
-    if (nome.trim().split(/\s+/).filter(Boolean).length < 2) return setMsg("Digite seu nome completo.");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(nasc) || nasc < "1920-01-01" || nasc > nascMax) return setMsg("Digite sua data de nascimento.");
-    if (!espec) return setMsg("Escolha sua especialidade.");
-    if (espec === "Outra especialidade" && especOutra.trim().length < 3) return setMsg("Escreva qual é a sua especialidade.");
-    setBusy(true); setMsg("");
-    try { await onSalvar({ nome: nome.trim().replace(/\s+/g, " "), nascimento: nasc, especialidade: espec === "Outra especialidade" ? especOutra.trim().replace(/\s+/g, " ") : espec, especialidade_outra: espec === "Outra especialidade", perfil_em: new Date().toISOString() }); }
-    catch (e) { setMsg("Não deu para salvar agora. Confira a internet e tente de novo."); setBusy(false); }
-  };
-  return (
-    <div className="sheet-backdrop" onClick={onDepois}>
-      <div className="sheet vcaiu perfil" role="dialog" aria-modal="true" aria-label="Complete seu cadastro" id="perfil-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="sheet-handle" />
-        <div className="sheet-title">Complete seu cadastro</div>
-        <div className="vcaiu-sub">{obrigatorio ? "Falta pouco para começar. Leva 20 segundos." : "Leva 20 segundos e nos ajuda a melhorar o Sallos para a sua área."}</div>
-        <div className="field"><label htmlFor="perfil-nome">Nome completo</label><input id="perfil-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} /></div>
-        <div className="field"><label htmlFor="perfil-nasc">Data de nascimento</label><DataDigitada id="perfil-nasc" autoComplete="bday" value={nasc} onChange={setNasc} /></div>
-        <div className="field"><label htmlFor="perfil-espec">Especialidade</label><select id="perfil-espec" value={espec} onChange={(e) => setEspec(e.target.value)}><option value="" disabled>Escolha</option><option>Clínico geral</option>{ESPECIALIDADES.map((x) => <option key={x}>{x}</option>)}<option disabled>──────────</option>{ESPEC_OUTRAS.map((x) => <option key={x}>{x}</option>)}</select></div>
-        {espec === "Outra especialidade" && <div className="field"><label htmlFor="perfil-espec-outra">Qual especialidade?</label><input id="perfil-espec-outra" type="text" maxLength={60} value={especOutra} onChange={(e) => setEspecOutra(e.target.value)} placeholder="Escreva aqui" /></div>}
-        {msg && <div className="note-warn" id="perfil-msg" style={{ margin: "4px 0 10px" }}>{msg}</div>}
-        <div className="vcaiu-bt">{!obrigatorio && <button type="button" className="btn btn-ghost" id="perfil-depois" onClick={onDepois}>Agora não</button>}<button type="button" className="btn btn-primary" id="perfil-ok" disabled={busy} onClick={salvar}>{busy ? "Salvando…" : "Salvar"}</button></div>
-      </div>
-    </div>
-  );
-}
 // como cada hospital paga: prazo real e valor que veio diferente (Recebimentos)
 function ComoPaga({ lista = [] }) {
   const atrasam = lista.filter((h) => h.n >= 2 && h.atraso >= 2);
@@ -3467,7 +3414,7 @@ const AUTH_CSS = `
   .auth-card input:not([type=checkbox]) { width: 100%; box-sizing: border-box; height: 48px; border: 1px solid #D5DCE3; border-radius: 12px; padding: 0 14px; font-size: 16px; font-family: inherit; background: #fff; color: #0F172A; color-scheme: light; }
   .auth-card input:not([type=checkbox]):focus { outline: 2px solid #15803D; outline-offset: 1px; border-color: #15803D; }
   .auth-card select { width: 100%; box-sizing: border-box; height: 48px; border: 1px solid #D5DCE3; border-radius: 12px; padding: 0 34px 0 14px; font-size: 16px; font-family: inherit; color: #0F172A; color-scheme: light; -webkit-appearance: none; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23566377' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; text-overflow: ellipsis; }
-  .auth-card select.vazio, .auth-card input[type=date]:invalid { color: #94A3B8; }
+  
   .auth-card select:focus { outline: 2px solid #15803D; outline-offset: 1px; border-color: #15803D; }
   .auth-card input[type=date] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; text-align: left; line-height: 46px; }
   .auth-card input[type=date]::-webkit-date-and-time-value { text-align: left; }
@@ -3497,16 +3444,14 @@ const AUTH_CSS = `
 `;
 
 // versão dos Termos e da Política que a pessoa aceitou ao criar a conta (fica em mediplan-aceite, com a data)
-const TERMOS_VERSAO = "2026-12-22";
-// especialidades da tela "Criar conta" (ficam no cadastro, user_metadata.especialidade)
-const ESPECIALIDADES = ["Alergia e imunologia", "Anestesiologia", "Cardiologia", "Cirurgião", "Clínica médica", "Dermatologia", "Endocrinologia e metabologia", "Endoscopia", "Gastroenterologia", "Genética médica", "Geriatria", "Ginecologia e obstetrícia", "Hematologia e hemoterapia", "Homeopatia", "Infectologia", "Medicina de emergência", "Medicina de família e comunidade", "Medicina intensiva", "Medicina legal e perícia médica", "Nefrologia", "Neurocirurgia", "Neurologia", "Nutrologia", "Oftalmologia", "Oncologia clínica", "Ortopedia e traumatologia", "Otorrinolaringologia", "Patologia clínica / medicina laboratorial", "Pediatria", "Pneumologia", "Psiquiatria", "Radiologia e diagnóstico por imagem", "Radioterapia", "Reumatologia"];
-const ESPEC_OUTRAS = ["Residente", "Estudante de medicina", "Outra especialidade"];
+const TERMOS_VERSAO = "2026-12-26";
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const convite = (() => { try { return /[?&]convite=/.test(location.search); } catch (e) { return false; } })();
-  const [mode, setMode] = useState(recovery ? "nova" : convite ? "criar" : "entrar");
+  // 26/12/2026: "Criar minha conta" na /conheca vem com ?criar=1 e abre direto em Criar conta (antes caía em Entrar). Não conta como convite.
+  const [mode, setMode] = useState(() => { if (recovery) return "nova"; try { return /[?&](convite|criar)=/.test(location.search) ? "criar" : "entrar"; } catch (e) { return "entrar"; } });
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
-  const [pw2, setPw2] = useState(""); // repetir a senha (ao criar a conta e ao trocar a senha)
+  const [pw2, setPw2] = useState(""); // repetir a senha (só ao trocar a senha)
   const [verSenha, setVerSenha] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => {
@@ -3530,13 +3475,8 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const instJa = async () => { const ev = instalarEv; if (!ev) return; instalarEv = null; setPodeInst(false); try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === "accepted") { lsSet("mediplan-instalado", "1"); setInstAb(false); } } catch (e) {} };
   const instDica = !appInstalado() && typeof window !== "undefined" && window.innerWidth < 1100 && (ehIphone() || /Android/i.test(navigator.userAgent));
   const [nome, setNome] = useState("");
-  const [nasc, setNasc] = useState("");
-  const [espec, setEspec] = useState("");
-  const [especOutra, setEspecOutra] = useState(""); // "Outra especialidade": a pessoa escreve
-  const hojeISO = new Date().toISOString().slice(0, 10);
-  const nascMax = (Number(hojeISO.slice(0, 4)) - 16) + hojeISO.slice(4);
   const trocarModo = (m) => { setMode(m); setMsg(null); setPw2(""); setVerSenha(false); };
-  const repete = mode === "criar" || mode === "nova";
+  const repete = mode === "nova"; // Criar conta pede só nome, e-mail e senha (26/12/2026, pedido do João); o olho mostra a senha
   const olho = (
     <button type="button" className="auth-olho" onClick={() => setVerSenha((v) => !v)} aria-pressed={verSenha} aria-label={verSenha ? "Esconder a senha" : "Mostrar a senha"} title={verSenha ? "Esconder a senha" : "Mostrar a senha"}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z" /><circle cx="12" cy="12" r="3" />{verSenha && <line x1="3" y1="3" x2="21" y2="21" />}</svg>
@@ -3592,20 +3532,16 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
     const senhasDiferentes = () => setMsg({ err: true, text: "As duas senhas não são iguais. Digite de novo." });
     if (mode === "nova" && pw.length >= 8 && pw !== pw2) return senhasDiferentes();
     if (mode === "nova") return run(async (sb) => { if (pw.length < 8) throw new Error("at least"); const { error } = await sb.auth.updateUser({ password: pw }); if (error) throw error; setMsg({ text: "Senha alterada." }); onRecovered && onRecovered(); });
-    if (mode === "criar" && nome.trim().split(/\s+/).filter(Boolean).length < 2) return setMsg({ err: true, text: "Digite seu nome completo." });
+    if (mode === "criar" && nome.trim().length < 2) return setMsg({ err: true, text: "Digite seu nome." });
     if (!email) return setMsg({ err: true, text: "Digite seu e-mail." });
-    if (mode === "criar" && (!/^\d{4}-\d{2}-\d{2}$/.test(nasc) || nasc < "1920-01-01" || nasc > nascMax)) return setMsg({ err: true, text: "Digite sua data de nascimento." });
-    if (mode === "criar" && !espec) return setMsg({ err: true, text: "Escolha sua especialidade." });
-    if (mode === "criar" && espec === "Outra especialidade" && especOutra.trim().length < 3) return setMsg({ err: true, text: "Escreva qual é a sua especialidade." });
     if (mode === "esqueci") return run(async (sb) => { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: back }); if (error) throw error; setMsg({ text: "Enviamos um link para criar uma nova senha. Abra o e-mail neste aparelho." }); });
     if (!pw) return setMsg({ err: true, text: "Digite sua senha." });
     if (mode === "criar" && pw.length < 8) return setMsg({ err: true, text: "A senha precisa ter pelo menos 8 caracteres." });
-    if (mode === "criar" && pw !== pw2) return senhasDiferentes();
     if (mode === "criar" && !aceite) return setMsg({ err: true, text: "Marque que você leu e concorda com os Termos e a Política de privacidade." });
     if (mode === "criar") return run(async (sb) => {
       if (pw.length < 8) throw new Error("at least");
       try { localStorage.setItem("mediplan-aceite", JSON.stringify({ em: new Date().toISOString(), versao: TERMOS_VERSAO })); } catch (e) {}
-      const perfil = { nome: nome.trim().replace(/\s+/g, " "), nascimento: nasc, especialidade: espec === "Outra especialidade" ? especOutra.trim().replace(/\s+/g, " ") : espec, especialidade_outra: espec === "Outra especialidade", aceite_em: new Date().toISOString(), aceite_versao: TERMOS_VERSAO };
+      const perfil = { nome: nome.trim().replace(/\s+/g, " "), aceite_em: new Date().toISOString(), aceite_versao: TERMOS_VERSAO };
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: back, data: perfil } });
       // pediu de novo em menos de 1 minuto: a conta já existe e só falta confirmar
       const jaPediu = error && /only request this after (\d+) second/i.exec(error.message || "");
@@ -3624,7 +3560,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         <div className="auth-logo"><span><IconLogo size={30} /></span><span className="brand-nm">Sa<span>ll</span>os</span></div>
         {convite && mode === "criar" ? <p className="auth-sub" id="auth-convite"><b>Você recebeu um convite para testar o Sallos.</b><br />Crie sua conta para começar.</p>
           : mode === "confirme" ? <p className="auth-sub" id="auth-confirme"><b>Falta confirmar seu e-mail</b><br />Enviamos um link para<br /><b className="auth-mail">{email}</b></p>
-          : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : "Entre para ver seus dados em qualquer aparelho."}</p>}
+          : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : mode === "criar" ? "Crie sua conta. É gratuito na fase de testes." : "Entre para ver seus dados em qualquer aparelho."}</p>}
         {(mode === "entrar" || mode === "criar") && (
           <div className="auth-tabs">
             <button className={mode === "entrar" ? "on" : ""} onClick={() => trocarModo("entrar")}>Entrar</button>
@@ -3644,7 +3580,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
           <p className="auth-google-nota">Ao continuar com o Google, você aceita os <a href="/termos/" target="_blank" rel="noopener">Termos</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de privacidade</a>.</p>
           <div className="auth-ou" aria-hidden="true"><span>ou</span></div>
         </>)}
-        {mode === "criar" && (<><label htmlFor="auth-nome">Nome completo</label><input id="auth-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Como no seu CRM" /></>)}
+        {mode === "criar" && (<><label htmlFor="auth-nome">Nome</label><input id="auth-nome" type="text" autoComplete="name" autoCapitalize="words" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome" /></>)}
         {mode === "confirme" && (<>
           <ol className="auth-passos"><li>Abra o e-mail do Sallos. Não achou? Olhe o spam.</li><li>Toque no link do e-mail mais novo.</li><li>Volte aqui e toque em <b>Já confirmei</b>.</li></ol>
           <button type="button" className="auth-btn" id="auth-ja" disabled={busy} onClick={jaConfirmei}>{busy ? <span className="com-giro"><i className="giro claro" aria-hidden="true" />Aguarde</span> : "Já confirmei, entrar"}</button>
@@ -3654,11 +3590,6 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         </>)}
         {mode !== "confirme" && (<>
         {mode !== "nova" && (<><label htmlFor="auth-email">E-mail</label><input id="auth-email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value.trim())} placeholder="voce@email.com" /></>)}
-        {mode === "criar" && (<>
-          <div><label htmlFor="auth-nasc">Data de nascimento</label><DataDigitada id="auth-nasc" required autoComplete="bday" value={nasc} onChange={setNasc} /></div>
-          <div><label htmlFor="auth-espec">Especialidade</label><select id="auth-espec" value={espec} onChange={(e) => setEspec(e.target.value)} className={espec ? "" : "vazio"}><option value="" disabled>Escolha</option><option>Clínico geral</option>{ESPECIALIDADES.map((x) => <option key={x}>{x}</option>)}<option disabled>──────────</option>{ESPEC_OUTRAS.map((x) => <option key={x}>{x}</option>)}</select></div>
-          {espec === "Outra especialidade" && <div><label htmlFor="auth-espec-outra">Qual especialidade?</label><input id="auth-espec-outra" type="text" autoCapitalize="sentences" maxLength={60} value={especOutra} onChange={(e) => setEspecOutra(e.target.value)} placeholder="Escreva aqui" autoFocus /></div>}
-        </>)}
         {mode !== "esqueci" && (<><label htmlFor="auth-senha">{mode === "nova" ? "Nova senha" : "Senha"}</label><div className="auth-senha"><input id="auth-senha" type={verSenha ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete={mode === "entrar" ? "current-password" : "new-password"} value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder={mode === "entrar" ? "" : "mínimo 8 caracteres"} />{olho}</div></>)}
         {repete && (<><label htmlFor="auth-senha2">Repita a senha</label><div className="auth-senha"><input id="auth-senha2" type={verSenha ? "text" : "password"} autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} aria-invalid={pw2.length > 0 && pw2 !== pw ? "true" : undefined} />{olho}</div></>)}
         {mode === "criar" && <label className="auth-aceite" htmlFor="auth-aceite"><input id="auth-aceite" type="checkbox" checked={aceite} onChange={(e) => { setAceite(e.target.checked); setMsg(null); }} /><span>Li e concordo com os <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a> e a <a href="/privacidade/" target="_blank" rel="noopener">Política de privacidade</a>.</span></label>}
@@ -3952,7 +3883,6 @@ function App() {
   const [cloudCfg, setCloudCfg] = useState(() => getCloudCfg());
   const [cloudSkip, setCloudSkip] = useState(() => lsGet(CLOUD_SKIP_KEY) === "1");
   const [session, setSession] = useState(null);
-  const [perfilAb, setPerfilAb] = useState(false); // "Complete seu cadastro" para contas antigas
   // notas fiscais: troca um anexo por outro em qualquer lugar onde ele estiver
   const trocaAnexo = (fn) => {
     const lista = (l) => (Array.isArray(l) ? l.map(fn) : l);
@@ -5422,26 +5352,12 @@ function App() {
   // computador (13/12/2026): busca geral (Ctrl+K ou "/"), pergunta da Ajuda aberta pela busca e análise de um papel aberta pela busca
   const [buscaAberta, setBuscaAberta] = useState(false), [ajudaPergunta, setAjudaPergunta] = useState(""), [anlBusca, setAnlBusca] = useState(null);
   const [tourRever, setTourRever] = useState(false);
-  // quem entrou pelo Google completa o cadastro antes; o guia de abertura vem logo depois
-  const perfilGoogle = !!(session && session.user && pelaGoogle(session.user) && !(session.user.user_metadata || {}).especialidade);
   // conta nova, no celular e ainda pelo navegador: mostra como instalar uma vez só, depois do 1º plantão (25/12/2026; antes vinha logo depois da conta)
   const [comeco, setComeco] = useState(false) /* "Lance seu 1º plantão", vindo do guia */;
   useEffect(() => { if (comeco && !quickOpen) setComeco(false); }, [quickOpen]);
   // convite dos avisos (25/12/2026): fala do primeiro hospital que ainda vai pagar
   const proxPag = useMemo(() => { const hj = todayStr(); let m = null; shifts.forEach((x) => { const v = vinculoMap[x.vinculoId]; if (x.recebido || x.passado || !v) return; const data = x.payDate || pagEm(x.date, x.prazoDias || 0); if (data > hj && (!m || data < m.data)) m = { nome: v.nome, data }; }); return m; }, [shifts, vinculoMap]);
-  const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !perfilGoogle && !["loading", "auth", "saving"].includes(cloud.status);
-  // conta antiga sem especialidade: pede para completar (uma vez; "Agora não" volta em 3 dias)
-  useEffect(() => {
-    const u = session && session.user; if (!u) return;
-    const m = u.user_metadata || {}; if (m.especialidade) return;
-    // quem entrou pelo Google (20/12/2026, pedido do João): a janela vem na hora, antes do guia, e não dá para pular
-    if (pelaGoogle(u)) { const t = setTimeout(() => setPerfilAb(true), 400); return () => clearTimeout(t); }
-    if (bvAberto) return;
-    if (lsGet("mediplan-perfil-ok") === u.id) return;
-    const dep = Number(lsGet("mediplan-perfil-depois") || 0); if (dep && Date.now() - dep < 3 * 864e5) return;
-    const t = setTimeout(() => setPerfilAb(true), 2500);
-    return () => clearTimeout(t);
-  }, [session, bvAberto]);
+  const bvAberto = loaded && !bvFeito && !contab.modoApp && totalDadosApp === 0 && !["loading", "auth", "saving"].includes(cloud.status);
   // conta criada ou aberta pelo Google (20/12/2026): o aceite dos Termos, anotado no toque em "Continuar com o Google", vai para a conta
   useEffect(() => {
     const u = session && session.user; if (!u || !cloudCfg) return;
@@ -5452,14 +5368,6 @@ function App() {
     if ((u.user_metadata || {}).aceite_em) return;
     getSupabase(cloudCfg).then((sb) => sb.auth.updateUser({ data: { aceite_em: ac.em, aceite_versao: ac.versao, entrou_por: "google" } })).catch(() => {});
   }, [session]);
-  const salvarPerfil = async (d) => {
-    const sb = await getSupabase(cloudCfg);
-    const { data, error } = await sb.auth.updateUser({ data: d });
-    if (error) throw error;
-    lsSet("mediplan-perfil-ok", session.user.id); lsSet("mediplan-perfil-depois", null);
-    if (data && data.user) setSession((s) => (s ? { ...s, user: data.user } : s));
-    setPerfilAb(false); avisar("Cadastro completo. Obrigado!");
-  };
 
   const trocarModo = (m) => { setContab((p) => ({ ...p, modoApp: m })); if (m === "simples" && OCULTAS_SIMPLES.includes(activeTab)) goTab("inicio"); };
   // 20/12/2026: a tela Impostos aparece sempre no Completo (a linha "Tela Impostos" saiu das Configurações; contab.aba antigo não vale mais)
@@ -6695,7 +6603,7 @@ function App() {
     try { if (/[?&]convite=/.test(location.search)) lsSet("mediplan-veio-convite", "1"); } catch (e) {}
     if (!usoDentro) return;
     if (lsGet("mediplan-veio-convite") === "1") registrarMarco("convite");
-    try { const q = new URLSearchParams(location.search); if (q.has("convite")) { q.delete("convite"); history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash); } } catch (e) {}
+    try { const q = new URLSearchParams(location.search); if (q.has("convite") || q.has("criar")) { q.delete("convite"); q.delete("criar"); history.replaceState(history.state, "", location.pathname.replace(/^\/+/, "/") + (q.toString() ? "?" + q : "") + location.hash); } } catch (e) {}
   }, [usoDentro]);
 
   const abrirInstalar = async () => {
@@ -10928,7 +10836,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .app .vcaiu-sub{font-size:13px;color:var(--text-dim);margin:-2px 0 12px}
 .app .vcaiu .field{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
 .app .vcaiu .field>span{font-size:13px;font-weight:600}
-.app .perfil select,.app .perfil input{width:100%;box-sizing:border-box;min-width:0}.app .vcaiu-bt{display:flex;gap:10px;margin-top:6px}.app .vcaiu-bt .btn{flex:1;justify-content:center}
+.app .vcaiu-bt{display:flex;gap:10px;margin-top:6px}.app .vcaiu-bt .btn{flex:1;justify-content:center}
 .app .como-paga{padding:0;margin-top:12px}
 .app .cp-h{display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;background:none;border:0;text-align:left;color:var(--text);cursor:pointer;font:inherit}
 .app .cp-h span{display:flex;flex-direction:column;gap:2px;min-width:0}.app .cp-h b{font-size:15px;font-weight:600}.app .cp-h small{font-size:13px;color:var(--text-dim)}
@@ -11290,7 +11198,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {apagarPlId && vinculos.some((v) => v.id === apagarPlId) && <ApagarPlantoesSheet vinculo={vinculos.find((v) => v.id === apagarPlId)} shifts={shifts} onApagar={(modo) => apagarPlantoesDe(apagarPlId, modo)} onClose={() => setApagarPlId(null)} />}
       {backupPend && <BackupConfirma p={backupPend} atual={{ plantoes: shifts.length, contas: expenses.length + recurringExpenses.length, inv: investments.length }} onOk={confirmarBackup} onCancel={() => setBackupPend(null)} />}
       {feriasAberto && <FeriasSheet lista={contab.ferias || []} calcular={resumoFerias} onSalvar={salvarFerias} onApagar={apagarFerias} onTirar={tirarPlantoes} onClose={() => setFeriasAberto(false)} />}
-      {perfilAb && session && <PerfilSheet obrigatorio={perfilGoogle} inicial={(session.user && session.user.user_metadata) || {}} onSalvar={salvarPerfil} onDepois={() => { lsSet("mediplan-perfil-depois", String(Date.now())); setPerfilAb(false); }} />}
+
       {valorCaiu && <ValorCaiuSheet v={valorCaiu} onSalvar={(n) => {
         // pagamento de vários plantões: o valor que caiu é dividido pelos plantões na proporção do esperado (o último leva os centavos)
         if (valorCaiu.partes) { const ps = valorCaiu.partes, tot = ps.reduce((a, x) => a + (Number(x.esperado) || 0), 0), antes = ps.map((x) => [x.id, Number((shifts.find((y) => y.id === x.id) || {}).recebidoValor) || 0]); let resto = n;
