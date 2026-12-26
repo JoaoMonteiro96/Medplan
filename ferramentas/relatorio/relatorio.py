@@ -15,6 +15,7 @@ from reportlab.lib.colors import HexColor
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
+from reportlab.lib.utils import simpleSplit
 from reportlab.pdfgen import canvas
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -91,6 +92,7 @@ def exemplo(dias):
             "passos": {"novos": 14, "guia": 11, "plantao": 9, "conta": 6, "recebi": 4},
             "modos": {"simples": 15, "completo": 8},
             "chamam": {"ativos30": 41, "instalou": 17, "avisos": 9},
+            "lancar": {"guia_plantao": 9, "guia_ver": 4, "abriu": 12, "onde": 11, "dia": 10, "dinheiro": 10, "valor": 9, "cai": 6, "salvou": 6},
             "volta_plantao": {"com": 14, "com_base": 19, "sem": 4, "sem_base": 22, "com_semana": 9, "com_semana_base": 15, "sem_semana": 1, "sem_semana_base": 18}}
 
 
@@ -229,12 +231,15 @@ def montar(r, saida, extras=None):
         y -= 20
 
     usadas = {l["tela"] for l in r["por_tela"]}
-    paradas = [n for k, n in TELAS.items() if k not in usadas and "antiga" not in n]
+    paradas = [n for k, n in TELAS.items() if k not in usadas and k[0] != "_" and "antiga" not in n]
     if paradas and y > 70:
         y -= 18
         c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, "Telas que ninguém abriu no período")
         y -= 15
-        c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, ", ".join(paradas))
+        c.setFillColor(CINZA); c.setFont("Texto", 10)
+        for linha in simpleSplit(", ".join(paradas), "Texto", 10, W - 2 * M):
+            if y < 40: break
+            c.drawString(M, y, linha); y -= 13
 
     agora = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3)))
     def rodape():
@@ -246,6 +251,9 @@ def montar(r, saida, extras=None):
         c.showPage()
         pagina_volta(c, r, W, H, M)
         rodape()
+    lz = r.get("lancar") or {}
+    if lz.get("abriu") or lz.get("guia_plantao") or lz.get("guia_ver"):
+        c.showPage(); pagina_lancar(c, lz, W, H, M); rodape()
     if extras:
         c.showPage(); pagina_periodos(c, r, extras, W, H, M); rodape()
         r30 = extras.get(30) or {}
@@ -359,6 +367,59 @@ def pagina_volta(c, r, W, H, M):
         c.drawString(M, y, "Só conta quem abriu o app depois de 25/12/2026; nos primeiros dias o número é menor que o real.")
 
 
+def pagina_lancar(c, lz, W, H, M):
+    """Onde a pessoa para ao lançar o 1º plantão (só o passo, nunca o que foi escrito)."""
+    c.setFillColor(BRANCO); c.rect(0, 0, W, H, fill=1, stroke=0)
+    y = H - 56
+    c.setFillColor(TINTA); c.setFont("Titulo", 20); c.drawString(M, y, "Onde a pessoa para no 1º plantão")
+    y -= 18
+    c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, "Últimos 30 dias. Só o passo a que ela chegou, nunca o que escreveu.")
+    y -= 38
+
+    def linha(y, nome, val, base, obs=""):
+        bx, bw = M + 215, W - 2 * M - 215 - 80
+        c.setFillColor(TINTA); c.setFont("Forte", 10.5); c.drawString(M, y, nome)
+        c.setFillColor(VERDE_FUNDO); c.roundRect(bx, y - 2, bw, 12, 5, fill=1, stroke=0)
+        if base and val:
+            c.setFillColor(VERDE2); c.roundRect(bx, y - 2, max(12, bw * min(1, val / base)), 12, 5, fill=1, stroke=0)
+        c.setFillColor(TINTA); c.setFont("Numero", 11); c.drawRightString(W - M - 38, y, num(val))
+        c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, pct(val, base))
+        if obs:
+            c.setFillColor(DESCE); c.setFont("Texto", 9); c.drawString(M, y - 13, obs)
+        return y - 36
+
+    gp, gv = lz.get("guia_plantao", 0), lz.get("guia_ver", 0)
+    c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "No fim da abertura, a pessoa escolheu")
+    y -= 26
+    y = linha(y, "Lançar o 1º plantão", gp, gp + gv)
+    y = linha(y, "Ver o app primeiro", gv, gp + gv)
+    y -= 22
+    abriu = lz.get("abriu", 0)
+    c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "De quem abriu a tela Lançar pela 1ª vez")
+    y -= 26
+    if not abriu:
+        c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, "Ainda ninguém desde que esta contagem começou.")
+        return
+    etapas = [("Abriu a tela Lançar", "abriu"), ("Escreveu o hospital", "onde"), ("Marcou o dia", "dia"), ("Chegou na parte do dinheiro", "dinheiro"),
+              ("Escreveu o valor", "valor"), ("Disse quando cai", "cai"), ("Salvou", "salvou")]
+    ant = None
+    quedas = []
+    for nome, k in etapas:
+        v = lz.get(k, 0)
+        fora = max(0, ant - v) if ant is not None else 0
+        if fora: quedas.append((fora, nome))
+        y = linha(y, nome, v, abriu, f"{num(fora)} {'pararam' if fora > 1 else 'parou'} antes daqui" if fora else "")
+        ant = v
+    y -= 6
+    if quedas and abriu >= 5:
+        maior = max(q[0] for q in quedas); onde = [n for q, n in quedas if q == maior]
+        txt = f"Onde mais gente para: antes de \u201c{onde[0]}\u201d ({num(maior)} de {num(abriu)})."
+        c.setFillColor(VERDE_FUNDO); c.roundRect(M, y - 22, W - 2 * M, 34, 8, fill=1, stroke=0)
+        c.setFillColor(TINTA); c.setFont("Forte", 11); c.drawString(M + 14, y - 9, txt if len(onde) == 1 else f"Os pontos em que mais gente para: antes de {' e '.join(chr(8220) + n + chr(8221) for n in onde[:2])}.")
+    elif abriu < 5:
+        c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y - 6, "Ainda é pouca gente para tirar conclusão.")
+
+
 def media(a, b):
     return f"{a / b:.1f}".replace(".", ",") if b else "—"
 
@@ -450,7 +511,7 @@ def pagina_telas(c, r30, W, H, M):
     for l in linhas:
         c.setStrokeColor(LINHA); c.line(M, y, W - M, y)
         y -= passo - 7
-        c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, TELAS.get(l["tela"], l["tela"])[:28])
+        c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, TELAS.get(l["tela"], l["tela"])[:32])
         c.setFillColor(VERDE_FUNDO); c.roundRect(bar_x, y - 1, bar_w, 8, 4, fill=1, stroke=0)
         c.setFillColor(VERDE2); c.roundRect(bar_x, y - 1, max(8, bar_w * min(1, l["aparelhos"] / max(1, tot))), 8, 4, fill=1, stroke=0)
         c.setFillColor(TINTA); c.setFont("Numero", 10)
@@ -463,7 +524,10 @@ def pagina_telas(c, r30, W, H, M):
         y -= 20
         c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, "Ninguém abriu em 30 dias")
         y -= 15
-        c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, ", ".join(paradas))
+        c.setFillColor(CINZA); c.setFont("Texto", 10)
+        for linha in simpleSplit(", ".join(paradas), "Texto", 10, W - 2 * M):
+            if y < 40: break
+            c.drawString(M, y, linha); y -= 13
 
 
 def main():
