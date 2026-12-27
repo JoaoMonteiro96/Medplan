@@ -1629,6 +1629,7 @@ function comSaida(e, seletor, classe, fn, ms = 240) {
 function comAviso(fn, feito, tipo, nome, outro, volta) {
   return (silencioso) => {
     fn(); if (silencioso === true) return;
+    if (tipo === "rec" && !feito) registrarUso("_a:recebi"); // contagem anônima: só o fato, sem valor nem nome (27/12/2026)
     vibrar(feito ? 6 : [8, 40, 12]);
     const curto = String(nome || "").split(" · ")[0];
     const msg = tipo === "rec" ? (feito ? "Voltou para a receber" : "Recebido") : (feito ? "Voltou para a pagar" : "Conta paga");
@@ -2559,6 +2560,7 @@ function CobrancaCard({ vinculos = [], onSalvar, onContato }) {
 }
 function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onSalvarContato, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
+  useEffect(() => { registrarUso("_a:cobrar"); }, []); // contagem anônima: abriu a janela Cobrar (27/12/2026; sem hospital, valor nem contato)
   const [num, setNum] = useState(fmtFone(vinculo.cobrarWhats || ""));
   // celular (WhatsApp) ou e-mail (20/12/2026): a escolha fica guardada no hospital
   const [via, setVia] = useState(() => viaCobranca(vinculo)), mail = via === "email";
@@ -2569,6 +2571,7 @@ function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onSalvarContato, onC
   const trocarTom = (t) => { setTom(t); setTexto(mensagemCobranca(itens, t)); };
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const enviar = () => {
+    registrarUso("_a:cobrou");
     if (mail) { const m = String(email || "").trim().toLowerCase(); if (m !== (vinculo.cobrarEmail || "") && (!m || emailOk(m)) && onSalvarContato) onSalvarContato(vinculo.id, { cobrarEmail: m }); window.open(linkEmail(m, assuntoCobranca(itens), texto), "_self"); onClose(); return; }
     const d = soDigitos(num); if (d !== soDigitos(vinculo.cobrarWhats) && (!d || (d.length >= 10 && d.length <= 13))) onSalvarNumero(vinculo.id, d); window.open(linkWhats(d, texto), "_blank", "noopener"); onClose();
   };
@@ -3293,8 +3296,14 @@ async function enviarUso() {
   const linhas = ks.map((k) => { const [dia, tela] = k.split("|"); return { dia, tela, vezes: f[k] }; });
   usoEnviando = true;
   try {
-    const r = await fetch(CLOUD_DEFAULT.url + "/rest/v1/rpc/registrar_uso", { method: "POST", headers: { apikey: CLOUD_DEFAULT.key, Authorization: "Bearer " + CLOUD_DEFAULT.key, "Content-Type": "application/json" }, body: JSON.stringify({ p_aparelho: aparelho, p_linhas: linhas }) });
-    if (r.ok) {
+    // 27/12/2026: o servidor ignora, sem avisar, um envio com mais de 60 linhas (aparelho que juntou vários dias perdia a contagem): vai em pedaços de 50
+    linhas.sort((x, y) => (x.dia < y.dia ? -1 : x.dia > y.dia ? 1 : 0));
+    let foi = true;
+    for (let i = 0; i < linhas.length && foi; i += 50) {
+      const r = await fetch(CLOUD_DEFAULT.url + "/rest/v1/rpc/registrar_uso", { method: "POST", headers: { apikey: CLOUD_DEFAULT.key, Authorization: "Bearer " + CLOUD_DEFAULT.key, "Content-Type": "application/json" }, body: JSON.stringify({ p_aparelho: aparelho, p_linhas: linhas.slice(i, i + 50) }) });
+      foi = r.ok;
+    }
+    if (foi) {
       usoUltimo = txt;
       // os dias que já passaram não mudam mais: saem da fila; o de hoje continua contando
       try { const hoje = new Date(); const h = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`; const agora = JSON.parse(localStorage.getItem(USO_FILA) || "{}"); Object.keys(agora).forEach((k) => { if (k.split("|")[0] < h) delete agora[k]; }); localStorage.setItem(USO_FILA, JSON.stringify(agora)); } catch (e) {}
@@ -3517,7 +3526,7 @@ const AUTH_CSS = `
 `;
 
 // versão dos Termos e da Política que a pessoa aceitou ao criar a conta (fica em mediplan-aceite, com a data)
-const TERMOS_VERSAO = "2026-12-26";
+const TERMOS_VERSAO = "2026-12-27";
 // 27/12/2026: celular ou tablet que nunca usou o Sallos (sem dados e sem nunca ter passado da tela de entrar) abre em "Criar conta":
 // a caixa de instalar manda "Abra e crie a conta" e o ícone abria em "Entrar". Quem já entrou neste aparelho alguma vez (mediplan-ja-entrou,
 // que "Sair da conta" não apaga) continua vendo "Entrar". No computador continua "Entrar": ali quase sempre é quem já tem conta.
@@ -5186,7 +5195,7 @@ function App() {
         if (ex.length) setExtraRecurringIncomes((prev) => prev.map((e) => { const q = ex.filter((m) => m.id === e.id); return q.length ? meses(e, q) : e; }));
         if (av.size) setOneOffIncomes((prev) => prev.map((o) => (av.has(o.id) ? { ...o, recebido: val } : o)));
       };
-      marcar(true);
+      marcar(true); registrarUso("_a:recebi");
       const quem = [...new Set(nomes || [])].slice(0, 2).join(", ");
       return { feito: `${l.length === 1 ? "Recebido" : l.length + " recebidos"}${quem ? " · " + quem : ""}`, aviso: l.length === 1 ? `Recebido${quem ? ": " + quem : ""}` : `${l.length} recebimentos confirmados`, desfazer: () => marcar(false) };
     },
@@ -5386,7 +5395,9 @@ function App() {
   const totalDadosApp = vinculos.length + shifts.length + expenses.length + recurringExpenses.length + investments.length + oneOffIncomes.length;
   const modoApp = contab.modoApp || (totalDadosApp > 0 ? "completo" : "simples");
   // contagem anônima: modo usado no dia e primeiros passos (só o fato, nunca valores)
-  useEffect(() => { if (loaded) registrarUso("_modo:" + modoApp); }, [loaded, modoApp]);
+  // 27/12/2026: só depois que a pessoa escolheu o modo (ou já tem dados): aparelho novo contava como "Simples" antes de escolher
+  const modoValendo = !!contab.modoApp || totalDadosApp > 0;
+  useEffect(() => { if (loaded && modoValendo) registrarUso("_modo:" + modoApp); }, [loaded, modoApp, modoValendo]);
   // atalhos do ícone (segurar o ícone no Android, manifest.json "shortcuts"): ?atalho=plantao abre o cadastro de plantão, ?atalho=contas abre Contas.
   // Lê ao abrir, quando o Android devolve a tela já aberta (pageshow, volta para o app) e pela fila de abertura do Chrome (launchQueue).
   const [invAbaPedida, setInvAbaPedida] = useState(null); // aviso de dividendo tocado: abre Investimentos › Dividendos
@@ -11936,7 +11947,7 @@ function FaturamentoTab({
   const confirmar = aConfirmar.length > 0 && (
     <div className="card conf-card" id="fat-confirmar">
       <div className="conf-head"><div><h3 className="card-title">Caiu na conta?</h3><span className="card-note">{(() => { const at = aConfirmar.filter((i) => String(i.dateIso || "") < hojeIso).length; const tot = aConfirmar.length === 1 ? "1 a receber" : aConfirmar.length + " a receber"; return at ? `${tot}, ${at} com a data já passada` : `${tot} em ${MONTHS_PT[viewMonth].toLowerCase()}`; })()}</span></div>
-        {aConfirmar.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos" onClick={() => { const lista = [...aConfirmar]; lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
+        {aConfirmar.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos" onClick={() => { const lista = [...aConfirmar]; lista.forEach((x) => x.toggle(true)); registrarUso("_a:recebi"); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
       <div className="conf-list">
         {(verTodosConf ? aConfirmar : aConfirmar.slice(0, 5)).map((it) => (
           <div key={it.key} className={`conf-it ${onCobrar && it.vinculoId && String(it.dateIso || "") < hojeIso ? "tem-cob" : ""}`}>
@@ -11968,7 +11979,7 @@ function FaturamentoTab({
                   </button>
                   {aberto && (
                     <div className="fg-body">
-                      {pend.length > 1 && <button type="button" className="link-btn fg-todos" onClick={() => { const lista = [...pend]; lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Marcar os {pend.length} como recebidos</button>}
+                      {pend.length > 1 && <button type="button" className="link-btn fg-todos" onClick={() => { const lista = [...pend]; lista.forEach((x) => x.toggle(true)); registrarUso("_a:recebi"); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Marcar os {pend.length} como recebidos</button>}
                       <table className="tbl tbl-fat">
                         <thead><tr><th>Data</th><th className="hide-sm">Detalhe</th><th className="num hide-sm">Bruto</th><th className="num">Líquido</th><th>Status</th><th /></tr></thead>
                         <tbody>
@@ -12851,7 +12862,7 @@ function PrivacyCard({ discreto, setDiscreto, pinOn, onSetPin, onRemovePin, bioI
       <div className="day-panel-title"><span>Privacidade</span></div>
       <p style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 0 }}>Modo discreto: esconde todos os valores em reais deste aparelho, para você mostrar a tela sem expor o saldo.</p>
       <button className="btn btn-ghost sm" onClick={() => setDiscreto(!discreto)}>{discreto ? "Desligar modo discreto" : "Ligar modo discreto"}</button>
-      <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "16px 0 8px" }}>Ajudar a melhorar o app: envia, sem identificar você, só quais telas são abertas e até que passo você chegou no primeiro plantão. Nada do que você escreve, nenhum valor, nome ou e-mail.</p>
+      <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "16px 0 8px" }}>Ajudar a melhorar o app: envia, sem identificar você, só quais telas são abertas, até que passo você chegou no primeiro plantão e se você usou Recebi, Cobrar e o convite. Nada do que você escreve, nenhum valor, nome ou e-mail.</p>
       <button className="btn btn-ghost sm" id="cfg-uso" onClick={trocarUso}>{usoOn ? "Parar de enviar" : "Voltar a ajudar"}</button>
       <div className="cfg-legal"><a href="/privacidade/" target="_blank" rel="noopener">Política de privacidade</a><a href="/termos/" target="_blank" rel="noopener">Termos de uso</a></div>
       <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "16px 0 8px" }}>Trava com código: pede os 4 números ao abrir o app e depois de ficar fora dele por mais de 1 minuto. É uma proteção de tela neste aparelho, não substitui o bloqueio do celular.</p>

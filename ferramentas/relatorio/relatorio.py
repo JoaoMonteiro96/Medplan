@@ -4,7 +4,7 @@
 Uso:
   python3 ferramentas/relatorio/relatorio.py            # busca os números no Supabase (função resumo_uso)
   python3 ferramentas/relatorio/relatorio.py --exemplo  # usa números inventados, para ver o visual
-  --dias 3   período do relatório (padrão: 3 dias = 72 horas)
+  --dias 3   período do relatório (padrão: os 3 últimos dias completos; o dia de hoje fica para o próximo relatório)
   --saida arquivo.pdf
 
 Usa só a chave pública do app (a mesma do app.jsx). Nenhuma chave secreta.
@@ -75,7 +75,7 @@ def buscar(dias):
 
 def exemplo(dias):
     rnd = random.Random(7)
-    hoje = dt.date.today()
+    hoje = dt.date.today() - dt.timedelta(days=1)  # o relatório fecha em ontem (dia completo)
     por_dia = []
     for i in range(13, -1, -1):
         d = hoje - dt.timedelta(days=i)
@@ -85,7 +85,7 @@ def exemplo(dias):
             ("organizacao", 6, 19), ("metas", 4, 9), ("backup", 3, 4), ("investimentos", 2, 7)]
     tela = [{"tela": t, "aparelhos": a, "aberturas": v} for t, a, v in base]
     tela30 = [{"tela": t, "aparelhos": a * 2 + 3, "aberturas": v * 9} for t, a, v in base] + [{"tela": "visao", "aparelhos": 3, "aberturas": 5}]
-    return {"de": (hoje - dt.timedelta(days=dias - 1)).isoformat(), "ate": hoje.isoformat(), "dias": dias,
+    return {"v": 2, "de": (hoje - dt.timedelta(days=dias - 1)).isoformat(), "ate": hoje.isoformat(), "dias": dias,
             "aparelhos": 23, "aparelhos_antes": 19, "aberturas": 420, "aberturas_antes": 446, "novos": 4,
             "aparelhos_30": 41, "aparelhos_total": 58, "por_dia": por_dia, "por_tela": tela, "por_tela_30": tela30,
             "equipe": 3, "volta": {"d1_base": 31, "d1": 17, "d7_base": 24, "d7": 11, "d30_base": 12, "d30": 5},
@@ -93,7 +93,8 @@ def exemplo(dias):
             "modos": {"simples": 15, "completo": 8},
             "chamam": {"ativos30": 41, "instalou": 17, "avisos": 9},
             "lancar": {"guia_plantao": 9, "guia_ver": 4, "abriu": 12, "onde": 11, "dia": 10, "dinheiro": 10, "valor": 9, "cai": 6, "salvou": 6},
-            "volta_plantao": {"com": 14, "com_base": 19, "sem": 4, "sem_base": 22, "com_semana": 9, "com_semana_base": 15, "sem_semana": 1, "sem_semana_base": 18}}
+            "acoes": {"recebi": 9 * dias // 3, "cobrar": 3 * dias // 3, "cobrou": 2 * dias // 3, "indicou": 2 * dias // 3, "convite": 1 * dias // 3},
+            "volta_plantao": {"no_dia": True, "com": 14, "com_base": 19, "sem": 4, "sem_base": 22, "com_semana": 9, "com_semana_base": 15, "sem_semana": 1, "sem_semana_base": 18}}
 
 
 def data_br(s):
@@ -138,7 +139,8 @@ def montar(r, saida, extras=None):
     c.setFillColor(BRANCO_70); c.setFont("Forte", 9.5)
     c.drawString(M, H - 42, "SALLOS  ·  RELATÓRIO DE USO")
     c.setFillColor(BRANCO); c.setFont("Titulo", 24)
-    rotulo = "Últimas 72 horas" if r["dias"] == 3 else f"Últimos {r['dias']} dias"
+    novo = int(r.get("v") or 1) >= 2  # função de 27/12/2026: fecha em ontem, só dias completos
+    rotulo = (f"Últimos {r['dias']} dias completos" if novo else "Últimas 72 horas" if r["dias"] == 3 else f"Últimos {r['dias']} dias")
     c.drawString(M, H - 74, rotulo)
     c.setFillColor(BRANCO_70); c.setFont("Texto", 11)
     c.drawString(M, H - 93, periodo(r))
@@ -279,7 +281,11 @@ def pagina_volta(c, r, W, H, M):
     if r.get("equipe"):
         y -= 14
         c.drawString(M, y, f"Fora da conta: {num(r['equipe'])} aparelho(s) da equipe (marcados com sallos.com.br/?equipe=1).")
-    y -= 30
+    novo = int(r.get("v") or 1) >= 2
+    if novo:
+        y -= 14
+        c.drawString(M, y, "Desde 27/12/2026 o relatório conta só dias completos (até ontem). Não compare com os relatórios de antes.")
+    y -= 26 if novo else 30
 
     # ---- três cartões de volta ----
     v = r.get("volta") or {}
@@ -340,33 +346,56 @@ def pagina_volta(c, r, W, H, M):
         c.setFillColor(VERDE_FUNDO); c.roundRect(bx, y - 1, bw, 9, 4, fill=1, stroke=0)
         if base and val:
             c.setFillColor(VERDE2); c.roundRect(bx, y - 1, max(9, bw * min(1, val / base)), 9, 4, fill=1, stroke=0)
+        pouca = base < 20  # com pouca gente a porcentagem engana: fica só "N de M"
         c.setFillColor(TINTA); c.setFont("Numero", 10); c.drawRightString(W - M - 40, y, f"{num(val)} de {num(base)}")
-        c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, pct(val, base))
-        return y - 24
+        if not pouca:
+            c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, pct(val, base))
+        return y - 22
 
     # ---- quem lançou o 1º plantão volta mais? ----
     vp = r.get("volta_plantao")
     if vp:
-        y -= 44
-        c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "Quem lança o primeiro plantão volta mais?")
+        y -= 38
+        # 27/12/2026: só vale o plantão lançado no 1º dia de uso. Antes valia em qualquer dia, e quem voltou e só então lançou contava como "lançou e voltou".
+        nd = bool(vp.get("no_dia"))
+        c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "Quem lança o plantão já no 1º dia volta mais?" if nd else "Quem lança o primeiro plantão volta mais?")
         c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, "de quem começou há 7 dias ou mais")
-        y -= 24
-        y = barra(y, "Lançou plantão e voltou outro dia", vp.get("com", 0), vp.get("com_base", 0))
-        y = barra(y, "Não lançou e voltou outro dia", vp.get("sem", 0), vp.get("sem_base", 0))
-        y = barra(y, "Lançou plantão e voltou depois de 1 semana", vp.get("com_semana", 0), vp.get("com_semana_base", 0))
-        y = barra(y, "Não lançou e voltou depois de 1 semana", vp.get("sem_semana", 0), vp.get("sem_semana_base", 0))
+        y -= 22
+        sim, nao = ("Lançou no 1º dia", "Não lançou no 1º dia") if nd else ("Lançou plantão", "Não lançou")
+        y = barra(y, f"{sim} e voltou outro dia", vp.get("com", 0), vp.get("com_base", 0))
+        y = barra(y, f"{nao} e voltou outro dia", vp.get("sem", 0), vp.get("sem_base", 0))
+        y = barra(y, f"{sim} e voltou depois de 1 semana", vp.get("com_semana", 0), vp.get("com_semana_base", 0))
+        y = barra(y, f"{nao} e voltou depois de 1 semana", vp.get("sem_semana", 0), vp.get("sem_semana_base", 0))
 
     # ---- o que chama de volta ----
     ch = r.get("chamam")
     if ch:
-        y -= 20
+        y -= 16
         c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "Instalou e ligou os avisos")
         c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, "de quem usou nos últimos 30 dias")
-        y -= 24
+        y -= 22
         y = barra(y, "Abre pelo ícone (app instalado)", ch.get("instalou", 0), ch.get("ativos30", 0))
         y = barra(y, "Ligou os avisos do celular", ch.get("avisos", 0), ch.get("ativos30", 0))
         c.setFillColor(CINZA); c.setFont("Texto", 9)
-        c.drawString(M, y, "Só conta quem abriu o app depois de 25/12/2026; nos primeiros dias o número é menor que o real.")
+        c.drawString(M, y + 4, "Só conta quem abriu o app depois de 25/12/2026; nos primeiros dias o número é menor que o real.")
+        y -= 8
+
+    # ---- 27/12/2026: o que fizeram no período (só o fato: nunca valor, nome nem contato) ----
+    ac = r.get("acoes")
+    if ac is not None:
+        y -= 16
+        c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "O que fizeram")
+        c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, "aparelhos, no período do relatório  ·  conta da versão de 27/12/2026 em diante")
+        y -= 12
+        itens = [("Marcaram Recebi", "recebi"), ("Abriram Cobrar", "cobrar"), ("Enviaram a cobrança", "cobrou"),
+                 ("Convidaram colega", "indicou"), ("Vieram por convite", "convite")]
+        g2 = 8
+        w5, h5 = (W - 2 * M - 4 * g2) / 5, 50
+        for i, (nome, k) in enumerate(itens):
+            x = M + i * (w5 + g2)
+            c.setFillColor(VERDE_FUNDO); c.roundRect(x, y - h5, w5, h5, 8, fill=1, stroke=0)
+            c.setFillColor(CINZA); c.setFont("Forte", 8); c.drawString(x + 10, y - 17, nome)
+            c.setFillColor(TINTA); c.setFont("Numero", 18); c.drawString(x + 10, y - 39, num(ac.get(k, 0)))
 
 
 def pagina_lancar(c, lz, W, H, M):
@@ -449,21 +478,24 @@ def pagina_periodos(c, r, extras, W, H, M):
         ("Pessoas novas", lambda x: (num(x["novos"]), "")),
         ("Telas abertas", lambda x: (num(x["aberturas"]), antes(0, x["aberturas_antes"]))),
         ("Telas por pessoa", lambda x: (media(x["aberturas"], x["aparelhos"]), f"  ({media(x['aberturas_antes'], x['aparelhos_antes'])})")),
-        ("Telas por pessoa, por dia", lambda x: (media(x["aberturas"], x["aparelhos"] * x["dias"]), "")),
         ("No modo Simples", lambda x: (num((x.get("modos") or {}).get("simples", 0)), "")),
         ("No modo Completo", lambda x: (num((x.get("modos") or {}).get("completo", 0)), "")),
     ]
+    if r.get("acoes") is not None:  # só o fato: nunca valor, nome nem contato
+        ac = lambda k: (lambda x: (num((x.get("acoes") or {}).get(k, 0)) if x.get("acoes") is not None else "—", ""))
+        linhas += [("Marcaram Recebi", ac("recebi")), ("Abriram Cobrar", ac("cobrar")), ("Enviaram a cobrança", ac("cobrou")),
+                   ("Convidaram um colega", ac("indicou")), ("Vieram por convite", ac("convite"))]
     for nome, f in linhas:
         c.setStrokeColor(LINHA); c.line(M, y, W - M, y)
-        y -= 17
+        y -= 16 if len(linhas) > 8 else 17
         c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, nome)
         for i, (_, x) in enumerate(cols):
             v, a = f(x)
             wa = pdfmetrics.stringWidth(a, "Texto", 9)
             c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(x0 + (i + 1) * cw, y, a)
             c.setFillColor(TINTA); c.setFont("Numero", 10); c.drawRightString(x0 + (i + 1) * cw - wa, y, v)
-        y -= 8
-    y -= 34
+        y -= 7 if len(linhas) > 8 else 8
+    y -= 28 if len(linhas) > 8 else 34
 
     # ---- dia a dia ----
     c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, "Dia a dia")
@@ -483,7 +515,7 @@ def pagina_periodos(c, r, extras, W, H, M):
         c.setStrokeColor(LINHA); c.line(M, y, W - M, y)
         y -= 15
         c.setFillColor(TINTA if a else CINZA); c.setFont("Forte", 10)
-        c.drawString(M, y, f"{SEMANA[d.weekday()]}, {d.day:02d}/{d.month:02d}" + ("  (hoje)" if d == hoje else ""))
+        c.drawString(M, y, f"{SEMANA[d.weekday()]}, {d.day:02d}/{d.month:02d}" + ("  (hoje)" if d == dt.date.today() else ""))
         c.setFont("Numero", 10); c.drawRightString(cx[0], y, num(a)); c.drawRightString(cx[1], y, num(v)); c.drawRightString(cx[2], y, media(v, a))
         if v:
             c.setFillColor(VERDE2 if d.weekday() < 5 else VERDE_CLARO); c.roundRect(bar_x, y - 1, max(4, bar_w * v / mxv), 8, 4, fill=1, stroke=0)

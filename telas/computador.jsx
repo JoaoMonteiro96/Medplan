@@ -302,7 +302,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
   const tHoras = tot((x) => x.horas), tLiq = tot((x) => x.liq), tLiqH = tot((x) => (x.horas > 0 ? x.liq : 0));
   const pend = vis.filter((x) => x.est < 2 && !x.it.auto && x.prev <= hojeIso); // só o que já era para ter caído (plantão que ainda vai acontecer não entra)
   const nAnt = vis.filter((x) => x.ant).length;
-  const recebiTodos = () => { const lista = pend.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); };
+  const recebiTodos = () => { const lista = pend.map((x) => x.it); lista.forEach((x) => x.toggle(true)); registrarUso("_a:recebi"); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); };
   const baixar = () => {
     if (DISCRETO) { avisar("Mostre os valores (olho) para baixar a planilha"); return; }
     registrarUso("_a:planilha");

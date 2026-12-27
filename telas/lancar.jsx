@@ -60,7 +60,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, feitos = false, dia 
   useEffect(() => { if (passo !== 2 || editar || Number(valor) > 0) return; try { const el = document.getElementById("lz-valor"); if (el) el.focus({ preventScroll: true }); } catch (e) {} }, [passo]);
   // 26/12/2026: contagem anônima de até onde a pessoa chega no 1º lançamento (só o passo; o treino não conta)
   const passou = (k, sim = true) => { if (sim && !ops.treino) registrarPasso(k); };
-  useEffect(() => { passou("abriu"); }, []);
+  useEffect(() => { passou("abriu"); passou("dia", doDia.length > 0); }, []); // aberto pelo dia da agenda: o dia já vem marcado (27/12/2026)
   useEffect(() => { passou("onde", !!v || nome.trim().length > 1); }, [vid, nome]);
   useEffect(() => { if (passo !== 2) return; passou("dinheiro"); passou("valor", Number(valor) > 0); passou("cai", cg ? !!diaCai : prazo !== null); }, [passo, valor, prazo, diaCai]);
   const txPad = taxaPadrao ? String(taxaPadrao).replace(".", ",") : "";
