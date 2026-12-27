@@ -2,7 +2,7 @@
 // 1º passo: onde, que dias, repete e turno. 2º passo: quanto e como a pessoa recebe (hospital novo passa por ele; os outros já vêm prontos).
 // Quem grava é o App (ops.plantao, ops.cargoNovo, ops.cargoDias), sempre com Desfazer.
 import React, { useState, useMemo, useRef, useEffect } from "react";
-import { ApagarModeloSheet, segurar, fimRepeticao, MONTHS_PT, MONTHS_ABBR_PT, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, turnoChave, uid, useVoltar, vibrar } from "../app.jsx";
+import { registrarPasso, ApagarModeloSheet, segurar, fimRepeticao, MONTHS_PT, MONTHS_ABBR_PT, IconCheck, IconChevronLeft, IconChevronRight, IconPlus, IconX, MoneyInput, PrazoPicker, ProIc, VinculoForm, dateStr, escalaDoMes, fixoDatas, fixoTxt, fmtBRL, fmtDatePt, fmtHoras, formaDe, pagEm, siglasDe, slotNaSemana, stripAcc, todayStr, turnoChave, uid, useVoltar, vibrar } from "../app.jsx";
 
 const Ic = ({ d, s = 18 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const IC = {
@@ -57,6 +57,11 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   useEffect(() => { if (corpo.current) corpo.current.scrollTop = 0; }, [passo, editar]);
   // 25/12/2026: no passo do dinheiro, se o valor ainda está em branco, o cursor já vai para ele (antes era preciso tocar no "R$ 0,00", que nem parecia campo)
   useEffect(() => { if (passo !== 2 || editar || Number(valor) > 0) return; try { const el = document.getElementById("lz-valor"); if (el) el.focus({ preventScroll: true }); } catch (e) {} }, [passo]);
+  // 26/12/2026: contagem anônima de até onde a pessoa chega no 1º lançamento (só o passo; o treino não conta)
+  const passou = (k, sim = true) => { if (sim && !ops.treino) registrarPasso(k); };
+  useEffect(() => { passou("abriu"); }, []);
+  useEffect(() => { passou("onde", !!v || nome.trim().length > 1); }, [vid, nome]);
+  useEffect(() => { if (passo !== 2) return; passou("dinheiro"); passou("valor", Number(valor) > 0); passou("cai", cg ? !!diaCai : prazo !== null); }, [passo, valor, prazo, diaCai]);
   const txPad = taxaPadrao ? String(taxaPadrao).replace(".", ",") : "";
 
   const escolher = (x) => {
@@ -94,7 +99,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const noGrupo = (d) => d >= primeiro && grupos.some((g) => d >= g.inicio && g.dias.includes(wd(d)) && slotNaSemana({ dias: g.dias, cada: g.cada, inicio: g.inicio }, d));
   const marcado = (d) => (cg && v ? (d in muda ? muda[d] : !!(ja[d] && ja[d].has(v.id))) : dias.includes(d) || (rep > 0 && noGrupo(d)));
   const tocar = (d) => {
-    vibrar && vibrar(8); setErro("");
+    vibrar && vibrar(8); setErro(""); passou("dia");
     if (cg && v) { const era = !!(ja[d] && ja[d].has(v.id)), agora = !marcado(d); setMuda((p) => { const n = { ...p }; if (agora === era) delete n[d]; else n[d] = agora; return n; }); return; }
     if (dias.includes(d)) setDias(dias.filter((x) => x !== d));
     else if (rep && noGrupo(d)) return; // já entra pela repetição
