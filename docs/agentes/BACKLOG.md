@@ -5,13 +5,10 @@ Detalhes de cada rodada: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA
 
 ## Rodada de 27/12
 
-A lista que vale agora são as 36 sugestões numeradas de `RODADA-2026-12-27.md`. Todas em aberto, esperando o João.
+A lista que vale agora são as 36 sugestões numeradas de `RODADA-2026-12-27.md`.
 
-- **Primeiro (antes de 31/12):** nº 1 a 3.
-- **Número errado:** nº 4 a 8. Começar pelo 4 (plantões em dobro).
-- **Decisão do João:** nº 6, 9, 13, 14, 21, 25 e 35.
-- **Segurança, custo e privacidade:** nº 30 a 36 (detalhe só na página privada).
-- **Desempenho:** nº 29 (três acertos; o dos leitores do Importar é decisão do João).
+- **Feitas em 27/12, esperando o ok do João para publicar:** nº 1 a 13, 15 a 19 e 22 a 26 (teste: `consertos-dez27.cjs`). Depois de publicar, ele roda `ferramentas/relatorio/resumo_uso.sql` no Supabase.
+- **Abertas, sem resposta dele:** nº 14 (convite ao colega sem fila), 20 (aviso "Nova versão" que some), 21 (juntar as publicações), 27 (testes em dia), 28 (plantões na agenda do celular), 29 (desempenho: três acertos) e 30 a 36 (segurança, custo e privacidade; detalhe só na página privada).
 
 Itens antigos da tabela que mudaram, segundo os relatórios de 27/12 e o `CLAUDE.md`:
 

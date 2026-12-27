@@ -2,6 +2,13 @@
 
 Atualizado em 27/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
+## 27/12/2026: 23 consertos da revisão, feitos e esperando o ok para publicar
+
+- O João respondeu à lista: "Faça 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26". Os 23 estão feitos no ramo de trabalho, com o teste de aprovação `consertos-dez27.cjs`. **Nada foi publicado:** ele recebeu as imagens de antes e depois e falta o "ok".
+- Depois de publicar, ele precisa rodar `ferramentas/relatorio/resumo_uso.sql` no Supabase (nº 22). A publicação leva junto o acerto do desenho da primeira página do relatório de uso, que estava esperando.
+- Abertos, sem resposta dele: nº 14, 20, 21 e 27 a 36.
+- Detalhes de cada conserto no `CLAUDE.md` ("Rodada de 27/12/2026"). Passou na simulação, falta o aparelho.
+
 ## 27/12/2026: revisão completa do app (versão no ar 202612261618)
 
 - Pedido do João, com 19 especialistas. **Nada mudou no app e nada foi publicado.** Lista de 36 sugestões numeradas em `RODADA-2026-12-27.md`; ele responde pelos números e cada conserto espera o "pode fazer".

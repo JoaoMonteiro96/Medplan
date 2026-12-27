@@ -74,3 +74,4 @@ Só decisões que o João tomou de verdade. As recusas também ficam no `CLAUDE.
 | 26/12/2026 | Criar conta só com nome, e-mail e senha; sem nascimento, especialidade e "Complete seu cadastro" | João |
 | 26/12/2026 | Contar, sem identificar, até que passo a pessoa chega no 1º plantão | João |
 | 26/12/2026 | /conheca objetiva: a dor primeiro, as telas como prova; recusou partes que deslizam ou andam sozinhas | João |
+| 27/12/2026 | Da revisão de 27/12, fazer os nº 1 a 13, 15 a 19 e 22 a 26; os outros (14, 20, 21 e 27 a 36) ficaram sem resposta | João |
