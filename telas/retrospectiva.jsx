@@ -1,6 +1,6 @@
 // Retrospectiva: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { MONTHS_PT, fmtBRL, IconChevronLeft, IconX, fmtInt, MES_LETRA, fmtRedondo, registrarUso, useVoltar } from "../app.jsx";
+import { MONTHS_PT, fmtBRL, IconChevronLeft, IconX, fmtInt, MES_LETRA, fmtRedondo, registrarUso, useVoltar, CONVITE_LINK, O_QUE_E } from "../app.jsx";
 
 // imagem para compartilhar (1080×1350): o mesmo cartão da última tela
 function retroImagem(r, comValores) {
@@ -23,7 +23,9 @@ function retroImagem(r, comValores) {
   const ty = 900, tw = (W - 2 * 24) / 3;
   tiles.forEach(([v, t], i) => { const x = M + i * (tw + 24); caixa(x, ty, tw, 170, 28, "rgba(255,255,255,0.1)"); g.fillStyle = "#fff"; g.font = F(800, 62); g.fillText(v, x + 30, ty + 88); g.fillStyle = "rgba(255,255,255,0.72)"; g.font = F(600, 28); g.fillText(t, x + 30, ty + 134); });
   if (comValores) { caixa(M, 1100, W, 110, 28, "rgba(0,0,0,0.18)"); g.fillStyle = "rgba(255,255,255,0.75)"; g.font = F(600, 30); g.fillText("Ganhei, já sem imposto", M + 30, 1165); g.fillStyle = "#fff"; g.font = F(800, 46); g.textAlign = "right"; g.fillText(fmtRedondo(r.entrou).replace(/ /g, " "), M + W - 30, 1170); g.textAlign = "left"; }
-  g.fillStyle = "#fff"; g.font = F(800, 42); g.fillText("Sallos", M, 1290); g.fillStyle = "#A7F3D0"; g.font = F(600, 30); g.textAlign = "right"; g.fillText("sallos.com.br", M + W, 1288); g.textAlign = "left";
+  // 27/12/2026: a imagem diz o que é o app (quem recebe não conhece o Sallos) e o texto que vai junto leva o link do convite
+  g.fillStyle = "#fff"; g.font = F(800, 42); g.fillText("Sallos", M, 1268); g.fillStyle = "#A7F3D0"; g.font = F(600, 30); g.textAlign = "right"; g.fillText("sallos.com.br", M + W, 1266); g.textAlign = "left";
+  g.fillStyle = "rgba(255,255,255,0.78)"; g.font = F(500, 28); g.fillText(O_QUE_E + " Feito por médicos.", M, 1314);
   return new Promise((ok) => c.toBlob((b) => ok(b), "image/jpeg", 0.92));
 }
 
@@ -73,7 +75,7 @@ function Retrospectiva({ r, simples, onClose }) {
     try {
       const b = await retroImagem(r, comValores); const nome = `meu-${r.ano}-sallos.jpg`;
       const f = typeof File !== "undefined" ? new File([b], nome, { type: "image/jpeg" }) : null;
-      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: `Meu ${r.ano} em plantões, organizado no Sallos: sallos.com.br` }); registrarUso("_m:retro-share"); return; }
+      if (f && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: `Meu ${r.ano} em plantões, organizado no Sallos. ${O_QUE_E} Feito por médicos. Convite: ${CONVITE_LINK}` }); registrarUso("_m:retro-share"); return; }
       const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setMsg("Imagem salva"); registrarUso("_m:retro-share");
     } catch (e) { if (e && e.name !== "AbortError") setMsg("Não deu para gerar a imagem"); }
   };

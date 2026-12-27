@@ -30,6 +30,8 @@ const { servidor, abrirApp, irPara } = require('../comum.cjs');
   await irPara(p, 'inicio'); await p.waitForTimeout(600);
   if (!(await p.$('#guia-instalar'))) falhas.push('passo "Ponha o Sallos na tela do celular" não apareceu');
   else { await p.click('#guia-instalar'); await p.waitForTimeout(500); if (!(await p.$('#instalar-sheet'))) falhas.push('janela de instalar não abriu'); else { await p.click('#inst-feito'); await p.waitForTimeout(500); if ((await p.evaluate(() => localStorage.getItem('mediplan-instalado'))) !== '1') falhas.push('"Já coloquei" não gravou'); } }
+  // 27/12/2026: antes do convite vem uma pergunta só ("Tem plantão já feito que ainda não caiu?"); respondida, o convite entra no lugar
+  if (await p.$('#hoje-feitos')) { await p.click('#hoje-feitos-nao'); await p.waitForTimeout(500); }
   if (!(await p.evaluate(() => /Avisar quando .+ deve pagar|Plantão e contas do dia, de manhã/.test((document.querySelector('#convite-lembrete') || {}).textContent || '')))) falhas.push('convite "Avisar no celular" não apareceu depois do 1º plantão');
   if (await p.$('#convite-colega') && await p.$('#convite-lembrete')) falhas.push('dois convites ao mesmo tempo na Hoje');
   // primeira conta

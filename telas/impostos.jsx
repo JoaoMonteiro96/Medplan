@@ -3,6 +3,10 @@ import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useR
 import { CampoNum, avisar, ultimoDiaUtil, MONTHS_PT, EXP_CAT_MAP, numOf, dateStr, monthKeyOf, todayStr, fmtBRL, fmtDatePt, uid, IconPlus, IconReceipt, IconDownload, comCentavos, abrirAnexo, apagarAnexo, AnexosField, DGv, DKpi, GrupoSeg, IconCalc, IC_TOM, ProIc, MoneyInput, FORMA_CURTA, FATOR_R_MIN, INSS_TETO_2026, SALARIO_MINIMO_2026, r2, socioRetencoes, calcSimples, calcPresumido, proLaboreParaFatorR, ehDedutivel, IR_DEP_ANUAL, IR_EDU_LIMITE, irAnual, contabParams, contabGuias, baixarCsv, IconCheck } from "../app.jsx";
 
 const ANO_TABELAS = 2026; // ano das tabelas de imposto do app (INSS, IR, Simples, presumido). Ao atualizar as tabelas, mude aqui.
+// 27/12/2026: o que a pessoa escreve no "IR do ano" fica guardado por ano. Antes era um valor só para todos os anos (o informe de 2026
+// aparecia também em 2027). O que já estava escrito (contab.ir e contab.proLabore) é de 2026 e continua no mesmo lugar; os outros anos
+// ficam em contab.irAno = { "2027": { rend, retido, inss, pgbl, dependentes, pl } }. NÃO mude este número quando trocar as tabelas.
+const IR_ANO_BASE = 2026;
 // ================= Contabilidade (aba opcional): agenda de impostos, caixinha, notas e o ano =================
 
 function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setContab, app, taxRateGeral, impostoPadrao, setTaxRateGeral, desk, viewYear, viewMonth, monthIncomeItems = [], prevIncomeItems = [], dadosAno, pagarGuia, desfazerGuia }) {
@@ -60,10 +64,22 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const [anoPick, setAnoPick] = useState(null);
   const anoIr = anoPick === viewYear || anoPick === viewYear - 1 ? anoPick : declarando ? viewYear - 1 : viewYear;
   const dAno = dadosAno ? dadosAno(anoIr) : { inc: [], exp: [], pgbl: 0 }, yearIncomeItems = dAno.inc, yearExpenseItems = dAno.exp;
-  const ir = contab.ir || {};
-  const setIr = (k, v) => setContab((p) => ({ ...p, ir: { ...(p.ir || {}), [k]: v } }));
-  const pl = numOf(contab.proLabore);
-  const calcPl = contab.modo === "contab" && pl > 0 ? (contab.regime === "presumido" ? calcPresumido(contabParams(contab, numOf(contab.receitaMes) || app.mesBruto || 0)) : calcSimples(contabParams(contab, numOf(contab.receitaMes) || app.mesBruto || 0))) : null;
+  const irBase = contab.ir || {}, irAnos = contab.irAno || {}, noBase = anoIr === IR_ANO_BASE;
+  const ir = noBase ? irBase : irAnos[anoIr] || {}; // os quatro valores do informe são só do ano escolhido
+  const setIrAno = (k, v) => setContab((p) => (noBase ? { ...p, ir: { ...(p.ir || {}), [k]: v } } : { ...p, irAno: { ...(p.irAno || {}), [anoIr]: { ...((p.irAno || {})[anoIr] || {}), [k]: v } } }));
+  const setIr = (k, v) => (k === "auto" ? setContab((p) => ({ ...p, ir: { ...(p.ir || {}), auto: v } })) : setIrAno(k, v)); // "Preencher com os dados do app" vale para todos os anos
+  // pró-labore e dependentes seguem de um ano para o outro até a pessoa mudar: vale o do ano; sem ele, o do ano anterior mais perto; por fim, o de 2026
+  const segue = (k, base) => {
+    const tem = (v) => v !== undefined && v !== null;
+    if (anoIr > IR_ANO_BASE) { for (let a = anoIr; a > IR_ANO_BASE; a--) { const v = (irAnos[a] || {})[k]; if (tem(v)) return v; } }
+    else if (anoIr < IR_ANO_BASE) { const v = (irAnos[anoIr] || {})[k]; if (tem(v)) return v; }
+    return base;
+  };
+  const plTxt = segue("pl", contab.proLabore), depTxt = segue("dependentes", irBase.dependentes);
+  const setPl = (v) => { const t = v === "" ? "" : String(v); if (noBase) setContab((p) => ({ ...p, proLabore: t })); else setIrAno("pl", t); };
+  const pl = numOf(plTxt);
+  const contabAno = noBase ? contab : { ...contab, proLabore: plTxt };
+  const calcPl = contab.modo === "contab" && pl > 0 ? (contab.regime === "presumido" ? calcPresumido(contabParams(contabAno, numOf(contab.receitaMes) || app.mesBruto || 0)) : calcSimples(contabParams(contabAno, numOf(contab.receitaMes) || app.mesBruto || 0))) : null;
   const retPl = pl > 0 ? socioRetencoes(pl) : { inss: 0, irrf: 0 };
   const vItem = (id) => (calcPl ? (calcPl.itens.find((i) => i.id === id) || { valor: 0 }).valor : (id === "inss" ? retPl.inss : id === "irrf" ? retPl.irrf : 0));
   const anoNaoPJ = yearIncomeItems.filter((i) => i.forma === "clt" || i.forma === "aluguel");
@@ -72,7 +88,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const somaG = (l) => l.reduce((a, i) => a + (Number(i.gross) || 0), 0), somaT = (l) => l.reduce((a, i) => a + Math.max(0, (Number(i.gross) || 0) - (Number(i.net) || 0)), 0);
   const anoAluguel = yearIncomeItems.filter((i) => i.forma === "aluguel");
   // valores automáticos do IR, montados com o que já está no app (cada um diz de onde veio)
-  const irAuto = ir.auto !== false; // "Preencher com os dados do app" (pode desligar)
+  const irAuto = irBase.auto !== false; // "Preencher com os dados do app" (pode desligar)
   const sug = irAuto ? { rend: pl * 12 + somaG(anoNaoPJ), inss: vItem("inss") * 12, retido: vItem("irrf") * 12 + somaT(anoClt) + somaT(anoAluguel), pgbl: Number(dAno.pgbl) || 0 } : {};
   const fontes = {
     rend: [pl > 0 && `pró-labore 12 × ${fmtBRL(pl)}`, somaG(anoClt) > 0 && `carteira assinada ${fmtBRL(somaG(anoClt))}`, somaG(anoAluguel) > 0 && `aluguel ${fmtBRL(somaG(anoAluguel))}`].filter(Boolean),
@@ -86,7 +102,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
     .map((x) => ({ key: "av-" + x.id, avId: x.id, soIR: true, description: x.descricao || "Gasto dedutível", amount: Number(x.valor) || 0, category: x.categoria || "saude", dateIso: x.data, anexos: x.anexos || [], dedutivel: true }));
   const dedAno = [...yearExpenseItems.filter(ehDedutivel), ...avulsasDe(anoIr)];
   const somaCat = (c) => dedAno.filter((e) => e.category === c).reduce((a, e) => a + e.amount, 0);
-  const dep = Math.max(0, Math.round(numOf(ir.dependentes)));
+  const dep = Math.max(0, Math.round(numOf(depTxt)));
   const rend = val("rend");
   const saude = somaCat("saude"), educ = Math.min(somaCat("educacao"), IR_EDU_LIMITE * (1 + dep));
   const pgbl = Math.min(val("pgbl"), rend * 0.12);
@@ -99,16 +115,18 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const outrosDed = dedAno.filter((e) => !["saude", "educacao"].includes(e.category));
   const porCat = Object.values(dedAno.reduce((m, e) => { const c = EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros; (m[c.id] = m[c.id] || { nome: c.label, cor: c.color, v: 0, n: 0 }).v += e.amount; m[c.id].n += 1; return m; }, {})).sort((a, b) => b.v - a.v);
   // relatório
+  // 27/12/2026: relatorio(2026) baixa o ano pedido; relatorio() baixa o mês. De janeiro a maio a tela oferece também o ano que passou
+  // (antes, em janeiro, só dava para baixar o ano novo, ainda vazio)
   const relatorio = (ano) => {
-    const dV = anoIr === viewYear || !dadosAno ? dAno : dadosAno(viewYear);
-    const inc = ano ? dV.inc : monthIncomeItems, exps = ano ? [...dV.exp.filter(ehDedutivel), ...avulsasDe(viewYear)] : dV.exp.filter((e) => e.dateIso && e.dateIso.slice(0, 7) === mk && ehDedutivel(e));
-    const L = [["Sallos · relatório para o contador", ano ? "ano de " + viewYear : mes + " de " + viewYear], [], ["RECEITAS"], ["Data", "Tomador", "Valor bruto", "Imposto estimado", "Líquido", "Recebido", "Nota emitida"]];
+    const anoRel = ano || viewYear, dV = anoRel === anoIr || !dadosAno ? dAno : dadosAno(anoRel);
+    const inc = ano ? dV.inc : monthIncomeItems, exps = ano ? [...dV.exp.filter(ehDedutivel), ...avulsasDe(anoRel)] : dV.exp.filter((e) => e.dateIso && e.dateIso.slice(0, 7) === mk && ehDedutivel(e));
+    const L = [["Sallos · relatório para o contador", ano ? "ano de " + anoRel : mes + " de " + viewYear], [], ["RECEITAS"], ["Data", "Tomador", "Valor bruto", "Imposto estimado", "Líquido", "Recebido", "Nota emitida"]];
     inc.forEach((i) => L.push([fmtDatePt(i.dateIso), i.nome, Number(i.gross) || 0, (Number(i.gross) || 0) - (Number(i.net) || 0), Number(i.net) || 0, i.recebido ? "sim" : "não", notasMap[(i.dateIso || "").slice(0, 7) + "|" + i.nome] ? "sim" : "não"]));
     L.push([], ["Total bruto", "", inc.reduce((a, i) => a + (Number(i.gross) || 0), 0)]);
     if (!ano) { L.push([], ["GUIAS DO MÊS"], ["Guia", "Vencimento", "Valor", "Pago"]); guias.forEach((g) => L.push([g.nome, fmtDatePt(g.data), g.valor, pagos[g.id] ? "sim" : "não"])); }
     L.push([], ["DESPESAS DEDUTÍVEIS"], ["Data", "Descrição", "Categoria", "Valor", "Nota anexada"]);
     exps.forEach((e) => L.push([fmtDatePt(e.dateIso), e.description + (e.soIR ? " (registrado só para o IR)" : ""), (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).label, e.amount, (e.anexos || []).length ? (e.anexos || []).map((a) => a.nome).join(", ") : "não"]));
-    baixarCsv(`mediplan-contador-${ano ? viewYear : mk}.csv`, L);
+    baixarCsv(`mediplan-contador-${ano ? anoRel : mk}.csv`, L);
   };
   const tag = (t, c) => <span className={`ctg ${c}`}>{t}</span>;
   const stGuia = (g) => pagos[g.id] ? tag("pago", "ok") : g.data < hoje ? tag("vencida", "bad") : g.data === hoje ? tag("vence hoje", "bad") : null; // 09/12/2026: selo só quando pede atenção (vencida, vence hoje) ou paga
@@ -222,7 +240,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
         </label>
         {irAuto && <div className="field ir-campo" data-ir="pl">
           <label htmlFor="ir-pl">Seu pró-labore por mês (R$)</label>
-          <MoneyInput id="ir-pl" value={contab.proLabore || ""} onChange={(v) => setContab((p) => ({ ...p, proLabore: v === "" ? "" : String(v) }))} />
+          <MoneyInput id="ir-pl" value={plTxt || ""} onChange={setPl} />
           {!(pl > 0) && <div className="field-hint">O “salário” que a sua empresa paga a você. Com ele, o app calcula o resto.</div>}
         </div>}
         {irCampo("rend", "Quanto você recebeu no ano (R$)")}
@@ -236,7 +254,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
             <div className="field-hint">Pix como sócio e dividendos. Vai na ficha de rendimentos isentos.</div>
           </div>
         )}
-        <div className="field"><label>Dependentes</label><input type="number" inputMode="numeric" min="0" value={ir.dependentes || ""} placeholder="0" onChange={(e) => setIr("dependentes", e.target.value)} /></div>
+        <div className="field"><label>Dependentes</label><input id="ir-dep" type="number" inputMode="numeric" min="0" value={depTxt || ""} placeholder="0" onChange={(e) => setIr("dependentes", e.target.value)} /></div>
       </div>
       <div className="ct-ir-res">
         <div className="kv-line"><span>Imposto do ano</span><b className="mono">{fmtBRL(irr.devido)}</b></div>
@@ -293,9 +311,9 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const relBody = (
     <div>
       <p className="line-sub" style={{ marginTop: 0 }}>Planilha com receitas por tomador, notas, guias e despesas dedutíveis. Abre no Excel ou no Google Planilhas.</p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button className="btn btn-primary" onClick={() => relatorio(false)}><IconDownload size={15} /> Planilha de {mes}</button>
-        <button className="btn btn-ghost" onClick={() => relatorio(true)}><IconDownload size={15} /> Ano de {viewYear}</button>
+      <div className={"ct-rel-bts" + (declarando ? " tres" : "")}>
+        <button className="btn btn-primary" data-rel="mes" onClick={() => relatorio()}><IconDownload size={15} /> Planilha de {mes}</button>
+        {(declarando ? [viewYear - 1, viewYear] : [viewYear]).map((a) => <button key={a} className="btn btn-ghost" data-rel={a} onClick={() => relatorio(a)}><IconDownload size={15} /> Ano de {a}</button>)}
       </div>
     </div>
   );
