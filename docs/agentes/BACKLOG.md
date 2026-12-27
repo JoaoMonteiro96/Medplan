@@ -11,7 +11,7 @@ A lista que vale agora são as 36 sugestões numeradas de `RODADA-2026-12-27.md`
 - **Número errado:** nº 4 a 8. Começar pelo 4 (plantões em dobro).
 - **Decisão do João:** nº 6, 9, 13, 14, 21, 25 e 35.
 - **Segurança, custo e privacidade:** nº 30 a 36 (detalhe só na página privada).
-- **Medição em andamento:** nº 29.
+- **Desempenho:** nº 29 (três acertos; o dos leitores do Importar é decisão do João).
 
 Itens antigos da tabela que mudaram, segundo os relatórios de 27/12 e o `CLAUDE.md`:
 

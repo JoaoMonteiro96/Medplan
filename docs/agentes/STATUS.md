@@ -7,7 +7,7 @@ Atualizado em 27/12/2026. Quem mantém: orquestrador (ou a conversa principal), 
 - Pedido do João, com 19 especialistas. **Nada mudou no app e nada foi publicado.** Lista de 36 sugestões numeradas em `RODADA-2026-12-27.md`; ele responde pelos números e cada conserto espera o "pode fazer".
 - 132 roteiros rodados: 127 limpos; os outros 5 são roteiros velhos ou falhas antigas. Virada do ano simulada: as telas abrem certas. Passou na simulação, falta o aparelho.
 - Antes de 31/12, olhar os nº 1 a 3. O erro de dados mais sério é o nº 4 (plantões em dobro ao entrar na conta).
-- Desempenho (nº 29): medição em andamento.
+- Desempenho (nº 29): mesma velocidade de 25/12 na simulação; três acertos sugeridos em `docs/performance/revisao-2026-12-27.md`.
 
 ## Publicado em 26/12/2026 (versão 202612261414, com o ok do João): os 30 erros baixos da revisão e dois pedidos dele
 
