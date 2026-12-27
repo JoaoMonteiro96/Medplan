@@ -205,12 +205,12 @@ def montar(r, saida, extras=None):
         c.setFillColor(TINTA); c.setFont("Titulo", 13); c.drawString(M, y, titulo)
         c.setFillColor(CINZA); c.setFont("Texto", 9); c.drawRightString(W - M, y, sub)
         y -= 20
-        cx_pes, cx_abr, bar_x = W - M - 150, W - M, M + 120
+        cx_pes, cx_abr, bar_x = W - M - 150, W - M, M + 145
         c.setFont("Forte", 8); c.setFillColor(CINZA)
         c.drawString(M, y, "TELA"); c.drawRightString(cx_pes, y, "PESSOAS"); c.drawRightString(cx_abr, y, "ABERTURAS")
         y -= 8
         mxp = max([l["aparelhos"] for l in linhas] + [1])
-        passo = max(17, min(25, (y - 58) / max(1, len(linhas))))  # cabe tudo antes do rodapé
+        passo = max(17, min(25, (y - 45 - reserva) / max(1, len(linhas))))  # cabe tudo antes do rodapé
         for l in linhas:
             c.setStrokeColor(LINHA); c.line(M, y, W - M, y)
             y -= passo - 8
@@ -223,6 +223,11 @@ def montar(r, saida, extras=None):
             y -= 8
         return y
 
+    usadas = {l["tela"] for l in r["por_tela"]}
+    paradas = [n for k, n in TELAS.items() if k not in usadas and k[0] != "_" and "antiga" not in n]
+    txt_paradas = simpleSplit(", ".join(paradas), "Texto", 10, W - 2 * M) if paradas else []
+    reserva = 40 + 13 * len(txt_paradas) if txt_paradas else 0  # guarda lugar para a lista do fim
+
     linhas = r["por_tela"][:11]
     if linhas:
         y = tabela(y, "Telas mais abertas", linhas, "no período do relatório")
@@ -230,15 +235,12 @@ def montar(r, saida, extras=None):
         c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y, "Ninguém abriu o app no período.")
         y -= 20
 
-    usadas = {l["tela"] for l in r["por_tela"]}
-    paradas = [n for k, n in TELAS.items() if k not in usadas and k[0] != "_" and "antiga" not in n]
-    if paradas and y > 70:
+    if txt_paradas and y - 33 - 13 * (len(txt_paradas) - 1) >= 40:
         y -= 18
         c.setFillColor(TINTA); c.setFont("Forte", 10); c.drawString(M, y, "Telas que ninguém abriu no período")
         y -= 15
         c.setFillColor(CINZA); c.setFont("Texto", 10)
-        for linha in simpleSplit(", ".join(paradas), "Texto", 10, W - 2 * M):
-            if y < 40: break
+        for linha in txt_paradas:
             c.drawString(M, y, linha); y -= 13
 
     agora = dt.datetime.now(dt.timezone(dt.timedelta(hours=-3)))
