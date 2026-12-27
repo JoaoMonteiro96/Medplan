@@ -79,14 +79,23 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
     self.registration.showNotification = async (t, o) => { vistos.push({ t, body: o.body, tag: o.tag }); };
     await remWrite('./__lembretes-enviados.json', {}); await resumoPush();
     const guard = await remRead('./__lembretes.json', null);
-    await remWrite('./__lembretes.json', { on: true, items: [] }); await remWrite('./__lembretes-enviados.json', {}); await resumoPush();
+    // "at" = quando o app gravou a lista (sem ele o aviso pede para abrir o app: lista com mais de 35 dias)
+    await remWrite('./__lembretes.json', { on: true, at: Date.now(), items: [] }); await remWrite('./__lembretes-enviados.json', {}); await resumoPush();
+    // 27/12/2026: sem nada hoje e com algo à frente, o aviso diz o próximo acontecimento, sem valor
+    const depois = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return remIso(d); };
+    for (const it of [{ tipo: 'receita', nome: 'UPA Norte', date: depois(9), key: 'r1', valor: 1275 }, { tipo: 'despesa', nome: 'Aluguel', date: depois(4), key: 'd1', valor: 900 }, { tipo: 'plantao', nome: 'Hospital Central', date: depois(2), key: 'p1', periodo: 'SD' }]) {
+      await remWrite('./__lembretes.json', { on: true, at: Date.now(), items: [it, { tipo: 'receita', nome: 'Hospital São Lucas', date: depois(20), key: 'r2' }] }); await remWrite('./__lembretes-enviados.json', {}); await resumoPush();
+    }
     await remWrite('./__lembretes.json', guard); await remWrite('./__lembretes-enviados.json', {});
     self.registration.showNotification = orig; return vistos;
   });
   // os avisos de dividendo que caem hoje (dados fictícios) podem vir junto: conta só os resumos
   const psR = ps.filter((x) => !/^(Cai|Caem) hoje|Dividendo/.test(x.t));
-  ok(psR.length === 2 && /Plantão|plantões|contas/.test(psR[0].t) && psR[0].tag === 'sallos-resumo', 'toque das 7h (iPhone) mostra o resumo do dia [' + ps.map((x) => x.t).join(' | ') + ']');
-  ok(psR[1] && /Dia livre/.test(psR[1].t), 'toque sem nada no dia mostra "Dia livre" (o iPhone exige um aviso)');
+  ok(psR.length === 5 && /Plantão|plantões|contas/.test(psR[0].t) && psR[0].tag === 'sallos-resumo', 'toque das 7h (iPhone) mostra o resumo do dia [' + ps.map((x) => x.t).join(' | ') + ']');
+  ok(psR[1] && /Dia livre/.test(psR[1].t), 'toque sem nada no dia nem à frente mostra "Dia livre" (o iPhone exige um aviso)');
+  ok(psR[2] && /^Próximo: UPA Norte deve pagar dia \d\d\/\d\d$/.test(psR[2].t) && !/R\$|1\.275/.test(psR[2].t + psR[2].body), 'dia vazio diz o próximo pagamento, sem valor [' + (psR[2] || {}).t + ']');
+  ok(psR[3] && /^Próximo: Aluguel vence dia \d\d\/\d\d$/.test(psR[3].t), 'dia vazio diz a próxima conta [' + (psR[3] || {}).t + ']');
+  ok(psR[4] && /^Próximo: plantão dia \d\d\/\d\d · Hospital Central$/.test(psR[4].t), 'dia vazio diz o próximo plantão [' + (psR[4] || {}).t + ']');
   ok(await sw.evaluate(() => typeof self.registration.pushManager !== 'undefined'), 'service worker aceita aviso pelo servidor');
   ok(!erros.length, 'sem erros ' + erros.join(' | '));
   console.log(falhas ? falhas + ' falha(s)' : 'Tudo certo'); await nav.close(); srv.close(); process.exit(falhas ? 1 : 0);

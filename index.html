@@ -5,7 +5,18 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Bij+fPhPd1XIGDm0NdBH6iJA+d1/+ZDjyX/i3EBdUj0=' 'sha256-EQIu7yT8N8OVyq4EFkwkfxMEUxEG+F7A/3zsvLghD1Q=' 'sha256-L5yp4fMxJF4VuypMIhersDfNza2Mm7oMgya4TrSVWVQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; font-src 'self' data:; connect-src 'self' data: blob: https://*.supabase.co wss://*.supabase.co https://*.supabase.in wss://*.supabase.in https://brapi.dev https://economia.awesomeapi.com.br https://olinda.bcb.gov.br https://api.coingecko.com; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <title>Sallos</title>
-<meta name="description" content="Gestão financeira para médicos: plantões, vínculos, despesas e investimentos." />
+<meta name="description" content="Plantões, quem te deve e contas do mês. Feito por médicos." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://sallos.com.br/" />
+<meta property="og:site_name" content="Sallos" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:title" content="Sallos: app de plantões e finanças para médicos" />
+<meta property="og:description" content="Plantões, quem te deve e contas do mês. Feito por médicos." />
+<meta property="og:image" content="https://sallos.com.br/conheca/img/compartilhar.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Sallos: cada hospital paga num dia, o boleto não espera" />
+<meta name="twitter:card" content="summary_large_image" />
 <link rel="manifest" href="manifest.json" />
 <meta name="theme-color" content="#0B3D2E" data-claro="#FFFFFF" />
 <link rel="apple-touch-icon" href="sallos-180.png" />
@@ -85,7 +96,7 @@ try{if(localStorage.getItem("mediplan-data-v2"))document.getElementById("splash"
 /* iPhone e iPad: ao tocar num campo o Safari aproximava a tela sozinho e não voltava */
 try{if(/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)){document.documentElement.className+=" ios";var vp=document.querySelector('meta[name="viewport"]');if(vp&&!/maximum-scale/.test(vp.content))vp.setAttribute("content",vp.content+", maximum-scale=1")}}catch(e){}</script>
 <div id="root"><div id="boot" aria-label="Carregando Sallos"><div class="sk" style="height:22px;width:46%;border-radius:8px"></div><div class="sk" style="height:200px;background-color:#0B3D2E"></div><div class="sk" style="height:120px"></div><div class="sk" style="height:180px"></div></div></div>
-<div id="error-banner" role="alert" style="display:none;position:fixed;left:16px;right:16px;bottom:24px;z-index:9999;max-width:480px;margin:0 auto;background:#fff;color:#17252A;border:1px solid #F3C4C4;border-top:3px solid #DC2626;border-radius:16px;padding:16px 18px;box-shadow:0 12px 32px rgba(15,30,24,.18);font:15px/1.4 Inter,system-ui,sans-serif"><b style="display:block;font-size:16px;margin-bottom:4px">Não deu para abrir o Sallos</b><span>Seus dados continuam guardados. Confira a internet e toque em Recarregar.</span><br><button type="button" id="error-recarregar" style="margin-top:12px;border:0;border-radius:12px;background:#16A34A;color:#fff;font:600 15px Inter,system-ui,sans-serif;padding:10px 18px">Recarregar</button><details style="margin-top:10px;color:#6F8480;font-size:12px"><summary>Detalhes para o suporte</summary><pre id="error-detalhe" style="white-space:pre-wrap;margin:6px 0 0;font-size:11px"></pre></details></div>
+<div id="error-banner" role="alert" style="display:none;position:fixed;left:16px;right:16px;bottom:24px;z-index:9999;max-width:480px;margin:0 auto;background:#fff;color:#17252A;border:1px solid #F3C4C4;border-top:3px solid #DC2626;border-radius:16px;padding:16px 18px;box-shadow:0 12px 32px rgba(15,30,24,.18);font:15px/1.4 Inter,system-ui,sans-serif"><b style="display:block;font-size:16px;margin-bottom:4px">Não deu para abrir o Sallos</b><span>Seus dados continuam guardados. Confira a internet e toque em Recarregar.</span><br><button type="button" id="error-recarregar" style="margin-top:12px;border:0;border-radius:12px;background:#16A34A;color:#fff;font:600 15px Inter,system-ui,sans-serif;padding:10px 18px">Recarregar</button><span style="display:block;margin-top:12px;font-size:13px;color:#566377">Falar com a gente: <a href="mailto:sallossuporte@gmail.com" style="color:#15803D;font-weight:600;overflow-wrap:anywhere">sallossuporte@gmail.com</a></span><details style="margin-top:10px;color:#6F8480;font-size:12px"><summary>Detalhes para o suporte</summary><pre id="error-detalhe" style="white-space:pre-wrap;margin:6px 0 0;font-size:11px"></pre></details></div>
 <script>
   // aviso só quando o app não está na tela. 26/12/2026: um erro no começo, ou a internet lenta (mais de 20 s), deixava o aviso preso por cima do app já aberto
   var erroVisto="";
@@ -98,9 +109,9 @@ try{if(/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform==="MacInt
   try{new MutationObserver(conferirErro).observe(document.getElementById("root"),{childList:true});}catch(e){}
   (function(){var b=document.getElementById("error-recarregar");if(b)b.addEventListener("click",function(){location.reload();});})();
 </script>
-<meta name="sallos-pedacos" content="js/computador-BTSZTECP.js js/voz-D6M4MCTT.js js/lancar-7FURW2GS.js js/treino-POMXCHIZ.js js/importar-C5YV5CLQ.js js/impostos-CAHWATJQ.js js/analise-VWMZ7JBA.js js/retrospectiva-HCDFYIXD.js js/abertura-ONW6PTFM.js js/investimentos-CQZBSTS3.js js/metas-3YTVMZ7V.js js/chunk-5P3GUYXV.js" />
-<link rel="modulepreload" href="js/chunk-5P3GUYXV.js" />
-<script type="module" src="app.js?v=202612261618"></script>
+<meta name="sallos-pedacos" content="js/computador-QESYXME2.js js/voz-7BFFLBOO.js js/lancar-RZUQ3YOP.js js/treino-HTCF5BBN.js js/importar-PJTC6VZL.js js/impostos-2QD4MUXA.js js/analise-M6JDYPUH.js js/retrospectiva-HAAUIR3O.js js/abertura-UFX4DICG.js js/investimentos-ALYWLMWZ.js js/metas-RVUAU5CT.js js/chunk-4VHTYZJZ.js" />
+<link rel="modulepreload" href="js/chunk-4VHTYZJZ.js" />
+<script type="module" src="app.js?v=202612271750"></script>
 <script>
   if ("serviceWorker" in navigator) { window.addEventListener("load", function () { navigator.serviceWorker.register("service-worker.js").catch(function () {}); }); }
 </script>

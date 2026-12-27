@@ -7,7 +7,7 @@ const visivel = (s) => [...document.querySelectorAll(s)].find((e) => !e.closest(
 const CSS = `
 .tr{position:fixed;inset:0;z-index:2147483000;overflow:hidden;font-family:"Inter",sans-serif;color:#0F172A;animation:trEntra .25s ease both;touch-action:none}
 .tr-alvo{position:absolute;padding:0;border:0;background:none;cursor:pointer;box-shadow:0 0 0 3px #D4F871,0 0 0 9999px rgba(6,24,16,.68);transition:left .28s,top .28s,width .28s,height .28s;outline:none}
-.tr-alvo::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid #D4F871;animation:trPulsa 1.5s ease-out infinite}
+.tr-alvo>i{position:absolute;inset:-3px;border-radius:inherit;border:3px solid #D4F871;pointer-events:none;animation:trPulsa 1.5s ease-out 4}
 .tr-alvo:focus-visible{outline:3px solid #fff;outline-offset:5px}
 .tr-in{position:absolute;inset:0;outline:none}
 .tr-veu{position:absolute;inset:0;background:rgba(6,24,16,.68)}
@@ -71,7 +71,7 @@ export default function Treino({ dias, lancou, onFim }) {
       <style>{CSS}</style>
       {!fim && !c && <div className="tr-veu" />}
       {!fim && c && <>
-        <button ref={bt} type="button" className="tr-alvo" aria-label={P[i][1] + ". " + P[i][2]} style={{ left: c[0] - 4, top: c[1] - 4, width: c[2] + 8, height: c[3] + 8, borderRadius: `calc(${r.raio.split(" ")[0]} + 4px)` }} onClick={(e) => { e.stopPropagation(); tocar(); }} />
+        <button ref={bt} type="button" className="tr-alvo" aria-label={P[i][1] + ". " + P[i][2]} style={{ left: c[0] - 4, top: c[1] - 4, width: c[2] + 8, height: c[3] + 8, borderRadius: `calc(${r.raio.split(" ")[0]} + 4px)` }} onClick={(e) => { e.stopPropagation(); tocar(); }}><i key={i} aria-hidden="true" /></button>
         <div className={`tr-bal ${cima ? "cima" : "baixo"}`} style={{ left: esq, ...(cima ? { bottom: H - c[1] + 20 } : { top: c[1] + c[3] + 20 }) }} onClick={(e) => e.stopPropagation()}>
           <i style={{ left: Math.max(22, Math.min(meio - esq, L - 22)) }} />
           <div aria-live="polite"><b>{P[i][1]}</b>{P[i][2]}</div>

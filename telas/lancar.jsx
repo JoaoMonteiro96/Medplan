@@ -27,7 +27,7 @@ const FORMAS = [["pj", "Nota da minha empresa", "Você emite a nota e paga o imp
 const Seg = ({ ops, v, on, rot, ...r }) => <div className="lz-seg" role="group" aria-label={rot} style={{ "--n": ops.length }} {...r}>{ops.map(([k, t]) => <button key={k} type="button" className={v === k ? "on" : ""} aria-pressed={v === k} data-v={k} onClick={() => on(k)}>{t}</button>)}</div>;
 const Passo = ({ v, on, min = 1, max = 24 }) => <span className="lz-passo"><button type="button" aria-label="Menos uma hora" onClick={() => on(Math.max(min, v - 1))}>−</button><b>{fmtHoras(v)}</b><button type="button" aria-label="Mais uma hora" onClick={() => on(Math.min(max, v + 1))}>+</button></span>;
 
-function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos = [], shifts = [], presencas = [], taxaPadrao, ano, mes, semanaSeg = false, ops, onVoltar, onClose }) {
+function LancarSheet({ inicial = "plantao", comeco = false, feitos = false, dia = "", vinculos = [], shifts = [], presencas = [], taxaPadrao, ano, mes, semanaSeg = false, ops, onVoltar, onClose }) {
   const siglas = useMemo(() => siglasDe(vinculos), [vinculos]);
   const [tipo, setTipo] = useState(inicial === "cargo" ? "cargo" : "plantao");
   const cg = tipo === "cargo";
@@ -40,7 +40,8 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
   const [vid, setVid] = useState(null); // null = lugar novo
   const v = vid ? vinculos.find((x) => x.id === vid) : null;
   const [nome, setNome] = useState("");
-  const [ym, setYm] = useState(dia ? [Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1] : [ano, mes]);
+  // feitos (27/12/2026): aberto pela pergunta "Tem plantão já feito que ainda não caiu?": o calendário abre no mês de hoje, para marcar os dias que passaram
+  const [ym, setYm] = useState(dia ? [Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1] : feitos ? [Number(todayStr().slice(0, 4)), Number(todayStr().slice(5, 7)) - 1] : [ano, mes]);
   const doDia = dia ? [dia] : []; // aberto pelo dia do calendário: o dia já vem marcado
   const [dias, setDias] = useState(doDia), [rep, setRep] = useState(0);
   const [muda, setMuda] = useState({}); // cargo que já existe: { dia: ligado? }
@@ -232,7 +233,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, dia = "", vinculos =
       </div>
     </>
   );
-  const tit = editar ? v.nome : passo === 2 ? (v ? v.nome : nome.trim()) : comeco ? (cg ? "Lance seu cargo fixo" : "Lance seu 1º plantão") : "Lançar";
+  const tit = editar ? v.nome : passo === 2 ? (v ? v.nome : nome.trim()) : comeco ? (cg ? "Lance seu cargo fixo" : "Lance seu 1º plantão") : feitos && !cg ? "Plantões já feitos" : "Lançar";
   const volta = editar ? () => setEditar(false) : passo === 2 ? () => setPasso(1) : onVoltar;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
