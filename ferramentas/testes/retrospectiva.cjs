@@ -38,14 +38,16 @@ const OUT = path.join(__dirname, '..', 'saida');
     ok(cen === 'simples' ? !ks.includes('invest') : true, nome + ': no Simples não fala de investimento');
     ok(/\d+ plantões/.test(telas.find((t) => t.startsWith('plantoes')) || '') || /plantões/.test(telas.join(' ')), nome + ': mostra os plantões');
     // imagem: sem valores por padrão
-    const img = await p.evaluate(async () => { const orig = HTMLAnchorElement.prototype.click; let baixou = null; HTMLAnchorElement.prototype.click = function () { baixou = this.download; }; navigator.canShare = () => false; document.querySelector('#retro-share').click(); await new Promise((r) => setTimeout(r, 5000)); HTMLAnchorElement.prototype.click = orig; return { baixou, msg: (document.querySelector('.rt-msg') || {}).textContent || '' }; });
+    const img = await p.evaluate(async () => { const orig = HTMLAnchorElement.prototype.click; let baixou = null; HTMLAnchorElement.prototype.click = function () { baixou = this.download; }; navigator.canShare = () => false; document.querySelector('#retro-share').click(); for (let k = 0; k < 120 && !baixou; k++) await new Promise((r) => setTimeout(r, 100)); HTMLAnchorElement.prototype.click = orig; return { baixou, msg: (document.querySelector('.rt-msg') || {}).textContent || '' }; });
     ok(img.baixou && /^meu-\d{4}-sallos\.jpg$/.test(img.baixou), nome + ': gera a imagem para compartilhar (' + img.baixou + ')');
     const src0 = await p.getAttribute('.rt-prev img', 'src').catch(() => null);
     ok(!!src0 && !(await p.isChecked('.rt-tog input')), nome + ': prévia da imagem, sem valores por padrão');
-    await p.click('.rt-tog input'); await p.waitForTimeout(6000);
-    ok((await p.getAttribute('.rt-prev img', 'src')) !== src0, nome + ': "Mostrar quanto ganhei" refaz a imagem');
+    await p.click('.rt-tog input');
+    // a prévia se refaz em 0,1 s; com a máquina ocupada o navegador pode levar até uns 7 s para entregar a imagem (por isso espera, sem tempo fixo)
+    const refez = await p.waitForFunction((s0) => { const i = document.querySelector('.rt-prev img'); return !!i && i.getAttribute('src') !== s0; }, src0, { timeout: 15000 }).then(() => true, () => false);
+    ok(refez, nome + ': "Mostrar quanto ganhei" refaz a imagem');
     if (w === 412 && cen === 'completo') { // imagem com valores, para conferir
-      const png = await p.evaluate(async () => { let blob = null; const o = URL.createObjectURL; URL.createObjectURL = (b) => { blob = b; return o.call(URL, b); }; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {}; document.querySelector('#retro-share').click(); await new Promise((r) => setTimeout(r, 5000)); URL.createObjectURL = o; HTMLAnchorElement.prototype.click = oc; if (!blob) return null; return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); });
+      const png = await p.evaluate(async () => { let blob = null; const o = URL.createObjectURL; URL.createObjectURL = (b) => { blob = b; return o.call(URL, b); }; const oc = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () {}; document.querySelector('#retro-share').click(); for (let k = 0; k < 120 && !blob; k++) await new Promise((r) => setTimeout(r, 100)); URL.createObjectURL = o; HTMLAnchorElement.prototype.click = oc; if (!blob) return null; return await new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(blob); }); });
       if (png) require('fs').writeFileSync(path.join(OUT, 'retro-imagem.jpg'), Buffer.from(png.split(',')[1], 'base64'));
       ok(!!png, nome + ': imagem com valores gerada');
     }
@@ -53,7 +55,8 @@ const OUT = path.join(__dirname, '..', 'saida');
     ok(!(await p.$('#retro')), nome + ': fecha');
     await p.click('#retro-banner .rm-x'); await p.waitForTimeout(300);
     ok(!(await p.$('#retro-banner')), nome + ': X tira a faixa');
-    ok(/^\d{4}$/.test(await p.evaluate(() => localStorage.getItem('mediplan-retro-visto')) || ''), nome + ': guarda que já viu');
+    // 27/12/2026: em dezembro guarda só o ano ("2026"); em janeiro, que já viu o ano inteiro ("2026-completo")
+    ok(/^\d{4}(-completo)?$/.test(await p.evaluate(() => localStorage.getItem('mediplan-retro-visto')) || ''), nome + ': guarda que já viu');
     ok(!A.erros.length, nome + ': sem erros ' + A.erros.join(' | '));
     await A.ctx.close();
   }

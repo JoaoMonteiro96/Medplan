@@ -3532,6 +3532,8 @@ const TERMOS_VERSAO = "2026-12-27";
 // que "Sair da conta" não apaga) continua vendo "Entrar". No computador continua "Entrar": ali quase sempre é quem já tem conta.
 const JA_ENTROU_KEY = "mediplan-ja-entrou";
 const aparelhoNovo = () => { try { return window.innerWidth < 1100 && !localStorage.getItem(JA_ENTROU_KEY) && !localStorage.getItem(STORAGE_KEY); } catch (e) { return false; } };
+// voltou do e-mail ou do Google com erro no endereço (link vencido, Google recusado): a pessoa já tem conta, a tela abre em "Entrar"
+const erroNoEndereco = () => { try { return /(^|&)error(_code|_description)?=/.test(location.search.replace(/^\?/, "") + "&" + location.hash.replace(/^#/, "")); } catch (e) { return false; } };
 const O_QUE_E = "Plantões, quem te deve e contas do mês.";
 // "Falar com a gente" com o e-mail escrito, nas telas em que a pessoa pode ficar presa antes de entrar (27/12/2026)
 function ContatoLinha({ id, style, estiloLink }) {
@@ -3540,7 +3542,7 @@ function ContatoLinha({ id, style, estiloLink }) {
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const convite = (() => { try { return /[?&]convite=/.test(location.search); } catch (e) { return false; } })();
   // 26/12/2026: "Criar minha conta" na /conheca vem com ?criar=1 e abre direto em Criar conta (antes caía em Entrar). Não conta como convite.
-  const [mode, setMode] = useState(() => { if (recovery) return "nova"; try { return /[?&](convite|criar)=/.test(location.search) || aparelhoNovo() ? "criar" : "entrar"; } catch (e) { return "entrar"; } });
+  const [mode, setMode] = useState(() => { if (recovery) return "nova"; try { return /[?&](convite|criar)=/.test(location.search) || (!aviso && !erroNoEndereco() && aparelhoNovo()) ? "criar" : "entrar"; } catch (e) { return "entrar"; } });
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState(""); // repetir a senha (só ao trocar a senha)
@@ -3578,7 +3580,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   // Antes o formulário continuava aberto, a pessoa tocava em Criar conta de novo e via um aviso em inglês.
   const [espera, setEspera] = useState(0); // segundos até poder reenviar (a nuvem aceita um pedido por minuto)
   useEffect(() => { if (espera <= 0) return; const t = setTimeout(() => setEspera((n) => n - 1), 1000); return () => clearTimeout(t); }, [espera]);
-  const irConfirmar = (seg, m) => { setMode("confirme"); setVerSenha(false); setEspera(seg); setMsg(m || null); try { window.scrollTo(0, 0); } catch (e) {} };
+  const irConfirmar = (seg, m) => { lsSet(JA_ENTROU_KEY, "1"); setMode("confirme"); setVerSenha(false); setEspera(seg); setMsg(m || null); try { window.scrollTo(0, 0); } catch (e) {} }; // a conta já foi criada neste aparelho: da próxima vez abre em "Entrar"
   const tentarEntrar = async (sb) => {
     const { error } = await sb.auth.signInWithPassword({ email, password: pw });
     if (!error) return true;
@@ -3640,7 +3642,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       if (jaPediu) return irConfirmar(Number(jaPediu[1]));
       if (error) throw error;
       // a nuvem não diz que o e-mail já tem conta confirmada: devolve a pessoa sem nenhuma identidade e não manda link
-      if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { trocarModo("entrar"); setMsg({ err: true, text: "Este e-mail já tem conta. Entre com a sua senha ou toque em Esqueci minha senha." }); return; }
+      if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { lsSet(JA_ENTROU_KEY, "1"); trocarModo("entrar"); setMsg({ err: true, text: "Este e-mail já tem conta. Entre com a sua senha ou toque em Esqueci minha senha." }); return; }
       if (!data.session) irConfirmar(60);
     });
     return run(async (sb) => { if (!(await tentarEntrar(sb))) irConfirmar(0); });
@@ -5658,7 +5660,7 @@ function App() {
     const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     const parts = [`${okList.length} de ${n} ${n === 1 ? "cotação atualizada" : "cotações atualizadas"} às ${hora}.`];
     // 27/12/2026: sem conta, o app não manda mais ninguém buscar "token" em outro site: com a conta, as cotações vêm sozinhas
-    if (stop === "notoken") parts.push(`${needToken.length === 1 ? "1 ativo não atualizou" : needToken.length + " ativos não atualizaram"}. Entre na sua conta para as cotações atualizarem sozinhas.`);
+    if (stop === "notoken") parts.push(`${needToken.length === 1 ? "1 ativo não atualizou" : needToken.length + " ativos não atualizaram"}.`); // o que fazer vem na caixa logo abaixo ("Entre na sua conta…"), uma vez só
     if (stop === "token") parts.push("Não consegui buscar as cotações agora. Entre na sua conta para elas atualizarem sozinhas.");
     if (stop === "limit") parts.push("Muitas consultas agora. Espere alguns minutos e tente de novo.");
     if (stop === "net") parts.push("Não consegui buscar as cotações. Confira a internet e tente de novo.");
@@ -10734,9 +10736,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .rc-filtros .rc-chips{flex-wrap:wrap;overflow:visible}
 :root .app.app .kpi-row:not(.three)>.kpi-box{justify-content:flex-start;gap:6px}
 :root .app.app .kpi-row:not(.three)>.kpi-box .kpi-label{flex:none}
-/* 27/12/2026: na Agenda, "Dias" (sem a linha de baixo) ficava uns 20 px mais baixo que "Plantões" e "Horas": os três números na mesma linha */
-:root .app.app .kpi-row.three>.kpi-box{justify-content:flex-start}:root .app.app .kpi-row.three>.kpi-box .kpi-label{flex:none}
 }
+/* 27/12/2026: na Agenda, "Dias" (sem a linha de baixo) ficava uns 20 px mais baixo que "Plantões" e "Horas": os três números na mesma linha, no celular e no computador */
+:root .app.app .kpi-row.three>.kpi-box{justify-content:flex-start}:root .app.app .kpi-row.three>.kpi-box .kpi-label{flex:none}
 @media (min-width:1100px){
 /* Contas no computador: as três caixinhas numa linha, a semana logo abaixo, e a tabela ordena pelo cabeçalho */
 :root .app.app .oa.cx{grid-template-columns:minmax(0,1fr)}
@@ -10774,6 +10776,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (min-width:1100px) and (max-width:1330px){.rc-tb:not(.qd-tb) .rc-c-nome{padding-left:24px}}
 /* computador estreito: os dias de atraso sobem para cima dos botões, para o nome ter lugar sem a tabela andar para o lado */
 @media (min-width:1100px) and (max-width:1230px){.rc-tb td.rc-c-est{padding-top:5px;padding-bottom:5px}.rc-tb td.rc-c-est>.rc-atr{display:table;margin:0 0 4px auto}}
+/* com "Mais colunas" o aperto começa antes (são 3 colunas a mais): os dias de atraso sobem já a partir de 1420 px, e o nome inteiro não deixa a tabela mais larga do que era */
+@media (min-width:1231px) and (max-width:1420px){.rc-tb.det td.rc-c-est{padding-top:5px;padding-bottom:5px}.rc-tb.det td.rc-c-est>.rc-atr{display:table;margin:0 0 4px auto}.rc-tb.det th:not(:first-child),.rc-tb.det td:not(:first-child){padding-left:5px}.rc-tb.det th:not(:last-child),.rc-tb.det td:not(:last-child){padding-right:5px}}
 @media (min-width:1100px) and (max-width:1330px){.rc-tb .rc-c-prev small{display:none}.rc-filtros{gap:10px}.rc-filtros .rc-hosp{max-width:176px}.rc-tb th,.rc-tb td{padding:0 6px}.rc-tb td.rc-c-est>*{margin-left:6px}}
 @media (min-width:1100px) and (max-height:760px){
 :root .app.app .dsb .dsb-pe{display:grid;grid-template-columns:1fr 1fr;gap:2px 4px;padding-top:8px}
@@ -11163,6 +11167,9 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 @media (max-width:720px){.aviso:not(.dois){width:max-content}.aviso:not(.dois) .aviso-t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25}}
 /* IR do ano: troca de ano (25/12/2026) */
 :root .app .ir-anos{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 12px}
+/* planilha para o contador: de janeiro a maio são três botões (mês, ano que acabou e ano atual); no celular o do mês ocupa a linha e os dois anos dividem a de baixo */
+.app .ct-rel-bts{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:720px){.app .ct-rel-bts.tres>.btn{justify-content:center}.app .ct-rel-bts.tres>.btn-primary{flex:1 1 100%}.app .ct-rel-bts.tres>.btn-ghost{flex:1 1 0;min-width:0}}
 :root .app .ir-anos>span{font-size:14px;font-weight:600;color:var(--text-dim)}
 :root .app .ir-anos .segmented{display:flex;margin:0}
 :root .app .ir-anos .seg-btn{min-width:72px;min-height:40px;font-size:14px;font-variant-numeric:tabular-nums}

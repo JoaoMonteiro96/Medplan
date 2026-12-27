@@ -133,7 +133,7 @@ const num = (t) => Number(String(t).replace(/[^\d,−-]/g, '').replace('−', '-
       if (a0.cab.filter(Boolean).map((x) => x.toUpperCase()).join('|') !== 'DATA|ORIGEM|HORAS|VALOR|CAI EM|SITUAÇÃO|EDITAR') erro('Recebimentos devia abrir só com as colunas principais: ' + a0.cab.join(' | '));
       await p.click('#rc-colunas'); await p.waitForTimeout(300); // "Mais colunas"
       const a = await info();
-      for (const c of ['DATA', 'ORIGEM', 'HORAS', 'BRUTO', 'IMPOSTO', 'LÍQUIDO', 'R$ POR HORA', 'CAI EM', 'SITUAÇÃO']) if (!a.cab.some((x) => x.toUpperCase() === c)) erro('falta a coluna ' + c + ' em Recebimentos: ' + a.cab.join(' | '));
+      for (const c of ['DATA', 'ORIGEM', 'HORAS', 'BRUTO', 'IMPOSTO', 'LÍQUIDO', 'R$/HORA', 'CAI EM', 'SITUAÇÃO']) if (!a.cab.some((x) => x.toUpperCase() === c)) erro('falta a coluna ' + c + ' em Recebimentos: ' + a.cab.join(' | ')); // "R$/hora" desde 27/12/2026: o nome do hospital precisa do espaço
       if (!a.atr.length || !/20 dias/.test(a.atr.join(' ')) || !/Cobrar/.test(a.atr.join(' '))) erro('o plantão atrasado não aparece com os dias e o Cobrar: ' + a.atr.join(' || '));
       await foto('04-recebimentos');
       await p.click('#fat-tabela [data-rc-ord="liq"]'); await p.waitForTimeout(300);

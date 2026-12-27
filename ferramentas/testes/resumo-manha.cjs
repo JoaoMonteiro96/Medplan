@@ -37,7 +37,7 @@ const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, 
   console.log('     lista com', r.n, 'itens\n     ' + (r.r ? '[' + r.r.titulo + ']\n     ' + r.r.corpo.replace(/\n/g, '\n     ') : '(vazio)'));
   ok(r.r && /Plantão|plantões hoje/.test(r.r.titulo) && /SN às 19h|19h/.test(r.r.titulo + r.r.corpo), 'resumo traz o plantão de hoje com o horário');
   ok(r.r && /Pagar hoje: Conta de luz/.test(r.r.corpo), 'resumo traz a conta que vence hoje');
-  ok(r.r && /Atrasada: Internet/.test(r.r.corpo), 'resumo traz a conta atrasada');
+  ok(r.r && /Atrasada: [^\n]*Internet/.test(r.r.corpo), 'resumo traz a conta atrasada'); // desde 16/12/2026 a guia "Imposto da empresa" pode vir antes na mesma linha
   ok(r.r && /Amanhã: .*IPTU/.test(r.r.corpo), 'resumo traz a conta de amanhã');
   ok(r.semTitulo && !r.semTitulo.length, 'todo item da lista tem título (versão antiga não mostra "undefined") ' + (r.semTitulo || []).join(','));
   ok(r.r && /\u{1D5E3}/u.test(r.r.bruto), 'rótulos em negrito ("Pagar hoje")');

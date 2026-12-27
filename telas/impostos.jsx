@@ -311,7 +311,7 @@ function ContabTab({ vinculos = [], onTaxaHosp = null, onAddDed, contab, setCont
   const relBody = (
     <div>
       <p className="line-sub" style={{ marginTop: 0 }}>Planilha com receitas por tomador, notas, guias e despesas dedutíveis. Abre no Excel ou no Google Planilhas.</p>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div className={"ct-rel-bts" + (declarando ? " tres" : "")}>
         <button className="btn btn-primary" data-rel="mes" onClick={() => relatorio()}><IconDownload size={15} /> Planilha de {mes}</button>
         {(declarando ? [viewYear - 1, viewYear] : [viewYear]).map((a) => <button key={a} className="btn btn-ghost" data-rel={a} onClick={() => relatorio(a)}><IconDownload size={15} /> Ano de {a}</button>)}
       </div>
