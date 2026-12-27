@@ -1,7 +1,40 @@
 # Pendências priorizadas
 
-Atualizado em 13/12/2026. Ordem: estabilidade (contas, dados, segurança) → publicação → operação comercial → evolução.
-Detalhes de cada rodada: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA-2026-12-06.md` e `RODADA-2026-12-13.md` e `RODADA-2026-12-17.md` (números entre parênteses, ex.: R13 1.1, apontam para ela).
+Atualizado em 27/12/2026. Ordem: estabilidade (contas, dados, segurança) → publicação → operação comercial → evolução.
+Detalhes de cada rodada: `RODADA-2026-11-26.md`, `RODADA-2026-12-05.md`, `RODADA-2026-12-06.md`, `RODADA-2026-12-13.md`, `RODADA-2026-12-17.md` e `RODADA-2026-12-27.md` (números entre parênteses, ex.: R13 1.1, apontam para ela).
+
+## Rodada de 27/12
+
+A lista que vale agora são as 36 sugestões numeradas de `RODADA-2026-12-27.md`. Todas em aberto, esperando o João.
+
+- **Primeiro (antes de 31/12):** nº 1 a 3.
+- **Número errado:** nº 4 a 8. Começar pelo 4 (plantões em dobro).
+- **Decisão do João:** nº 6, 9, 13, 14, 21, 25 e 35.
+- **Segurança, custo e privacidade:** nº 30 a 36 (detalhe só na página privada).
+- **Medição em andamento:** nº 29.
+
+Itens antigos da tabela que mudaram, segundo os relatórios de 27/12 e o `CLAUDE.md`:
+
+| Item | Situação em 27/12 |
+|---|---|
+| R17 Ajuda da IA e "Sair da conta" | resolvido; o que falta na resposta da IA está nos nº 26 e 36 |
+| R17 dia fixo em botões e listas do iPhone | resolvido; os botões deram lugar à data escrita (26/12) |
+| R17 desempenho | peso do app aberto por escolha do João; ver nº 29 |
+| R17 registro de erros | aberto; proposta mínima em `docs/dados/revisao-2026-12-27.md` |
+| 1 e 43 (testes) | em parte; o que falta está no nº 27 |
+| 3 (Política e Termos) | contato resolvido; faltam responsável e advogado |
+| 4 (assinatura) | parado: a cobrança saiu de tudo em 18/12 |
+| 23 (IR e Presumido) | Presumido saiu do app em 16/12; carteira assinada aberta por escolha do João |
+| 27 (/conheca) | página refeita e publicada em 26/12 |
+| 28 (Política x app) | quase tudo resolvido; o resto está no nº 36 |
+| 29 (porta de entrada) | resta o nº 12 |
+| 32 (Ajuda) | refeita em 25/12 com 31 perguntas; restam os acertos do nº 26 |
+| 33 (publicação) | juntar publicações (nº 21) e "vínculos" (nº 23) abertos; `app.jsx` no site e página de erro em inglês também |
+| 35 (contagem de uso) | resta o nº 22 |
+| 36 (final feliz na Hoje) | "Tudo conferido" e "tudo recebido" existem; restam os nº 8 e 10 |
+| 38 (atendimento) | e-mail e "Falar com a gente" existem; falta nas telas do nº 24 |
+| 39 (tipografia) | peso e números de largura igual resolvidos; restam poucos tamanhos fora da régua |
+| 40 (movimento) | resta o nº 19 |
 
 ## Abertas
 

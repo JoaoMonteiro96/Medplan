@@ -49,3 +49,28 @@ Só decisões que o João tomou de verdade. As recusas também ficam no `CLAUDE.
 | 13/12/2026 | Publicar a versão 202612130821 (cinco consertos do diagnóstico, botões de prazo, "a cada 4 semanas", barra do Início inteira) | João |
 | 13/12/2026 | WhatsApp em grupos descartado (a API oficial não lê grupos que já existem; colar conversa "não funcionaria"). No lugar, Sallos Voice: lançar falando ou escrevendo | João |
 | 13/12/2026 | Sallos Voice: "passei o plantão" apaga da agenda; "passei à vista" mantém na agenda com a observação e lança a saída pelo valor líquido (não o bruto); frase clara o app entende sozinho, a IA só entra quando ele não entende; inclui despesas do mês | João |
+| 14/12/2026 | Voice com a IA primeiro (muda a decisão de 13/12); as regras do aparelho ficam de reserva | João |
+| 14/12/2026 | Recusou Folga por dia, "E se o hospital atrasar?" e Ler foto no Voice | João |
+| 15/12/2026 | Tirar a linha "Folga até..."; "De onde vem?" em conta simples; em Sua semana, só um parágrafo escrito pela IA | João |
+| 16/12/2026 | Impostos só com lembrete e valor estimado; sem Simples/Presumido, ISS e pró-labore | João |
+| 18/12/2026 | Cobrança e preço retirados de tudo; fase de testes gratuita | João |
+| 19/12/2026 | Quem me deve no lugar de Metas no Simples, e também no Completo | João |
+| 19/12/2026 | Calendário do celular com a sigla do hospital, lua à noite e "24" (muda a decisão de 29/11) | João |
+| 19/12/2026 | Renda fixa: estimar o rendimento só no título em que a pessoa liga e diz a taxa | João |
+| 20/12/2026 | Cobrar por celular ou e-mail; entrar com o Google; zoom da página travado | João |
+| 20/12/2026 | Gráfico da Análise só com o essencial; recusou a janela de indicadores, o lápis e a escolha nas Configurações | João |
+| 21/12/2026 | "Vale a pena?" fora da barra do computador; fica só no botão + | João |
+| 23/12/2026 | Lançar plantão ou cargo numa tela só; recusou a lista "Onde você trabalha" embaixo da agenda | João |
+| 23/12/2026 | Apagar plantão arrastando, sempre perguntando "Só este" ou todos daquele dia da semana | João |
+| 25/12/2026 | Pessoa nova: instalar e criar conta, guia curto com a escolha do modo, 1º plantão, avisos | João |
+| 25/12/2026 | Ajuda enxuta; pergunta nova só se for comum | João |
+| 26/12/2026 | O hospital paga um valor só: mostrar a soma, sem a lista de plantões | João |
+| 26/12/2026 | Data de pagamento escrita pela pessoa; recusou botões, caixinhas e calendário para escolher | João |
+| 26/12/2026 | Sem aviso de dois plantões no mesmo horário ("ficou poluído") | João |
+| 26/12/2026 | Editar plantão só vale ao tocar em Salvar; "Só este" ou "Todas as quartas" | João |
+| 26/12/2026 | Repetição até 31 de dezembro; na tela Lançar, só o total de um mês | João |
+| 26/12/2026 | Segurar um modelo de lançar para apagar; os plantões ficam | João |
+| 26/12/2026 | Modo Simples: calendário só com os plantões | João |
+| 26/12/2026 | Criar conta só com nome, e-mail e senha; sem nascimento, especialidade e "Complete seu cadastro" | João |
+| 26/12/2026 | Contar, sem identificar, até que passo a pessoa chega no 1º plantão | João |
+| 26/12/2026 | /conheca objetiva: a dor primeiro, as telas como prova; recusou partes que deslizam ou andam sozinhas | João |

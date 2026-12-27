@@ -421,6 +421,8 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 ## Pendências do João
 
+- **Revisão completa de 27/12/2026 (19 agentes, versão 202612261618):** 36 sugestões numeradas em `docs/agentes/RODADA-2026-12-27.md` (o João responde pelos números; segurança, custo e números de uso só na página privada dele). **Nada mudou no app:** cada conserto espera o "pode fazer". Antes de 31/12, os nº 1 a 3 (retrospectiva que some em janeiro, IR do ano guardado por ano, link da retrospectiva). Roteiros novos: `virada-ano.cjs` (virada do ano simulada, passou), `rodada-dez27.cjs` (confirma nove achados), `aparelhos-telas-novas.cjs` e `iphone-telas-novas.cjs` (telas de 23 a 26/12 que o `aparelhos.cjs` e o `iphone.cjs` não abrem; o primeiro termina com erro enquanto as siglas do desenho do guia não couberem em 344 e 360 px). Roteiros velhos, que falham sem ser erro do app: `dinheiro-bordas2.cjs`, `passeio.cjs`, `explorar-2026-11-29*.cjs` e uma checagem do `resumo-manha.cjs`.
+
 - **Entrar com o Google (20/12/2026): ligado pelo João.** Conferido por fora em 20/12/2026: `external.google` ligado e o Supabase já manda para a tela do Google com o endereço de volta certo. Falta ele testar no celular (Android e iPhone, pelo navegador e pelo ícone; no iPhone pelo ícone a volta pode abrir fora do app).
 
 - **Gráfico de velas (20/12/2026): feito pelo João.** Bloco do `schema.sql` rodado e `fundamentos` publicada; conferido por fora em 20/12/2026 (VAMO3 com abertura e volume, `histV: 2`). Falta só ver, depois do pregão de 21/12, se a `historico` nova grava a abertura do dia (roda às 8h).

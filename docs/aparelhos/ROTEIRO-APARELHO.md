@@ -34,3 +34,19 @@ Serve para qualquer celular. Quem testar diz o modelo e responde sim ou não em 
 4. Quem me deve (Mais): hospital aberto, textos inteiros com a letra grande.
 
 Mande print do que estiver diferente (cubra os valores se forem reais).
+
+## Mudanças de 23 a 26/12 (5 minutos, no seu celular)
+Nenhum passo apaga nem salva nada, desde que você siga o "Cancelar", o "Desfazer" e o X.
+
+1. Toque no + › Plantão. Cabe tudo na largura? O botão verde "Lançar" está à vista embaixo?
+2. Nessa tela, **segure** o nome de um hospital por meio segundo. Abre "Apagar este modelo?" sem marcar texto nem abrir menu do celular? Toque em **Cancelar**.
+3. Toque em "Novo hospital", escreva Teste, marque um dia e toque em "Continuar". Com o **teclado aberto** no valor e em "Paga todo dia", dá para ver o que escreve e chegar ao botão "Lançar"? Feche no **X** (não toque em Lançar).
+4. Na Agenda, abra um dia com plantão, toque no plantão e mude o valor. Com o teclado aberto, o **Salvar** aparece? Feche **sem salvar** (deve avisar que não foi salvo).
+5. No mesmo dia, **arraste o plantão para a esquerda**. Abre a pergunta? Toque em **Cancelar**. O celular voltou de tela em vez de perguntar?
+6. Em Plantões › Recebimentos, numa linha atrasada: dá para ler o nome do hospital e a data? "Cobrar" e "Recebi" são fáceis de acertar?
+7. Toque em "Recebi" e logo em **Desfazer**. Acertou o Desfazer de primeira?
+8. Volte à Agenda: as **siglas**, a lua e o "24" nos dias dão para ler sem aproximar o celular?
+9. Ponha a letra do celular no máximo, feche e abra o Sallos e repita os passos 1 e 6. Está do mesmo tamanho de antes? Volte a letra ao normal.
+10. Numa janela anônima, abra sallos.com.br/?criar=1: os 3 quadrinhos de instalar aparecem inteiros e, com o teclado aberto na senha, dá para chegar ao botão de criar? Não precisa criar.
+
+Quem tiver Samsung Internet ou um dobrável (Fold fechado e aberto): repita os passos 1, 4 e 8 nele.
