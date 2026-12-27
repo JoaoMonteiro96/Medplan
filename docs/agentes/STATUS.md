@@ -1,6 +1,20 @@
 # Situação do projeto
 
-Atualizado em 20/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+Atualizado em 27/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+
+## Publicado em 27/12/2026 (versão 202612271903, com o ok do João): 23 consertos da revisão de 27/12
+
+- O João respondeu à lista: "Faça 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26". Os 23 foram feitos, com o teste de aprovação `consertos-dez27.cjs`, e publicados depois que ele viu as imagens de antes e depois e respondeu "Publique".
+- Falta ele rodar `ferramentas/relatorio/resumo_uso.sql` no Supabase (nº 22); sem isso o relatório de uso sai como antes. A publicação levou junto o acerto do desenho da primeira página do relatório de uso, que estava esperando.
+- Abertos, sem resposta dele: nº 14, 20, 21 e 27 a 36.
+- Detalhes de cada conserto no `CLAUDE.md` ("Rodada de 27/12/2026"). Passou na simulação, falta o aparelho.
+
+## 27/12/2026: revisão completa do app (versão no ar 202612261618)
+
+- Pedido do João, com 19 especialistas. **Nada mudou no app e nada foi publicado.** Lista de 36 sugestões numeradas em `RODADA-2026-12-27.md`; ele responde pelos números e cada conserto espera o "pode fazer".
+- 132 roteiros rodados: 127 limpos; os outros 5 são roteiros velhos ou falhas antigas. Virada do ano simulada: as telas abrem certas. Passou na simulação, falta o aparelho.
+- Antes de 31/12, olhar os nº 1 a 3. O erro de dados mais sério é o nº 4 (plantões em dobro ao entrar na conta).
+- Desempenho (nº 29): mesma velocidade de 25/12 na simulação; três acertos sugeridos em `docs/performance/revisao-2026-12-27.md`.
 
 ## Publicado em 26/12/2026 (versão 202612261414, com o ok do João): os 30 erros baixos da revisão e dois pedidos dele
 

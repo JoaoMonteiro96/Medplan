@@ -1018,7 +1018,7 @@ const CLASSE_INFO = {
 const CLASSE_GRUPOS = [["Bolsa", ["Ações", "FII", "ETF", "Exterior"]], ["Renda fixa e fundos", ["Renda Fixa", "Fundos", "Reserva de oportunidade"]], ["Outros", ["Cripto", "Outro"]]];
 
 function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, removeInvestment, adjustAvg, ajustarQtd, ajustarInvestido, registrarSaldoRF, removerAtivo,
-  setCotacao, configRF, estimarRF, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, abaPedida, discreto, setDiscreto, abrirPrint, desk, proventos = [], provInicio = "", provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta, tirarProvento, provForaN = 0, voltarProventos }) {
+  setCotacao, configRF, estimarRF, brapiToken, setBrapiToken, refreshQuotes, quoteStatus, quoteRun, usaCentral, viewYear, viewMonth, investmentsHistory12, chartMonths, setChartMonths, openSignal, abaPedida, discreto, setDiscreto, abrirPrint, onConta = null, desk, proventos = [], provInicio = "", provNosRec = true, setProvNosRec, provMeta = 0, setProvMeta, tirarProvento, provForaN = 0, voltarProventos }) {
   const gv = useGv();
   const [tab, setTab] = useState("resumo");
   const [showForm, setShowForm] = useState(false);
@@ -1386,19 +1386,11 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             )}
             {quoteRun.busy && <div className="progress-track quote-track"><div className="quote-fill" style={{ width: `${quoteRun.total ? (quoteRun.done / quoteRun.total) * 100 : 0}%` }} /></div>}
             {quoteStatus && !quoteRun.busy && <div className={`quote-msg ${quoteRun.kind}`} role="status">{quoteStatus}</div>}
+            {/* 27/12/2026: saiu a caixa que mandava criar conta em outro site e colar um "token" aqui (pedido do João) */}
             {!usaCentral && Object.values(quoteRun.marks || {}).includes("token") && (
-              <div className="token-box">
-                <b>Para atualizar todos os ativos, cole um token gratuito da brapi.dev.</b>
-                <p>Sem token, o serviço só responde alguns ativos de teste, como PETR4 e VALE3. Por isso os outros preços não mudam.</p>
-                <ol>
-                  <li>Crie uma conta grátis em <a href="https://brapi.dev" target="_blank" rel="noopener noreferrer">brapi.dev</a>.</li>
-                  <li>Copie o token no painel da sua conta.</li>
-                  <li>Cole no campo abaixo e toque em Atualizar cotações.</li>
-                </ol>
-                <div className="field" style={{ margin: "10px 0 0" }}>
-                  <label htmlFor="brapi-token">Token da brapi.dev</label>
-                  <input id="brapi-token" value={brapiToken} onChange={(e) => setBrapiToken(e.target.value.trim())} placeholder="cole seu token aqui" autoComplete="off" />
-                </div>
+              <div className="token-box" id="cot-entrar">
+                <b>Entre na sua conta para as cotações atualizarem sozinhas.</b>
+                {onConta && <button type="button" className="btn btn-ghost sm" style={{ marginTop: 8 }} onClick={onConta}>Entrar ou criar conta</button>}
               </div>
             )}
           </div>
@@ -1559,7 +1551,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
                         {ehRendaFixa(p.category) && p.category !== "Fundos" && estimarRF && <RfRende p={p} onEstimar={estimarRF} />}
                         <div className="ac-foot">
                           <span>{pctOf(p.value)} da carteira</span>
-                          {mark && <span className={`qmark ${mark}`}>{mark === "ok" ? "cotação atualizada" : mark === "token" ? "precisa de token" : "sem retorno"}</span>}
+                          {mark && <span className={`qmark ${mark}`}>{mark === "ok" ? "cotação atualizada" : mark === "token" ? "atualiza com a conta" : "sem retorno"}</span>}
                         </div>
                         </>)}
                         {open && (

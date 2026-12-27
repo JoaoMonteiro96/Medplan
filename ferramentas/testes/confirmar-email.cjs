@@ -40,6 +40,7 @@ async function caso(nav, s, largura, fotos) {
   // 1) criar: tela própria, espera de 60 s, ainda não confirmou, voltar do e-mail entra sozinho
   let { ctx, p } = await abrir(); await preencher(p); await p.click('.auth-btn'); await p.waitForSelector('#auth-confirme');
   ok(/medica@exemplo\.com/.test(await txt(p)) && !(await p.$('#auth-nome')), 'devia trocar o formulário pela tela de confirmar' + L);
+  ok((await p.evaluate(() => localStorage.getItem('mediplan-ja-entrou'))) === '1', 'conta criada neste aparelho: da próxima vez devia abrir em Entrar' + L);
   ok(await p.isDisabled('#auth-reenviar') && /em \d+ s/.test(await p.innerText('#auth-reenviar')), 'reenviar devia esperar 1 minuto' + L);
   await foto(p, '1-criou');
   await p.click('#auth-ja'); await p.waitForSelector('.auth-msg.err'); ok(/ainda não foi confirmado/.test(await txt(p)), 'sem confirmar devia avisar' + L); await foto(p, '2-ainda-nao');
@@ -51,7 +52,8 @@ async function caso(nav, s, largura, fotos) {
   await p.evaluate(() => { window.__confirmado = true; document.dispatchEvent(new Event('visibilitychange')); }); await p.waitForSelector('.auth-card', { state: 'detached', timeout: 8000 }).catch(() => falhas.push('voltar do e-mail devia entrar sozinho' + L));
   await ctx.close();
   // 3) entrar sem ter confirmado: abre a mesma tela e reenvia
-  ({ ctx, p } = await abrir()); await p.fill('#auth-email', 'medica@exemplo.com'); await p.fill('#auth-senha', 'segredo123'); await p.click('.auth-btn'); await p.waitForSelector('#auth-confirme');
+  // (27/12/2026: celular que nunca usou o app abre em Criar conta; quem já tem conta toca em Entrar)
+  ({ ctx, p } = await abrir()); await p.click('.auth-tabs button:has-text("Entrar")'); await p.fill('#auth-email', 'medica@exemplo.com'); await p.fill('#auth-senha', 'segredo123'); await p.click('.auth-btn'); await p.waitForSelector('#auth-confirme');
   await p.click('#auth-reenviar'); await p.waitForSelector('.auth-msg'); ok((await p.evaluate(() => window.__c)).includes('reenviar:signup:medica@exemplo.com') && /Link reenviado/.test(await txt(p)), 'reenviar não funcionou' + L); await foto(p, '3-reenviado');
   await p.evaluate(() => { window.__confirmado = true; }); await p.click('#auth-ja'); await p.waitForSelector('.auth-card', { state: 'detached', timeout: 8000 }).catch(() => falhas.push('Já confirmei devia entrar' + L));
   await ctx.close();
@@ -63,7 +65,8 @@ async function caso(nav, s, largura, fotos) {
   ok(/já tem conta/.test(await txt(p)) && !(await p.$('#auth-nome')) && (await p.inputValue('#auth-email')) === 'medica@exemplo.com', 'e-mail com conta devia ir para Entrar' + L);
   ok((await p.evaluate(() => localStorage.getItem('mediplan-instalar-conta'))) === null, 'não criou conta: não devia marcar como nova' + L); await foto(p, '4-ja-tem-conta'); await ctx.close();
   // 5) link vencido
-  ({ ctx, p } = await abrir('#error=access_denied&error_code=otp_expired&error_description=x')); ok(/já venceu ou já foi usado/.test(await txt(p)), 'link vencido devia explicar' + L); await ctx.close();
+  ({ ctx, p } = await abrir('#error=access_denied&error_code=otp_expired&error_description=x')); ok(/já venceu ou já foi usado/.test(await txt(p)), 'link vencido devia explicar' + L);
+  ok(/^Entrar/.test(await p.innerText('.auth-tabs .on')) && !(await p.$('#auth-nome')), 'link vencido devia abrir em Entrar, mesmo em aparelho novo' + L); await ctx.close();
 }
 (async () => {
   const s = await servidor(), nav = await chromium.launch(), fotos = process.argv[2] === 'fotos';

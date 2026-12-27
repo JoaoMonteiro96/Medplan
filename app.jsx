@@ -1124,11 +1124,11 @@ function PrazoHospital({ value, onChange, refIso }) {
       <div className="ph-t">Quando esse hospital paga?</div>
       <div className="ph-lin">
         {!outro ? <>
-          <label><span>Paga todo dia</span><input inputMode="numeric" value={dia} placeholder="10" aria-label="Dia do mês em que o hospital paga" data-prazo-dia onChange={(e) => { const t = so2(e.target.value); setDia(t); poe(t, corte, mes); }} onBlur={() => { if (n < 1 || n > 31) setDia(f ? String(f.dia) : ""); }} /></label>
+          <label><span>Paga todo dia</span><input inputMode="numeric" value={dia} placeholder="ex.: 10" aria-label="Dia do mês em que o hospital paga" data-prazo-dia onChange={(e) => { const t = so2(e.target.value); setDia(t); poe(t, corte, mes); }} onBlur={() => { if (n < 1 || n > 31) setDia(f ? String(f.dia) : ""); }} /></label>
           <label><span>Do mês</span><select value={nMes !== null ? "outro" : mes < 0 && !mesmo ? 0 : mes} aria-label="Em que mês o dinheiro cai" data-prazo-mes onChange={(e) => { if (e.target.value === "outro") { setNMes(""); return; } setNMes(null); const m = Number(e.target.value); setMes(m); poe(dia, corte, m); }}>{mesmo && <option value={-1}>mesmo mês</option>}<option value={0}>seguinte</option>{[1, 2, 3].map((i) => <option key={i} value={i}>{i + 1} meses depois</option>)}<option value="outro">outro</option></select></label>
-          {nMes !== null && <label><span>Quantos meses depois</span><input inputMode="numeric" value={nMes} placeholder="5" autoFocus={nMes === ""} aria-label="Quantos meses depois o hospital paga" data-prazo-mes-num onChange={(e) => { const t = so2(e.target.value), k = Number(t) || 0; setNMes(t); if (k >= 1 && k <= 24) { setMes(k - 1); poe(dia, corte, k - 1); } }} /></label>}
+          {nMes !== null && <label><span>Quantos meses depois</span><input inputMode="numeric" value={nMes} placeholder="ex.: 5" autoFocus={nMes === ""} aria-label="Quantos meses depois o hospital paga" data-prazo-mes-num onChange={(e) => { const t = so2(e.target.value), k = Number(t) || 0; setNMes(t); if (k >= 1 && k <= 24) { setMes(k - 1); poe(dia, corte, k - 1); } }} /></label>}
           <label><span>Fecha a conta no dia<small>até que dia os plantões contam</small></span><input className="lg" inputMode="numeric" value={corte} placeholder="fim do mês" aria-label="Dia em que o hospital fecha a conta (vazio: fim do mês)" data-prazo-corte onChange={(e) => { const t = so2(e.target.value); setCorte(t); poe(dia, t, mes); }} onBlur={() => { if (corte && !nc) setCorte(""); }} /></label>
-        </> : <label><span>Dias depois do plantão</span><input inputMode="numeric" value={dias} placeholder="0" aria-label="Dias depois do plantão" data-prazo-num onChange={(e) => { const t = e.target.value.replace(/\D/g, "").slice(0, 3); setDias(t); if (t) onChange(Number(t)); }} /></label>}
+        </> : <label><span>Dias depois do plantão</span><input inputMode="numeric" value={dias} placeholder="ex.: 30" aria-label="Dias depois do plantão" data-prazo-num onChange={(e) => { const t = e.target.value.replace(/\D/g, "").slice(0, 3); setDias(t); if (t) onChange(Number(t)); }} /></label>}
       </div>
       {fixo && !outro ? <div className="ph-res" data-prazo-ex><span>Plantões de {entra[0]} a {entra[1]} caem em</span><b>{fmtDatePt(pagEm(ref, v))}</b>{atr > 0 && <em data-prazo-atraso>Paga {atr} meses depois. Fica marcado em Quem me deve.</em>}</div>
         : outro && !sem && v >= 0 && dias !== "" ? <div className="ph-res" data-prazo-ex><span>Plantão de {curto(ref)} cai em</span><b>{fmtDatePt(pagEm(ref, v))}</b></div>
@@ -1629,6 +1629,7 @@ function comSaida(e, seletor, classe, fn, ms = 240) {
 function comAviso(fn, feito, tipo, nome, outro, volta) {
   return (silencioso) => {
     fn(); if (silencioso === true) return;
+    if (tipo === "rec" && !feito) registrarUso("_a:recebi"); // contagem anônima: só o fato, sem valor nem nome (27/12/2026)
     vibrar(feito ? 6 : [8, 40, 12]);
     const curto = String(nome || "").split(" · ")[0];
     const msg = tipo === "rec" ? (feito ? "Voltou para a receber" : "Recebido") : (feito ? "Voltou para a pagar" : "Conta paga");
@@ -1732,10 +1733,15 @@ function useJanelasVivas() {
           const c = bd.cloneNode(true); c.classList.add("saindo"); c.setAttribute("aria-hidden", "true"); c.removeAttribute("id");
           c.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id"));
           alvo.appendChild(c); setTimeout(() => c.remove(), 280);
+          // 27/12/2026: a cópia nascia rolada no topo (quem tinha rolado via a janela pular antes de descer): fica na altura em que estava
+          try { const de = [bd, ...bd.querySelectorAll("*")], para = [c, ...c.querySelectorAll("*")]; if (de.length === para.length) de.forEach((o, i) => { if (o.__rola) para[i].scrollTop = o.__rola; }); } catch (e) {}
         }));
       });
       mo.observe(document.body, { childList: true, subtree: true });
     }
+    // guarda a rolagem de dentro das janelas (depois que a janela sai da página não dá mais para ler)
+    const rolou = (e) => { const t = e.target; if (t && t.nodeType === 1 && t.closest && t.closest(".sheet-backdrop")) t.__rola = t.scrollTop; };
+    document.addEventListener("scroll", rolou, { capture: true, passive: true });
     let st = null;
     const down = (e) => {
       const al = e.target.closest && e.target.closest(".sheet-handle"); if (!al || window.innerWidth > 720) return;
@@ -1758,7 +1764,7 @@ function useJanelasVivas() {
       } else { sh.style.transition = "transform .28s cubic-bezier(.34,1.3,.64,1)"; sh.style.transform = ""; }
     };
     window.addEventListener("pointerdown", down); window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
-    return () => { if (mo) mo.disconnect(); window.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+    return () => { if (mo) mo.disconnect(); document.removeEventListener("scroll", rolou, { capture: true }); window.removeEventListener("pointerdown", down); window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
   }, []);
 }
 // "R$ 91.897,50" com os centavos menores e mais claros
@@ -2083,17 +2089,17 @@ function DespesasMeses({ history12 = [], viewYear, viewMonth, onOpen }) {
 }
 function DProximos({ incomeItems = [], expenseItems = [], max = 6, onVer }) {
   const hoje = todayStr();
-  const l = [...juntarPag(incomeItems.filter((i) => !i.recebido), { porDia: true }).map((i) => ({ k: i.key, n: i.n || 1, nome: i.nome, d: i.dateIso, v: Number(i.net) || 0, in: true, ok: i.toggle })),
+  const l = [...juntarPag(incomeItems.filter((i) => !i.recebido), { porDia: true }).map((i) => ({ k: i.key, n: i.n || 1, nome: i.nome, d: i.dateIso, v: Number(i.net) || 0, in: true, ok: jaTrabalhado(i, hoje) ? i.toggle : null })),
     ...expenseItems.filter((e) => !e.paid).map((e) => ({ k: e.key, nome: e.description, d: e.dateIso, v: Number(e.amount) || 0, in: false, ok: e.toggle }))].sort((a, b) => String(a.d).localeCompare(String(b.d)));
   if (!l.length) return <div className="empty-state" style={{ padding: "12px 0" }}>Nada pendente neste mês.</div>;
   return (
     <div className="dprox">
-      {l.slice(0, max).map((x) => { const atras = x.d < hoje; return (
-        <div key={x.k}><span><b>{x.nome}</b><small>{atras && x.in ? "atrasado desde " + fmtDatePt(x.d).slice(0, 5) : atras ? "venceu em " + fmtDatePt(x.d).slice(0, 5) : x.d === hoje ? "hoje" : fmtDatePt(x.d).slice(0, 5)}{x.n > 1 ? ` · ${x.n} plantões` : ""}</small></span>
-          <b className={`mono dprox-v ${x.in ? (atras ? "atr" : "in") : "out"}`}>{x.in ? "+" : "−"} {fmtBRL(x.v)}</b>
+      {l.slice(0, max).map((x) => { const atras = x.d < hoje, calma = x.in && emCalma(x.d, hoje); return (
+        <div key={x.k}><span><b>{x.nome}</b><small>{calma ? "era para cair " + fmtDatePt(x.d).slice(0, 5) : atras && x.in ? "atrasado desde " + fmtDatePt(x.d).slice(0, 5) : atras ? "venceu em " + fmtDatePt(x.d).slice(0, 5) : x.d === hoje ? "hoje" : fmtDatePt(x.d).slice(0, 5)}{x.n > 1 ? ` · ${x.n} plantões` : ""}</small></span>
+          <b className={`mono dprox-v ${x.in ? (atras && !calma ? "atr" : "in") : "out"}`}>{x.in ? "+" : "−"} {fmtBRL(x.v)}</b>
           {x.ok && <button type="button" className={`dprox-ok ${x.in ? "in" : "out"}`} title={x.in ? "Marcar como recebido" : "Marcar como paga"} onClick={() => x.ok()}><IconCheck size={13} />{x.in ? "Recebi" : "Paguei"}</button>}</div>
       ); })}
-      {l.length > max && onVer && <button type="button" className="link-btn" style={{ marginTop: 8 }} onClick={onVer}>Ver os outros {l.length - max}</button>}
+      {l.length > max && onVer && <button type="button" className="link-btn" style={{ marginTop: 8 }} onClick={onVer}>Ver mais {l.length - max}</button>}
     </div>
   );
 }
@@ -2269,20 +2275,20 @@ const IconSol = (p) => <Ico {...p}><circle cx="12" cy="12" r="4"/><line x1="12" 
 // Uma resposta curta por pergunta (até 3 frases, sem passo numerado). t: 1 = aparece logo de cara; as outras ficam em "Ver mais perguntas".
 // k = palavras que a busca também acha. Pergunta nova só entra se for comum mesmo.
 const AJUDA = [
-  { t: 1, q: "Como lanço um plantão?", r: "Toque no + e em Plantão. Escolha o hospital, o turno e os dias e toque em Lançar. Se ele se repete, marque em Repete.", ir: "calendario", k: "apagar modelo segurar escala semanal quinzenal hospital novo" },
-  { t: 1, q: "Como instalo no celular?", r: "São 3 toques, sem loja de aplicativos.", instalar: true, k: "iphone android ícone tela de início aplicativo baixar safari google" },
-  { t: 1, q: "Como mudo ou apago um plantão?", r: "Na Agenda, toque no dia e no nome do hospital para mudar. Para apagar, arraste o plantão para a esquerda (no computador, clique nele).", ir: "calendario", k: "excluir tirar cor sigla turno" },
+  { t: 1, q: "Como lanço um plantão?", r: "Toque no + e em Plantão, escolha o hospital, o turno e os dias e toque em Lançar. No hospital novo, o botão é Continuar: escreva quanto ele paga e em que dia, e aí sim Lançar. Se o plantão se repete, marque em Repete.", ir: "calendario", k: "apagar modelo segurar escala semanal quinzenal hospital novo" },
+  { t: 1, q: "Como instalo no celular?", r: "São 3 passos, sem loja de aplicativos. Escolha Safari ou Google, o que você usa no seu aparelho.", instalar: true, k: "iphone android ícone tela de início aplicativo baixar safari google" },
+  { t: 1, q: "Como mudo ou apago um plantão?", r: "Na Agenda, toque no dia e no nome do hospital para mudar. Para apagar, arraste o plantão para a esquerda (no computador, clique nele e em Apagar este plantão).", ir: "calendario", k: "excluir tirar cor sigla turno" },
   { t: 1, q: "O dinheiro caiu. Onde marco?", r: "Na Hoje, toque em Sim em Caiu na conta?, ou em Recebi, nos Recebimentos. Caiu um valor diferente? Toque em Outro valor? no aviso.", ir: "faturamento", k: "recebido pagou menos" },
   { t: 1, q: "Como cobro um hospital que atrasou?", r: "Toque em Cobrar, no recebimento atrasado. A mensagem abre pronta no WhatsApp ou no e-mail.", ir: "deve", k: "quem me deve atraso financeiro contato" },
   { t: 1, q: "Como lanço uma conta ou um gasto?", r: "Toque no + e em Despesa. Se é uma conta fixa, marque Todo mês e ela volta sozinha.", ir: "despesas", k: "despesa aluguel recibo nota" },
   { t: 1, q: "Dá para lançar falando?", r: "Dá. Segure o botão + e diga, por exemplo: peguei um plantão sexta na UPA Norte. Você confere antes de salvar.", k: "voz voice microfone perguntar" },
   { t: 1, q: "Qual a diferença entre o modo Simples e o Completo?", r: "O Simples tem plantões, recebimentos, contas e quem te deve. O Completo soma investimentos, metas e impostos. Troque na engrenagem, em Modo do app: nada se perde.", ir: "backup", k: "sumiu tela impostos metas" },
   { q: "Como coloco um cargo fixo, com salário?", r: "Toque no + e em Cargo fixo. Marque os dias, o salário e quando ele cai. Depois entra sozinho todo mês.", ir: "calendario", k: "diarismo coordenação rotina não trabalhei" },
-  { q: "O hospital paga num dia certo do mês. Como coloco?", r: "Ao lançar, escreva o dia em que ele paga e em que dia ele fecha a conta dos plantões. Se ele sempre atrasa, mude o mês para 2, 3 ou 4 meses depois. Se o hospital já existe, toque antes em Mudar.", ir: "calendario", k: "fim do mês fechamento prazo pagamento 30 dias fechamento" },
-  { q: "O valor do plantão ou o salário mudou. E agora?", r: "Abra o plantão, escreva o valor novo e toque em Salvar: só este ou todos daquele dia da semana. No cargo, escolha Daqui em diante. O que passou não muda.", ir: "calendario", k: "aumento reajuste imposto" },
-  { q: "Passei ou troquei um plantão. Como anoto?", r: "Segure o + e diga: passei o plantão do dia 20, ou troquei com o Fernando. O app pergunta o que faltar e você confirma.", ir: "calendario", k: "colega à vista troca" },
+  { q: "O hospital paga num dia certo do mês. Como coloco?", r: "Ao lançar, em Quando esse hospital paga?, escreva o dia em que ele paga e escolha o mês (o seguinte ou quantos meses depois). Se ele fecha a conta antes do fim do mês, escreva o dia em Fecha a conta no dia. Se o hospital já existe, toque antes em Mudar.", ir: "calendario", k: "fim do mês fechamento prazo pagamento 30 dias fechamento" },
+  { q: "O valor do plantão ou o salário mudou. E agora?", r: "Abra o plantão, escreva o valor novo e toque em Salvar. Se ele se repete, o app pergunta: Só este ou todos daquele dia da semana (Todas as quartas, por exemplo). No cargo, escolha Daqui em diante; o que já passou não muda.", ir: "calendario", k: "aumento reajuste imposto" },
+  { q: "Passei ou troquei um plantão. Como anoto?", r: "Segure o + e diga: passei o plantão do dia 20, ou troquei com um colega. O app pergunta o que faltar e você confirma.", ir: "calendario", k: "colega à vista troca" },
   { q: "Vou tirar férias. O app ajuda?", r: "Sim. Na Agenda, toque em Férias e escolha os dias. Ele mostra os plantões para passar e se as contas continuam pagas.", ir: "calendario" },
-  { q: "Como paro uma conta de todo mês?", r: "Vá ao mês em que ela acaba, arraste a conta para a esquerda e toque em Apagar (no computador, lápis e Excluir). Os meses de antes ficam.", ir: "despesas", k: "apagar excluir conta fixa" },
+  { q: "Como paro uma conta de todo mês?", r: "Vá ao primeiro mês em que ela não deve mais aparecer, arraste a conta para a esquerda e toque em Apagar (no computador, lápis e Excluir). Os meses anteriores ficam.", ir: "despesas", k: "apagar excluir conta fixa" },
   { q: "Como coloco a fatura do cartão?", r: "Em Contas, toque em Nova despesa e em Importar fatura. Envie o PDF, o CSV ou o OFX do banco.", ir: "despesas", k: "importar crédito" },
   { q: "Por que o saldo em caixa é maior que o que recebi no mês?", r: "Ele soma tudo desde que você começou a usar o app, menos o que pagou e investiu. Toque em De onde vem? para ver a conta.", ir: "inicio", k: "sobra diferente" },
   { q: "Quanto separo para o imposto?", r: "O app usa a porcentagem de cada hospital e mostra na Hoje (Simples) ou em Impostos (Completo). É uma estimativa: o valor certo é com o seu contador.", ir: "contabilidade", k: "guia contador IR renda nota" },
@@ -2294,7 +2300,7 @@ const AJUDA = [
   { q: "Abri o app e está vazio. O que faço?", r: "Não apague nada. Confira o mês, no topo, e entre com a sua conta. Sem conta, os dados ficam só onde foram lançados: no iPhone, o ícone começa vazio, então crie a conta no Safari antes.", ir: "backup", k: "sumiu perdi dados não abriram espaço backup iphone ícone" },
   { q: "Esqueci o código do app.", r: "Na tela do código, toque em Esqueci o código: a senha da sua conta ou a digital tiram a trava. Se você entra com o Google, saia da conta e entre de novo.", k: "trava senha pin digital bloqueado" },
   { q: "Meus dados estão seguros?", r: "Ficam no seu aparelho e, se você criar conta, numa área só sua na nuvem. Quem cuida do sistema só acessa para atender você, corrigir um problema ou cumprir a lei. O app não pede senha de banco.", k: "privacidade trava código digital esconder valores olho" },
-  { q: "O que vai para a inteligência artificial?", r: "No Voice, a sua frase ou gravação e os nomes e dias dos seus hospitais. Em Sua semana, só números. Nada entra no app sem você confirmar.", k: "IA sua semana" },
+  { q: "O que vai para a inteligência artificial?", r: "No Voice, a sua frase ou gravação, os nomes dos seus hospitais e os dias dos plantões próximos. Em Sua semana, só números e o nome da categoria em que você mais gastou. Nada entra no app sem você confirmar.", k: "IA sua semana" },
   { q: "Como baixo uma cópia ou apago meus dados?", r: "Na engrenagem, em Seus dados, você baixa a cópia ou apaga por partes. Para excluir a conta inteira, abra Nuvem e conta.", ir: "backup", k: "backup excluir conta sair" },
   { q: "Como lanço um investimento?", r: "Em Investimentos, toque em Novo investimento. Ou envie a nota da corretora em Importar.", m: "completo", ir: "investimentos", k: "nota corretagem ação FII ETF cripto exterior renda fixa venda" },
   { q: "A quantidade ou o preço médio está errado.", r: "Em Investimentos › Ativos, toque no papel e escreva o número certo. Não conta como compra nem venda.", m: "completo", ir: "investimentos", k: "corrigir remover ativo" },
@@ -2554,6 +2560,7 @@ function CobrancaCard({ vinculos = [], onSalvar, onContato }) {
 }
 function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onSalvarContato, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
+  useEffect(() => { registrarUso("_a:cobrar"); }, []); // contagem anônima: abriu a janela Cobrar (27/12/2026; sem hospital, valor nem contato)
   const [num, setNum] = useState(fmtFone(vinculo.cobrarWhats || ""));
   // celular (WhatsApp) ou e-mail (20/12/2026): a escolha fica guardada no hospital
   const [via, setVia] = useState(() => viaCobranca(vinculo)), mail = via === "email";
@@ -2564,6 +2571,7 @@ function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onSalvarContato, onC
   const trocarTom = (t) => { setTom(t); setTexto(mensagemCobranca(itens, t)); };
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const enviar = () => {
+    registrarUso("_a:cobrou");
     if (mail) { const m = String(email || "").trim().toLowerCase(); if (m !== (vinculo.cobrarEmail || "") && (!m || emailOk(m)) && onSalvarContato) onSalvarContato(vinculo.id, { cobrarEmail: m }); window.open(linkEmail(m, assuntoCobranca(itens), texto), "_self"); onClose(); return; }
     const d = soDigitos(num); if (d !== soDigitos(vinculo.cobrarWhats) && (!d || (d.length >= 10 && d.length <= 13))) onSalvarNumero(vinculo.id, d); window.open(linkWhats(d, texto), "_blank", "noopener"); onClose();
   };
@@ -2741,11 +2749,19 @@ function juntarPag(itens, { porDia = false, sempre = false } = {}) {
       toggle: comAviso(() => l.forEach((x) => x.toggle(true)), feito, "rec", b.nome, b.abrirOutro ? () => b.abrirOutro({ partes: l.map((x) => ({ id: x.ref.id, esperado: x.esperado })), nome: b.nome, esperado }) : null, feito ? () => l.forEach((x) => (x.volta ? x.volta() : x.toggle(true))) : null) };
   });
 }
+// 27/12/2026: plantão que ainda vai acontecer não tem "Recebi" de um toque, sozinho ou junto com outros (antes só o pagamento com
+// vários plantões mostrava "previsto"). Quem recebeu adiantado marca abrindo o plantão na Agenda. Cargo fixo e outras receitas não mudam.
+const jaTrabalhado = (it, hoje) => (it.partes ? it.partes.every((x) => String(x.trab || "") <= hoje) : !(it.tipo === "plantao" && String(it.trab || "") > hoje));
+// 27/12/2026: nos 3 primeiros dias depois da data combinada, o pagamento que não caiu aparece sem alarme ("era para cair dia 26/12", cor
+// neutra, sem aviso "urgente"): a data pode ter caído num sábado, domingo ou feriado. Do 4º dia em diante, "atrasado". "Cobrar" vale desde o 1º dia.
+const CALMA_DIAS = 3;
+const diasDepois = (iso, hoje) => { const p = (x) => { const m = String(x || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; }; const d = Math.round((p(hoje) - p(iso)) / 86400000); return isFinite(d) ? d : 0; };
+const emCalma = (iso, hoje) => { const d = diasDepois(iso, hoje); return d > 0 && d <= CALMA_DIAS; };
 // "5 plantões · cai 30/01"; um só: "plantão de ter 22/12 · cai 30/01"
 function pagTxt(it) {
   const dm = (x) => fmtDatePt(x).slice(0, 5), hoje = todayStr(), a = String(it.dateIso || ""), b = String(it.ateIso || a);
   const quando = a === b ? dm(a) : `${dm(a)} a ${dm(b)}`;
-  const q = it.recebido ? `de ${quando}` : a === hoje && b === hoje ? "cai hoje" : a < hoje ? `atrasado desde ${dm(a)}` : `cai ${quando}`;
+  const q = it.recebido ? `de ${quando}` : a === hoje && b === hoje ? "cai hoje" : a < hoje ? (emCalma(a, hoje) ? `era para cair ${dm(a)}` : `atrasado desde ${dm(a)}`) : `cai ${quando}`;
   if (it.partes) return `${it.n} ${it.n === 1 ? "plantão" : "plantões"} · ${q}`;
   const sem = it.trab ? ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(it.trab + "T12:00:00").getDay()] : "";
   return `Plantão ${dm(it.trab || a)}${sem ? " " + sem : ""}${it.trab === a && (it.recebido || a > hoje) ? "" : " · " + q}`;
@@ -2844,7 +2860,7 @@ function CaixaSheet({ c, onClose }) {
         <ul className="cxp-l">
           {lista.map((it) => <li key={it.k}><span className="cxp-d">{it.iso === c.hoje ? (it.atras ? "atrasada" : "hoje") : diaMes(it.iso)}</span><span className="cxp-n">{it.nome}{it.atr > 0 && <small> · costuma atrasar {it.atr} dias</small>}</span><b className={"mono " + (it.in ? "pos" : "neg") + (semEntra.includes(it.k) ? " cxp-riscado" : "")}>{it.in ? "+ " : "− "}{fmtBRL(it.v)}</b></li>)}
         </ul>
-        {c.itens.length > 6 && <button type="button" className="btn btn-ghost sm" id="cxp-mais" style={{ width: "100%" }} onClick={() => setTodos(!todos)}>{todos ? "Ver menos" : `Ver os outros ${c.itens.length - 6}`}</button>}
+        {c.itens.length > 6 && <button type="button" className="btn btn-ghost sm" id="cxp-mais" style={{ width: "100%" }} onClick={() => setTodos(!todos)}>{todos ? "Ver menos" : `Ver mais ${c.itens.length - 6}`}</button>}
       </div>
     </div>
   );
@@ -2942,13 +2958,14 @@ async function convidarColega() {
   catch (e) { if (e && e.name === "AbortError") return; }
   window.open("https://wa.me/?text=" + encodeURIComponent(CONVITE_COLEGA + "\n" + CONVITE_LINK), "_blank", "noopener");
 }
-function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, temPlantao = false, notifOn, onLigarNotif, pinOn = true, onTrava, proxPag = null }) {
+// 27/12/2026: parte "avisos" mostra só o convite dos avisos (sobe para o topo da Hoje logo depois do 1º plantão); parte "resto" mostra os outros
+function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, temPlantao = false, notifOn, onLigarNotif, pinOn = true, onTrava, proxPag = null, parte = "" }) {
   const [off, setOff] = useState(() => ({ lembrete: lsGet("mediplan-convite-lembrete") === "1", colega: lsGet("mediplan-convite-colega") === "1", trava: lsGet("mediplan-convite-trava") === "1" }));
   const [bio, setBio] = useState(false);
   useEffect(() => { let vivo = true; bioDisponivel().then((b) => vivo && setBio(b)); return () => { vivo = false; }; }, []);
   const fechar = (k) => { lsSet("mediplan-convite-" + k, "1"); setOff((p) => ({ ...p, [k]: true })); };
   const [msg, setMsg] = useState("");
-  if (vazio && !guiaAberto) return (
+  if (vazio && !guiaAberto) return parte === "avisos" ? null : (
     <div className="card cv-hoje" id="convite-comecar">
       <div className="cv-t"><b>Comece pelo seu próximo plantão</b><small>O hospital é cadastrado junto. Em seguida o app mostra quanto vai cair e quando.</small></div>
       <button type="button" className="btn btn-primary" onClick={onPlantao}>Lançar meu primeiro plantão</button>
@@ -2956,11 +2973,12 @@ function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, temPlantao =
   );
   // 13/12/2026: o convite dos avisos aparece depois do 1º plantão (antes, só depois do 1º "Recebi", que demora um mês)
   if (!algumRecebido && !temPlantao) return null;
-  if (!notifOn && !off.lembrete && notifSuporte()) return (
+  if (!notifOn && !off.lembrete && notifSuporte()) return parte === "resto" ? null : (
     <ConviteLinha id="convite-lembrete" ic="sino" titulo={proxPag ? `Avisar quando ${proxPag.nome} deve pagar?` : "Avisar no celular"} texto={proxPag ? `Dia ${fmtDatePt(proxPag.data).slice(0, 5)}, de manhã` : "Plantão e contas do dia, de manhã"} msg={msg} fechar={() => fechar("lembrete")} rotFechar="Agora não">
       <button type="button" className="btn btn-primary sm" onClick={async () => { const m = await onLigarNotif(); if (m) setMsg(m); else fechar("lembrete"); }}>Ligar</button>
     </ConviteLinha>
   );
+  if (parte === "avisos") return null;
   // 17/12/2026: trava com digital (ou código) oferecida só na primeira semana depois do 1º plantão; depois some sozinha
   if (!pinOn && !off.trava && onTrava && temPlantao) {
     const hj = todayStr(); let ini = lsGet("mediplan-convite-trava-ini"); if (!ini) { ini = hj; lsSet("mediplan-convite-trava-ini", hj); }
@@ -2976,6 +2994,22 @@ function ConviteHoje({ vazio, guiaAberto, onPlantao, algumRecebido, temPlantao =
     </ConviteLinha>
   );
   return null;
+}
+
+// 27/12/2026 (pedido do João): logo depois do 1º plantão, uma pergunta só na Hoje, no mesmo formato do "Caiu na conta?". "Sim" abre o Lançar
+// para marcar os dias já trabalhados (e o Quem me deve nasce com o que o hospital deve hoje); "Não" some de vez (mediplan-feitos-pergunta).
+// Some sozinha quando já existe um plantão com data passada.
+function PerguntaFeitos({ onSim, onNao }) {
+  return (
+    <div className="card hj-lin hj-perg" id="hoje-feitos">
+      <span className="hj-av" style={{ background: "#475569" }}><IconClock size={18} color="#fff" /></span>
+      <span className="hj-lin-t"><b>Tem plantão já feito que ainda não caiu?</b><small>Marque os dias e veja quem te deve</small></span>
+      <span className="hj-perg-bts">
+        <button type="button" className="hj-bt c sm" id="hoje-feitos-nao" onClick={onNao}>Não</button>
+        <button type="button" className="hj-bt v sm" id="hoje-feitos-sim" onClick={onSim}>Sim</button>
+      </span>
+    </div>
+  );
 }
 
 // lembrete de todo mês: atualizar a carteira (compras e aportes). Some quando entra investimento no mês ou com "Já coloquei".
@@ -3262,8 +3296,14 @@ async function enviarUso() {
   const linhas = ks.map((k) => { const [dia, tela] = k.split("|"); return { dia, tela, vezes: f[k] }; });
   usoEnviando = true;
   try {
-    const r = await fetch(CLOUD_DEFAULT.url + "/rest/v1/rpc/registrar_uso", { method: "POST", headers: { apikey: CLOUD_DEFAULT.key, Authorization: "Bearer " + CLOUD_DEFAULT.key, "Content-Type": "application/json" }, body: JSON.stringify({ p_aparelho: aparelho, p_linhas: linhas }) });
-    if (r.ok) {
+    // 27/12/2026: o servidor ignora, sem avisar, um envio com mais de 60 linhas (aparelho que juntou vários dias perdia a contagem): vai em pedaços de 50
+    linhas.sort((x, y) => (x.dia < y.dia ? -1 : x.dia > y.dia ? 1 : 0));
+    let foi = true;
+    for (let i = 0; i < linhas.length && foi; i += 50) {
+      const r = await fetch(CLOUD_DEFAULT.url + "/rest/v1/rpc/registrar_uso", { method: "POST", headers: { apikey: CLOUD_DEFAULT.key, Authorization: "Bearer " + CLOUD_DEFAULT.key, "Content-Type": "application/json" }, body: JSON.stringify({ p_aparelho: aparelho, p_linhas: linhas.slice(i, i + 50) }) });
+      foi = r.ok;
+    }
+    if (foi) {
       usoUltimo = txt;
       // os dias que já passaram não mudam mais: saem da fila; o de hoje continua contando
       try { const hoje = new Date(); const h = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(hoje.getDate()).padStart(2, "0")}`; const agora = JSON.parse(localStorage.getItem(USO_FILA) || "{}"); Object.keys(agora).forEach((k) => { if (k.split("|")[0] < h) delete agora[k]; }); localStorage.setItem(USO_FILA, JSON.stringify(agora)); } catch (e) {}
@@ -3341,13 +3381,47 @@ function juntarPrimeira(remoto, local, padrao) {
   if (typeof remoto === "object" && typeof local === "object") { const out = { ...remoto }; Object.keys(local).forEach((k) => { const v = juntarPrimeira(remoto[k], local[k], (padrao || {})[k]); if (v !== undefined) out[k] = v; }); return out; }
   return remoto;
 }
-// o mesmo hospital cadastrado no aparelho e na conta vira um só (mesmo nome e mesma forma); os plantões passam para o da conta
+// o mesmo hospital cadastrado no aparelho e na conta vira um só (mesmo nome e mesma forma); os plantões passam para o da conta.
+// 27/12/2026: a repetição do plantão e o horário do cargo iguais nos dois lados também viram um só (antes ficavam os dois, e o
+// cargo mostrava as horas em dobro): fica o da conta, e o que apontava para o do aparelho passa a apontar para ele
 function juntarHospitais(servidor, local) {
   const chave = (v) => [tirarAcento(String(v.nome || "")).trim().toLowerCase(), v.tipo || "", v.tipo === "mensal" ? Number(v.valorMensal) || 0 : ""].join("|");
-  const daConta = new Map(servidor.map((v) => [chave(v), v])), ids = new Set(servidor.map((v) => String(v.id))), troca = {}, juntos = {};
-  const vinculos = (local.vinculos || []).filter((v) => { const s = !ids.has(String(v.id)) && daConta.get(chave(v)); if (!s) return true; troca[v.id] = s.id; juntos[s.id] = juntar3(undefined, v, juntos[s.id] || s); return false; });
-  const mover = (l) => (l || []).map((x) => (x && troca[x.vinculoId] !== undefined ? { ...x, vinculoId: troca[x.vinculoId] } : x));
+  const daConta = new Map(servidor.map((v) => [chave(v), v])), ids = new Set(servidor.map((v) => String(v.id))), troca = {}, juntos = {}, serie = {};
+  // "igual": mesmos dias da semana, mesma frequência (e a mesma semana, na quinzena) e mesmo turno
+  const fase = (f) => { const c = Number(f.cada); return f.cada === "mes" ? "m" + (Number(f.ordem) || 1) : c > 1 && f.inicio ? c + ":" + (((semanaIdx(f.inicio) % c) + c) % c) : "1"; };
+  const sig = (f) => [(f.dias || []).slice().sort().join(","), fase(f), f.periodo || "", f.turno || "", Number(f.hours !== undefined ? f.hours : f.horas) || 0].join("|");
+  const idsDe = (l) => new Set((Array.isArray(l) ? l : []).map((f) => String(f && f.id)));
+  const semIguais = (lista, conta, tr) => { const de = new Map(); lista.forEach((f) => { if (f && conta.has(String(f.id)) && !de.has(sig(f))) de.set(sig(f), f); });
+    return lista.filter((f) => { if (!f || conta.has(String(f.id))) return true; const igual = de.get(sig(f)); if (!igual) return true; tr[f.id] = igual.id; return false; }); };
+  const vinculos = (local.vinculos || []).filter((v) => {
+    const s = !ids.has(String(v.id)) && daConta.get(chave(v)); if (!s) return true;
+    const s0 = juntos[s.id] || s, j = { ...juntar3(undefined, v, s0) }; troca[v.id] = s.id;
+    if (Array.isArray(j.fixos)) j.fixos = semIguais(j.fixos, idsDe(s0.fixos), serie);
+    if (Array.isArray(j.escala)) { const tr = {}; j.escala = semIguais(j.escala, idsDe(s0.escala), tr);
+      if (Object.keys(tr).length) ["escalaOff", "escalaAjuste"].forEach((c) => { if (!j[c] || typeof j[c] !== "object") return; const n = {};
+        Object.keys(j[c]).forEach((k) => { const i = k.indexOf("|"), k2 = i > 0 && tr[k.slice(0, i)] !== undefined ? tr[k.slice(0, i)] + k.slice(i) : k; if (k2 === k || !(k2 in j[c])) n[k2] = j[c][k]; }); j[c] = n; }); }
+    juntos[s.id] = j; return false; });
+  const mover = (l) => (l || []).map((x) => { if (!x) return x; const v2 = troca[x.vinculoId], s2 = x.serie !== undefined ? serie[x.serie] : undefined; return v2 === undefined && s2 === undefined ? x : { ...x, ...(v2 !== undefined ? { vinculoId: v2 } : {}), ...(s2 !== undefined ? { serie: s2 } : {}) }; });
   return { local: { ...local, vinculos, shifts: mover(local.shifts), presencas: mover(local.presencas) }, juntos };
+}
+// 27/12/2026: quem começou sem conta e entra numa conta que já tem a mesma agenda ficava com tudo em dobro. Na primeira entrada, o
+// plantão igual (mesmo hospital, dia e turno) e as mesmas horas do cargo no mesmo dia ficam uma vez só: vale o da conta, com o
+// "Recebi" de qualquer um dos dois. Plantão passado à vista fica como está (tem uma saída ligada a ele). Rode depois de juntarHospitais.
+function juntarIguais(servidor, local) {
+  const kS = (x) => x.vinculoId + "|" + x.date + "|" + turnoChave(x), kP = (x) => x.vinculoId + "|" + x.date + "|" + (Number(x.hours) || 0);
+  const ids = (l) => new Set((l || []).map((x) => String(x && x.id)));
+  const daConta = new Map(), mexidos = {}, idS = ids(servidor.shifts);
+  (servidor.shifts || []).forEach((x) => { if (x && !x.passado && !daConta.has(kS(x))) daConta.set(kS(x), x); });
+  const shifts = (local.shifts || []).filter((l) => {
+    if (!l || l.passado || idS.has(String(l.id))) return true;
+    const c = daConta.get(kS(l)); if (!c) return true;
+    const agora = mexidos[c.id] || c;
+    if (l.recebido && !agora.recebido) { const n = { ...agora }; ["recebido", "recebidoEm", "recebidoValor", "taxaRec"].forEach((k) => { if (l[k] !== undefined) n[k] = l[k]; }); mexidos[c.id] = n; }
+    return false;
+  });
+  const idP = ids(servidor.presencas), temP = new Set((servidor.presencas || []).filter(Boolean).map(kP));
+  const presencas = (local.presencas || []).filter((l) => !l || idP.has(String(l.id)) || !temP.has(kP(l)));
+  return { local: { ...local, shifts, presencas }, mexidos };
 }
 const stableStr = (v) => JSON.stringify(v, (k, val) => (val && typeof val === "object" && !Array.isArray(val) ? Object.keys(val).sort().reduce((o, kk) => { o[kk] = val[kk]; return o; }, {}) : val));
 // gerador de PDF: só baixa quando a pessoa pede um PDF (cópia guardada no próprio app)
@@ -3408,7 +3482,7 @@ const AUTH_CSS = `
   .auth-logo { display: flex; flex-direction: column; align-items: center; gap: 12px; font-family: 'Manrope', 'Inter', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: -0.03em; margin-bottom: 6px; }
   .auth-logo .brand-nm { font-family: 'Manrope Marca', 'Manrope', sans-serif; font-weight: 800; } .auth-logo .brand-nm span { color: #15803D; }
   .auth-logo > span:first-child { width: 48px; height: 48px; border-radius: 14px; background: #34D399; display: inline-flex; align-items: center; justify-content: center; }
-  .auth-sub { color: #566377; font-size: 14px; margin: 0 0 22px; text-align: center; line-height: 1.45; }
+  .auth-sub { color: #566377; font-size: 14px; margin: 0 0 22px; text-align: center; line-height: 1.45; text-wrap: balance; }
   .auth-sub b { color: #0F172A; font-weight: 600; }
   .auth-mail { overflow-wrap: anywhere; }
   .auth-passos { margin: 0; padding: 14px 14px 14px 34px; border-radius: 14px; background: #F4F7F5; font-size: 14px; line-height: 1.5; color: #334155; } .auth-passos li + li { margin-top: 8px; }
@@ -3440,6 +3514,8 @@ const AUTH_CSS = `
   .auth-legal { margin-top: 12px; font-size: 14px; color: #566377; line-height: 1.5; text-align: center; } .auth-legal a { display: inline-block; padding: 10px 8px; }
   .auth-foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(15,30,24,.08); font-size: 14px; color: #566377; text-align: center; }
   .auth-foot .auth-link { display: block; margin: 0 auto; }
+  .auth-contato { margin-top: 12px; font-size: 13px; line-height: 1.5; color: #566377; text-align: center; }
+  .auth-contato a { display: inline-block; padding: 6px 2px; color: #15803D; font-weight: 600; overflow-wrap: anywhere; }
   .auth-inst { border: 1px solid #D5DCE3; border-radius: 14px; margin: -8px 0 18px; overflow: hidden; }
   .auth-inst-t { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: none; background: #F4F7F5; min-height: 48px; padding: 0 14px; font: inherit; font-size: 14px; color: #0F172A; cursor: pointer; text-align: left; }
   .auth-inst-t b { color: #15803D; font-weight: 600; white-space: nowrap; }
@@ -3450,11 +3526,23 @@ const AUTH_CSS = `
 `;
 
 // versão dos Termos e da Política que a pessoa aceitou ao criar a conta (fica em mediplan-aceite, com a data)
-const TERMOS_VERSAO = "2026-12-26";
+const TERMOS_VERSAO = "2026-12-27";
+// 27/12/2026: celular ou tablet que nunca usou o Sallos (sem dados e sem nunca ter passado da tela de entrar) abre em "Criar conta":
+// a caixa de instalar manda "Abra e crie a conta" e o ícone abria em "Entrar". Quem já entrou neste aparelho alguma vez (mediplan-ja-entrou,
+// que "Sair da conta" não apaga) continua vendo "Entrar". No computador continua "Entrar": ali quase sempre é quem já tem conta.
+const JA_ENTROU_KEY = "mediplan-ja-entrou";
+const aparelhoNovo = () => { try { return window.innerWidth < 1100 && !localStorage.getItem(JA_ENTROU_KEY) && !localStorage.getItem(STORAGE_KEY); } catch (e) { return false; } };
+// voltou do e-mail ou do Google com erro no endereço (link vencido, Google recusado): a pessoa já tem conta, a tela abre em "Entrar"
+const erroNoEndereco = () => { try { return /(^|&)error(_code|_description)?=/.test(location.search.replace(/^\?/, "") + "&" + location.hash.replace(/^#/, "")); } catch (e) { return false; } };
+const O_QUE_E = "Plantões, quem te deve e contas do mês.";
+// "Falar com a gente" com o e-mail escrito, nas telas em que a pessoa pode ficar presa antes de entrar (27/12/2026)
+function ContatoLinha({ id, style, estiloLink }) {
+  return <div className="auth-contato" id={id} style={style}>Falar com a gente: <a href={"mailto:" + CONTATO_EMAIL} style={estiloLink} onClick={(e) => { e.preventDefault(); abrirContato(); }}>{CONTATO_EMAIL}</a></div>;
+}
 function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   const convite = (() => { try { return /[?&]convite=/.test(location.search); } catch (e) { return false; } })();
   // 26/12/2026: "Criar minha conta" na /conheca vem com ?criar=1 e abre direto em Criar conta (antes caía em Entrar). Não conta como convite.
-  const [mode, setMode] = useState(() => { if (recovery) return "nova"; try { return /[?&](convite|criar)=/.test(location.search) ? "criar" : "entrar"; } catch (e) { return "entrar"; } });
+  const [mode, setMode] = useState(() => { if (recovery) return "nova"; try { return /[?&](convite|criar)=/.test(location.search) || (!aviso && !erroNoEndereco() && aparelhoNovo()) ? "criar" : "entrar"; } catch (e) { return "entrar"; } });
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pw2, setPw2] = useState(""); // repetir a senha (só ao trocar a senha)
@@ -3492,7 +3580,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
   // Antes o formulário continuava aberto, a pessoa tocava em Criar conta de novo e via um aviso em inglês.
   const [espera, setEspera] = useState(0); // segundos até poder reenviar (a nuvem aceita um pedido por minuto)
   useEffect(() => { if (espera <= 0) return; const t = setTimeout(() => setEspera((n) => n - 1), 1000); return () => clearTimeout(t); }, [espera]);
-  const irConfirmar = (seg, m) => { setMode("confirme"); setVerSenha(false); setEspera(seg); setMsg(m || null); try { window.scrollTo(0, 0); } catch (e) {} };
+  const irConfirmar = (seg, m) => { lsSet(JA_ENTROU_KEY, "1"); setMode("confirme"); setVerSenha(false); setEspera(seg); setMsg(m || null); try { window.scrollTo(0, 0); } catch (e) {} }; // a conta já foi criada neste aparelho: da próxima vez abre em "Entrar"
   const tentarEntrar = async (sb) => {
     const { error } = await sb.auth.signInWithPassword({ email, password: pw });
     if (!error) return true;
@@ -3554,7 +3642,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       if (jaPediu) return irConfirmar(Number(jaPediu[1]));
       if (error) throw error;
       // a nuvem não diz que o e-mail já tem conta confirmada: devolve a pessoa sem nenhuma identidade e não manda link
-      if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { trocarModo("entrar"); setMsg({ err: true, text: "Este e-mail já tem conta. Entre com a sua senha ou toque em Esqueci minha senha." }); return; }
+      if (!data.session && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { lsSet(JA_ENTROU_KEY, "1"); trocarModo("entrar"); setMsg({ err: true, text: "Este e-mail já tem conta. Entre com a sua senha ou toque em Esqueci minha senha." }); return; }
       if (!data.session) irConfirmar(60);
     });
     return run(async (sb) => { if (!(await tentarEntrar(sb))) irConfirmar(0); });
@@ -3564,9 +3652,9 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
       <style>{AUTH_CSS}</style>
       <div className="auth-card">
         <div className="auth-logo"><span><IconLogo size={30} /></span><span className="brand-nm">Sa<span>ll</span>os</span></div>
-        {convite && mode === "criar" ? <p className="auth-sub" id="auth-convite"><b>Você recebeu um convite para testar o Sallos.</b><br />Crie sua conta para começar.</p>
+        {convite && mode === "criar" ? <p className="auth-sub" id="auth-convite"><b>Você recebeu um convite para testar o Sallos.</b><br />{O_QUE_E} Gratuito na fase de testes.</p>
           : mode === "confirme" ? <p className="auth-sub" id="auth-confirme"><b>Falta confirmar seu e-mail</b><br />Enviamos um link para<br /><b className="auth-mail">{email}</b></p>
-          : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : mode === "criar" ? "Crie sua conta. É gratuito na fase de testes." : "Entre para ver seus dados em qualquer aparelho."}</p>}
+          : <p className="auth-sub">{mode === "nova" ? "Crie uma nova senha para sua conta." : mode === "esqueci" ? "Vamos enviar um link para você criar uma nova senha." : mode === "criar" ? <span id="auth-oque">{O_QUE_E}<br />Gratuito na fase de testes.</span> : <span id="auth-oque">{O_QUE_E}<br />Feito por médicos.</span>}</p>}
         {(mode === "entrar" || mode === "criar") && (
           <div className="auth-tabs">
             <button className={mode === "entrar" ? "on" : ""} onClick={() => trocarModo("entrar")}>Entrar</button>
@@ -3606,6 +3694,7 @@ function AuthScreen({ cfg, onSkip, recovery, onRecovered, aviso }) {
         </>)}
         {mode !== "nova" && mode !== "confirme" && <div className="auth-foot">Prefere não usar conta agora? <button className="auth-link" onClick={onSkip}>Usar só neste aparelho</button></div>}
         {mode === "entrar" && <div className="auth-legal"><a href="/privacidade/" target="_blank" rel="noopener">Privacidade</a> <a href="/termos/" target="_blank" rel="noopener">Termos de uso</a></div>}
+        <ContatoLinha id="auth-contato" />
       </div>
     </div>
   );
@@ -4066,6 +4155,8 @@ function App() {
     if (mergeLocal && !prev) {
       const j = juntarHospitais(server.vinculos, local); local = j.local;
       server.vinculos = server.vinculos.map((v) => { const n = j.juntos[v.id]; if (!n) return v; sujosRef.current.add("vinculos|" + v.id); return n; });
+      const g = juntarIguais(server, local); local = g.local; // o mesmo plantão nos dois lados fica uma vez só (27/12/2026)
+      server.shifts = server.shifts.map((x) => { const n = g.mexidos[x.id]; if (!n) return x; sujosRef.current.add("shifts|" + x.id); return n; });
     }
     syncedRef.current = { ...synced, __settings: settingsJson };
     COLLECTIONS.forEach((c) => {
@@ -4635,7 +4726,7 @@ function App() {
     return map;
   }, [monthShifts, monthPresencas, vinculos, viewYear, viewMonth]);
 
-  const goMonth = (y, m) => { setViewYear(y); setViewMonth(m); setSelectedDay(null); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} };
+  const goMonth = (y, m, o) => { setViewYear(y); setViewMonth(m); setSelectedDay(null); if (o && o.semRolar) return; try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {} };
   const [importSrc, setImportSrc] = useState(null);
   const desk = useDesk();
   useEffect(() => {
@@ -4682,7 +4773,7 @@ function App() {
   // É separado do `taxRateGeral`, que continua valendo para os hospitais antigos sem porcentagem própria: guardar o padrão não muda o imposto de ninguém.
   const impostoGeral = contabCarga !== null ? contabCarga : Number(taxRateGeral) || 0;
   const impostoPadrao = (() => {
-    const g = contab.impostoPadrao; if (g !== undefined && g !== null && g !== "" && isFinite(Number(g))) return Number(g);
+    const g = contab.impostoPadrao; if (g !== undefined && g !== null && g !== "" && isFinite(Number(g))) return Math.min(100, Math.max(0, Number(g))); // 27/12/2026: nunca passa de 100 (um 156 guardado por engano vira 100)
     // quem já usava: se todos os hospitais com nota têm a mesma porcentagem, é a dela
     const l = vinculos.filter((v) => formaDe(v) === "pj" && !v.arquivado).map((v) => (v.taxOverride === null || v.taxOverride === undefined || v.taxOverride === "" ? impostoGeral : Number(v.taxOverride)));
     return l.length && l[0] > 0 && l.every((x) => Math.abs(x - l[0]) < 0.005) ? l[0] : impostoGeral;
@@ -5106,7 +5197,7 @@ function App() {
         if (ex.length) setExtraRecurringIncomes((prev) => prev.map((e) => { const q = ex.filter((m) => m.id === e.id); return q.length ? meses(e, q) : e; }));
         if (av.size) setOneOffIncomes((prev) => prev.map((o) => (av.has(o.id) ? { ...o, recebido: val } : o)));
       };
-      marcar(true);
+      marcar(true); registrarUso("_a:recebi");
       const quem = [...new Set(nomes || [])].slice(0, 2).join(", ");
       return { feito: `${l.length === 1 ? "Recebido" : l.length + " recebidos"}${quem ? " · " + quem : ""}`, aviso: l.length === 1 ? `Recebido${quem ? ": " + quem : ""}` : `${l.length} recebimentos confirmados`, desfazer: () => marcar(false) };
     },
@@ -5306,7 +5397,9 @@ function App() {
   const totalDadosApp = vinculos.length + shifts.length + expenses.length + recurringExpenses.length + investments.length + oneOffIncomes.length;
   const modoApp = contab.modoApp || (totalDadosApp > 0 ? "completo" : "simples");
   // contagem anônima: modo usado no dia e primeiros passos (só o fato, nunca valores)
-  useEffect(() => { if (loaded) registrarUso("_modo:" + modoApp); }, [loaded, modoApp]);
+  // 27/12/2026: só depois que a pessoa escolheu o modo (ou já tem dados): aparelho novo contava como "Simples" antes de escolher
+  const modoValendo = !!contab.modoApp || totalDadosApp > 0;
+  useEffect(() => { if (loaded && modoValendo) registrarUso("_modo:" + modoApp); }, [loaded, modoApp, modoValendo]);
   // atalhos do ícone (segurar o ícone no Android, manifest.json "shortcuts"): ?atalho=plantao abre o cadastro de plantão, ?atalho=contas abre Contas.
   // Lê ao abrir, quando o Android devolve a tela já aberta (pageshow, volta para o app) e pela fila de abertura do Chrome (launchQueue).
   const [invAbaPedida, setInvAbaPedida] = useState(null); // aviso de dividendo tocado: abre Investimentos › Dividendos
@@ -5566,10 +5659,11 @@ function App() {
     const n = tickers.length;
     const hora = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     const parts = [`${okList.length} de ${n} ${n === 1 ? "cotação atualizada" : "cotações atualizadas"} às ${hora}.`];
-    if (stop === "notoken") parts.push(`${needToken.length === 1 ? "1 ativo precisa" : needToken.length + " ativos precisam"} de um token gratuito da brapi.dev: sem token, o serviço só responde alguns ativos de teste. Cole o token abaixo e toque em Atualizar cotações de novo.`);
-    if (stop === "token") parts.push("A brapi recusou o token. Confira se ele foi colado inteiro e tente de novo.");
-    if (stop === "limit") parts.push("A brapi atingiu o limite de consultas. Espere alguns minutos e tente de novo.");
-    if (stop === "net") parts.push("Não consegui falar com a brapi. Confira a internet e tente de novo.");
+    // 27/12/2026: sem conta, o app não manda mais ninguém buscar "token" em outro site: com a conta, as cotações vêm sozinhas
+    if (stop === "notoken") parts.push(`${needToken.length === 1 ? "1 ativo não atualizou" : needToken.length + " ativos não atualizaram"}.`); // o que fazer vem na caixa logo abaixo ("Entre na sua conta…"), uma vez só
+    if (stop === "token") parts.push("Não consegui buscar as cotações agora. Entre na sua conta para elas atualizarem sozinhas.");
+    if (stop === "limit") parts.push("Muitas consultas agora. Espere alguns minutos e tente de novo.");
+    if (stop === "net") parts.push("Não consegui buscar as cotações. Confira a internet e tente de novo.");
     if (notFound.length) parts.push(`Não encontrados: ${notFound.join(", ")}.`);
     if ((!stop || stop === "notoken") && other.length) parts.push(`Sem resposta: ${other.join(", ")}.`);
     setQuoteStatus(parts.join(" "));
@@ -5796,7 +5890,11 @@ function App() {
       nLocais: hosp.length, mesPl: mesPl && mesPl.plantoes > 0 ? mesPl : null, mesNet: mesNet && mesNet.net > 0 ? mesNet : null, mediaMes: entrou / Math.max(1, ate + 1 - Math.max(0, meses.findIndex((x) => x.net > 0))), // do primeiro mês com ganho em diante (quem começou em outubro não divide por 12)
       patFim, cresceu: patIni > 0 && patFim > 0 ? patFim - patIni : null };
   })();
-  const fecharRetro = () => { if (retro) { lsSet("mediplan-retro-visto", String(retro.ano)); setRetroVisto(String(retro.ano)); } };
+  // 27/12/2026: fechar a faixa em dezembro (ano ainda pela metade) guarda só o ano ("2026"); em janeiro, com o ano completo, ela volta,
+  // e fechar de novo guarda "2026-completo". Quem fechou antes desta mudança tem "2026" guardado e também a vê de novo em janeiro.
+  const retroChave = retro ? String(retro.ano) + (new Date().getMonth() === 0 ? "-completo" : "") : "";
+  const retroFechada = !!retro && (retroVisto === retroChave || retroVisto === retro.ano + "-completo");
+  const fecharRetro = () => { if (retro) { lsSet("mediplan-retro-visto", retroChave); setRetroVisto(retroChave); } };
   // recebimentos de meses anteriores que ainda não caíram (até 6 meses para trás): não podem sumir quando o mês vira
   const atrasadosAnt = (() => {
     const t = new Date(), ini = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-01`, out = [], visto = new Set();
@@ -5852,7 +5950,7 @@ function App() {
     }));
     juntarPag(inc.filter((i) => !i.recebido && i.dateIso && i.dateIso <= hoje && i.net > 0)).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).forEach((i) => {
       const d = dias(i.dateIso);
-      itens.push({ key: "rec-" + i.key, tipo: "receber", ordem: 2, cor: (vinculoMap[i.vinculoId] || {}).cor, titulo: i.nome, n: i.n || 1, sub: d === 0 ? "cai hoje" : `devia ter caído em ${dm(i.dateIso)}`, late: d > 0, valor: i.net, acao: typeof i.toggle === "function" ? "Recebi" : null, fazer: i.toggle, vinculoId: i.vinculoId });
+      itens.push({ key: "rec-" + i.key, tipo: "receber", ordem: 2, cor: (vinculoMap[i.vinculoId] || {}).cor, titulo: i.nome, n: i.n || 1, sub: d === 0 ? "cai hoje" : d <= CALMA_DIAS ? `era para cair dia ${dm(i.dateIso)}` : `devia ter caído em ${dm(i.dateIso)}`, late: d > 0, calma: d > 0 && d <= CALMA_DIAS, valor: i.net, acao: typeof i.toggle === "function" ? "Recebi" : null, fazer: i.toggle, vinculoId: i.vinculoId });
     });
     exp.filter((e) => !e.paid && e.amount > 0 && e.dateIso <= amanha).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).forEach((e) => {
       const d = dias(e.dateIso);
@@ -6564,7 +6662,7 @@ function App() {
       else if (sp >= lim * 0.8) list.push({ id: "lim-" + c, level: "warning", text: `${name}: ${Math.round((sp / lim) * 100)}% usado` });
     });
     juntarPag(monthIncomeItems).forEach((it) => {
-      if (it.tipo === "plantao" && !it.recebido && it.dateIso < todayIso) list.push({ id: "atraso-" + it.key, level: "danger", text: `${it.nome}: pagamento previsto para ${fmtDatePt(it.dateIso)} ainda não foi marcado como recebido` });
+      if (it.tipo === "plantao" && !it.recebido && it.dateIso < todayIso && !emCalma(it.dateIso, todayIso)) list.push({ id: "atraso-" + it.key, level: "danger", text: `${it.nome}: pagamento previsto para ${fmtDatePt(it.dateIso)} ainda não foi marcado como recebido` });
     });
     goals.forEach((g) => {
       if (g.prazo && valorDaMeta(g) < g.valorAlvo && g.prazo < todayIso) list.push({ id: "goal-" + g.id, level: "warning", text: `Meta "${g.nome}" passou do prazo e ainda não foi concluída` });
@@ -6604,6 +6702,7 @@ function App() {
   const naEntrada = !!(cloudCfg && !cloudSkip && authNeeded && (!session || recovery));
   const usoDentro = loaded && !naEntrada && (!cloudCfg || cloudSkip || !!session || cloud.status === "offline");
   useEffect(() => { usoPortao(usoDentro); }, [usoDentro]);
+  useEffect(() => { if (session || cloudSkip) lsSet(JA_ENTROU_KEY, "1"); }, [session, cloudSkip]); // este aparelho já entrou: da próxima vez a tela abre em "Entrar"
   // quem chegou pelo link de convite: conta uma vez (depois de entrar) e tira o ?convite do endereço
   useEffect(() => {
     try { if (/[?&]convite=/.test(location.search)) lsSet("mediplan-veio-convite", "1"); } catch (e) {}
@@ -9892,7 +9991,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .olho-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); display: inline-grid; place-items: center; cursor: pointer; padding: 0; flex: none; transition: background .15s, color .15s; }
         .olho-btn:hover { color: var(--text); background: var(--surface-2); } .olho-btn[aria-pressed="true"] { color: var(--text); background: var(--surface-2); }
         @media (min-width: 1100px) { .hj-ola .olho-btn { display: none; } }
-        .pl-salvar { margin: 12px -12px 0; padding: 12px; border-radius: 12px; } .pl-salvar b { display: block; font-size: 14px; margin-bottom: 8px; } .pl-salvar.on { position: sticky; bottom: calc(-1 * env(safe-area-inset-bottom)); z-index: 3; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 -10px 24px -18px rgba(15,30,24,.45); }
+        .pl-salvar { margin: 12px -12px 0; padding: 12px; border-radius: 12px; } .pl-salvar b { display: block; font-size: 14px; margin-bottom: 8px; } .pl-salvar.on { position: sticky; bottom: -28px; z-index: 3; border-radius: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom) + var(--fundo-vv, 0px)); background: var(--surface); border-top: 1px solid var(--hair, var(--border)); box-shadow: 0 -10px 24px -18px rgba(15,30,24,.45); } /* 27/12/2026: encostado no pé da janela (-28px = o respiro de baixo da .sheet); antes flutuava 28 px acima e o que rolava aparecia por baixo */
         .app .pl-salvar .btn { min-height: 48px; font-size: 15px; } .app .pl-salvar .btn[disabled] { background: var(--surface-3); color: var(--text-dim); border-color: transparent; opacity: 1; }
         .pl-todos-bts { display: flex; gap: 8px; flex-wrap: wrap; } .pl-todos-bts .btn { flex: 1 1 auto; justify-content: center; }
         .cal-mostra { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
@@ -10159,6 +10258,7 @@ button.hj-lin{cursor:pointer}
 @media (min-width:1000px){.vd-res{grid-column:1;grid-row:1}.vd-ir{grid-column:1;grid-row:2}.vd-lista{grid-column:2;grid-row:1 / span 3}}
 /* movimento (dez/2026): saída das janelas, alça de arrastar, aviso com tempo, gaveta abrindo, esqueleto das telas */
 .saindo{pointer-events:none!important;animation:fadeSai .24s ease forwards!important}.saindo .sheet{animation:sheetSai .24s cubic-bezier(.4,0,1,1) forwards!important}
+.saindo .sheet *{animation:none!important} /* 27/12/2026: na cópia que desce, o miolo recomeçava a animação de entrada (a Lançar descia quase vazia) */
 @keyframes fadeSai{to{opacity:0}}@keyframes sheetSai{to{transform:translateY(100%)}}
 @media (min-width:721px){.saindo .sheet{animation:sheetSaiPc .2s ease forwards!important}}@keyframes sheetSaiPc{to{opacity:0;transform:scale(.97)}}
 .sheet-handle{touch-action:none;position:relative;cursor:grab}.sheet-handle::after{content:"";position:absolute;left:-60px;right:-60px;top:-14px;bottom:-14px}
@@ -10240,7 +10340,7 @@ button.hj-lin{cursor:pointer}
 :root .app .dk-btn{transition:scale .42s cubic-bezier(.2,.8,.2,1),background .18s,color .18s}
 /* 25/12/2026: botões que não mostravam o toque (o destaque do sistema está desligado): só "scale", sem mexer nas transições que cada um já tem */
 :root .app .hj-saldo-bt:active,:root .app .sem-card:active,:root .app .rt-ban-b:active,:root .app .avisos-h:active,:root .app button.rank-row:active,:root .app .fg-h:active,:root .app .fz-add:active,:root .app .xl-sec-btn:active,:root .app .qdt-cab:active,:root .app .lz-pag:active,:root .app .dia-lancar-mais:active{scale:.985}
-:root .app .hj-aneis-leg button:active,:root .app .link-btn:active,:root .app .rm-x:active,:root .app .cv-x:active,:root .app .grp-seg button:active,:root .app .cal-fer-btn:active,:root .app .cx-pag:active,:root .app .add-at:active,:root .app .btn-icon:active,:root .app .qdt-it .pl-rb:active,:root .app .lz-ib:active,:root .app .lz-lug button:active,:root .app .lz-tipo button:active,:root .app .lz-seg button:active,:root .app .lz-tur button:active,:root .app #lz-novo:active{scale:.95}
+:root .app .hj-aneis-leg button:active,:root .app .link-btn:active,:root .app .rm-x:active,:root .app .cv-x:active,:root .app .grp-seg button:active,:root .app .cal-fer-btn:active,:root .app .cx-pag:active,:root .app .add-at:active,:root .app .btn-icon:active,:root .app .qdt-it .pl-rb:active,:root .app .lz-ib:active,:root .app .lz-lug button:active,:root .app .lz-tipo button:active,:root .app .lz-seg button:active,:root .app .lz-tur button:active,:root .app #lz-novo:active,:root .app .dia-rap-b:active{scale:.95}
 @media (prefers-reduced-motion:reduce){:root .app .pl-it:active,:root .app .xl-row:active,:root .app .dia-it:active,:root .app .dk-btn:active{scale:1}}
 }
 /* Investimentos */
@@ -10372,6 +10472,15 @@ button.hj-lin{cursor:pointer}
 :root .app .pl-it .pl-cob{grid-column:3;grid-row:2;justify-self:end;margin:0;min-height:32px;padding:4px 11px}
 :root .app .pl-it .pl-rb,:root .app .pl-it .pl-ok{grid-column:4;grid-row:2;justify-self:end;min-width:76px;min-height:32px;padding:4px 12px}
 :root .app .pl-it .pl-ok{min-width:0;padding:0;min-height:24px}
+}
+/* 27/12/2026: celular estreito (Fold fechado, 344 e 360): com Cobrar e Recebi ao lado, o texto ficava com 77 px (nome em 2 linhas, "atrasado desde"
+   em 3). Os dois botões descem para uma linha própria, embaixo do texto; o valor continua em cima, à direita */
+@media (max-width:380px){
+:root .app .pl-it.tem-cob>.legend-dot{grid-row:1}
+:root .app .pl-it.tem-cob .pl-t{grid-column:2 / span 2;grid-row:1}
+:root .app .pl-it.tem-cob .pl-v{grid-column:4;grid-row:1;align-self:start}
+:root .app .pl-it.tem-cob .pl-cob{grid-column:3;grid-row:2}
+:root .app .pl-it.tem-cob .pl-rb,:root .app .pl-it.tem-cob .pl-prev{grid-column:4;grid-row:2;justify-self:end}
 }
 .pl-cab-mes2{display:none}
 @media (max-width:720px){.pl-cab .pl-cab-mes{display:none}.pl-cab .pl-cab-mes2{display:inline}.card-head.pl-cab .pl-todos-bt{min-height:38px;padding:0 14px;font-size:14px}}
@@ -10628,6 +10737,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root .app.app .kpi-row:not(.three)>.kpi-box{justify-content:flex-start;gap:6px}
 :root .app.app .kpi-row:not(.three)>.kpi-box .kpi-label{flex:none}
 }
+/* 27/12/2026: na Agenda, "Dias" (sem a linha de baixo) ficava uns 20 px mais baixo que "Plantões" e "Horas": os três números na mesma linha, no celular e no computador */
+:root .app.app .kpi-row.three>.kpi-box{justify-content:flex-start}:root .app.app .kpi-row.three>.kpi-box .kpi-label{flex:none}
 @media (min-width:1100px){
 /* Contas no computador: as três caixinhas numa linha, a semana logo abaixo, e a tabela ordena pelo cabeçalho */
 :root .app.app .oa.cx{grid-template-columns:minmax(0,1fr)}
@@ -10653,6 +10764,20 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .rc-tb .rc-c-nome{width:100%}
 .rc-tb th.num,.rc-tb td.num,.rc-tb .rc-c-prev{width:1%}
 .qd-tb .rc-c-nome{width:auto}
+/* 27/12/2026: o nome do hospital nunca vira "Hospita…" (com "Mais colunas", ou no computador estreito com Cobrar na linha, a coluna do nome
+   ficava com 70 a 90 px). O nome tem um mínimo e, sem lugar, desce para a segunda linha (cabe na mesma altura da linha); as linhas de baixo
+   alinham com a primeira letra, não com a bolinha. Com "Mais colunas" (.det) as colunas ficam mais juntas e o detalhe ao lado do nome sai. */
+.rc-tb:not(.qd-tb) .rc-c-nome{max-width:none;overflow:visible;white-space:normal;min-width:136px;padding-left:26px;text-indent:-18px;line-height:1.25}
+.rc-tb:not(.qd-tb) .rc-c-nome .legend-dot{text-indent:0}
+.rc-tb:not(.qd-tb) .rc-c-nome small{white-space:nowrap}
+.rc-tb.det th:not(:first-child),.rc-tb.det td:not(:first-child){padding-left:6px}.rc-tb.det th:not(:last-child),.rc-tb.det td:not(:last-child){padding-right:6px}
+.rc-tb.det:not(.qd-tb) .rc-c-nome{padding-left:24px}
+.rc-tb.det .rc-c-nome small{display:none}
+@media (min-width:1100px) and (max-width:1330px){.rc-tb:not(.qd-tb) .rc-c-nome{padding-left:24px}}
+/* computador estreito: os dias de atraso sobem para cima dos botões, para o nome ter lugar sem a tabela andar para o lado */
+@media (min-width:1100px) and (max-width:1230px){.rc-tb td.rc-c-est{padding-top:5px;padding-bottom:5px}.rc-tb td.rc-c-est>.rc-atr{display:table;margin:0 0 4px auto}}
+/* com "Mais colunas" o aperto começa antes (são 3 colunas a mais): os dias de atraso sobem já a partir de 1420 px, e o nome inteiro não deixa a tabela mais larga do que era */
+@media (min-width:1231px) and (max-width:1420px){.rc-tb.det td.rc-c-est{padding-top:5px;padding-bottom:5px}.rc-tb.det td.rc-c-est>.rc-atr{display:table;margin:0 0 4px auto}.rc-tb.det th:not(:first-child),.rc-tb.det td:not(:first-child){padding-left:5px}.rc-tb.det th:not(:last-child),.rc-tb.det td:not(:last-child){padding-right:5px}}
 @media (min-width:1100px) and (max-width:1330px){.rc-tb .rc-c-prev small{display:none}.rc-filtros{gap:10px}.rc-filtros .rc-hosp{max-width:176px}.rc-tb th,.rc-tb td{padding:0 6px}.rc-tb td.rc-c-est>*{margin-left:6px}}
 @media (min-width:1100px) and (max-height:760px){
 :root .app.app .dsb .dsb-pe{display:grid;grid-template-columns:1fr 1fr;gap:2px 4px;padding-top:8px}
@@ -10900,6 +11025,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 :root .app .pl-it .pl-rb,:root .app .pl-it .pl-ok,:root .app .pl-it .pl-cob{min-height:40px}
 :root .app .cob-tom .chip{min-height:40px;padding:8px 16px;font-size:14px}
 :root .app .aviso .aviso-fechar{width:40px;height:40px}
+:root .app .aviso button:not(.aviso-fechar){min-height:40px;padding:8px 14px} /* 27/12/2026: "Desfazer" e "Outro valor?" tinham 31 px de altura */
 :root .app .inst-depois,:root .app #inst-depois{min-height:40px}
 }
 @media (max-width:380px){
@@ -11024,7 +11150,16 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 :root .app .hj-perg{flex-wrap:wrap}
 :root .app .hj-perg .hj-lin-t{flex:1 1 150px}
 :root .app .hj-perg-bts{display:flex;gap:8px;flex:none;margin-left:auto}
+/* 27/12/2026: pergunta dos plantões já feitos (título comprido: quebra em vez de cortar, e os botões descem no celular) e o convite que sobe para o topo */
+:root .app #hoje-feitos .hj-lin-t{flex:1 1 230px}
+:root .app #hoje-feitos .hj-lin-t b{white-space:normal;overflow:visible;text-overflow:clip}
+:root .app #hoje-novo .hj-comeco .cv-linha{border-top:0;margin-bottom:6px}
 :root .app .hj-perg .hj-lin-t small{white-space:normal;overflow:visible;text-overflow:clip}
+/* 27/12/2026, miudezas: a linha do próximo plantão quebra entre os pedaços em vez de cortar ("· 1º …"); em Impostos, com os dois números lado a lado,
+   os rótulos vão em letra normal ("SEPARE DO QUE RECEBEU" em maiúsculas quebrava em duas linhas) */
+:root .app #proximo-plantao .pp-sub{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+:root .app #proximo-plantao .pp-sub>span{white-space:nowrap}
+:root .app.app .ct-hero-2.dois .ct-hero-l{text-transform:none;letter-spacing:0;font-size:13px;font-weight:500}
 /* aviso com dois botões (25/12/2026): os botões descem juntos quando o texto não cabe ao lado */
 .aviso.dois{flex-wrap:wrap;row-gap:8px;width:max-content}
 .aviso-bts{display:flex;gap:8px;flex:none;margin-left:auto}
@@ -11032,6 +11167,9 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 @media (max-width:720px){.aviso:not(.dois){width:max-content}.aviso:not(.dois) .aviso-t{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.25}}
 /* IR do ano: troca de ano (25/12/2026) */
 :root .app .ir-anos{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 12px}
+/* planilha para o contador: de janeiro a maio são três botões (mês, ano que acabou e ano atual); no celular o do mês ocupa a linha e os dois anos dividem a de baixo */
+.app .ct-rel-bts{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:720px){.app .ct-rel-bts.tres>.btn{justify-content:center}.app .ct-rel-bts.tres>.btn-primary{flex:1 1 100%}.app .ct-rel-bts.tres>.btn-ghost{flex:1 1 0;min-width:0}}
 :root .app .ir-anos>span{font-size:14px;font-weight:600;color:var(--text-dim)}
 :root .app .ir-anos .segmented{display:flex;margin:0}
 :root .app .ir-anos .seg-btn{min-width:72px;min-height:40px;font-size:14px;font-variant-numeric:tabular-nums}
@@ -11098,9 +11236,10 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             chartMonths={chartMonths} setChartMonths={setChartMonths} goMonth={goMonth} quickGo={quickGo}
             setup={{ vinculos: vinculos.length, shifts: shifts.length, expenses: expenses.length + recurringExpenses.length, investments: investments.length }}
             monthExpenseItems={monthExpenseItems} limits={limits} monthShiftsCount={monthShifts.length} onSemana={() => setSemanaAb(true)} carteiraDia={simples ? null : carteiraDia} plantoesFeitos={{ n: monthShifts.filter((x) => !x.passado && x.date <= todayStr()).length, total: monthShifts.filter((x) => !x.passado).length }} insights={insights}
-            desk={desk} fluxoDia={fluxoDia} monthIncomeItems={monthIncomeItems} vincData={netByVinculo} history12={history12} hojeInfo={hojeInfo} caixaPrev={caixaPrev} onCaixa={() => setCaixaAb(true)} simples={simples} onCobrar={setCobrarId} retro={retro && retroVisto !== String(retro.ano) ? retro : null} onRetro={() => { setRetroAberta(true); registrarUso("retro"); }} fecharRetro={fecharRetro} resumoMes={resumoMes} fecharResumo={fecharResumo}
+            desk={desk} fluxoDia={fluxoDia} monthIncomeItems={monthIncomeItems} vincData={netByVinculo} history12={history12} hojeInfo={hojeInfo} caixaPrev={caixaPrev} onCaixa={() => setCaixaAb(true)} simples={simples} onCobrar={setCobrarId} retro={retro && !retroFechada ? retro : null} onRetro={() => { setRetroAberta(true); registrarUso("retro"); }} fecharRetro={fecharRetro} resumoMes={resumoMes} fecharResumo={fecharResumo}
             workPrev={workPrev} blocosHoje={contab.hojeBlocos} setBlocosHoje={(v) => setContab((p) => ({ ...p, hojeBlocos: v }))}
             instalar={desk || appInstalado() ? null : { ok: instalar.ok, abrir: abrirInstalar, conta: !!session }}
+            jaFeitos={{ mostrar: shifts.length > 0 && !shifts.some((x) => x.date < todayStr()), abrir: () => { goTab("calendario"); setTimeout(() => setQuickOpen({ k: "plantao", feitos: true }), 150); } }}
             convite={{ proxPag, algumRecebido, temPlantao: shifts.length > 0, notifOn, pinOn: !!pinHash, onTrava: () => { window.__cfgSecPedida = "privacidade"; goTab("backup"); }, onLigarNotif: async () => {
               let pm = Notification.permission;
               if (pm === "default") { try { pm = await Notification.requestPermission(); } catch (e) { pm = Notification.permission; } }
@@ -11150,7 +11289,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
         {activeTab === "investimentos" && (
           <InvestmentsTab investments={investments} portfolio={portfolio} cotacoes={cotacoes}
             addInvestment={addInvestment} removeInvestment={removeInvestment} adjustAvg={adjustAvg} ajustarQtd={ajustarQtd} ajustarInvestido={ajustarInvestido} registrarSaldoRF={registrarSaldoRF} configRF={configRF} estimarRF={estimarRF} removerAtivo={removerAtivo}
-            setCotacao={setCotacao} brapiToken={brapiToken} setBrapiToken={setBrapiToken} refreshQuotes={refreshQuotes} quoteStatus={quoteStatus} quoteRun={quoteRun} usaCentral={!!(session && cloudCfg)}
+            setCotacao={setCotacao} onConta={() => { window.__cfgSecPedida = "nuvem"; goTab("backup"); }} brapiToken={brapiToken} setBrapiToken={setBrapiToken} refreshQuotes={refreshQuotes} quoteStatus={quoteStatus} quoteRun={quoteRun} usaCentral={!!(session && cloudCfg)}
             viewYear={viewYear} viewMonth={viewMonth} investmentsHistory12={investmentsHistory12} chartMonths={chartMonths} setChartMonths={setChartMonths} openSignal={signals.investimentos} abaPedida={invAbaPedida} discreto={discreto} setDiscreto={setDiscreto} desk={desk}
             proventos={proventosLista} provInicio={inicioUsoInv} provNosRec={provNosRecebimentos} setProvNosRec={(v) => setContab((c) => ({ ...c, provRecebimentos: v }))} tirarProvento={tirarProvento} provForaN={provForaN} voltarProventos={voltarProventos} provMeta={Number(contab.metaDividendos) || 0} setProvMeta={(v) => setContab((c) => ({ ...c, metaDividendos: v }))} />
         )}
@@ -11170,7 +11309,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             hourlyRate={hourlyRate} leftover={leftover} scopedHours={scopedHours} history12={history12} insights={insights} />
         )}
         {activeTab === "contabilidade" && (
-          <ContabTab contab={contab} setContab={setContab} app={contabApp} taxRateGeral={taxRateGeral} impostoPadrao={contab.impostoPadrao ?? impostoPadrao} setTaxRateGeral={mudarImpostoPadrao} vinculos={vinculos} onTaxaHosp={updateVinculoTax}
+          <ContabTab contab={contab} setContab={setContab} app={contabApp} taxRateGeral={taxRateGeral} impostoPadrao={impostoPadrao} setTaxRateGeral={mudarImpostoPadrao} vinculos={vinculos} onTaxaHosp={updateVinculoTax}
             desk={desk} viewYear={viewYear} viewMonth={viewMonth} monthIncomeItems={monthIncomeItems}
             prevIncomeItems={buildIncomeItems(...(viewMonth === 0 ? [viewYear - 1, 11] : [viewYear, viewMonth - 1]))}
             dadosAno={(y) => ({ inc: Array.from({ length: 12 }, (_, m) => buildIncomeItems(y, m)).flat(), exp: Array.from({ length: 12 }, (_, m) => buildExpenseItems(y, m)).flat(),
@@ -11184,7 +11323,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             catAprendida={contab.catAprendida || {}} aprenderCat={(desc, cat) => { const k = chaveLoja(desc); if (k) setContab((p) => ({ ...p, catAprendida: { ...(p.catAprendida || {}), [k]: cat } })); }} />
         )}
         {activeTab === "backup" && (
-          <BackupTab onInstalar={desk || appInstalado() ? null : abrirInstalar} cobrancaCard={<CobrancaCard vinculos={vinculos} onSalvar={salvarNumeroCobranca} onContato={salvarContatoCobranca} />} nCobranca={vinculos.filter((v) => !v.arquivado && (v.cobrarWhats || v.cobrarEmail)).length} modo={modoApp} onModo={trocarModo} taxRateGeral={contab.impostoPadrao ?? impostoPadrao} setTaxRateGeral={mudarImpostoPadrao} downloadBackup={downloadBackup} fileInputRef={fileInputRef} handleImportFile={handleImportFile} saveError={saveError}
+          <BackupTab onInstalar={desk || appInstalado() ? null : abrirInstalar} cobrancaCard={<CobrancaCard vinculos={vinculos} onSalvar={salvarNumeroCobranca} onContato={salvarContatoCobranca} />} nCobranca={vinculos.filter((v) => !v.arquivado && (v.cobrarWhats || v.cobrarEmail)).length} modo={modoApp} onModo={trocarModo} taxRateGeral={impostoPadrao} setTaxRateGeral={mudarImpostoPadrao} downloadBackup={downloadBackup} fileInputRef={fileInputRef} handleImportFile={handleImportFile} saveError={saveError}
             notifCard={<LembretesCard on={notifOn} setOn={setNotifOn} itens={lembretes} tipos={notifTipos} setTipo={setNotifTipo} carteira={!simples} />}
             themeCard={<ThemeCard tema={tema} setTema={setTema} />} calendarioCard={<CalendarioCfgCard onAgenda={() => { const n = baixarAgenda(shifts, vinculoMap); avisar(n ? "Abra o arquivo baixado para pôr os plantões na agenda" : "Nenhum plantão de hoje em diante"); registrarUso("agenda-ics"); }} nAgenda={shifts.filter((x) => x.date >= todayStr() && !x.passado).length} semanaSeg={!!contab.semanaSegunda} setSemanaSeg={(v) => setContab((c) => ({ ...c, semanaSegunda: v }))} mostra={contab.calMostra || "tudo"} setMostra={simples ? null : (v) => setContab((c) => ({ ...c, calMostra: v }))} />} semanaSeg={!!contab.semanaSegunda} calMostra={calMostra} goTab={goTab} conta={session && session.user ? session.user.email : ""} cloudLabel={cloudLabel} resumo={{ tema, discreto, pinOn: !!pinHash, notifOn }}
             privacyCard={<PrivacyCard discreto={discreto} setDiscreto={setDiscreto} pinOn={!!pinHash} onSetPin={setPinHash} bioId={bioId} onSetBio={setBioId} onRemovePin={() => { if (window.confirm("Remover a trava deste aparelho?")) setPinHash(""); }} />}
@@ -11219,7 +11358,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
       {quickOpen && (
-        <AddSheet comeco={comeco} inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
+        <AddSheet comeco={comeco} feitos={!!quickOpen.feitos} inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={treino ? TREINO_VINC : comImposto(vinculos)} shifts={treino ? TREINO_SHIFTS : shifts} taxaPadrao={impostoPadrao} monthKey={monthKey}
           lancarOps={treino ? { treino: true, plantao: (d) => mudaTreino({ ...treinoRef.current, datas: d.datas }), cargoNovo() {}, cargoDias() {}, cargoEditar() {}, hospital() {} } : lancarOps} presencas={treino ? [] : presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
@@ -11324,12 +11463,12 @@ function useVoltar(aberto, fechar) {
 // hospitais de exemplo do treino (nunca entram nos dados da pessoa)
 const TREINO_VINC = [["tr-hc", "Hospital Central", "#F59E0B"], ["tr-upa", "UPA Norte", "#0EA5E9"]].map(([id, nome, cor]) => ({ id, nome, cor, tipo: "plantao", forma: "pj", taxOverride: 15, prazoPadrao: -100030 }));
 const TREINO_SHIFTS = [["2026-01-05", 0, 1500], ["2026-01-07", 0, 1500], ["2026-01-06", 1, 1200]].map(([date, k, gross]) => ({ id: "tr" + date, date, vinculoId: TREINO_VINC[k].id, gross, hours: 12, periodo: "SD", recebido: true, prazoDias: -100030 }));
-function AddSheet({ comeco = false, dia = "", inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
+function AddSheet({ comeco = false, feitos = false, dia = "", inicial, onClose, onDespesa, onOutro, onFalar, onVale, vinculos, shifts = [], taxaPadrao, monthKey, lancarOps, presencas, ano, mes, semanaSeg, addExtra, addOneOff, simples = false }) {
   useVoltar(true, onClose);
   const [kind, setKind] = useState(inicial || null);
   const titulo = kind ? (ADD_OPCOES.find((o) => o[0] === kind) || [])[1] : "O que você quer adicionar?";
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
-  if (kind === "plantao" || kind === "cargo") return <LancarSheet inicial={kind} comeco={comeco} dia={dia} vinculos={vinculos} shifts={shifts} presencas={presencas} taxaPadrao={taxaPadrao} ano={ano} mes={mes} semanaSeg={semanaSeg} ops={lancarOps} onVoltar={inicial ? null : () => setKind(null)} onClose={onClose} />;
+  if (kind === "plantao" || kind === "cargo") return <LancarSheet inicial={kind} comeco={comeco} feitos={feitos} dia={dia} vinculos={vinculos} shifts={shifts} presencas={presencas} taxaPadrao={taxaPadrao} ano={ano} mes={mes} semanaSeg={semanaSeg} ops={lancarOps} onVoltar={inicial ? null : () => setKind(null)} onClose={onClose} />;
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div className="sheet add-sheet" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
@@ -11815,12 +11954,12 @@ function FaturamentoTab({
   const confirmar = aConfirmar.length > 0 && (
     <div className="card conf-card" id="fat-confirmar">
       <div className="conf-head"><div><h3 className="card-title">Caiu na conta?</h3><span className="card-note">{(() => { const at = aConfirmar.filter((i) => String(i.dateIso || "") < hojeIso).length; const tot = aConfirmar.length === 1 ? "1 a receber" : aConfirmar.length + " a receber"; return at ? `${tot}, ${at} com a data já passada` : `${tot} em ${MONTHS_PT[viewMonth].toLowerCase()}`; })()}</span></div>
-        {aConfirmar.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos" onClick={() => { const lista = [...aConfirmar]; lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
+        {aConfirmar.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos" onClick={() => { const lista = [...aConfirmar]; lista.forEach((x) => x.toggle(true)); registrarUso("_a:recebi"); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
       <div className="conf-list">
         {(verTodosConf ? aConfirmar : aConfirmar.slice(0, 5)).map((it) => (
           <div key={it.key} className={`conf-it ${onCobrar && it.vinculoId && String(it.dateIso || "") < hojeIso ? "tem-cob" : ""}`}>
             <span className="legend-dot" style={{ background: it.cor }} />
-            <span className="conf-t"><b>{String(it.nome || "").split(" · ")[0]}</b><small>{it.tipo === "plantao" ? rotuloPlantao(it) : it.dateLabel}{String(it.dateIso || "") < hojeIso ? <em className="conf-atr"> · atrasado</em> : null}</small></span>
+            <span className="conf-t"><b>{String(it.nome || "").split(" · ")[0]}</b><small>{it.tipo === "plantao" ? rotuloPlantao(it) : it.dateLabel}{String(it.dateIso || "") < hojeIso ? (emCalma(it.dateIso, hojeIso) ? " · era para cair " + fmtDatePt(it.dateIso).slice(0, 5) : <em className="conf-atr"> · atrasado</em>) : null}</small></span>
             <b className="mono conf-v">{fmtBRL(it.net)}</b>
             <span className="conf-bts">
               {onCobrar && it.vinculoId && String(it.dateIso || "") < hojeIso && <button type="button" className="conf-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
@@ -11829,7 +11968,7 @@ function FaturamentoTab({
           </div>
         ))}
       </div>
-      {aConfirmar.length > 5 && <button type="button" className="link-btn conf-mais" onClick={() => setVerTodosConf(!verTodosConf)}>{verTodosConf ? "Mostrar menos" : `Ver os outros ${aConfirmar.length - 5}`}</button>}
+      {aConfirmar.length > 5 && <button type="button" className="link-btn conf-mais" onClick={() => setVerTodosConf(!verTodosConf)}>{verTodosConf ? "Mostrar menos" : `Ver mais ${aConfirmar.length - 5}`}</button>}
     </div>
   );
   // lançamentos de todo mês (cargo fixo e receitas que se repetem) ficam juntos numa gaveta que abre e fecha
@@ -11847,7 +11986,7 @@ function FaturamentoTab({
                   </button>
                   {aberto && (
                     <div className="fg-body">
-                      {pend.length > 1 && <button type="button" className="link-btn fg-todos" onClick={() => { const lista = [...pend]; lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Marcar os {pend.length} como recebidos</button>}
+                      {pend.length > 1 && <button type="button" className="link-btn fg-todos" onClick={() => { const lista = [...pend]; lista.forEach((x) => x.toggle(true)); registrarUso("_a:recebi"); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Marcar os {pend.length} como recebidos</button>}
                       <table className="tbl tbl-fat">
                         <thead><tr><th>Data</th><th className="hide-sm">Detalhe</th><th className="num hide-sm">Bruto</th><th className="num">Líquido</th><th>Status</th><th /></tr></thead>
                         <tbody>
@@ -11882,7 +12021,7 @@ function FaturamentoTab({
   // uma lista só (12/12/2026): o que falta receber vem primeiro (atrasados de meses anteriores no topo), depois os recebidos; "Caiu na conta?" ficou só na Hoje
   const antPl = grupoPlSel ? [] : (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).map((it) => ({ it, g: { nome: String(it.nome || "").split(" · ")[0], cor: it.cor }, ant: true }));
   // 26/12/2026: uma linha por pagamento do hospital, com a soma e quantos plantões; para mexer num plantão, a Agenda
-  const feitoPl = (it) => !it.partes || it.partes.every((x) => String(x.trab || "") <= hojeIso); // pagamento com plantão que ainda vai acontecer não tem Recebi na linha
+  const feitoPl = (it) => jaTrabalhado(it, hojeIso); // pagamento com plantão que ainda vai acontecer não tem Recebi na linha
   const linhasPl = (() => { const junta = (l) => { const de = new Map(l.map((x) => [x.it.key, x])); return juntarPag(l.map((x) => x.it)).map((it) => ({ ...de.get(it.partes ? it.partes[0].key : it.key), it })); };
     return junta(antPl).concat(junta((grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g }))))); })().sort((a, b) => (a.it.recebido ? 1 : 0) - (b.it.recebido ? 1 : 0) || (a.it.recebido ? diaPl(a.it).localeCompare(diaPl(b.it)) : String(a.it.dateIso || "").localeCompare(String(b.it.dateIso || ""))));
   const pendPl = linhasPl.filter((x) => !x.it.recebido);
@@ -11900,9 +12039,9 @@ function FaturamentoTab({
       <div className="pl-lista">
         {(verPl ? linhasPl : linhasPl.slice(0, Math.max(8, pendPl.length))).map(({ it, g, ant }) => (
           <React.Fragment key={(ant ? "ant-" : "") + it.key}>
-            <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""}`} data-grupo={g.nome}>
+            <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""} ${atrasadoPl(it) && onCobrar && it.vinculoId ? "tem-cob" : ""}`} data-grupo={g.nome}>
               <span className="legend-dot" style={{ background: it.cor }} />
-              {((tx0) => (it.partes ? <span className="pl-t">{tx0}</span> : <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{tx0}</button>))((() => { const atr = atrasadoPl(it) ? <em className="conf-atr"> · atrasado</em> : null; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const tx = pagTxt(it), i = tx.indexOf(" · atrasado desde"); return <><b>{g.nome}</b><small className="quebra">{i > 0 ? tx.slice(0, i) : tx}{i > 0 ? <em className="conf-atr">{tx.slice(i)}</em> : null}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}</small></>; })())}
+              {((tx0) => (it.partes ? <span className="pl-t">{tx0}</span> : <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{tx0}</button>))((() => { const atr = !atrasadoPl(it) ? null : emCalma(it.dateIso, hojeIso) ? " · era para cair " + fmtDatePt(it.dateIso).slice(0, 5) : <em className="conf-atr"> · atrasado</em>; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const tx = pagTxt(it), i = tx.indexOf(" · atrasado desde"); return <><b>{g.nome}</b><small className="quebra">{i > 0 ? tx.slice(0, i) : tx}{i > 0 ? <em className="conf-atr">{tx.slice(i)}</em> : null}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}</small></>; })())}
               {onCobrar && it.vinculoId && atrasadoPl(it) && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
               <b className="mono pl-v">{fmtBRL(it.net)}</b>
               {it.recebido
@@ -11913,7 +12052,7 @@ function FaturamentoTab({
           </React.Fragment>
         ))}
       </div>
-      {linhasPl.length > Math.max(8, pendPl.length) && <button type="button" className="link-btn pl-mais" onClick={() => setVerPl(!verPl)}>{verPl ? "Mostrar menos" : `Ver os outros ${linhasPl.length - Math.max(8, pendPl.length)}`}</button>}
+      {linhasPl.length > Math.max(8, pendPl.length) && <button type="button" className="link-btn pl-mais" onClick={() => setVerPl(!verPl)}>{verPl ? "Mostrar menos" : `Ver mais ${linhasPl.length - Math.max(8, pendPl.length)}`}</button>}
       {grupoPlSel && grupoPlSel.plantoes > 0 && grupoPlSel.key.startsWith("v-") && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar" data-apagar-pl={grupoPlSel.nome} onClick={() => onApagarPlantoes(grupoPlSel.key.slice(2))}><IconTrash size={14} />Apagar plantões de {grupoPlSel.nome}</button>}
       {(gruposOutros.length > 0 || fixosOutros.length > 0) && <div className="pl-sub">Outros recebimentos</div>}
     </div>
@@ -12365,6 +12504,8 @@ function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair, versaoNo
     novo: { marginTop: 20, padding: "10px 10px 10px 14px", borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, textAlign: "left", fontSize: 14, lineHeight: 1.35, color: TX, background: esc ? "#111A17" : "#fff", border: "1px solid " + (esc ? "rgba(255,255,255,.18)" : "rgba(15,26,22,.18)") },
     novoBt: { flex: "none", minHeight: 40, padding: "0 14px", borderRadius: 12, border: 0, background: "#15803D", color: "#fff", font: "600 14px Inter, sans-serif", cursor: "pointer" },
     erro: { marginTop: 10, marginBottom: 10, padding: "10px 12px", borderRadius: 12, background: esc ? "rgba(239,68,68,.15)" : "#FEF2F2", color: esc ? "#FCA5A5" : "#B91C1C", fontSize: 14 },
+    contato: { marginTop: 18, fontSize: 13, lineHeight: 1.5, color: DIM },
+    contatoL: { display: "inline-block", padding: "6px 2px", color: esc ? "#34D399" : "#15803D", fontWeight: 600, overflowWrap: "anywhere" },
   };
   const comSenha = conta && !conta.espera && !conta.google && conta.email;
   return (
@@ -12381,6 +12522,7 @@ function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair, versaoNo
         <button id="trava-entrar" style={{ ...E.bt, marginTop: 14, opacity: pin.length !== 4 || espera > 0 ? 0.5 : 1 }} disabled={pin.length !== 4 || espera > 0} onClick={tentar}>Entrar</button>
         {bioId && <button style={E.bt2} onClick={usarDigital}>Usar digital ou rosto</button>}
         <div style={{ marginTop: 14 }}><button  id="trava-esqueci" style={E.link} onClick={() => { setErro(""); setEsq(true); }}>Esqueci o código</button></div>
+        <ContatoLinha id="trava-contato" style={E.contato} estiloLink={E.contatoL} />
         {versaoNova && (
           <div id="trava-versao" role="status" style={E.novo}>
             <span>Nova versão do Sallos pronta</span>
@@ -12413,6 +12555,7 @@ function PinGate({ hash, bioId, conta, onOk, onForget, onSenha, onSair, versaoNo
         </>)}
         {comSenha && bioId && <button style={E.bt2} onClick={tirarComDigital}>Usar digital ou rosto</button>}
         <div style={{ marginTop: 14 }}><button  id="trava-voltar" style={E.link} onClick={() => { setErro(""); setEsq(false); }}>Voltar</button></div>
+        <ContatoLinha id="trava-contato" style={E.contato} estiloLink={E.contatoL} />
       </div>
       )}
     </div>
@@ -12726,7 +12869,7 @@ function PrivacyCard({ discreto, setDiscreto, pinOn, onSetPin, onRemovePin, bioI
       <div className="day-panel-title"><span>Privacidade</span></div>
       <p style={{ fontSize: 13, color: "var(--text-dim)", marginTop: 0 }}>Modo discreto: esconde todos os valores em reais deste aparelho, para você mostrar a tela sem expor o saldo.</p>
       <button className="btn btn-ghost sm" onClick={() => setDiscreto(!discreto)}>{discreto ? "Desligar modo discreto" : "Ligar modo discreto"}</button>
-      <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "16px 0 8px" }}>Ajudar a melhorar o app: envia, sem identificar você, só quais telas são abertas e até que passo você chegou no primeiro plantão. Nada do que você escreve, nenhum valor, nome ou e-mail.</p>
+      <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "16px 0 8px" }}>Ajudar a melhorar o app: envia, sem identificar você, só quais telas são abertas, até que passo você chegou no primeiro plantão e se você usou Recebi, Cobrar e o convite. Nada do que você escreve, nenhum valor, nome ou e-mail.</p>
       <button className="btn btn-ghost sm" id="cfg-uso" onClick={trocarUso}>{usoOn ? "Parar de enviar" : "Voltar a ajudar"}</button>
       <div className="cfg-legal"><a href="/privacidade/" target="_blank" rel="noopener">Política de privacidade</a><a href="/termos/" target="_blank" rel="noopener">Termos de uso</a></div>
       <p style={{ fontSize: 13, color: "var(--text-dim)", margin: "16px 0 8px" }}>Trava com código: pede os 4 números ao abrir o app e depois de ficar fora dele por mais de 1 minuto. É uma proteção de tela neste aparelho, não substitui o bloqueio do celular.</p>
@@ -12761,7 +12904,7 @@ function BackupTab({ onInstalar = null, calendarioCard = null, semanaSeg = false
       <div className="day-panel-title"><span>Imposto padrão</span></div>
       <div className="tax-box" style={{ marginBottom: 0 }}>
         <span className="tax-box-label">Hospital novo começa com</span>
-        <input id="cfg-tax" type="number" inputMode="decimal" value={taxRateGeral} onChange={(e) => setTaxRateGeral(e.target.value)} step="0.1" />
+        <CampoNum id="cfg-tax" inputMode="decimal" step="0.1" aria-label="Hospital novo começa com (%)" value={taxRateGeral} onGrava={(n) => setTaxRateGeral(n)} />
         <span className="tax-box-label">%</span>
       </div>
     </div>
@@ -12954,8 +13097,9 @@ const fmtHoras = (h) => (Math.round((Number(h) || 0) * 10) / 10).toLocaleString(
 // despesa dedutível: marcada à mão ou, sem marcação, saúde e educação
 const IR_AUTO = ["saude", "educacao"];
 // 22/12/2026: nem todo gasto de saúde e educação desconta (Lei 9.250, art. 8º): remédio, óculos, nutricionista, academia,
-// curso livre, idioma, livro, material e congresso ficam de fora; a pessoa ainda pode marcar à mão
-const IR_FORA = /farmac|\bdrogar|\bdrogas?\b|\braia\b|pacheco|pague menos|panvel|ultrafarma|extrafarma|venancio|nissei|\bremedio|medicament|\botica|\boptica|\boculos\b|\blentes?\b|\bnutri|\bacademia|smart ?fit|\bsuplement|\bvitamina|\bpilates|\bmassag|\bestetic|\bvacina|\bcursos?\b|\bcursinho|udemy|coursera|\balura\b|hotmart|\beduzz|kiwify|medcurso|medgrupo|\bestrategia\b|\bsanar\b|\bmedway\b|\bmedcel\b|\baristo\b|whitebook|uptodate|up to date|\bidiomas?\b|\bingles\b|\bwizard\b|\bfisk\b|\bccaa\b|duolingo|\blivros?\b|\blivrari|\bpapelaria|\bkalunga|\bmateria(l|is)\b|\buniformes?\b|\bcongresso|\bsimposio|\bjornadas?\b|\bprovas?\b|\binscric(ao|oes)\b/;
+// curso livre, idioma, livro, material e congresso ficam de fora; a pessoa ainda pode marcar à mão.
+// 27/12/2026: toda farmácia e drogaria fica de fora (antes escapavam Drogasil, Farmais, Poupafarma, Maxifarma, manipulação...)
+const IR_FORA = /farma|\bdroga|\brd saude|manipulac|homeopat|preco popular|ultra popular|\btamoio\b|\bonofre\b|\braia\b|pacheco|pague menos|panvel|ultrafarma|extrafarma|venancio|nissei|\bremedio|medicament|\botica|\boptica|\boculos\b|\blentes?\b|\bnutri|\bacademia|smart ?fit|\bsuplement|\bvitamina|\bpilates|\bmassag|\bestetic|\bvacina|\bcursos?\b|\bcursinho|udemy|coursera|\balura\b|hotmart|\beduzz|kiwify|medcurso|medgrupo|\bestrategia\b|\bsanar\b|\bmedway\b|\bmedcel\b|\baristo\b|whitebook|uptodate|up to date|\bidiomas?\b|\bingles\b|\bwizard\b|\bfisk\b|\bccaa\b|duolingo|\blivros?\b|\blivrari|\bpapelaria|\bkalunga|\bmateria(l|is)\b|\buniformes?\b|\bcongresso|\bsimposio|\bjornadas?\b|\bprovas?\b|\binscric(ao|oes)\b/;
 const irAuto = (cat, nome) => IR_AUTO.includes(cat) && !IR_FORA.test(tirarAcento(String(nome || "")).toLowerCase().replace(/senhora dos remedios/g, ""));
 const ehDedutivel = (e) => (e.dedutivel !== undefined && e.dedutivel !== null ? !!e.dedutivel : irAuto(e.category, e.description));
 // Nova despesa (19/12/2026): só as categorias principais à vista, as que a pessoa mais usa primeiro; o resto fica em "Mais"
@@ -13486,7 +13630,7 @@ function ProximoPlantao({ p, onVer }) {
   return (
     <button type="button" className="card hj-lin" id="proximo-plantao" onClick={onVer}>
       <span className="hj-lin-ic" style={{ color: p.cor || "#16A34A" }}><IconClock size={20} /></span>
-      <span className="hj-lin-t"><b>{p.nome}</b><small>{p.escala ? "Escala" : "Plantão"} {quando.toLowerCase()} · {per ? (p.periodo ? p.periodo + " " : "") + per.ini + " às " + per.fim : fmtHoras(p.horas)}{p.nMes > 1 && p.ordem > 0 ? ` · ${p.ordem}º de ${p.nMes} no mês` : ""}</small></span>
+      <span className="hj-lin-t"><b>{p.nome}</b><small className="pp-sub">{[`${p.escala ? "Escala" : "Plantão"} ${quando.toLowerCase()}`, per ? (p.periodo ? p.periodo + " " : "") + per.ini + " às " + per.fim : fmtHoras(p.horas), p.nMes > 1 && p.ordem > 0 ? `${p.ordem}º de ${p.nMes} no mês` : ""].filter(Boolean).map((t, i, l) => <React.Fragment key={i}>{i > 0 ? " " : ""}<span>{t}{i < l.length - 1 ? " ·" : ""}</span></React.Fragment>)}</small></span>
       {p.valor > 0 && <b className="mono hj-lin-v">{fmtCurto(p.valor)}</b>}
     </button>
   );
@@ -13511,7 +13655,7 @@ function ParaConfirmar({ itens = [], pagar, onCobrar, tudoEmDia = false, prox = 
   const pergunta = (x) => { const rec = x.tipo === "receber"; return (
     <div className="card hj-lin hj-perg" key={x.key}>
       <span className="hj-av" style={{ background: rec ? (x.cor || "#16A34A") : "#475569" }}>{rec ? iniciais(x.titulo) : <IconArrowOut size={18} color="#fff" />}</span>
-      <span className="hj-lin-t"><b>{rec ? (x.late ? "Já caiu na conta?" : "Caiu na conta?") : "Pagou esta conta?"}</b><small className={x.late ? "late" : ""}>{fmtCurto(x.valor)} · {x.titulo}{x.n > 1 ? ` · ${x.n}\u00A0plantões` : ""}{rec && x.late && x.sub ? " · " + String(x.sub).replace("devia ter caído em", "desde").replace(/ (\d)/, "\u00A0$1") : ""}</small></span>
+      <span className="hj-lin-t"><b>{rec ? (x.late ? "Já caiu na conta?" : "Caiu na conta?") : "Pagou esta conta?"}</b><small className={x.late && !x.calma ? "late" : ""}>{fmtCurto(x.valor)} · {x.titulo}{x.n > 1 ? ` · ${x.n}\u00A0plantões` : ""}{rec && x.late && x.sub ? " · " + String(x.sub).replace("devia ter caído em", "desde").replace(/ (\d)/, "\u00A0$1") : ""}</small></span>
       {/* 25/12/2026: os botões andam juntos; quando o texto não cabe ao lado (Cobrar e Sim, no celular), eles descem para a linha de baixo e o nome do hospital aparece inteiro */}
       <span className="hj-perg-bts">
         {rec && x.late && x.vinculoId && onCobrar && <button type="button" className="hj-bt c sm" onClick={() => onCobrar(x.vinculoId)}>Cobrar</button>}
@@ -13529,7 +13673,7 @@ function ParaConfirmar({ itens = [], pagar, onCobrar, tudoEmDia = false, prox = 
     return (
       <div className={`hj-cf-lin ${grande ? "g" : ""}`}>
         <span className="hj-av" style={{ background: rec ? (x.cor || "#16A34A") : "#475569" }}>{rec ? iniciais(x.titulo) : <IconArrowOut size={18} color="#fff" />}</span>
-        <span className="hj-cf-n"><b>{x.titulo}</b><small className={x.late ? "late" : ""}>{x.n > 1 ? x.n + " plantões · " : ""}{x.sub}{!rec && pagar && pagar.n > 0 ? " · cabe no que já caiu" : ""}</small></span>
+        <span className="hj-cf-n"><b>{x.titulo}</b><small className={x.late && !x.calma ? "late" : ""}>{x.n > 1 ? x.n + " plantões · " : ""}{x.sub}{!rec && pagar && pagar.n > 0 ? " · cabe no que já caiu" : ""}</small></span>
         <b className={`mono hj-cf-v ${rec ? "in" : ""}`}>{fmtCurto(x.valor)}</b>
       </div>
     );
@@ -13749,7 +13893,7 @@ function HojeCard({ itens = [], onCobrar, pagar = null, onPagar }) {
         <div key={id} className={`hoje-sec s-${id}`}>
           <div className="hoje-sec-h"><span>{nome}{id === "pagar" && pagar && <button type="button" className={`hoje-cabe ${pagar.n > 0 ? "ok" : "esp"}`} onClick={onPagar}>{pagar.n > 0 ? (pagar.n === pagar.abertas ? "cabe no que já caiu" : `${pagar.n} de ${pagar.abertas} cabem`) : "espere cair mais"}</button>}</span>{soma && <b className="mono">{fmtBRL(lista.reduce((a, x) => a + (Number(x.valor) || 0), 0))}</b>}</div>
           {lista.map((x) => (
-            <div key={x.key} className={`hoje-it t-${x.tipo} ${x.late ? "late" : ""}`}>
+            <div key={x.key} className={`hoje-it t-${x.tipo} ${x.late && !x.calma ? "late" : ""}`}>
               <span className="hoje-ic" style={x.cor ? { background: x.cor + "22", color: x.cor } : null}>{ic(x)}</span>
               <span className="hoje-n"><b>{x.titulo}</b><small>{x.sub}</small></span>
               <span className="hoje-r">
@@ -13841,7 +13985,7 @@ function ValePlantao({ vinculos = [], netOf, info, onClose }) {
   );
 }
 
-function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana = null, carteiraDia = null, plantoesFeitos = null, caixaPrev = null, onCaixa, abrirDia, instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
+function DashboardTab({ jaFeitos = null, semanaSub = "", proxReceber = null, onVerProx, onSemana = null, carteiraDia = null, plantoesFeitos = null, caixaPrev = null, onCaixa, abrirDia, instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
   const gv = useGv();
   const todayIso = todayStr();
   const h = new Date().getHours();
@@ -13914,16 +14058,25 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
     return { rec, pag, inv, entra: Math.max(0, (aneisMes.previsto || 0) - rec), sai: Math.max(0, (aneisMes.contas || 0) - pag), antes: saldoRealizado - (rec - pag - inv), por: origemCaixa, mes: MONTHS_PT[viewMonth].toLowerCase(), mesAnt: MONTHS_PT[ant.getMonth()].toLowerCase(),
       desde: ini && ini < mk ? MONTHS_PT[Number(ini.slice(5, 7)) - 1].toLowerCase() + " de " + ini.slice(0, 4) : "" };
   })();
+  // 27/12/2026: pessoa nova que já lançou algo (os Primeiros passos ainda aparecem): o dinheiro que vai cair sobe para o topo, acima dos
+  // Primeiros passos, com um convite logo abaixo (primeiro a pergunta dos plantões já feitos, depois o dos avisos). Antes o topo era o saldo R$ 0.
+  const temConf = !!hojeInfo && hojeInfo.itens.some((x) => (x.tipo === "receber" || x.tipo === "pagar") && x.acao);
+  const comeco = ehMesAtual && !!guia && totalDados > 0 && (!!proxReceber || temConf);
+  const [feitosOff, setFeitosOff] = useState(() => lsGet("mediplan-feitos-pergunta") === "1");
+  const pergFeitos = comeco && !feitosOff && jaFeitos && jaFeitos.mostrar ? <PerguntaFeitos onSim={() => { registrarUso("_cv:feitos"); jaFeitos.abrir(); }} onNao={() => { registrarUso("_cv:feitos-nao"); lsSet("mediplan-feitos-pergunta", "1"); setFeitosOff(true); }} /> : null;
+  const confirmarHj = ehMesAtual && hojeInfo ? <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} tudoEmDia={totalDados > 0} prox={proxReceber} onProx={onVerProx} /> : null;
   const hojeNovo = (
     <div className="hj" id="hoje-novo">
       <div className="hj-ola"><div><small>{ehMesAtual ? dataHoje : `${MONTHS_PT[viewMonth]} de ${viewYear}`}</small><h2>{hello}</h2></div>{olho}</div>
+      {comeco && <div className="hj-comeco" id="hoje-comeco">{confirmarHj}{pergFeitos || (convite && <ConviteHoje {...convite} parte="avisos" vazio={false} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />)}</div>}
       {guia}
       <HojeAneis folga={ehMesAtual ? caixaPrev : null} onFolga={() => onCaixa && onCaixa()} a={aneisMes} simples={simples} atual={ehMesAtual} conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
       {ehMesAtual && hojeInfo && <ProximoPlantao p={hojeInfo.proximo} onVer={() => (abrirDia && hojeInfo.proximo ? abrirDia(hojeInfo.proximo.date) : setActiveTab("calendario"))} />}
-      {ehMesAtual && hojeInfo && <ParaConfirmar itens={hojeInfo.itens} pagar={hojeInfo.pagar} onCobrar={onCobrar} tudoEmDia={totalDados > 0} prox={proxReceber} onProx={onVerProx} />}
+      {!comeco && confirmarHj}
       {ehMesAtual && totalDados > 0 && onSemana && <SemanaCard onAbrir={onSemana} sub={semanaSub} />}
       {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
-      {ehMesAtual && (simples ? (convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />) : <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")}>{convite ? <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} /> : null}</LembreteCarteira>)}
+      {ehMesAtual && !comeco && (simples ? (convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />) : <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")}>{convite ? <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} /> : null}</LembreteCarteira>)}
+      {ehMesAtual && comeco && !pergFeitos && convite && <ConviteHoje {...convite} parte="resto" vazio={false} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />}
       {totalDados > 0 && <HojeBlocos escolha={blocosHoje} setEscolha={setBlocosHoje} simples={simples} d={dBlocos} />}
       {alerts.length > 0 && <Avisos alerts={alerts} />}
       <InsightsCaixa items={insights} />
@@ -13954,7 +14107,7 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
           {extrasDesk}
           {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
           <div className="dhero" id="mes-simples">
-            <div className="dhero-s"><span>Sobra em {mesNome}</span><b className="mono" style={sobraMes < 0 ? { color: "#FCA5A5" } : null}><CountUp value={sobraMes} /></b><small>Já caiu <strong className="mono">{fmtBRL(jaCaiu)}</strong> de <strong className="mono">{fmtBRL(curStats.net)}</strong></small>{separar}</div>
+            <div className="dhero-s"><span>Sobra em {mesNome}</span><b className="mono" style={sobraMes < 0 ? { color: "#FCA5A5" } : null}><CountUp chave="pc-sobra" value={sobraMes} /></b><small>Já caiu <strong className="mono">{fmtBRL(jaCaiu)}</strong> de <strong className="mono">{fmtBRL(curStats.net)}</strong></small>{separar}</div>
             <div className="dkpis">
               <DKpi label="Entra no mês" value={fmtBRL(curStats.net)} sub={deltaTxt(curStats.net, prevStats.net, prevNome)} spark={hs.map((h) => h.value)} sparkColor="#6EE7B7" />
               <DKpi label="Sai no mês" value={fmtBRL(curStats.expTotal)} sub={deltaTxt(curStats.expTotal, prevStats.expTotal, prevNome)} spark={hs.map((h) => h.expenses)} sparkColor="#FCD34D" />
@@ -13980,7 +14133,7 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
           <InsightsCaixa items={insights} />
         <div className="balance-card" id="mes-simples">
           <div className="bc-top">Sobra em {mesNome}</div>
-          <div className="bc-value mono" style={sobraMes < 0 ? { color: "var(--brick)" } : null}><CountUp value={sobraMes} /></div>
+          <div className="bc-value mono" style={sobraMes < 0 ? { color: "var(--brick)" } : null}><CountUp chave="pc-sobra" value={sobraMes} /></div>
           <div className="bc-sub">Já caiu <b className="mono">{fmtBRL(jaCaiu)}</b> de <b className="mono">{fmtBRL(curStats.net)}</b></div>
           <div className="bc-flows dois">
             <div className="flow"><span className="flow-ico in"><IconArrowIn size={18} /></span><div><span>Entra no mês</span><b className="mono">{fmtBRL(curStats.net)}</b></div></div>
@@ -14001,7 +14154,7 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
         <div className="greet"><h2>{hello}!</h2></div>
         {guia}
         <div className="dhero">
-          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
+          <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp chave="pc-saldo" value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
           <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} ant={{ receita: prevStats.net, despesas: prevStats.expTotal, nome: prevNome.slice(0, 3) }} />
         </div>
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
@@ -14056,7 +14209,7 @@ function DashboardTab({ semanaSub = "", proxReceber = null, onVerProx, onSemana 
 
       <div className="balance-card">
         <div className="bc-top">Saldo em caixa</div>
-        <div className="bc-value mono" style={saldoRealizado < 0 ? { color: "var(--brick)" } : null}><CountUp value={saldoRealizado} /></div>
+        <div className="bc-value mono" style={saldoRealizado < 0 ? { color: "var(--brick)" } : null}><CountUp chave="pc-saldo" value={saldoRealizado} /></div>
         <div className="bc-sub">Patrimônio total <b className="mono">{fmtBRL(patrimonioTotal)}</b> · investido <b className="mono">{fmtBRL(portfolio.totalValue)}</b></div>
         <div className="bc-flows">
           <div className="flow"><span className="flow-ico in"><IconArrowIn size={18} /></span><div><span>Receitas do mês</span><b className="mono">{fmtBRL(curStats.net)}</b><Delta now={curStats.net} prev={prevStats.net} /></div></div>
@@ -14305,7 +14458,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
   // arrastar o calendário para o lado troca o mês
   const toque = useRef(null);
   const [desliza, setDesliza] = useState("");
-  const trocarMes = (d) => { if (!goMonth) return; const n = new Date(viewYear, viewMonth + d, 1); setDesliza(d > 0 ? "vai" : "volta"); goMonth(n.getFullYear(), n.getMonth()); setTimeout(() => setDesliza(""), 320); };
+  const trocarMes = (d) => { if (!goMonth) return; const n = new Date(viewYear, viewMonth + d, 1); setDesliza(d > 0 ? "vai" : "volta"); goMonth(n.getFullYear(), n.getMonth(), { semRolar: true }); setTimeout(() => setDesliza(""), 320); };
   const onTS = (e) => { const t = e.touches[0]; toque.current = { x: t.clientX, y: t.clientY, t: Date.now() }; };
   const onTE = (e) => { const a = toque.current; toque.current = null; if (!a) return; const t = e.changedTouches[0], dx = t.clientX - a.x, dy = t.clientY - a.y; if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - a.t < 800) trocarMes(dx < 0 ? 1 : -1); };
   // eventos
@@ -15193,7 +15346,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { registrarPasso, fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, segurar, ApagarModeloSheet, turnoChave, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { jaTrabalhado, emCalma, CONVITE_LINK, O_QUE_E, registrarPasso, fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, segurar, ApagarModeloSheet, turnoChave, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);

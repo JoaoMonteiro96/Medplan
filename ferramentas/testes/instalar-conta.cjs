@@ -33,6 +33,9 @@ const UA = { iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) App
     ok((await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).contab.modoApp)) === 'simples', nome + ': devia começar no Simples');
     if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/lancado-${nome}.png` });
     // depois do 1º plantão, o convite dos avisos fala do hospital e do dia; e a Ajuda mostra como instalar
+    // (27/12/2026: antes dele vem uma pergunta só, "Tem plantão já feito que ainda não caiu?"; respondida, o convite entra no lugar)
+    ok(!!(await p.$('#hoje-comeco #hoje-feitos')), nome + ': pergunta dos plantões já feitos logo depois do 1º plantão');
+    if (await p.$('#hoje-feitos-nao')) { await p.click('#hoje-feitos-nao'); await p.waitForTimeout(500); }
     ok(/Avisar quando UPA Norte deve pagar\?\s*Dia \d\d\/\d\d, de manhã/.test(await p.$eval('#convite-lembrete', (e) => e.innerText).catch(() => '')), nome + ': convite dos avisos com o hospital e o dia');
     if (fotos) { await p.waitForTimeout(6500); await p.evaluate(() => { const e = document.querySelector('#convite-lembrete'); if (e) e.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(300); await p.screenshot({ path: `ferramentas/saida/instalar/avisos-${nome}.png` }); }
     await p.evaluate(() => { window.scrollTo(0, 0); [...document.querySelectorAll('[aria-label="Ajuda"], #dsb-ajuda')].find((x) => x.offsetParent).click(); }); await p.waitForSelector('#ajuda'); await p.click('.aj-q:has-text("Como instalo")'); await p.waitForTimeout(400);

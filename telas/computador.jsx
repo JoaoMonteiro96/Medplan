@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { jaTrabalhado, emCalma, comCentavos, ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -267,15 +267,15 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
     const atraso = !it.recebido && String(it.dateIso || "") < hojeIso ? diasEntre(it.dateIso, hojeIso) : 0;
     const det = it.partes ? it.n + " plantões" : it.tipo === "plantao" ? "Plantão" + (s && s.periodo ? " " + s.periodo : "") : it.tipo === "mensal" ? (String(it.nome || "").split(" · ")[1] || "Cargo fixo") : it.tipo === "extra" ? "Todo mês" : it.tipo === "provento" ? String(it.dateLabel || "").split(" · ").slice(1).join(" · ") : "Receita extra";
     const tipoG = it.tipo === "plantao" ? "pl" : it.tipo === "mensal" ? "cargo" : it.tipo === "provento" ? "div" : "extra";
-    return { it, ant: !!ant, tipoG, k: it.key, nome, cor: it.cor, det, grupo: it.vinculoId ? "v-" + it.vinculoId : it.tipo === "provento" ? "~div" : "~outras", dia: s ? s.date : it.partes ? it.partes[0].trab : it.dateIso, diaFim: it.partes ? it.partes[it.partes.length - 1].trab : "", n: it.n || 1, temDia: !!s || !!it.partes || it.tipo === "avulsa" || it.tipo === "provento", horas, bruto: Number(it.gross) || 0, imp: (Number(it.gross) || 0) - (Number(it.net) || 0), liq: Number(it.net) || 0, porHora: horas > 0 ? (Number(it.net) || 0) / horas : 0, prev: String(it.dateIso || ""), prevFim: String(it.ateIso || it.dateIso || ""), feito: !it.partes || it.partes.every((x) => String(x.trab || "") <= hojeIso), atraso, est: it.recebido ? 2 : atraso > 0 ? 0 : 1 };
+    return { it, ant: !!ant, tipoG, k: it.key, nome, cor: it.cor, det, grupo: it.vinculoId ? "v-" + it.vinculoId : it.tipo === "provento" ? "~div" : "~outras", dia: s ? s.date : it.partes ? it.partes[0].trab : it.dateIso, diaFim: it.partes ? it.partes[it.partes.length - 1].trab : "", n: it.n || 1, temDia: !!s || !!it.partes || it.tipo === "avulsa" || it.tipo === "provento", horas, bruto: Number(it.gross) || 0, imp: (Number(it.gross) || 0) - (Number(it.net) || 0), liq: Number(it.net) || 0, porHora: horas > 0 ? (Number(it.net) || 0) / horas : 0, prev: String(it.dateIso || ""), prevFim: String(it.ateIso || it.dateIso || ""), feito: jaTrabalhado(it, hojeIso), atraso, calma: atraso > 0 && emCalma(it.dateIso, hojeIso), est: it.recebido ? 2 : atraso > 0 ? 0 : 1 }; // calma: nos 3 primeiros dias, sem selo nem cor de atraso (27/12/2026); Cobrar continua
   };
   const L = useMemo(() => juntarPag(anteriores).map((it) => ({ it, ant: true })).concat(juntarPag(itens).map((it) => ({ it }))).map(linhaDe), [itens, anteriores, porId, hojeIso]);
   const grupos = useMemo(() => { const m = new Map(); L.forEach((x) => { if (!m.has(x.grupo)) m.set(x.grupo, { k: x.grupo, nome: x.grupo === "~div" ? "Dividendos" : x.grupo === "~outras" ? "Outras receitas" : x.nome, cor: x.grupo[0] === "~" ? (x.grupo === "~div" ? "#0E5640" : "#94A3B8") : x.cor, n: 0, pl: 0 }); const g = m.get(x.grupo); g.n += x.n; if (x.it.tipo === "plantao") g.pl += x.n; }); return [...m.values()].sort((a, b) => (a.k[0] === "~") - (b.k[0] === "~") || b.n - a.n); }, [L]);
   const gSel = grupos.find((g) => g.k === hosp) || null;
   const doHosp = gSel ? L.filter((x) => x.grupo === gSel.k) : L;
-  const conta = { todos: doHosp.length, areceber: doHosp.filter((x) => x.est < 2).length, atrasados: doHosp.filter((x) => x.est === 0).length, recebidos: doHosp.filter((x) => x.est === 2).length };
+  const conta = { todos: doHosp.length, areceber: doHosp.filter((x) => x.est < 2).length, atrasados: doHosp.filter((x) => x.est === 0 && !x.calma).length, recebidos: doHosp.filter((x) => x.est === 2).length };
   const sitOk = sit !== "todos" && conta[sit] === 0 ? "todos" : sit;
-  const vis = doHosp.filter((x) => sitOk === "todos" || (sitOk === "areceber" ? x.est < 2 : sitOk === "atrasados" ? x.est === 0 : x.est === 2));
+  const vis = doHosp.filter((x) => sitOk === "todos" || (sitOk === "areceber" ? x.est < 2 : sitOk === "atrasados" ? x.est === 0 && !x.calma : x.est === 2));
   const COLS = [
     { id: "dia", nome: "Data", v: (x) => x.dia, txt: true },
     { id: "nome", nome: "Origem", v: (x) => tirarAcento(x.nome), txt: true },
@@ -283,7 +283,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
     { id: "bruto", nome: "Bruto", v: (x) => x.bruto, num: true, d: true },
     { id: "imp", nome: "Imposto", v: (x) => x.imp, num: true, d: true },
     { id: "liq", nome: det ? "Líquido" : "Valor", v: (x) => x.liq, num: true },
-    { id: "porHora", nome: "R$ por hora", v: (x) => x.porHora, num: true, d: true },
+    { id: "porHora", nome: "R$/hora", v: (x) => x.porHora, num: true, d: true },
     { id: "prev", nome: "Cai em", v: (x) => x.prev, txt: true },
     { id: "est", nome: "Situação", v: (x) => x.est * 1000 - x.atraso, num: true },
   ].filter((c) => det || !c.d);
@@ -295,14 +295,14 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
   }, [vis, ord]);
   const clicar = (id) => { const c = COLS.find((x) => x.id === id); setOrd((o) => (o && o.col === id ? (o.dir === (c.num && id !== "est" ? "desc" : "asc") ? { col: id, dir: c.num && id !== "est" ? "asc" : "desc" } : null) : { col: id, dir: c.num && id !== "est" ? "desc" : "asc" })); };
   const TIPOS = [["pl", "Plantões"], ["cargo", "Cargos fixos"], ["extra", "Renda extra"], ["div", "Dividendos"]];
-  const caixas = TIPOS.map(([k, n]) => { const l = linhas.filter((x) => x.tipoG === k); return { k, n, l, tot: l.reduce((a, x) => a + x.liq, 0), horas: l.reduce((a, x) => a + x.horas, 0), falta: l.reduce((a, x) => a + (x.est === 2 ? 0 : x.liq), 0), atr: l.filter((x) => x.est === 0).length }; }).filter((c) => c.l.length);
+  const caixas = TIPOS.map(([k, n]) => { const l = linhas.filter((x) => x.tipoG === k); return { k, n, l, tot: l.reduce((a, x) => a + x.liq, 0), horas: l.reduce((a, x) => a + x.horas, 0), falta: l.reduce((a, x) => a + (x.est === 2 ? 0 : x.liq), 0), atr: l.filter((x) => x.est === 0 && !x.calma).length }; }).filter((c) => c.l.length);
   const emCaixas = caixas.length > 1 && !ord; // ordenando por uma coluna, vira uma lista só
   const LIM = 40, mostra = emCaixas || tudo ? linhas : linhas.slice(0, LIM);
   const tot = (f) => vis.reduce((a, x) => a + f(x), 0);
   const tHoras = tot((x) => x.horas), tLiq = tot((x) => x.liq), tLiqH = tot((x) => (x.horas > 0 ? x.liq : 0));
   const pend = vis.filter((x) => x.est < 2 && !x.it.auto && x.prev <= hojeIso); // só o que já era para ter caído (plantão que ainda vai acontecer não entra)
   const nAnt = vis.filter((x) => x.ant).length;
-  const recebiTodos = () => { const lista = pend.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); };
+  const recebiTodos = () => { const lista = pend.map((x) => x.it); lista.forEach((x) => x.toggle(true)); registrarUso("_a:recebi"); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); };
   const baixar = () => {
     if (DISCRETO) { avisar("Mostre os valores (olho) para baixar a planilha"); return; }
     registrarUso("_a:planilha");
@@ -330,7 +330,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
         <button type="button" className="link-btn rc-colunas" id="rc-colunas" aria-pressed={det} onClick={trocaDet}>{det ? "Menos colunas" : "Mais colunas"}</button>
       </div>
       {linhas.length === 0 ? <div className="empty-state">Nenhuma receita neste mês ainda.</div> : (
-        <div className="an-rolo rc-rolo"><table className="rc-tb" aria-label={"Recebimentos de " + mes}>
+        <div className="an-rolo rc-rolo"><table className={"rc-tb" + (det ? " det" : "")} aria-label={"Recebimentos de " + mes}>
           <thead><tr>
             {COLS.map((c) => <th key={c.id} scope="col" className={`rc-c-${c.id}${c.num && c.id !== "est" ? " num" : ""}`} aria-sort={ord && ord.col === c.id ? (ord.dir === "desc" ? "descending" : "ascending") : "none"}><button type="button" data-rc-ord={c.id} className={ord && ord.col === c.id ? "on" : ""} onClick={() => clicar(c.id)} title="Ordenar">{c.num && c.id !== "est" && ord && ord.col === c.id && <Seta dir={ord.dir} />}{c.nome}{!(c.num && c.id !== "est") && ord && ord.col === c.id && <Seta dir={ord.dir} />}</button></th>)}
             <th scope="col" className="rc-c-ed"><span className="sr-only">Editar</span></th>
@@ -347,7 +347,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
             </tr>}
             {!fe && cx.l.map((x) => { const it = x.it, ab = !it.partes && editKey === it.key, ed = ab ? editor(it) : null; return (
               <React.Fragment key={x.k}>
-                <tr className={`rc-l${x.est === 0 ? " atr" : x.est === 2 ? " ok" : ""}${ab ? " aberta" : ""}`} data-grupo={x.nome}>
+                <tr className={`rc-l${x.est === 0 && !x.calma ? " atr" : x.est === 2 ? " ok" : ""}${ab ? " aberta" : ""}`} data-grupo={x.nome}>
                   <td className="rc-c-dia">{it.partes ? (x.dia === x.diaFim ? diaSem(x.dia) : `${diaCurto(x.dia)} a ${diaCurto(x.diaFim)}`) : x.temDia ? diaSem(x.dia) : <span className="rc-fraco">mês todo</span>}</td>
                   <td className="rc-c-nome" role="rowheader"><span className="legend-dot" style={{ background: x.cor }} /><b title={x.nome}>{x.nome}</b><small title={x.det}>{x.det}</small></td>
                   <td className="num">{x.horas > 0 ? fmtInt(x.horas) + "h" : "–"}</td>
@@ -360,7 +360,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
                     {x.est === 2
                       ? (it.auto ? <span className="rc-ok"><IconCheck size={13} color="currentColor" /> recebido</span> : <button type="button" className="pl-ok" onClick={it.toggle} aria-label={"Desmarcar " + it.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>)
                       : <>
-                        {x.est === 0 && <span className="rc-atr">{x.atraso} {x.atraso === 1 ? "dia" : "dias"}</span>}
+                        {x.est === 0 && !x.calma && <span className="rc-atr">{x.atraso} {x.atraso === 1 ? "dia" : "dias"}</span>}
                         {onCobrar && it.vinculoId && x.est === 0 && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
                         {x.feito ? <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>}
                       </>}
@@ -383,7 +383,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
           </tr></tfoot>
         </table></div>
       )}
-      {!emCaixas && linhas.length > LIM && <button type="button" className="link-btn pl-mais rc-mais" onClick={() => setTudo(!tudo)}>{tudo ? "Mostrar menos" : `Ver os outros ${linhas.length - LIM}`}</button>}
+      {!emCaixas && linhas.length > LIM && <button type="button" className="link-btn pl-mais rc-mais" onClick={() => setTudo(!tudo)}>{tudo ? "Mostrar menos" : `Ver mais ${linhas.length - LIM}`}</button>}
       {gSel && gSel.pl > 0 && gSel.k.startsWith("v-") && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar rc-apagar" data-apagar-pl={gSel.nome} onClick={() => onApagarPlantoes(gSel.k.slice(2))}><IconTrash size={14} />Apagar plantões de {gSel.nome}</button>}
     </div>
   );
@@ -473,7 +473,7 @@ function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe }) {
     <div className="qdt" id="quem-deve-tela">
       {vazio || <section className="card qdt-topo" id="qdt-topo">
         <div className="qdt-rot">Falta receber</div>
-        <div className="qdt-tot mono" id="qdt-total">{fmtBRL(total)}</div>
+        <div className="qdt-tot mono" id="qdt-total">{comCentavos(fmtBRL(total))}</div>
         <div className={`qdt-sub ${atrasado > 0.004 ? "" : "ok"}`} id="qdt-atraso">{atrasado > 0.004 ? <><b>{fmtBRL(atrasado)}</b> já passou do dia de cair</> : <><b>Nada atrasado</b> · tudo dentro do prazo</>}</div>
         {barra(T, "qdt-barra")}
         <div className="qdt-leg">{QD_FX.map((f, i) => (T[i] > 0.004 ? <span key={f[0]}><i className={"qdt-f" + i} />{f[0]} <b>{fmtBRL(T[i])}</b></span> : null))}</div>

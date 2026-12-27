@@ -645,7 +645,8 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
     setTxt(v); if (itens) setItens(null); setErro(""); setNota("");
   };
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => { window.removeEventListener("keydown", k); try { recRef.current && recRef.current.abort(); } catch (e) {} }; }, []);
-  useEffect(() => { registrarUso(ouvirJa ? "_voz:segurou" : "voz"); }, []);
+  // 27/12/2026: abrir segurando o + também conta como Voice (antes só contava "_voz:segurou" e a tela parecia menos usada)
+  useEffect(() => { registrarUso("voz"); if (ouvirJa) registrarUso("_voz:segurou"); }, []);
   const r = itens && itens.length === 1 ? itens[0] : null;
 
   const ultimoDe = (vid) => shifts.filter((s) => s.vinculoId === vid && !s.passado).sort((a, b) => b.date.localeCompare(a.date))[0];

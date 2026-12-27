@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612261618";
+const CACHE_NAME = "mediplan-202612271903";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -132,6 +132,19 @@ function montarResumo(items, hoje) {
   const curto = (t) => (t.length > 22 ? t.slice(0, 21) + "…" : t);
   const botao = acao ? (acao.tipo === "receita" ? "Recebi: " : "Paguei: ") + curto(acao.nome) : "";
   return { titulo, corpo, acao, botao };
+}
+
+// 27/12/2026: dia sem nada. No lugar de "Dia livre", o aviso diz o próximo acontecimento da lista (plantão, pagamento do hospital ou
+// conta), sem valor: "Próximo: UPA Norte deve pagar dia 10/01". Sem nada à frente, devolve null.
+function proximoDaLista(items, hoje) {
+  const peso = { plantao: 0, escala: 0, receita: 1, despesa: 2 };
+  const l = (items || []).filter((i) => i && i.nome && String(i.date || "") > hoje && peso[i.tipo] !== undefined)
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)) || peso[a.tipo] - peso[b.tipo]);
+  const i = l[0]; if (!i) return null;
+  const dia = "dia " + remDm(i.date);
+  if (i.tipo === "receita") return i.nome + " deve pagar " + dia;
+  if (i.tipo === "despesa") return i.nome + " vence " + dia;
+  return "plantão " + dia + " · " + i.nome;
 }
 
 // ---- Carteira (08/12/2026): dividendos que caem hoje, dividendos novos anunciados e notícias dos papéis ----
@@ -312,6 +325,8 @@ async function resumoPush() {
   // 26/12/2026: a lista vai até 40 dias à frente; sem abrir o app há mais de 35 dias, não dá para dizer que o dia está livre
   if (!data || !Array.isArray(data.items) || Date.now() - (Number(data.at) || 0) > 35 * 864e5) return self.registration.showNotification("Bom dia! Abra o Sallos", Object.assign(base, { body: "Faz tempo que o app não abre. Abra para atualizar os avisos." }));
   if (ja) { const ab = await self.registration.getNotifications({ tag: "sallos-resumo" }); if (ab.length) return; }
+  const prox = proximoDaLista(data.items, hoje);
+  if (prox) return self.registration.showNotification("Próximo: " + prox, Object.assign(base, { body: "Hoje, nenhum plantão nem conta." }));
   return self.registration.showNotification("Bom dia! Dia livre no Sallos", Object.assign(base, { body: "Nenhum plantão nem conta para hoje." }));
 }
 self.addEventListener("push", (e) => { e.waitUntil(resumoPush()); });

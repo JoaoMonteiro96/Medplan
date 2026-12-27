@@ -1,7 +1,7 @@
 {
   "name": "Sallos",
   "short_name": "Sallos",
-  "description": "Finanças para médicos: plantões, vínculos, despesas e investimentos",
+  "description": "Plantões, quem te deve e contas do mês. Feito por médicos.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
