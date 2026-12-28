@@ -24,7 +24,7 @@ const mexer = (d) => {
     const ids = async () => (await dados()).shifts.map((x) => x.id).sort().join();
     const abrirDia = async (n) => { await p.evaluate((n) => { const c = [...document.querySelectorAll('.cal-cell')].find((x) => x.firstElementChild && x.firstElementChild.textContent.trim() === String(n)); c.click(); }, n); await p.waitForTimeout(500); };
     const fecharDia = async () => { await p.evaluate(() => { const b = document.querySelector('.dia-tit .btn-icon'); if (b) b.click(); }); await p.waitForTimeout(500); };
-    const linha = (nome) => p.evaluate((n) => { const e = [...document.querySelectorAll('.sheet.tall .dia-it')].find((x) => x.querySelector('.dia-row') && x.querySelector('.dia-n b').textContent === n); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.querySelector('.dia-row').getBoundingClientRect(); return { x: r.right - 8, y: r.top + r.height / 2 }; }, nome);
+    const linha = (nome) => p.evaluate((n) => { const e = [...document.querySelectorAll('.sheet.tall .dia-it')].find((x) => x.querySelector('.dia-row') && x.querySelector('.dia-n b').textContent === n); if (!e) return null; e.querySelector('.dia-row').scrollIntoView({ block: 'center', behavior: 'instant' }); const r = e.querySelector('.dia-row').getBoundingClientRect(); return { x: r.right - 8, y: r.top + r.height / 2 }; }, nome);
     const arrastar = async (nome, dx, dy = 0, foto) => {
       const b = await linha(nome); if (!b) { ok(false, 'sem a linha ' + nome); return; } await p.waitForTimeout(150);
       const tp = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
@@ -67,12 +67,20 @@ const mexer = (d) => {
       const sal = (await v1()).valorMensal, nDias = () => p.evaluate(() => document.querySelectorAll('.cal-tag').length);
       const cheio = await nDias();
       await pedir('Diarismo Hospital Norte'); ok(/O salário não muda/.test(await perg()), 'cargo: pergunta ' + await perg()); await escolhe('um');
-      ok((await v1()).escalaOff['e1|' + D0] === true, 'cargo: Só este'); await desfazer(); ok(!Object.keys((await v1()).escalaOff || {}).length, 'cargo: Desfazer de um');
+      ok((await v1()).escalaOff['e1|' + D0] === 'apagado', 'cargo: Só este'); ok(!(await linha('Diarismo Hospital Norte')), 'cargo: apagado continua no dia'); await desfazer(); ok(!Object.keys((await v1()).escalaOff || {}).length, 'cargo: Desfazer de um');
       await pedir('Diarismo Hospital Norte'); await escolhe('todos'); let c = await v1();
       ok(c.escala[0].fimDias && c.escala[0].fimDias[wd] === D0 && c.valorMensal === sal, 'cargo: todos ' + JSON.stringify(c.escala));
       await fecharDia(); await abrirDia(2); ok(await linha('Diarismo Hospital Norte'), 'cargo: o dia de antes sumiu');
       await fecharDia(); await abrirDia(16); ok(!(await linha('Diarismo Hospital Norte')), 'cargo: o dia seguinte continua'); await fecharDia();
       ok(await nDias() < cheio, 'cargo: calendário não mudou'); await desfazer(); await p.waitForTimeout(400); c = await v1(); ok(!c.escala[0].fimDias, 'cargo: Desfazer de todos');
+      // 28/12/2026: arrastar vale com a linha aberta, editando o cargo, em outro dia depois disso e no dia "não trabalhado"
+      const pergunta = async (m) => { await arrastar('Diarismo Hospital Norte', 110); ok(/Só este/.test(await perg()), 'arrastar não perguntou: ' + m); if (await p.$('.apd-nao')) { await p.click('.apd-nao'); await p.waitForTimeout(400); } };
+      const toca = async (q) => { await p.evaluate((q) => { const e = [...document.querySelectorAll('.sheet.tall [data-escala-dia]')].find((x) => /Norte/.test(x.innerText)); e.querySelector(q).click(); }, q); await p.waitForTimeout(400); };
+      await abrirDia(9); await toca('.dia-row'); await pergunta('linha aberta'); if (FOTOS) await p.screenshot({ path: `${OUT}/${largura}-cargo-aberto.png` });
+      await toca('[data-apagar-escala]'); ok(/Só este/.test(await perg()), 'botão Apagar este dia'); await p.click('.apd-nao'); await p.waitForTimeout(400);
+      await toca('[data-editar-cargo]'); await p.waitForTimeout(900); /* a tela rola até o formulário */ await pergunta('editando o cargo'); await fecharDia(); await abrirDia(16); await pergunta('outro dia, depois de editar o cargo');
+      await toca('.dia-row'); await toca('[data-nao-trabalhei]'); await pergunta('dia não trabalhado'); ok(await linha('Diarismo Hospital Norte'), 'não trabalhei devia continuar no dia');
+      await toca('.dia-mini'); await fecharDia();
       // dia anotado à mão
       await abrirDia(9); await pedir('Diarismo Clínica Sul'); ok(/3 dias/.test(await perg()), 'presença: ' + await perg()); await escolhe('todos'); ok((await dados()).presencas.length === 0, 'presença: todos'); await desfazer(); ok((await dados()).presencas.length === 3, 'presença: Desfazer');
       // o último não tem mais nada depois: pergunta só com "Só este"
@@ -81,7 +89,7 @@ const mexer = (d) => {
     }
     ok(!erros.length, erros.join()); await ctx.close();
   };
-  await Promise.all([{ largura: 412, altura: 915 }, { largura: 344, altura: 882, tema: 'escuro' }, { largura: 1440, altura: 900 }].map((c) => caso(c).catch((e) => falhas.push(c.largura + ': ' + e.message.slice(0, 300)))));
+  await Promise.all([{ largura: 412, altura: 915 }, { largura: 344, altura: 882, tema: 'escuro' }, { largura: 707, altura: 830 }, { largura: 1440, altura: 900 }].map((c) => caso(c).catch((e) => falhas.push(c.largura + ': ' + e.message.slice(0, 300)))));
   console.log(falhas.length ? 'FALHOU:\n' + falhas.join('\n') : 'Tudo certo: arrastar o plantão pergunta antes de apagar.');
   await nav.close(); s.fechar(); process.exit(falhas.length ? 1 : 0);
 })();

@@ -4723,7 +4723,7 @@ function App() {
     monthPresencas.forEach((p) => { const d = Number(p.date.split("-")[2]); (map[d] = map[d] || []).push({ ...p, _kind: "presenca" }); });
     // escala fixa dos vínculos mensais; uma presença lançada no dia substitui a escala daquele vínculo
     vinculos.forEach((v) => escalaDoMes(v, viewYear, viewMonth).forEach((e) => {
-      if (monthPresencas.some((p) => p.vinculoId === v.id && p.date === e.date)) return;
+      if (e.apagado || monthPresencas.some((p) => p.vinculoId === v.id && p.date === e.date)) return;
       (map[e.day] = map[e.day] || []).push({ ...e, hours: e.off ? 0 : e.hours, previsto: e.hours, _kind: "escala" });
     }));
     Object.values(map).forEach((l) => l.sort((a, b) => ordemTurno(a) - ordemTurno(b))); // SD primeiro, SN depois (19/12/2026)
@@ -4939,7 +4939,7 @@ function App() {
   // "não trabalhei" (26/12/2026): vale só para o horário tocado ("horário|dia"); a data sozinha é o dia inteiro (Falar, lançar cargo e o que já existia)
   const offDoSlot = (v, slotId, date, desliga) => {
     const off = { ...(v.escalaOff || {}) }, k = slotId ? slotId + "|" + date : date;
-    if (desliga) { off[k] = true; return off; }
+    if (desliga) { off[k] = desliga; return off; } // true = "não trabalhei" (fica riscado); "apagado" = some do calendário
     if (off[date]) { delete off[date]; if (slotId) escalaDoMes(v, Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1).forEach((e) => { if (e.date === date && e.slotId !== slotId) off[e.slotId + "|" + date] = true; }); }
     delete off[k]; if (!slotId) limpaOff(off, date);
     return off;
@@ -5075,7 +5075,7 @@ function App() {
     const v0 = vinculos.find((v) => v.id === e.vinculoId), nome = v0 ? v0.nome : "Plantão", wd = semanaDe(e.date);
     vibrar(12);
     if (e._kind === "escala") {
-      const campos = todos ? { escala: (v0.escala || []).map((s) => (s.id === e.slotId ? { ...s, fimDias: { ...(s.fimDias || {}), [wd]: e.date } } : s)) } : { escalaOff: offDoSlot(v0, e.slotId, e.date, true) };
+      const campos = todos ? { escala: (v0.escala || []).map((s) => (s.id === e.slotId ? { ...s, fimDias: { ...(s.fimDias || {}), [wd]: e.date } } : s)) } : { escalaOff: offDoSlot(v0, e.slotId, e.date, "apagado") };
       setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, ...campos } : v)));
       avisar(todos ? `${nome}: ${DIAS_TODOS[wd].toLowerCase()} apagad${wd % 6 ? "as" : "os"}` : `${nome}: dia apagado`, () => setVinculos((prev) => prev.map((v) => (v.id === v0.id ? { ...v, ...(todos ? { escala: v0.escala } : { escalaOff: v0.escalaOff || {} }) } : v))));
       return;
@@ -7723,6 +7723,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .xl-arr { position: relative; overflow: hidden; } .xl-arr.indo { animation: xlArrSome .2s ease .19s both; }
         .xl-arr-f { position: relative; background: var(--surface); touch-action: pan-y; -webkit-user-select: none; user-select: none; will-change: transform; }
         .xl-arr-del { position: absolute; top: 0; right: 0; bottom: 0; width: 88px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: #DC2626; color: #fff; font: 600 12px Inter, sans-serif; cursor: pointer; visibility: hidden; }
+        .xl-arr.aberta:not(.ab) { overflow: visible; } .xl-arr.aberta .xl-arr-del { justify-content: flex-start; padding-top: 16px; } .xl-arr-f input, .xl-arr-f textarea { -webkit-user-select: text; user-select: text; }
         .xl-arr.ab .xl-arr-del { visibility: visible; } .xl-arr.indo .xl-arr-del { opacity: 0; transition: opacity .15s; }
         @keyframes xlArrSome { to { opacity: 0; } }
         .xl-sec { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 10px; background: var(--surface-2); font-size: 12px; color: var(--text-dim); border-top: 1px solid var(--border); }
@@ -8751,7 +8752,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .dia-acoes { display: flex; align-items: center; gap: 8px; } .dia-acoes .dia-apl { margin-right: auto; font-size: 13px; color: #B91C1C; }
         /* apagar plantões de um hospital */
         .fg-apagar { display: inline-flex; align-items: center; gap: 6px; margin: 10px 14px 12px; color: #B91C1C; font-size: 14px; }
-        :root[data-theme="dark"] .fg-apagar, :root[data-theme="dark"] .dia-acoes .dia-apl { color: #FCA5A5; }
+        :root[data-theme="dark"] .fg-apagar, :root[data-theme="dark"] .dia-acoes .dia-apl, :root[data-theme="dark"] .app .dia-apagar { color: #FCA5A5; }
         .apd-h { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; color: var(--text-dim); } .apd-h i { width: 9px; height: 9px; border-radius: 50%; flex: none; }
         .apd-ops { display: grid; gap: 8px; margin: 14px 0 10px; } .apd-nao { width: 100%; justify-content: center; }
         .apd-op { display: flex; gap: 14px; align-items: center; text-align: left; min-height: 64px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
@@ -9518,7 +9519,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .dia-mini { border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 6px 11px; cursor: pointer; white-space: nowrap; }
         .dia-it.off .dia-n b { color: var(--text-dim); text-decoration: line-through; }
         .dia-det { grid-column: 1 / -1; background: var(--surface-2); border-radius: 12px; padding: 6px 12px; margin-top: 4px; animation: riseIn2 .3s var(--ease) backwards; }
-        .dia-acoes { display: flex; justify-content: flex-end; padding: 6px 0 2px; }
+        .dia-acoes { display: flex; flex-wrap: wrap; justify-content: flex-end; padding: 6px 0 2px; }
         .dia-add-btn { width: 100%; justify-content: center; margin-top: 4px; }
         :root[data-theme="dark"] .dia-tot.in, :root[data-theme="dark"] .dia-v.in { color: #4ADE80; }
         /* calendário no visual novo */
@@ -13321,7 +13322,7 @@ function escalaDoMes(v, y, m) {
   const out = [], n = new Date(y, m + 1, 0).getDate(), off = v.escalaOff || {}, feito = v.escalaFeito || {}, aj = v.escalaAjuste || {};
   for (let d = 1; d <= n; d++) {
     const wd = new Date(y, m, d).getDay(), date = dateStr(y, m, d);
-    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && !diaParou(s, wd, date) && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: (aj[s.id + "|" + date] || {}).turno || s.turno, hours: Number((aj[s.id + "|" + date] || {}).horas) || Number(s.horas), ajustado: !!aj[s.id + "|" + date], off: !!off[date] || !!off[s.id + "|" + date], feito: !!feito[date] }); });
+    v.escala.forEach((s) => { if ((s.dias || []).includes(wd) && Number(s.horas) > 0 && !diaParou(s, wd, date) && slotNaSemana(s, date)) out.push({ id: "esc-" + v.id + "-" + s.id + "-" + date, slotId: s.id, vinculoId: v.id, date, day: d, turno: (aj[s.id + "|" + date] || {}).turno || s.turno, hours: Number((aj[s.id + "|" + date] || {}).horas) || Number(s.horas), ajustado: !!aj[s.id + "|" + date], apagado: off[date] === "apagado" || off[s.id + "|" + date] === "apagado", off: !!off[date] || !!off[s.id + "|" + date], feito: !!feito[date] }); });
   }
   return out;
 }
@@ -14481,6 +14482,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
   useEffect(() => () => { if (sujo.current) { sujo.current = false; avisar("A mudança não foi salva"); } }, [diaAberto, selectedDay]);
   const abrirAoTrocar = useRef(null); // plantão clicado no calendário do computador: abre já na edição
   useEffect(() => { setDiaAberto(abrirAoTrocar.current || null); abrirAoTrocar.current = null; setAddAberto(false); setLancarAb(false); }, [selectedDay]);
+  useEffect(() => { setCargoEdit(null); }, [selectedDay, diaAberto]); // fechou a linha ou o dia: a edição do cargo fecha junto
   const fxMax = Object.values(fluxoDia).reduce((a, f) => Math.max(a, Math.abs(f.entra - f.sai)), 0);
   const fxClasse = (day) => { const f = fluxoDia[day]; if (!f || !fxMax) return ""; const net = f.entra - f.sai; if (Math.abs(net) < 0.005) return ""; const r = Math.abs(net) / fxMax; return (net > 0 ? "fx-in" : "fx-out") + (r < 0.34 ? 1 : r < 0.67 ? 2 : 3); };
   const fxSel = selectedDay ? fluxoDia[selectedDay] : null;
@@ -14519,7 +14521,8 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
   const [cargoEdit, setCargoEdit] = useState(null);
   const [modeloQ, setModeloQ] = useState(null); // modelo segurado: pergunta se quer apagar
   const [apagarQ, setApagarQ] = useState(null); // plantão ou dia de trabalho que a pessoa quer apagar: sempre pergunta
-  const arrasta = (e, linha) => <ContaArrasta key={e.id} direto pega=".dia-row" ativo={!desk && diaAberto !== e.id && !e.off && cargoEdit !== e.vinculoId} e={{ description: (vinculoMap[e.vinculoId] || {}).nome || "plantão", apagar: () => setApagarQ(e) }}>{linha}</ContaArrasta>;
+  // 28/12/2026 (o João não conseguia mais apagar): arrasta sempre, também com a linha aberta (pela parte de cima dela) e no dia "não trabalhado"
+  const arrasta = (e, linha) => <ContaArrasta key={e.id} direto pega=".dia-row" soPega={diaAberto === e.id || cargoEdit === e.vinculoId} ativo={!desk} e={{ description: (vinculoMap[e.vinculoId] || {}).nome || "plantão", apagar: () => setApagarQ(e) }}>{linha}</ContaArrasta>;
 
   return (
     <>
@@ -14626,7 +14629,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
                           <EscalaDia e={e} v={v} nome={nome} desk={desk} sigla={siglas[e.vinculoId]} sujo={sujo} normal={() => { sujo.current = false; ajustarEscalaDia(e.vinculoId, e.slotId, e.date, null); setDiaAberto(null); avisar("Voltou ao horário normal"); }} onSalvar={(patch, h) => { sujo.current = false; salvarEscalaDia(e, patch, h); setDiaAberto(null); }} />
                           {updateVinculo && v && <button type="button" className="link-btn dia-cargo-ed" data-editar-cargo={v.id} onClick={() => setCargoEdit(cargoEdit === v.id ? null : v.id)}>{cargoEdit === v.id ? "Fechar edição do cargo" : "Editar cargo (salário, dia que cai, escala)"}</button>}
                           {cargoEdit === v.id && v && <div className="dia-cargo-form"><VinculoForm inicial={v} fixo taxaPadrao={taxaPadrao} mesRef={monthKeyOf(viewYear, viewMonth)} onSubmit={(d) => { updateVinculo(v.id, d); setCargoEdit(null); avisar("Cargo atualizado"); }} onCancel={() => setCargoEdit(null)} /></div>}
-                          <div className="dia-acoes">{!e.off && <button type="button" className="btn btn-ghost sm" data-nao-trabalhei={e.date} onClick={() => { toggleEscalaOff(e.vinculoId, e.date, e.slotId); setDiaAberto(null); }}>{dayEntries.filter((x) => x._kind === "escala" && x.vinculoId === e.vinculoId).length > 1 ? "Não trabalhei neste horário" : "Não trabalhei neste dia"}</button>}</div>
+                          <div className="dia-acoes">{!e.off && <button type="button" className="btn btn-ghost sm" data-nao-trabalhei={e.date} onClick={() => { toggleEscalaOff(e.vinculoId, e.date, e.slotId); setDiaAberto(null); }}>{dayEntries.filter((x) => x._kind === "escala" && x.vinculoId === e.vinculoId).length > 1 ? "Não trabalhei neste horário" : "Não trabalhei neste dia"}</button>}<button type="button" className="btn btn-ghost sm dia-apagar" data-apagar-escala={e.id} onClick={() => setApagarQ(e)}><IconTrash size={15} /> Apagar este dia</button></div>
                         </div>
                       )}
                     </div>
@@ -14719,7 +14722,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
 // Contas (13/12/2026, pedido do João): arrastar a conta para a esquerda mostra "Apagar"; arrastar até o fim apaga.
 // Sempre com Desfazer no aviso. A conta de todo mês para a partir do mês aberto (os meses de antes continuam).
 // direto (dia do calendário): soltou depois da metade, a linha volta e abre a pergunta; pega = botão da linha que também arrasta.
-function ContaArrasta({ e, ativo = true, direto = false, pega = "", children }) {
+function ContaArrasta({ e, ativo = true, direto = false, pega = "", soPega = false, children }) {
   // 13/12/2026 (pedido do João): a linha anda só o tamanho do botão vermelho (88 px), que fica escondido com a linha no lugar. Apagar é sempre tocando no botão.
   const [dx, setDx] = useState(0); const [indo, setIndo] = useState(false);
   const ini = useRef(null), movido = useRef(false), caixa = useRef(null); const ABRE = 88, FOLGA = 14;
@@ -14732,7 +14735,7 @@ function ContaArrasta({ e, ativo = true, direto = false, pega = "", children }) 
   }, [usa, dx]);
   if (!usa) return children;
   const apagar = () => { if (indo) return; setIndo(true); vibrar(12); setTimeout(() => { try { e.apagar(); } catch (er) {} }, prefersReducedMotion() ? 0 : 190); };
-  const down = (ev) => { if (indo || (ev.pointerType === "mouse" && ev.button !== 0)) return; const bt = ev.target.closest && ev.target.closest("button, a, input, select, textarea, label"); if (bt && !(pega && bt.matches(pega))) return; ini.current = { x: ev.clientX, y: ev.clientY, h: null, d0: dx }; movido.current = false; };
+  const down = (ev) => { if (indo || (ev.pointerType === "mouse" && ev.button !== 0)) return; const bt = ev.target.closest && ev.target.closest("button, a, input, select, textarea, label"); if (bt ? !(pega && bt.matches(pega)) : soPega) return; ini.current = { x: ev.clientX, y: ev.clientY, h: null, d0: dx }; movido.current = false; };
   const move = (ev) => {
     const c = ini.current; if (!c) return; const mx = ev.clientX - c.x, my = ev.clientY - c.y;
     if (c.h === null) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; c.h = Math.abs(mx) > Math.abs(my) * 1.2; if (!c.h) { ini.current = null; return; } try { ev.currentTarget.setPointerCapture(ev.pointerId); } catch (er) {} }
@@ -14741,7 +14744,7 @@ function ContaArrasta({ e, ativo = true, direto = false, pega = "", children }) 
   };
   const solta = (ev) => { if (direto) { const c = ini.current; ini.current = null; if (!c || !c.h) return; setTimeout(() => { movido.current = false; }, 320); setDx(0); if (ev.type === "pointerup" && c.dx < -ABRE / 2) { vibrar(10); e.apagar(); } return; } const c = ini.current; ini.current = null; if (indo) return; if (c && c.h) setTimeout(() => { movido.current = false; }, 320); setDx((v) => (v < -ABRE / 2 ? -ABRE : 0)); };
   return (
-    <div className={`xl-arr${dx || indo ? " ab" : ""}${indo ? " indo" : ""}`} ref={caixa} data-arr={e.description}>
+    <div className={`xl-arr${soPega ? " aberta" : ""}${dx || indo ? " ab" : ""}${indo ? " indo" : ""}`} ref={caixa} data-arr={e.description}>
       <button type="button" className="xl-arr-del" aria-label={`Apagar ${e.description}`} tabIndex={dx ? 0 : -1} onClick={apagar}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" /></svg>Apagar
       </button>
