@@ -3531,7 +3531,11 @@ const TERMOS_VERSAO = "2026-12-27";
 // a caixa de instalar manda "Abra e crie a conta" e o ícone abria em "Entrar". Quem já entrou neste aparelho alguma vez (mediplan-ja-entrou,
 // que "Sair da conta" não apaga) continua vendo "Entrar". No computador continua "Entrar": ali quase sempre é quem já tem conta.
 const JA_ENTROU_KEY = "mediplan-ja-entrou";
-const aparelhoNovo = () => { try { return window.innerWidth < 1100 && !localStorage.getItem(JA_ENTROU_KEY) && !localStorage.getItem(STORAGE_KEY); } catch (e) { return false; } };
+// "Sem dados" é não ter nada lançado, e não a chave dos dados não existir: o app grava os dados vazios logo ao abrir. Com a internet lenta
+// isso acontece antes de a tela de entrar aparecer, e na segunda visita (ou no ícone recém-instalado no Android) a chave já está lá: o
+// celular novo caía em "Entrar" (visto no site em 27/12/2026). Dado que não abre conta como "tem dados".
+const temDadosGuardados = () => { try { const t = localStorage.getItem(STORAGE_KEY); if (!t) return !!localStorage.getItem(ESTRAGADO_KEY); const d = JSON.parse(t); return !d || typeof d !== "object" || ["vinculos", "shifts", "expenses", "recurringExpenses", "investments", "oneOffIncomes"].some((k) => Array.isArray(d[k]) && d[k].length > 0); } catch (e) { return true; } };
+const aparelhoNovo = () => { try { return window.innerWidth < 1100 && !localStorage.getItem(JA_ENTROU_KEY) && !temDadosGuardados(); } catch (e) { return false; } };
 // voltou do e-mail ou do Google com erro no endereço (link vencido, Google recusado): a pessoa já tem conta, a tela abre em "Entrar"
 const erroNoEndereco = () => { try { return /(^|&)error(_code|_description)?=/.test(location.search.replace(/^\?/, "") + "&" + location.hash.replace(/^#/, "")); } catch (e) { return false; } };
 const O_QUE_E = "Plantões, quem te deve e contas do mês.";

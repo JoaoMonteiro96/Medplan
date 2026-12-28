@@ -29,7 +29,8 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
       if (!us) localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo');
       if (nv) localStorage.setItem('mediplan-cloud-config', JSON.stringify({ url: 'https://mock.supabase.co', key: 'sb_publishable_teste' })); else if (!au) localStorage.setItem('mediplan-cloud-skip', '1');
       Object.entries(ex).forEach(([k, v]) => (v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v))); if (d) localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [dados, extra, !!nuvem, auth, uso]);
-    if (nuvem) { await c.route('**/libs/supabase-2.45.4.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: nuvem.mock })); await c.route('https://mock.supabase.co/**', nuvem.rota); }
+    // nuvem.demora: a biblioteca da nuvem chega atrasada (internet lenta), e a tela de entrar aparece depois de o app gravar os dados vazios
+    if (nuvem) { await c.route('**/libs/supabase-2.45.4.js', async (r) => { if (nuvem.demora) await new Promise((fim) => setTimeout(fim, nuvem.demora)); return r.fulfill({ status: 200, contentType: 'text/javascript', body: nuvem.mock }); }); await c.route('https://mock.supabase.co/**', nuvem.rota); }
     const usoVisto = [];
     await c.route(/^https?:\/\/(?!localhost|mock\.supabase)/, (r) => {
       const u = r.request().url();
@@ -206,6 +207,15 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
     ok(e.sai <= 0, '12: nada sai da tela em 412'); await A.foto('12-entrar-novo', { fullPage: true }); await A.c.close();
     A = await abrir({ dados: null, auth: true, nuvem: nuvemVazia, w: 344, h: 720 }); e = await estado(A.p);
     ok(/Criar conta/.test(e.aba) && e.sai <= 0, '12: em 344 abre em "Criar conta" e nada sai da tela'); await A.c.close();
+    // internet lenta no primeiro acesso (achado no site em 27/12/2026): o app grava os dados vazios antes de a tela de entrar aparecer
+    A = await abrir({ dados: null, auth: true, nuvem: { ...nuvemVazia, demora: 1500 } }); e = await estado(A.p);
+    const gravou = await A.p.evaluate(() => !!localStorage.getItem('mediplan-data-v2'));
+    ok(gravou && /Criar conta/.test(e.aba), `12: com a internet lenta (dados vazios já gravados: ${gravou}) o celular novo abre em "Criar conta" (aba "${e.aba}")`);
+    // segunda visita sem nunca ter entrado (ou o ícone recém-instalado no Android, que abre com os dados vazios da primeira visita)
+    await A.p.reload(); await A.p.waitForTimeout(3300); e = await estado(A.p);
+    ok(/Criar conta/.test(e.aba), `12: na segunda visita, sem nunca ter entrado, continua em "Criar conta" (aba "${e.aba}")`); await A.c.close();
+    A = await abrir({ dados: base(), auth: true, nuvem: nuvemVazia }); e = await estado(A.p);
+    ok(/^Entrar/.test(e.aba), `12: aparelho com plantões e hospitais guardados abre em "Entrar" (aba "${e.aba}")`); await A.c.close();
     A = await abrir({ dados: null, auth: true, nuvem: nuvemVazia, extra: { 'mediplan-ja-entrou': '1' } }); e = await estado(A.p);
     ok(/^Entrar/.test(e.aba), `12: aparelho que já entrou alguma vez abre em "Entrar" (aba "${e.aba}")`); await A.c.close();
     A = await abrir({ dados: null, auth: true, nuvem: nuvemVazia, url: '#error=access_denied&error_code=otp_expired&error_description=x' }); e = await estado(A.p);
