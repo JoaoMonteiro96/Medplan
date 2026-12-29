@@ -163,13 +163,18 @@ const temData = (l) => /\b\d{4}-\d{2}-\d{2}\b|\b\d{2}\/\d{2}\/\d{4}\b/.test(l);
 // Cartões da corretora com o saldo de cada aplicação (ex.: app da XP):
 //  - lista de renda fixa: título, "Saldo R$ x", "Rendimento R$ y", "Vencimento dd/mm/aaaa";
 //  - lista de fundos de investimento: nome do fundo, "Fundo - Pós-Fixado", "Saldo", "Saldo líquido", "Rendimento";
-//  - tela de um título só: nome grande, "Saldo a mercado", "Valor aplicado", "Vencimento".
+//  - tela de um título só: nome grande, "Saldo a mercado" (ou "Saldo"), "Valor aplicado", "Vencimento";
+//  - tela de um fundo só: "Fundos de investimento" no topo, nome grande, a classe ("Renda Fixa"), "Saldo", "Valor aplicado" (sem vencimento).
 // Devolve [{ ticker: nome (título com o ano), rf: true, cat: "Fundos" (só fundo), saldo, ganho, inv, venc, semNome }]
 // linha do tipo, logo abaixo do nome: "Tesouro Direto - Inflação", "Fundo - Pós-Fixado", "CDB - Prefixado"…
 const CARTAO_TIPO = /^([A-Za-zÀ-ú]+(?:\s+[A-Za-zÀ-ú]+){0,2})\s*[-–—]\s*(?:p[oó]s[\s-]?fixad|pr[eé][\s-]?fixad|infla[cç][aã]o|multimercado|a[cç][oõ]es|internacional|cambial|renda\s+fixa|h[ií]brid)\S*\s*$/i;
 const CARTAO_FUNDO = /^(?:fundos?(?!\s+imobili)|previd[eê]ncia)\b/i;
 // linhas que nunca são o nome da aplicação
 const CARTAO_ROTULO = /^(saldo|rendimento|rentabilidade|vencimento|cotiza|liquida|resgat|investir|aplicar|risco|atualizado|total\b|considera|meus\s+ativos|valor\s*aplicado|valor\s*investido)|R\s?\$|\bativo\(s\)|encontrad/i;
+// tela de um fundo só: o título do topo, a linha da classe e as siglas que só nome de fundo tem
+const FUNDO_TOPO = /^\W*(?:\S{1,3}\s+){0,2}(?:fundos?\s*de\s*[il1]nvestimentos?|previd[eê]ncia(?:\s+privada)?)(?:\s+\S{1,3}){0,3}\s*$/i;
+const FUNDO_CLASSE = /^(?:renda\s*fixa|multimercados?|a[cç][oõ]es|infla[cç][aã]o|p[oó]s[\s-]?fixad[oa]|pr[eé][\s-]?fixad[oa]|cambial|internacional|h[ií]brido|cr[eé]dito\s+privado|alternativos?)$/i;
+const FUNDO_SIGLA = /\b(?:FIC|FIF|FIM|FIA|FIRF|FIDC|FICFIM|FICFIF)\b/;
 // a leitura da foto às vezes põe um resto de ícone antes do rótulo ("x Saldo a mercado", "(CS Vencimento")
 const semLixoRotulo = (l) => l.replace(/^(?:\S{1,4}\s+){1,2}(?=(?:saldo|rendimento|vencimento|valor\s*aplicado|valor\s*investido)\b)/i, "");
 const temCartoes = (texto) => /\bsaldo\b/i.test(texto) && (/vencimento|valor\s*aplicado/i.test(texto) || String(texto || "").split(/\r?\n/).some((l) => { const m = l.trim().match(CARTAO_TIPO); return m && CARTAO_FUNDO.test(m[1]); }));
@@ -183,6 +188,21 @@ function lerRendaFixaCartoes(linhas, loc) {
   const serveNome = (bruta) => { const n = limpaNome(bruta); return n.length >= 4 && /[A-Za-zÀ-ú]{3}/.test(n) && !CARTAO_ROTULO.test(String(bruta || "").trim()) && !CARTAO_TIPO.test(String(bruta || "").trim()); };
   // tela de um título só (sem a linha do tipo): se o nome grande não foi lido, o cartão entra mesmo assim, para a pessoa escrever o nome
   const umSo = !linhas.some((l) => CARTAO_TIPO.test(l)) && linhas.some((l) => /saldo\s+a\s+mercado|valor\s*aplicado/i.test(l));
+  // fundo sozinho na tela: o nome fica entre o topo e a classe/risco/saldo; sem o topo (print cortado), vale a linha com sigla de fundo
+  let fundoSo = null;
+  if (umSo) {
+    const ate = linhas.findIndex((l) => /^saldo\b/i.test(semLixoRotulo(l))), antes = linhas.slice(0, ate < 0 ? 0 : ate);
+    const topo = antes.findIndex((l) => FUNDO_TOPO.test(l));
+    const de = topo >= 0 ? topo + 1 : antes.findIndex((l) => FUNDO_SIGLA.test(l));
+    if (de >= 0) {
+      const partes = [];
+      for (let k = de; k < antes.length && partes.length < 3; k++) {
+        if (FUNDO_CLASSE.test(limpaNome(antes[k])) || /\brisco\s*(?:baixo|m[eé]dio|alto)/i.test(antes[k])) break;
+        if (serveNome(antes[k])) partes.push(limpaNome(antes[k]));
+      }
+      fundoSo = { nome: partes.join(" ").slice(0, 60).trim(), li: de, cat: "Fundos" };
+    }
+  }
   const fecha = () => {
     const saldo = cur ? cur.saldo || cur.liq || 0 : 0;
     if (cur && saldo > 0 && (cur.nome || cur.venc || cur.inv > 0 || (cur.tipo && cur.ganho !== undefined))) {
@@ -210,13 +230,13 @@ function lerRendaFixaCartoes(linhas, loc) {
       cur = { nome, li, tipo: true, ...(fundo ? { cat: "Fundos" } : {}) };
       return;
     }
-    const nm = /tesouro direto\s*[-–]/i.test(bruta) ? "" : nomeRendaFixa(bruta) || codigo(bruta);
+    const nm = fundoSo || /tesouro direto\s*[-–]/i.test(bruta) ? "" : nomeRendaFixa(bruta) || codigo(bruta);
     if (nm) { fecha(); cur = { nome: nm, li, ano: anoDe(bruta) }; return; }
     const l = semLixoRotulo(bruta);
     if (/^saldo\s+l[ií]quido\b/i.test(l)) { const v = din(l); if (cur && v > 0 && !cur.liq) cur.liq = v; return; }
     if (/^saldo\b/i.test(l)) {
       const v = din(l); if (!(v > 0)) return;
-      if (!cur && umSo) cur = { nome: "", li };
+      if (!cur && umSo) cur = fundoSo ? { ...fundoSo } : { nome: "", li };
       if (cur && !cur.saldo) cur.saldo = v; // "Saldo" (bruto) vem antes do "Saldo líquido"; vale o primeiro
       return;
     }
