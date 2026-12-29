@@ -177,6 +177,32 @@ const FUNDO_CLASSE = /^(?:renda\s*fixa|multimercados?|a[cç][oõ]es|infla[cç][a
 const FUNDO_SIGLA = /\b(?:FIC|FIF|FIM|FIA|FIRF|FIDC|FICFIM|FICFIF)\b/;
 // a leitura da foto às vezes põe um resto de ícone antes do rótulo ("x Saldo a mercado", "(CS Vencimento")
 const semLixoRotulo = (l) => l.replace(/^(?:\S{1,4}\s+){1,2}(?=(?:saldo|rendimento|vencimento|valor\s*aplicado|valor\s*investido)\b)/i, "");
+// A leitura da foto erra uma letra aqui e ali, e cada celular erra num lugar ("Satdo", "WValoraplicado", "R5 1.200,00"), ou põe o
+// valor na linha de baixo do rótulo. Antes de procurar os cartões, os rótulos voltam a ser os certos e cada um fica com o seu valor.
+const CARTAO_ROT = [["saldo", "Saldo", 1], ["valoraplicado", "Valor aplicado", 2], ["valorinvestido", "Valor investido", 2], ["rendimento", "Rendimento", 1], ["vencimento", "Vencimento", 1]];
+const distLetras = (a, b) => { let v = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(v[j] + 1, n[j - 1] + 1, v[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); v = n; } return v[b.length]; };
+const CARTAO_VALOR = /^\W*(?:[▲▼▴▾+-]\s*)?R\$\s*-?\s*\d{1,3}(?:\.?\d{3})*,\d{2}\W*$/, CARTAO_DATA = /^\W*\d{2}\/\d{2}\/\d{4}\W*$/;
+function arrumaCartoes(linhas) {
+  const ls = linhas.map((bruta) => {
+    const l = bruta.replace(/\bR\s?[$S§5s]\s?(?=[-−]?\s?\d{1,3}(?:\.\d{3})*,\d{2}(?!\d))/g, "R$ ");
+    if (CARTAO_ROTULO.test(semLixoRotulo(l).replace(/R\s?\$.*$/, ""))) return l;
+    // só mexe em linha que é rótulo + valor (ou data), ou o rótulo sozinho
+    const m = l.match(/^(.*?)((?:[▲▼▴▾+-]\s*)?R\$.*|\d{2}\/\d{2}\/\d{4}.*)?$/), txt = stripAcc(m[1].toLowerCase()).replace(/[^a-z]/g, "");
+    if (txt.length < 4 || txt.length > 20) return l;
+    let melhor = null;
+    CARTAO_ROT.forEach(([alvo, certo, max]) => { for (let ini = 0; ini <= 4; ini++) for (let tam = alvo.length - 1; tam <= alvo.length + 1; tam++) { if (ini + tam > txt.length || txt.length - ini - tam > 2) continue; const d = distLetras(txt.slice(ini, ini + tam), alvo); if (d <= max && (!melhor || d < melhor.d)) melhor = { d, certo }; } });
+    // sem valor na linha, só quando a palavra veio quase igual e sozinha (para não trocar um nome)
+    if (!melhor || (!m[2] && (melhor.d > 1 || txt.length > melhor.certo.replace(/ /g, "").length + 1))) return l;
+    return melhor.certo + (m[2] ? " " + m[2] : "");
+  });
+  const usada = new Set();
+  ls.forEach((l, i) => {
+    const r = semLixoRotulo(l), data = /^vencimento\W*$/i.test(r);
+    if (!data && !/^(?:saldo(?:\s+a\s+mercado|\s+l[ií]quido)?|valor\s*aplicado|valor\s*investido|rendimento)\W*$/i.test(r)) return;
+    for (let k = i + 1; k < ls.length && k <= i + 4; k++) if (!usada.has(k) && (data ? CARTAO_DATA : CARTAO_VALOR).test(ls[k])) { usada.add(k); ls[i] = r.replace(/\W+$/, "") + " " + ls[k].trim(); break; }
+  });
+  return ls.filter((_, i) => !usada.has(i));
+}
 const temCartoes = (texto) => /\bsaldo\b/i.test(texto) && (/vencimento|valor\s*aplicado/i.test(texto) || String(texto || "").split(/\r?\n/).some((l) => { const m = l.trim().match(CARTAO_TIPO); return m && CARTAO_FUNDO.test(m[1]); }));
 function lerRendaFixaCartoes(linhas, loc) {
   const out = []; let cur = null;
@@ -212,7 +238,7 @@ function lerRendaFixaCartoes(linhas, loc) {
       if (!cur.nome) { const iguais = out.filter((o) => o.semNome && o.ticker.replace(/ \(\d+\)$/, "") === nome).length; if (iguais) nome += " (" + (iguais + 1) + ")"; }
       const temInv = cur.inv > 0;
       const ganho = temInv ? Math.round((saldo - cur.inv) * 100) / 100 : Number(cur.ganho) || 0;
-      out.push({ ticker: nome, rf: true, ...(cur.cat ? { cat: cur.cat } : {}), saldo, value: saldo, ganho, inv: temInv ? cur.inv : Math.round((saldo - ganho) * 100) / 100, ...(cur.venc ? { venc: cur.venc } : {}), ...(cur.nome ? {} : { semNome: true }) });
+      out.push({ ticker: nome, rf: true, ...(cur.cat ? { cat: cur.cat } : {}), saldo, value: saldo, ganho, ...(temInv || cur.ganho !== undefined ? { inv: temInv ? cur.inv : Math.round((saldo - ganho) * 100) / 100 } : { semInv: true }), ...(cur.venc ? { venc: cur.venc } : {}), ...(cur.nome ? {} : { semNome: true }) });
     }
     cur = null;
   };
@@ -253,8 +279,9 @@ function lerRendaFixaCartoes(linhas, loc) {
 // Lê a carteira: devolve [{ticker, qty, pm, price, value, inv}]
 function lerCarteiraTexto(texto, ext) {
   let semNome = [];
-  if (!ext && temCartoes(texto)) {
-    const cartoes = lerRendaFixaCartoes(String(texto || "").split(/\r?\n/).map((l) => l.replace(/[|_]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean), detectLoc(texto));
+  const arrumadas = ext ? [] : arrumaCartoes(String(texto || "").split(/\r?\n/).map((l) => l.replace(/[|_]/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean));
+  if (!ext && temCartoes(arrumadas.join("\n"))) {
+    const cartoes = lerRendaFixaCartoes(arrumadas, detectLoc(texto));
     if (cartoes.some((c) => !c.semNome)) return cartoes;
     semNome = cartoes; // só cartões sem nome lido: valem se a leitura normal, abaixo, não achar nada
   }
@@ -344,7 +371,7 @@ function lerCarteiraTabelas(tables, ext) {
 // Junta o que veio de vários arquivos: o PDF traz a quantidade, o print traz o preço médio…
 function juntarCarteira(lista) {
   const m = {};
-  lista.forEach((r) => { const a = m[r.ticker] = m[r.ticker] || { ticker: r.ticker }; ["qty", "pm", "price", "value", "inv", "ganho", "rf", "cat", "saldo", "venc", "semNome"].forEach((k) => { if (r[k] !== undefined && a[k] === undefined) a[k] = r[k]; }); });
+  lista.forEach((r) => { const a = m[r.ticker] = m[r.ticker] || { ticker: r.ticker }; ["qty", "pm", "price", "value", "inv", "ganho", "rf", "cat", "saldo", "venc", "semNome", "semInv"].forEach((k) => { if (r[k] !== undefined && a[k] === undefined) a[k] = r[k]; }); });
   return Object.values(m).map((r) => {
     if (!(r.pm > 0) && r.inv > 0 && r.qty > 0) r.pm = Math.round((r.inv / r.qty) * 10000) / 10000;
     if (!(r.price > 0) && r.value > 0 && r.qty > 0) r.price = Math.round((r.value / r.qty) * 10000) / 10000;
@@ -479,7 +506,7 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
       try {
         setBusy("Lendo " + f.name + "…");
         let itens = [];
-        if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)) itens = lerCarteiraTexto(await lerPrint(f, (p, vez) => setBusy(`${vez === 2 ? "Lendo de outro jeito" : "Lendo " + f.name}… ${Math.round(p * 100)}%`), (t) => { const it = lerCarteiraTexto(t, ext); return !it.length ? 0 : it.some((r) => r.semNome) ? 1 : 2; }), ext);
+        if (/^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)) itens = lerCarteiraTexto(await lerPrint(f, (p, vez) => setBusy(`${vez >= 2 ? "Lendo de outro jeito" : "Lendo " + f.name}… ${Math.round(p * 100)}%`), (t) => { const it = lerCarteiraTexto(t, ext); return !it.length ? 0 : it.some((r) => r.semNome || r.semInv) ? 1 : 2; }), ext);
         else if (/pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)) itens = lerCarteiraTexto((await pdfToLines(await f.arrayBuffer(), senha)).join("\n"), ext);
         else itens = lerCarteiraTabelas(await fileToTables(f), ext);
         if (!itens.length) setErro(`Não encontrei investimentos em “${f.name}”. ${/^image/.test(f.type) ? "O print precisa mostrar o nome e o valor de cada investimento." : "Confira se é o arquivo da posição ou da carteira."}`);
@@ -501,7 +528,7 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
     const existe = r.rf ? chavesRF(nomeUse).map((k) => rfTem.get(k)).find(Boolean) || null : null;
     const o = { ...r, pmCalc, existe, nomeUse, on: r.rf ? true : !jaTem.has(r.ticker), ...e };
     o.semQtd = !(Number(o.qty) > 0);
-    if (o.rf) { o.invUse = e.inv !== undefined ? Number(e.inv) || 0 : Number(r.inv) > 0 ? Number(r.inv) : Number(r.value) || 0; o.falta = o.on && !(o.invUse > 0); }
+    if (o.rf) { o.invUse = e.inv !== undefined ? Number(e.inv) || 0 : Number(r.inv) > 0 ? Number(r.inv) : r.semInv ? (existe ? existe.cost : 0) : Number(r.value) || 0; o.falta = o.on && !(o.invUse > 0); }
     else o.falta = o.on && (o.semQtd ? !(Number(o.inv) > 0) : !(Number(o.pm) > 0));
     return o;
   });
@@ -541,8 +568,8 @@ function CarteiraImport({ fonte, commitPrint, investments = [], portfolio, goTab
               <div className="ci-tk">{r.semNome ? <label className="ci-nome"><small>Não li o nome. Escreva:</small><input value={r.nome !== undefined ? r.nome : r.ticker} maxLength={60} aria-label="Nome do investimento" onChange={(e) => setRow(r.ticker, { nome: e.target.value })} /></label> : <b>{r.ticker}</b>}<small>{r.rf ? (r.existe ? (chaveRF(r.existe.description) !== chaveRF(r.nomeUse) ? "é o seu " + r.existe.description : "já está na carteira") : r.cat === "Fundos" ? "Fundo de investimento" : "Renda fixa") : jaTem.has(r.ticker) ? "já está na carteira" : ext ? "Exterior" : b3Category(r.ticker)}</small></div>
               {r.rf ? (
                 <div className="ci-semq" data-rf>
-                  {r.saldo > 0 && <span className="ci-rf-saldo" data-rf-lido>Saldo <b>{fmtBRL(r.saldo)}</b> · Rendimento <b className={(Number(r.saldo) - r.invUse) >= 0 ? "up" : "down"}>{(Number(r.saldo) - r.invUse >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(Number(r.saldo) - r.invUse))}</b>{r.venc ? <> · vence {fmtDatePt(r.venc)}</> : null}</span>}
-                  <span>{r.existe ? (Math.abs(r.existe.cost - r.invUse) < 0.005 ? <>Já está com <b>{fmtBRL(r.existe.cost)}</b>. Nada muda.</> : <>Investido hoje no app: <b>{fmtBRL(r.existe.cost)}</b>. Vai ficar <b>{fmtBRL(r.invUse)}</b>, igual à corretora, sem somar.</>) : r.saldo > 0 ? <>Entra com <b>{fmtBRL(r.invUse)}</b> investidos (saldo menos rendimento).</> : <>Entra com o valor investido{r.value > 0 && Number(r.inv) > 0 ? <> (hoje vale {fmtBRL(r.value)})</> : null}.</>}</span>
+                  {r.saldo > 0 && <span className="ci-rf-saldo" data-rf-lido>Saldo <b>{fmtBRL(r.saldo)}</b>{r.invUse > 0 && <> · Rendimento <b className={(Number(r.saldo) - r.invUse) >= 0 ? "up" : "down"}>{(Number(r.saldo) - r.invUse >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(Number(r.saldo) - r.invUse))}</b></>}{r.venc ? <> · vence {fmtDatePt(r.venc)}</> : null}</span>}
+                  <span>{!(r.invUse > 0) ? <b>Não li o valor investido. Escreva:</b> : r.existe ? (Math.abs(r.existe.cost - r.invUse) < 0.005 ? <>Já está com <b>{fmtBRL(r.existe.cost)}</b>. Nada muda.</> : <>Investido hoje no app: <b>{fmtBRL(r.existe.cost)}</b>. Vai ficar <b>{fmtBRL(r.invUse)}</b>, igual à corretora, sem somar.</>) : r.saldo > 0 ? <>Entra com <b>{fmtBRL(r.invUse)}</b> investidos (saldo menos rendimento).</> : <>Entra com o valor investido{r.value > 0 && Number(r.inv) > 0 ? <> (hoje vale {fmtBRL(r.value)})</> : null}.</>}</span>
                   <label className="ci-f"><small>Valor investido (R$)</small>{numIn(r.invUse || "", (v) => setRow(r.ticker, { inv: v }))}</label>
                 </div>
               ) : r.semQtd ? (

@@ -14314,11 +14314,11 @@ async function loadTesseract() {
   return window.Tesseract;
 }
 // deixa o print mais fácil de ler: aumenta, passa para cinza e clareia o fundo escuro (modo escuro das corretoras)
-async function prepararPrint(file) {
+async function prepararPrint(file, largura = 1600) {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error("Não consegui abrir essa imagem.")); i.src = url; });
-    let esc = Math.min(3, Math.max(1, 1600 / Math.max(1, img.width)));
+    let esc = Math.min(3, Math.max(largura < 1600 ? 0.4 : 1, largura / Math.max(1, img.width)));
     // imagem enorme (print comprido, foto de câmera): acima de uns 16 milhões de pontos o iPhone devolve a tela em branco; encolhe até caber
     const area = img.width * img.height * esc * esc; if (area > 16e6) esc *= Math.sqrt(16e6 / area);
     const cv = document.createElement("canvas"); cv.width = Math.round(img.width * esc); cv.height = Math.round(img.height * esc);
@@ -14332,9 +14332,9 @@ async function prepararPrint(file) {
 }
 // "nota" (opcional) diz se o texto lido serviu: 2 = achou tudo, 1 = achou algo incompleto, 0 = nada. Abaixo de 2, o app lê a
 // mesma foto de outro jeito (em coluna, com letras de tamanhos diferentes: a leitura em bloco às vezes pula o título grande
-// da tela de um investimento) e fica com o texto de nota maior.
+// da tela de um investimento) e, se ainda faltar algo, uma última vez em outro tamanho. Fica com o texto de nota maior.
 async function lerPrint(file, onProg, nota) {
-  const imagem = await prepararPrint(file);
+  let imagem = await prepararPrint(file);
   let vez = 1, worker = null;
   const ler = async (modo) => {
     if (window.__mediplanOCR) return String((await window.__mediplanOCR(imagem, file, modo)) || "");
@@ -14352,9 +14352,12 @@ async function lerPrint(file, onProg, nota) {
     const n1 = nota(t1);
     if (n1 >= 2) return t1;
     vez = 2; if (onProg) onProg(0, 2);
-    let t2 = "";
-    try { t2 = await ler("4"); } catch (e) { return t1; }
-    return nota(t2) > n1 ? t2 : t1;
+    let bom = t1, n = n1;
+    try {
+      const t2 = await ler("4"); if (nota(t2) > n) { bom = t2; n = nota(t2); }
+      if (n < 2) { vez = 3; imagem = await prepararPrint(file, 1100); const t3 = await ler("6"); if (nota(t3) > n) bom = t3; }
+    } catch (e) {}
+    return bom;
   } finally { if (worker) { try { await worker.terminate(); } catch (e) {} } }
 }
 // encontra os ativos no texto do print: código (PETR4, HGLG11…), quantidade e preço médio
