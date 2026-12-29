@@ -20,6 +20,8 @@ const NOMES = ['Sallos Crédito Exemplo FIC FIF RF CP LP RL', 'Horizonte Exemplo
 const VALORES = { [NOMES[0]]: [23800, 21500], [NOMES[1]]: [11200, 11400], [NOMES[2]]: [8000, 7200], [NOMES[3]]: [4300, 4100] };
 
 const TITULO = (nome) => ['19:49 al — EX', '€ RendaFixa Õ', ...(nome ? [nome] : []), 'Inflação', '1 Risco Médio 17', 'x Saldo a mercado R$ 5.200,00', 'Atualizado em 10/12/2026', 'S&S  Valoraplicado R$ 5.000,00', '(CS Vencimento 15/05/2035', 'Rentabilidade + De 01/12/2025 Até 08/12/2026', 'R$600,00 à 11,00%', '12M v Comparar v', 'Resgatar Investir'].join('\n');
+// tela de um fundo só (sem vencimento), como a leitura da foto devolve; nome e valores inventados
+const FUNDO_SO = (nome, topo = '€ Fundos deinvestimento [E A') => ['21:381 sE)', ...(topo ? [topo] : []), ...nome, 'Renda Fixa', '. RiscoBaixo 4 ESG', 'em Saldo : : R$ 12.300,00', 'Atualizado em 24/12/2026', 'SE Valor aplicado R$ 11.000,00', 'Rentabilidade +« Dados atualizados em 22 de dez. de 2026', 'R$1.250,00 A 11,36%', 'Rentabilidade v 12 meses v Comparar v', 'nn Rentabilidade por aporte >', 'Resgatar Investir'].join('\n');
 // imagem de 1 ponto: o texto "lido" vem do leitor de mentira (window.__mediplanOCR)
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
 
@@ -88,6 +90,29 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     const cdb = x.investments.find((i) => i.description === 'CDB BANCO EXEMPLO - JAN/2028' && i.tipo === 'compra');
     erra(cdb && cdb.category === 'Renda Fixa' && cdb.amount === 5000 && (saldoDe(x, cdb.description) || {}).venc === '2028-01-10', tag + 'CDB gravado: ' + JSON.stringify(cdb && { c: cdb.category, a: cdb.amount }) + JSON.stringify(saldoDe(x, 'CDB BANCO EXEMPLO - JAN/2028')));
 
+    // ---------- (2a) tela de um fundo só ----------
+    for (const [caso, texto, nome] of [
+      ['normal', FUNDO_SO(['Exemplo Rubi FIF RF CP RL']), 'Exemplo Rubi FIF RF CP RL'],
+      ['nome em duas linhas', FUNDO_SO(['Atlântico Exemplo Debêntures', 'Incentivadas FIC FIM']), 'Atlântico Exemplo Debêntures Incentivadas FIC FIM'],
+      ['nome com Tesouro', FUNDO_SO(['Exemplo Tesouro Selic FIF RF']), 'Exemplo Tesouro Selic FIF RF'],
+      ['print cortado, sem o topo', FUNDO_SO(['Exemplo Jade FIF RF CP RL'], ''), 'Exemplo Jade FIF RF CP RL'],
+      ['sem o nome', FUNDO_SO([]), ''],
+    ]) {
+      await colar(texto); ls = await linhas();
+      const u = ls[0] || { txt: '' };
+      erra(ls.length === 1 && u.sub === 'Fundo de investimento' && u.campo === !nome && (!nome || u.tk === nome), tag + `fundo só (${caso}): ` + JSON.stringify(ls));
+      erra(/Saldo R\$\s?12\.300,00/.test(u.txt) && /Rendimento \+ R\$\s?1\.300,00/.test(u.txt) && !/vence/.test(u.txt), tag + `valores do fundo só (${caso}): ` + u.txt);
+      if (caso === 'normal') {
+        erra((await sobra(p)) <= 1, tag + 'a revisão do fundo só sai da tela');
+        if (FOTOS) { await p.evaluate(() => document.querySelector('.pr-res').scrollIntoView({ block: 'start' })); await p.evaluate(() => window.scrollBy(0, -90)); await p.waitForTimeout(400); await p.screenshot({ path: path.join(OUT, `fundo-so-${largura}.png`) }); }
+        await adicionar(); await colar(texto); ls = await linhas();
+        erra(ls.length === 1 && ls[0].sub === 'já está na carteira', tag + 'fundo só, segunda vez: ' + JSON.stringify(ls));
+        await adicionar(); x = await dados();
+        const f1 = x.investments.filter((i) => i.description === nome && i.tipo === 'compra');
+        erra(f1.length === 1 && f1[0].category === 'Fundos' && f1[0].amount === 11000 && (saldoDe(x, nome) || {}).v === 12300, tag + 'fundo só gravado: ' + JSON.stringify(f1));
+      } else { await clicar(/^limpar$/); await p.waitForTimeout(200); }
+    }
+
     // ---------- (2b) o que não pode confundir ----------
     if (largura === 412) {
       // carteira de ações com "Saldo" e "Valor aplicado": continua sendo lida pelo código da bolsa (não vira "Renda fixa" sem nome)
@@ -142,7 +167,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
     await ir('investimentos');
     await p.evaluate(() => [...document.querySelectorAll('.subtab')].find((b) => /Ativos/.test(b.textContent)).click()); await p.waitForTimeout(500);
     const classe = await p.evaluate(() => { const c = document.querySelector('[data-classe="Fundos"]'); if (!c) return null; const b = c.querySelector('.cl-name b'); const vis = [...b.querySelectorAll('span')].find((s) => getComputedStyle(s).display !== 'none'); return { nome: (vis || b).textContent, txt: c.querySelector('.cl-head').innerText.replace(/\s+/g, ' ') }; });
-    erra(classe && /^Fundos/.test(classe.nome) && /47\.500/.test(classe.txt), tag + 'classe Fundos em Ativos: ' + JSON.stringify(classe));
+    erra(classe && /^Fundos/.test(classe.nome) && /59\.800/.test(classe.txt), tag + 'classe Fundos em Ativos: ' + JSON.stringify(classe));
     if (classe) {
       if (!(await p.$('[data-classe="Fundos"].open'))) { await p.evaluate(() => document.querySelector('[data-classe="Fundos"] .cl-head').click()); await p.waitForTimeout(400); }
       erra((await sobra(p)) <= 1, tag + 'Ativos com fundos sai da tela: ' + (await sobra(p)));

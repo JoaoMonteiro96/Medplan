@@ -372,6 +372,8 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 - **Apagar o dia do cargo fixo de novo** (28/12/2026, print do João no Fold: "não consigo apagar mais um dia"; **publicado em 28/12/2026, versão 202612280013**): depois de abrir "Editar cargo", o arrastar parava de funcionar naquele hospital em todos os dias (`cargoEdit` ficava ligado; agora fecha com a linha ou o dia). Arrastar vale sempre no celular e no tablet, também com a linha aberta (pela parte de cima dela, `soPega` em `ContaArrasta`) e no dia "não trabalhado". O cargo aberto ganhou "Apagar este dia" (`data-apagar-escala`), ao lado de "Não trabalhei neste dia" e também no computador. "Só este" agora **tira o dia do calendário**: `escalaOff` guarda `"apagado"` (some); `true` continua sendo "não trabalhei" (fica riscado): **não renomear**. Teste: `apagar-dia.cjs` (inclui 707 px).
 
+- **Print da tela de um fundo só** (28/12/2026, pedido do João; **publicado em 28/12/2026, versão 202612282157**): `lerRendaFixaCartoes` (`fundoSo`, `FUNDO_TOPO`, `FUNDO_CLASSE`, `FUNDO_SIGLA` em `telas/importar.jsx`) lê a tela da XP com "Fundos de investimento" no topo, nome, classe, "Saldo" e "Valor aplicado" (sem vencimento): nome (até em duas linhas) e classe `Fundos`; antes pedia o nome e entrava como Renda Fixa. Print cortado sem o topo vale pela sigla (FIC, FIF, FIM...). A tela de um título do Tesouro com "Saldo" já era lida. Teste: `fundos-print.cjs`.
+
 ## Repositório público e dados sensíveis
 
 - **O repositório no GitHub é público.** Qualquer pessoa lê o que estiver nele, inclusive `docs/`.
