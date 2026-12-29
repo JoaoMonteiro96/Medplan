@@ -1,11 +1,11 @@
-// Casos inventados do Importar: mostra o que o app leu em cada um (não aprova nem reprova). Achados: docs/testes/importar-2026-12-29.md
+// Casos inventados do Importar: mostra o que o app leu em cada um e confere com a resposta esperada. Achados: docs/testes/importar-2026-12-29.md
 const B=require('./base.cjs');const {execFileSync}=require('child_process');const fs=require('fs');const csv=(n,t)=>({n,m:'text/csv',b:t});
 const pdf=(n,l)=>async v=>({n,m:'application/pdf',b:await B.pdf(v,l)});
 const nota=(num,data,l)=>['NOTA DE CORRETAGEM','Nr. nota '+num+' Folha 1','Data pregão','99999999 1 '+data,...l];
 const tranca=(b,i)=>{process.chdir(require('os').tmpdir());fs.writeFileSync(`s${i}.pdf`,b);execFileSync('python3',['-I','-c',`import pypdf;w=pypdf.PdfWriter(clone_from="s${i}.pdf");w.encrypt("123");w.write("s${i}x.pdf")`]);return fs.readFileSync(`s${i}x.pdf`)};
 B.roda([
-{n:'2 notas com senha, digita 1x',f:'nota',a:async v=>[{n:'k1.pdf',m:'application/pdf',b:tranca(await B.pdf(v,nota(1,'15/12/2026',['1-BOVESPA C VISTA PETR4 PN 100 30,00 3.000,00 D'])),1)},{n:'k2.pdf',m:'application/pdf',b:tranca(await B.pdf(v,nota(2,'16/12/2026',['1-BOVESPA C VISTA VALE3 ON 10 60,00 600,00 D'])),2)}],depois:async p=>{await p.fill('input[type=password]','123');await p.click('text=Abrir PDF');await p.waitForTimeout(2500);return B.ver(p)}},
-{n:'nota boa + nota com senha',f:'nota',a:async v=>[{n:'g1.pdf',m:'application/pdf',b:await B.pdf(v,nota(1,'15/12/2026',['1-BOVESPA C VISTA PETR4 PN 100 30,00 3.000,00 D']))},{n:'g2.pdf',m:'application/pdf',b:tranca(await B.pdf(v,nota(2,'16/12/2026',['1-BOVESPA C VISTA VALE3 ON 10 60,00 600,00 D'])),3)}],depois:async p=>{await p.fill('input[type=password]','123');await p.click('text=Abrir PDF');await p.waitForTimeout(2500);return B.ver(p)}},
+{n:'2 notas com senha, digita 1x',f:'nota',a:async v=>[{n:'k1.pdf',m:'application/pdf',b:tranca(await B.pdf(v,nota(1,'15/12/2026',['1-BOVESPA C VISTA PETR4 PN 100 30,00 3.000,00 D'])),1)},{n:'k2.pdf',m:'application/pdf',b:tranca(await B.pdf(v,nota(2,'16/12/2026',['1-BOVESPA C VISTA VALE3 ON 10 60,00 600,00 D'])),2)}],depois:async p=>{await p.fill('input[type=password]','123');await p.click('#imp-senha button');await p.waitForTimeout(2500);return B.ver(p)}},
+{n:'nota boa + nota com senha',f:'nota',a:async v=>[{n:'g1.pdf',m:'application/pdf',b:await B.pdf(v,nota(1,'15/12/2026',['1-BOVESPA C VISTA PETR4 PN 100 30,00 3.000,00 D']))},{n:'g2.pdf',m:'application/pdf',b:tranca(await B.pdf(v,nota(2,'16/12/2026',['1-BOVESPA C VISTA VALE3 ON 10 60,00 600,00 D'])),3)}],depois:async p=>{await p.fill('input[type=password]','123');await p.click('#imp-senha button');await p.waitForTimeout(2500);return B.ver(p)}},
 {n:'nota com a data só no fim',f:'nota',a:pdf('df.pdf',['NOTA DE CORRETAGEM','1-BOVESPA C VISTA PETR4 PN 100 30,00 3.000,00 D','Líquido para 17/12/2026 3.001,00'])},
 {n:'planilha própria: 2 compras do mesmo',f:'cplan',a:csv('c1.csv','Ativo;Quantidade;Preço médio\nITSA4;100;10,00\nITSA4;300;12,00\nBBAS3;50;27,00')},
 {n:'planilha própria com renda fixa',f:'cplan',a:csv('c2.csv','Ativo;Quantidade;Preço médio;Valor investido\nITSA4;100;10,00;1.000,00\nCDB Banco X 2028;1;5.000,00;5.000,00\nTesouro Selic 2029;0,5;15.000,00;7.500,00')},
@@ -23,4 +23,7 @@ B.roda([
 {n:'exterior frações e milhar',f:'ext',a:csv('ib2.csv','Symbol,Quantity,Average Price,Market Value\nBRK.B,1.234,400.00,"1,234.50"\nT,100,20.00,"2,000.00"')},
 {n:'print: arquivo HEIC/estragado',f:'print',a:{n:'IMG.heic',m:'image/heic',b:'xxxx'}},
 {n:'PDF na opção print/seletor',f:'print',a:pdf('x.pdf',['ITSA4 100 10,00 1.000,00'])},
-]);
+],{
+'2 notas com senha, digita 1x':[0,/PETR4[^]*VALE3/],'nota boa + nota com senha':[1,/PETR4[^]*VALE3/],'nota com a data só no fim':[1,/sem data/],'planilha própria: 2 compras do mesmo':[2,/\{400 ; 11,5/],'planilha própria com renda fixa':[3,/CDB Banco X 2028.*\{5000\}/,/Tesouro Selic 2029.*\{7500\}/],
+'planilha própria "Preço de compra"':[1,/\{100 ; 10/],'planilha própria excel sem cabeçalho':[2,/\{50 ; 27,5/],'planilha .ods':[1,/ITSA4.*\{100 ; 10/],'2 corretoras: PETR4 em cada':[1,/\{300 ; 12/,/não somar/],'2 planilhas, 1 ruim':[1,/ruim\.csv/],'B3 posição (abas)':[3,/CDB123.*5\.500,00/],
+'planilha própria mandada na B3':[0,/outra opção: Planilha própria/],'B3 posição mandada em Planilha própria':[0,/outra opção: Planilha da B3/],'colar: tab do site':[2,/\{1300 ; 11,17/],'PDF carteira mista ações + RF':[3,/CDB.*\{5000\}/],'exterior CSV IBKR':[2,/\{10 ; 150 ; 200\}/],'exterior frações e milhar':[2,/\{1,234 ; 400/],'print: arquivo HEIC/estragado':[0,/tire um print/],'PDF na opção print/seletor':[1]});

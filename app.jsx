@@ -759,9 +759,10 @@ function parseAmountBR(raw) {
 
 // devolve { iso, hadYear } ou null
 function parseDateAny(str, refYear) {
-  const t = stripAcc(str).trim().replace(/\s+/g, " ");
+  // 29/12/2026: "15/12/2026 14:32" (alguns bancos mandam a hora junto) e "2026/12/15"
+  const t = stripAcc(str).trim().replace(/\s+/g, " ").replace(/[ ,]+(?:as )?\d{1,2}[:h]\d{2}(?:[:m]\d{2})?\s*(?:am|pm|h|s)?$/, "");
   let y, m, d, hadYear = true, mt;
-  if ((mt = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) { y = +mt[1]; m = +mt[2] - 1; d = +mt[3]; }
+  if ((mt = t.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/))) { y = +mt[1]; m = +mt[2] - 1; d = +mt[3]; }
   else if ((mt = t.match(/^(\d{4})(\d{2})(\d{2})/))) { y = +mt[1]; m = +mt[2] - 1; d = +mt[3]; }
   else if ((mt = t.match(/^(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?$/))) {
     d = +mt[1]; m = +mt[2] - 1;
@@ -777,9 +778,12 @@ function parseDateAny(str, refYear) {
   return { iso: `${y}-${pad2(m + 1)}-${pad2(d)}`, hadYear };
 }
 
-function fixYear(parsed, today) {
+// ref (29/12/2026): o vencimento da fatura, ou a data mais nova escrita no arquivo. Data sem ano ("02/01") é a última vez que esse dia
+// passou até a ref; antes valia o ano que mais aparecia no texto, e a compra de janeiro caía no ano anterior
+function fixYear(parsed, today, ref) {
   if (!parsed) return null;
   if (parsed.hadYear) return parsed.iso;
+  if (ref) { const y = Number(ref.slice(0, 4)), iso = y + parsed.iso.slice(4); return iso > addDaysIso(ref, 7) ? (y - 1) + parsed.iso.slice(4) : iso; }
   const dt = new Date(parsed.iso + "T12:00:00");
   if (dt - today > 45 * 86400000) { const y = Number(parsed.iso.slice(0, 4)) - 1; return y + parsed.iso.slice(4); }
   return parsed.iso;
@@ -814,16 +818,26 @@ function splitCSVLine(line, delim) {
 
 // linha da fatura que só traz o saldo do mês anterior (não é compra nova)
 const SALDO_ANTERIOR_RE = /\b(valor pendente|saldo anterior|saldo da fatura anterior|saldo em atraso|saldo devedor anterior|total da fatura anterior|restante da fatura)\b/i;
-function parseCSV(text, refYear, today) {
+// valor com vírgula sem aspas num arquivo separado por vírgula ("15/12/2026,MERCADO,210,45"): junta os centavos de volta
+const juntaCentavos = (r, n) => (n > 0 && r.length === n + 1 && /^\d{2}$/.test(r[n]) && /^"?-?\s?(?:R\$\s*)?-?[\d.]+$/.test(r[n - 1]) ? [...r.slice(0, n - 1), r[n - 1] + "," + r[n]] : r);
+function parseCSV(text, refYear, today, ref) {
   const lines = text.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
   if (lines.length === 0) return [];
   const sample = lines.slice(0, 12).join("\n");
   const count = (ch) => (sample.match(new RegExp(ch === "\t" ? "\\t" : "\\" + ch, "g")) || []).length;
   const delim = [";", ",", "\t"].sort((a, b) => count(b) - count(a))[0];
-  const rows = lines.map((l) => splitCSVLine(l, delim));
+  let rows = lines.map((l) => splitCSVLine(l, delim));
+  if (delim === ",") { const n = (rows.find((r) => r.some((c) => /^"?(valor|amount|value)/i.test(c))) || []).length; if (n) rows = rows.map((r) => juntaCentavos(r, n)); }
+  return parseTabelaFatura(rows, refYear, today, ref);
+}
+// linhas e colunas da fatura (CSV ou Excel; no Excel a data e o valor já vêm como número)
+function parseTabelaFatura(rows0, refYear, today, ref) {
+  const rows = rows0.map((r) => (r || []).map((c) => (typeof c === "number" ? c : String(c === undefined || c === null ? "" : c).trim()))).filter((r) => r.some((c) => c !== ""));
+  const val = (c) => (typeof c === "number" ? c : parseAmountBR(c));
+  const dataDe = (c) => (typeof c === "number" ? (c > 36000 && c < 60000 ? { iso: excelDate(c), hadYear: true } : null) : parseDateAny(c || "", refYear));
   const H = { date: /(^|\s)(data|date|dt)(\s|$|\b)/, desc: /descri|hist|lancamento|estabelecimento|title|titulo|memo|detalhe|nome|favorecido|estabelec/, amount: /^(valor|amount|value|quantia)|valor ?\(|valor em|valor r/, credit: /credito|entrada/, debit: /debito|saida/, saldo: /saldo|balance/, cat: /^(categoria|category|segmento|ramo|classificacao|tipo de compra|tipo do estabelecimento)/ };
   let hi = -1;
-  for (let i = 0; i < Math.min(rows.length, 20); i++) {
+  for (let i = 0; i < Math.min(rows.length, 60); i++) {
     const n = rows[i].map(stripAcc);
     if (n.some((c) => H.date.test(c)) && n.some((c) => (H.amount.test(c) || H.credit.test(c) || H.debit.test(c)) && !H.saldo.test(c))) { hi = i; break; }
   }
@@ -840,24 +854,24 @@ function parseCSV(text, refYear, today) {
     const ti = hdr.findIndex((c) => H.cat.test(c)); // categoria que o banco manda (C6, Inter e outros)
     const dIdx = hdr.map((c, i) => (H.desc.test(c) && i !== di && i !== ti && i !== pi && !/nome no cart|titular|portador|final do cart|nome do cliente/.test(c) ? i : -1)).filter((i) => i >= 0);
     rows.slice(hi + 1).forEach((r) => {
-      const dt = fixYear(parseDateAny(r[di] || "", refYear), today);
+      const dt = fixYear(dataDe(r[di]), today, ref);
       let amount;
-      if (ai >= 0) amount = parseAmountBR(r[ai]);
-      else { const cr = parseAmountBR(r[ci]), db = parseAmountBR(r[bi]); amount = (isNaN(cr) ? 0 : Math.abs(cr)) - (isNaN(db) ? 0 : Math.abs(db)); }
+      if (ai >= 0) amount = val(r[ai]);
+      else { const cr = val(r[ci]), db = val(r[bi]); amount = (isNaN(cr) ? 0 : Math.abs(cr)) - (isNaN(db) ? 0 : Math.abs(db)); }
       const desc = (dIdx.length ? dIdx.map((i) => r[i]).filter(Boolean).join(" · ") : r.filter((c, i) => i !== di && i !== ai).join(" ")).replace(/\s+/g, " ").trim();
       const mp = pi >= 0 ? String(r[pi] || "").match(/(\d{1,3})\s*(?:\/|de)\s*(\d{1,3})/) : null;
       if (dt && !isNaN(amount) && amount !== 0) out.push({ date: dt, desc: desc || "Lançamento", amount, fmt: "csv", ...(mp && Number(mp[2]) > 1 ? { parc: Number(mp[1]) + "/" + Number(mp[2]) } : {}), banco: ti >= 0 ? String(r[ti] || "").trim() : "" });
     });
   } else {
     rows.forEach((r) => {
-      const di = r.findIndex((c) => parseDateAny(c, refYear));
+      const di = r.findIndex((c) => dataDe(c));
       if (di < 0) return;
       let ai = -1;
-      for (let i = r.length - 1; i > di; i--) if (/\d[.,]\d{2}\s*$/.test(r[i]) && !isNaN(parseAmountBR(r[i]))) { ai = i; break; }
+      for (let i = r.length - 1; i > di; i--) if (typeof r[i] === "number" || (/\d[.,]\d{2}\s*$/.test(r[i]) && !isNaN(parseAmountBR(r[i])))) { ai = i; break; }
       if (ai < 0) return;
-      const desc = r.filter((c, i) => i !== di && i !== ai && !/^-?[\d.,\s]+$/.test(c)).sort((a, b) => b.length - a.length)[0] || "Lançamento";
-      const amount = parseAmountBR(r[ai]);
-      const dt = fixYear(parseDateAny(r[di], refYear), today);
+      const desc = r.filter((c, i) => i !== di && i !== ai && typeof c !== "number" && !/^-?[\d.,\s]+$/.test(c)).sort((a, b) => b.length - a.length)[0] || "Lançamento";
+      const amount = val(r[ai]);
+      const dt = fixYear(dataDe(r[di]), today, ref);
       if (dt && !isNaN(amount) && amount !== 0) out.push({ date: dt, desc: desc.trim(), amount, fmt: "csv" });
     });
   }
@@ -877,7 +891,7 @@ function itemsToLines(items) {
 const DATE_SRC = "(\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|\\d{1,2}\\s+(?:de\\s+)?(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-z]*\\.?(?:\\s+\\d{4})?)";
 const AMT_SRC = "((?:-\\s?)?(?:R\\$\\s*)?-?\\s?\\(?(?:\\d{1,3}(?:\\.\\d{3})+|\\d+),\\d{2}\\)?(?:\\s?(?:[CD]|-)(?![\\w]))?)";
 
-function parseStatementLines(lines, refYear, today) {
+function parseStatementLines(lines, refYear, today, ref) {
   const re = new RegExp("(?:^|\\s)" + DATE_SRC + "\\s+(.+?)\\s+" + AMT_SRC + "(?:\\s+" + AMT_SRC + ")?(?=\\s+" + DATE_SRC + "\\s|\\s*$)", "gi");
   const out = [];
   lines.forEach((line) => {
@@ -889,12 +903,37 @@ function parseStatementLines(lines, refYear, today) {
       if (/^(saldo|total|subtotal)\b|saldo (anterior|do dia|final|disponivel|disponível)|^limite/i.test(desc)) continue;
       // "Total de compras, 06 OUT a 06 NOV R$ ..." e parecidas: a data está no meio de uma frase de resumo
       if (/total|per[ií]odo|vigente|fechamento|vencimento/i.test(L.slice(0, mt.index)) || /^a \d{1,2} [a-zç]{3}/i.test(desc)) continue;
-      const dt = fixYear(parseDateAny(mt[1], refYear), today);
+      const dt = fixYear(parseDateAny(mt[1], refYear), today, ref);
       const amount = parseAmountBR(mt[3]);
       if (dt && !isNaN(amount) && amount !== 0) out.push({ date: dt, desc: desc.replace(/\s+/g, " "), amount, fmt: "pdf" });
     }
   });
   return out;
+}
+
+// Foto ou print da fatura (29/12/2026): linha com data, compra e valor; ou a data sozinha em cima ("15 DEZ", "Ontem") e as compras embaixo
+function parseFaturaFoto(lines, refYear, today, ref) {
+  const L = lines.map((l) => String(l || "").replace(/−/g, "-").replace(/[|_]/g, " ").replace(/\bR[S5§]\s?(?=\d)/g, "R$ ").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const comData = parseStatementLines(L, refYear, today, ref);
+  const soData = new RegExp("^(?:(?:seg|ter|qua|qui|sex|s[aá]b|dom)[a-zç-]*\\.?,?\\s*)?" + DATE_SRC + "$", "i"), compra = /^(.{3,}?)\s+(-?\s?R\$\s*-?[\d.]*\d,\d{2})$/;
+  const out = []; let cur = null; const hoje = dateStr(today.getFullYear(), today.getMonth(), today.getDate());
+  L.forEach((l) => {
+    if (/^hoje\b/i.test(l) && !/,\d{2}$/.test(l)) { cur = hoje; return; } if (/^ontem\b/i.test(l) && !/,\d{2}$/.test(l)) { cur = addDaysIso(hoje, -1); return; }
+    const d = l.match(soData); if (d) { cur = fixYear(parseDateAny(d[1], refYear), today, ref) || cur; return; }
+    const m = l.match(compra); if (!m || !cur) return;
+    const desc = m[1].replace(/^\W+/, "").trim(); if (/^(saldo|total|subtotal|fatura|limite|vencimento|valor|dispon)/i.test(desc) || desc.length < 3) return;
+    const amount = parseAmountBR(m[2]); if (amount) out.push({ date: cur, desc, amount, fmt: "foto" });
+  });
+  return out.length > comData.length ? out : comData.map((r) => ({ ...r, fmt: "foto" }));
+}
+// a data que serve de referência para as que vêm sem ano: o vencimento com ano; sem ele, a data completa mais nova do arquivo (até 60 dias à frente)
+function refData(text, today) {
+  const t = String(text || "").replace(/\s+/g, " "), lim = addDaysIso(dateStr(today.getFullYear(), today.getMonth(), today.getDate()), 60);
+  const D = "(\\d{1,2}\\/\\d{1,2}\\/(?:20)?\\d{2}(?!\\d)|\\d{1,2} (?:de )?(?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)[a-zç]*\\.? (?:de )?20\\d{2}|20\\d{2}-\\d{2}-\\d{2})";
+  const v = t.match(new RegExp("vencimento:?\\s*(?:em |da fatura:? )?" + D, "i")), dv = v && parseDateAny(v[1]);
+  if (dv) return dv.iso;
+  let m = ""; for (const x of t.matchAll(new RegExp(D, "gi"))) { const p = parseDateAny(x[1]); if (p && p.iso <= lim && p.iso > m) m = p.iso; }
+  return m;
 }
 
 // Lê da fatura do cartão o total a pagar neste mês e o vencimento, quando estão impressos.
@@ -947,6 +986,20 @@ async function pdfToLines(buf, password) {
   return lines;
 }
 
+// PDF sem texto (nota ou fatura escaneada): cada página vira uma imagem, para o leitor de fotos (29/12/2026; até 4 páginas)
+async function pdfEmFotos(buf, password) {
+  const lib = await loadPdfJs(), doc = await lib.getDocument({ data: new Uint8Array(buf), password: password || undefined, isEvalSupported: false }).promise, out = [];
+  for (let p = 1; p <= Math.min(4, doc.numPages); p++) {
+    const page = await doc.getPage(p), v1 = page.getViewport({ scale: 1 }), v = page.getViewport({ scale: Math.min(3, 1700 / v1.width) });
+    const cv = document.createElement("canvas"); cv.width = Math.round(v.width); cv.height = Math.round(v.height);
+    const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext: cx, viewport: v }).promise;
+    const px = cx.getImageData(0, 0, cv.width, cv.height).data; let tinta = 0; for (let i = 0; i < px.length; i += 400) if (px[i] < 160) tinta++;
+    if (tinta > 20) out.push(await new Promise((r) => cv.toBlob(r, "image/png"))); // página em branco não precisa ler
+  }
+  return out;
+}
+
 // acento estragado no arquivo do banco ("CrÃ©dito", "mÃªs"): o texto foi gravado duas vezes em UTF-8; desfaz
 function consertaAcentos(txt) {
   if (!/Ã[\u0080-\u00BF]/.test(txt)) return txt;
@@ -957,7 +1010,13 @@ function consertaAcentos(txt) {
   } catch (e) { return txt.replace(/Ã§/g, "ç").replace(/Ã£/g, "ã").replace(/Ã©/g, "é").replace(/Ãª/g, "ê").replace(/Ã¡/g, "á").replace(/Ã³/g, "ó").replace(/Ã­/g, "í").replace(/Ãº/g, "ú").replace(/Ã¢/g, "â").replace(/Ãµ/g, "õ").replace(/Ã´/g, "ô").replace(/Ã‡/g, "Ç").replace(/Ã‰/g, "É"); }
 }
 async function readTextSmart(file) {
-  const buf = await file.arrayBuffer();
+  return textoDe(await file.arrayBuffer());
+}
+function textoDe(buf) {
+  // Excel e alguns bancos gravam o texto em UTF-16 (29/12/2026)
+  const b = new Uint8Array(buf), zeros = (ini) => { let z = 0; for (let i = ini; i < Math.min(b.length, 200); i += 2) if (!b[i]) z++; return z > Math.min(b.length, 200) / 5; };
+  if ((b[0] === 0xFF && b[1] === 0xFE) || (b[0] && zeros(1))) return new TextDecoder("utf-16le").decode(buf);
+  if ((b[0] === 0xFE && b[1] === 0xFF) || (b.length > 4 && b[1] && zeros(0))) return new TextDecoder("utf-16be").decode(buf);
   let txt = new TextDecoder("utf-8").decode(buf);
   if (txt.includes("�")) { try { txt = new TextDecoder("windows-1252").decode(buf); } catch (e) {} }
   return consertaAcentos(txt);
@@ -976,15 +1035,14 @@ function lerPlanilha(buf) {
     w.postMessage(buf, [buf]);
   });
 }
+// planilha de verdade pelo começo do arquivo, não pelo nome: .xlsx, .xls, .ods e o ".xls" que é uma página (HTML)
+const ehPlanilha = (buf) => { const b = new Uint8Array(buf.slice(0, 600)); return (b[0] === 0x50 && b[1] === 0x4B) || (b[0] === 0xD0 && b[1] === 0xCF) || /<table|<html|<workbook/i.test(new TextDecoder("latin1").decode(b)); };
 async function fileToTables(file) {
-  const ext = (file.name.split(".").pop() || "").toLowerCase();
-  if (ext === "xlsx" || ext === "xls") {
-    return lerPlanilha(await file.arrayBuffer());
-  }
-  const txt = await readTextSmart(file);
-  const lines = txt.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.trim());
-  const sample = lines.slice(0, 8).join("\n");
-  const delim = (sample.match(/;/g) || []).length >= (sample.match(/,/g) || []).length ? ";" : ",";
+  const buf = await file.arrayBuffer();
+  if (ehPlanilha(buf)) return lerPlanilha(buf);
+  const lines = textoDe(buf).replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim());
+  const sample = lines.slice(0, 8).join("\n"), n = (re) => (sample.match(re) || []).length;
+  const delim = n(/\t/g) >= Math.max(1, Math.min(lines.length, 8) - 1) ? "\t" : n(/;/g) >= n(/,/g) ? ";" : ",";
   return [{ name: file.name, rows: lines.map((l) => splitCSVLine(l, delim)) }];
 }
 
@@ -6579,7 +6637,7 @@ function App() {
       const comQtd = r.qty > 0 && r.pm > 0;
       if (r.price > 0 && comQtd) cot[r.ticker] = r.price;
       if (!comQtd && r.value > 0) cot[r.ticker] = r.value;
-      return { id: uid() + n, batch: bid, description: r.ticker, assetName: ext ? "" : (ASSET_NAME[r.ticker] || ""), category: ext ? "Exterior" : b3Category(r.ticker), date: d, tipo: "compra",
+      return { id: uid() + n, batch: bid, description: r.ticker, assetName: ext ? "" : (ASSET_NAME[r.ticker] || ""), category: r.cat || (ext ? "Exterior" : b3Category(r.ticker)), date: d, tipo: "compra",
         qty: comQtd ? r.qty : 0, price: comQtd ? r.pm : 0, amount: comQtd ? Math.round(r.qty * r.pm * 100) / 100 : Math.round((r.inv || 0) * 100) / 100, source: "print",
         ...(ext ? { moeda: "USD" } : {}), ...(modo === "inicial" ? { posicaoInicial: true } : {}) };
     });
@@ -7848,6 +7906,8 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .ci-f input { width: 100%; font: inherit; font-size: 14px; border: 1px solid var(--border); border-radius: 8px; padding: 7px 8px; background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
         .ci-usar { font-size: 12px; text-align: left; } .ci-calc { font-style: normal; font-size: 11px; color: #B45309; }
         .ci-semq { grid-column: 3 / -1; display: grid; grid-template-columns: 2fr 1fr; gap: 10px; align-items: center; font-size: 12px; color: var(--text-dim); }
+        .imp-saida { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .imp-erros > div + div { margin-top: 6px; } .ci-junta .link-btn { font-size: 12px; }
+        #b3-avisos .note-bad { margin-top: 0; } #b3-avisos .note-info { margin: 0 0 8px !important; }
         @media (max-width: 720px) {
           .ci-head { display: none; }
           .ci-row { grid-template-columns: 26px 1fr; row-gap: 8px; }
@@ -15356,7 +15416,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { jaTrabalhado, emCalma, CONVITE_LINK, O_QUE_E, registrarPasso, fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, segurar, ApagarModeloSheet, turnoChave, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { parseTabelaFatura, parseFaturaFoto, refData, pdfEmFotos, ehPlanilha, textoDe, abrirContato, jaTrabalhado, emCalma, CONVITE_LINK, O_QUE_E, registrarPasso, fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, segurar, ApagarModeloSheet, turnoChave, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
