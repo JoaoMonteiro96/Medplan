@@ -1,6 +1,6 @@
 // ImportTab: tela separada do app.jsx, baixada só quando a pessoa abre. Edite aqui.
 import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, useRef } from "react";
-import { parseTabelaFatura, parseFaturaFoto, refData, pdfEmFotos, ehPlanilha, textoDe, abrirContato, CRIPTO_MAP, ehCodigo, semCodigos, mesmaLoja, TEAL, addDaysIso, EXP_CATS, chaveLoja, catCompra, catDoBanco, guessExpCat, ehRendaFixa, fmtUSD, computePortfolio, ASSET_DB, ASSET_NAME, stripAcc, parseAmountBR, parseOFX, SALDO_ANTERIOR_RE, parseCSV, parseStatementLines, faturaInfo, guessYear, pdfToLines, readTextSmart, fileToTables, normH, excelDate, numB3, tickerFrom, cleanTicker, b3Category, findB3Header, CARD_PAY_RE, INVEST_RE, pad, todayStr, fmtBRL, fmtDatePt, IconUpload, fmtQty, AJUDA, Kpi, juntarConfig, juntar3, ProIc, lerPrint, provLiquido, calcProventos, resultadoVendas, impostoVendas, notaIso, tickerValido, parseNotaCorretagem, separarNegocios, chaveRF, chavesRF } from "../app.jsx";
+import { parseTabelaFatura, parseFaturaFoto, refData, pdfEmFotos, ehPlanilha, textoDe, abrirContato, adiantarLeitorFoto, CRIPTO_MAP, ehCodigo, semCodigos, mesmaLoja, TEAL, addDaysIso, EXP_CATS, chaveLoja, catCompra, catDoBanco, guessExpCat, ehRendaFixa, fmtUSD, computePortfolio, ASSET_DB, ASSET_NAME, stripAcc, parseAmountBR, parseOFX, SALDO_ANTERIOR_RE, parseCSV, parseStatementLines, faturaInfo, guessYear, pdfToLines, readTextSmart, fileToTables, normH, excelDate, numB3, tickerFrom, cleanTicker, b3Category, findB3Header, CARD_PAY_RE, INVEST_RE, pad, todayStr, fmtBRL, fmtDatePt, IconUpload, fmtQty, AJUDA, Kpi, juntarConfig, juntar3, ProIc, lerPrint, provLiquido, calcProventos, resultadoVendas, impostoVendas, notaIso, tickerValido, parseNotaCorretagem, separarNegocios, chaveRF, chavesRF } from "../app.jsx";
 
 function parseB3Tables(tables) {
   const out = []; const info = { proventos: 0, eventos: [], outros: 0, tipos: [] };
@@ -598,7 +598,7 @@ const porqueNaoAbriu = (e, f) => {
   if (f.size === 0) return `“${f.name}” está vazio. Baixe o arquivo de novo.`;
   if (ehFoto(f) && /abrir essa imagem/i.test(m)) return `Não consegui abrir a foto “${f.name}”. Abra a foto no celular, tire um print dela e escolha o print.`;
   if (e && (e.name === "InvalidPDFException" || e.name === "MissingPDFException" || /invalid pdf|pdf structure/i.test(m))) return `“${f.name}” não abriu: o PDF está incompleto ou não é um PDF. Baixe de novo no site ou no app do banco.`;
-  return `Não consegui ler “${f.name}”. ${/^(Não|Sem|Verifique)/.test(m) ? m : "Baixe o arquivo de novo e tente outra vez."}`;
+  return `Não consegui ler “${f.name}”. ${/^(Não|Sem|Verifique|O leitor)/.test(m) ? m : "Baixe o arquivo de novo e tente outra vez."}`;
 };
 // linhas de texto de um PDF; PDF escaneado (sem texto) é lido como foto
 async function linhasDoPdf(f, pwd, onBusy) {
@@ -808,6 +808,7 @@ function ImportTab({ buildExpenseItems, buildIncomeItems, importedKeys, commitIm
   const [b3raw, setB3raw] = useState([]);
   const [b3info, setB3info] = useState(null);
   const [source, setSource] = useState(fonteInicial === "extrato" ? "fatura" : (fonteInicial || "nota"));
+  useEffect(() => { adiantarLeitorFoto(source === "print"); }, [source]); // o leitor de foto já abre antes de a pessoa ir para a galeria
   useEffect(() => { if (fonteInicial && limparFonte) limparFonte(); }, []);
   const [raw, setRaw] = useState([]);
   const [label, setLabel] = useState("");

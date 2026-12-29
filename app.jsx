@@ -962,16 +962,39 @@ function guessYear(text) {
 }
 // IMPORT-PARSERS-END
 
+// Leitores do Importar (29/12/2026, vídeo de um iPhone com "Não consegui carregar o leitor de imagem" com internet boa): o app
+// tentava uma vez só. A cópia guardada no aparelho pode estragar (o iPhone apaga o conteúdo e deixa o registro) e o primeiro
+// pedido pode falhar na volta da galeria. Agora: tenta de novo, joga fora a cópia guardada e, por fim, busca direto do site
+// ("?direto=", que o service worker não atende).
+const esperaMs = (ms) => new Promise((r) => setTimeout(r, ms));
+async function apagarCopia(src) { try { for (const k of await caches.keys()) if (/^sallos-libs/.test(k)) await (await caches.open(k)).delete(libUrl(src), { ignoreSearch: true }); } catch (e) {} }
+const semLeitor = (nome) => new Error(navigator.onLine === false ? `Sem internet para abrir o leitor de ${nome}. Conecte e tente de novo.` : `O leitor de ${nome} não abriu neste aparelho. Feche o Sallos, abra de novo e tente outra vez.`);
+const porScript = (src) => new Promise((res) => { const sc = document.createElement("script"); sc.src = src; sc.onload = () => res(true); sc.onerror = () => { sc.remove(); res(false); }; document.head.appendChild(sc); });
+const libPedida = {};
+function carregarLib(src, pronta, nome) {
+  if (pronta()) return Promise.resolve(pronta());
+  return libPedida[src] || (libPedida[src] = (async () => {
+    for (let n = 0; n < 4; n++) {
+      if (n) await esperaMs(n * 350);
+      if (n === 1) await apagarCopia(src);
+      await porScript(n >= 2 ? src + "?direto=" + Date.now() : src);
+      if (pronta()) return pronta();
+    }
+    throw semLeitor(nome);
+  })().finally(() => { delete libPedida[src]; }));
+}
+// confere se um arquivo do leitor chega inteiro (e o deixa guardado); cópia estragada é jogada fora e buscada de novo
+async function conferirLib(src) {
+  for (let n = 0; n < 3; n++) {
+    if (n) { await apagarCopia(src); await esperaMs(n * 350); }
+    try { const r = await fetch(libUrl(src), n ? { cache: "reload" } : undefined); if (r.ok && (await r.arrayBuffer()).byteLength > 1000) return true; } catch (e) {}
+  }
+  return false;
+}
 async function loadPdfJs() {
-  if (window.pdfjsLib) return window.pdfjsLib;
-  await new Promise((res, rej) => {
-    const sc = document.createElement("script");
-    sc.src = PDFJS_URL; sc.onload = res;
-    sc.onerror = () => rej(new Error("Não consegui carregar o leitor de PDF. Verifique a internet e tente de novo."));
-    document.head.appendChild(sc);
-  });
-  window.pdfjsLib.GlobalWorkerOptions.workerSrc = libUrl(PDFJS_WORKER);
-  return window.pdfjsLib;
+  const lib = await carregarLib(PDFJS_URL, () => window.pdfjsLib, "PDF");
+  lib.GlobalWorkerOptions.workerSrc = libUrl(PDFJS_WORKER);
+  return lib;
 }
 
 async function pdfToLines(buf, password) {
@@ -1025,13 +1048,18 @@ function textoDe(buf) {
 
 // A planilha é lida num Web Worker (libs/xlsx-leitor.js), separado da página, com limite de 40 s.
 const XLSX_LEITOR = "libs/xlsx-leitor.js";
-function lerPlanilha(buf) {
+async function lerPlanilha(buf) {
+  const copia = buf.slice(0);
+  try { return await lerPlanilhaUmaVez(buf); }
+  catch (e) { if (!e.leitor) throw e; for (const l of [XLSX_LEITOR, "libs/xlsx-0.18.5.full.min.js"]) { await apagarCopia(l); await conferirLib(l); } return lerPlanilhaUmaVez(copia); }
+}
+function lerPlanilhaUmaVez(buf) {
   return new Promise((res, rej) => {
-    let w; const falha = (m) => { try { w && w.terminate(); } catch (e) {} rej(new Error(m)); };
-    try { w = new Worker(libUrl(XLSX_LEITOR)); } catch (e) { return falha("Não consegui carregar o leitor de Excel. Verifique a internet e tente de novo."); }
+    let w; const falha = (m) => { try { w && w.terminate(); } catch (e) {} rej(new Error(m)); }, semXls = () => { try { w && w.terminate(); } catch (e) {} rej(Object.assign(semLeitor("Excel"), { leitor: true })); };
+    try { w = new Worker(libUrl(XLSX_LEITOR)); } catch (e) { return semXls(); }
     const t = setTimeout(() => falha("Não consegui ler esta planilha. Salve como CSV e tente de novo."), 40000);
     w.onmessage = (e) => { clearTimeout(t); try { w.terminate(); } catch (er) {} e.data && e.data.ok ? res(e.data.abas || []) : rej(new Error("Não consegui ler esta planilha. Salve como CSV e tente de novo.")); };
-    w.onerror = () => { clearTimeout(t); falha("Não consegui carregar o leitor de Excel. Verifique a internet e tente de novo."); };
+    w.onerror = () => { clearTimeout(t); semXls(); };
     w.postMessage(buf, [buf]);
   });
 }
@@ -14363,15 +14391,22 @@ function ExpenseEditForm({ item, onSubmit, onCancel, onDelete }) {
 
 // ---- print da corretora: o texto é lido no próprio aparelho (Tesseract), sem enviar a imagem para ninguém ----
 const TESS_URL = "libs/tesseract-5.1.1/tesseract.min.js";
-async function loadTesseract() {
-  if (window.Tesseract) return window.Tesseract;
-  await new Promise((res, rej) => {
-    const sc = document.createElement("script");
-    sc.src = TESS_URL; sc.onload = res;
-    sc.onerror = () => rej(new Error("Não consegui carregar o leitor de imagem. Verifique a internet e tente de novo."));
-    document.head.appendChild(sc);
-  });
-  return window.Tesseract;
+const TESS_PECAS = () => { let simd = false; try { simd = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) {} return ["libs/tesseract-5.1.1/worker.min.js", `libs/tesseract-core-5.1.1/tesseract-core-${simd ? "simd-" : ""}lstm.wasm.js`, "libs/tessdata-por-best-int/por.traineddata.gz"]; };
+const loadTesseract = () => carregarLib(TESS_URL, () => window.Tesseract, "foto");
+// abre o leitor antes de a pessoa ir para a galeria (na volta, o iPhone às vezes recusa o primeiro pedido)
+function adiantarLeitorFoto(tudo) { if (window.__mediplanOCR) return; loadTesseract().then(() => tudo && Promise.all(TESS_PECAS().map(conferirLib))).catch(() => {}); }
+async function abrirLeitorFoto(logger) {
+  const T = await loadTesseract(), pecas = TESS_PECAS();
+  if ((await Promise.all(pecas.map(conferirLib))).includes(false)) throw semLeitor("foto");
+  for (let n = 0; n < 2; n++) {
+    let venceu = false, relogio;
+    // o leitor não avisa quando uma peça falha lá dentro (ficaria "Lendo…" para sempre): limite de 40 s e uma segunda tentativa
+    const pedido = T.createWorker("por", 1, { workerPath: libUrl(pecas[0]), corePath: libUrl("libs/tesseract-core-5.1.1"), langPath: libUrl("libs/tessdata-por-best-int"), workerBlobURL: false, cacheMethod: n ? "refresh" : "write", logger, errorHandler: () => {} });
+    pedido.then((w) => { if (venceu) w.terminate(); }, () => {});
+    try { return await Promise.race([pedido, new Promise((_, rej) => { relogio = setTimeout(() => rej(new Error("demora")), window.__leitorLimite || 40000); })]); }
+    catch (e) { venceu = true; if (!n) for (const p of pecas) await apagarCopia(p); } finally { clearTimeout(relogio); }
+  }
+  throw semLeitor("foto");
 }
 // deixa o print mais fácil de ler: aumenta, passa para cinza e clareia o fundo escuro (modo escuro das corretoras)
 async function prepararPrint(file, largura = 1600) {
@@ -14399,8 +14434,7 @@ async function lerPrint(file, onProg, nota) {
   const ler = async (modo) => {
     if (window.__mediplanOCR) return String((await window.__mediplanOCR(imagem, file, modo)) || "");
     if (!worker) {
-      const T = await loadTesseract();
-      worker = await T.createWorker("por", 1, { workerPath: libUrl("libs/tesseract-5.1.1/worker.min.js"), corePath: libUrl("libs/tesseract-core-5.1.1"), langPath: libUrl("libs/tessdata-por-best-int"), workerBlobURL: false, logger: (m) => { if (m && m.status === "recognizing text" && onProg) onProg(m.progress || 0, vez); } });
+      worker = await abrirLeitorFoto((m) => { if (m && m.status === "recognizing text" && onProg) onProg(m.progress || 0, vez); });
     }
     if (modo) await worker.setParameters({ tessedit_pageseg_mode: modo });
     const { data } = await worker.recognize(imagem);
@@ -15416,7 +15450,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { parseTabelaFatura, parseFaturaFoto, refData, pdfEmFotos, ehPlanilha, textoDe, abrirContato, jaTrabalhado, emCalma, CONVITE_LINK, O_QUE_E, registrarPasso, fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, segurar, ApagarModeloSheet, turnoChave, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { parseTabelaFatura, parseFaturaFoto, refData, pdfEmFotos, ehPlanilha, textoDe, abrirContato, adiantarLeitorFoto, jaTrabalhado, emCalma, CONVITE_LINK, O_QUE_E, registrarPasso, fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, segurar, ApagarModeloSheet, turnoChave, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
