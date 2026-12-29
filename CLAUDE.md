@@ -374,6 +374,8 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 
 - **Print da tela de um fundo só** (28/12/2026, pedido do João; **publicado em 28/12/2026, versão 202612282157**): `lerRendaFixaCartoes` (`fundoSo`, `FUNDO_TOPO`, `FUNDO_CLASSE`, `FUNDO_SIGLA` em `telas/importar.jsx`) lê a tela da XP com "Fundos de investimento" no topo, nome, classe, "Saldo" e "Valor aplicado" (sem vencimento): nome (até em duas linhas) e classe `Fundos`; antes pedia o nome e entrava como Renda Fixa. Print cortado sem o topo vale pela sigla (FIC, FIF, FIM...). A tela de um título do Tesouro com "Saldo" já era lida. Teste: `fundos-print.cjs`.
 
+- **Print lido com letra errada no celular** (29/12/2026, o fundo do João deu "Não encontrei investimentos"; **no ramo, falta publicar**): cada celular erra uma letra num lugar ("Satdo", "WValoraplicado", "R5", valor na linha de baixo). `arrumaCartoes` em `telas/importar.jsx` acerta os rótulos e junta o valor antes de procurar os cartões; `lerPrint` tenta uma 3ª leitura, em outro tamanho, quando falta algo; sem o investido, a revisão pede "Não li o valor investido. Escreva:" (`semInv`) em vez de pôr rendimento zero. Teste: `fundos-print.cjs` (2b).
+
 ## Repositório público e dados sensíveis
 
 - **O repositório no GitHub é público.** Qualquer pessoa lê o que estiver nele, inclusive `docs/`.

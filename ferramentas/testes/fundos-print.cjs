@@ -132,6 +132,21 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
       await clicar(/^limpar$/); await p.waitForTimeout(200);
     }
 
+    // ---------- (2b) letra lida errada no celular (29/12/2026): "Satdo", rótulo grudado, "R5" e o valor na linha de baixo ----------
+    for (const [caso, texto, tk, campo] of [
+      ['Satdo', FUNDO_SO(['Aurora Exemplo FIF RF CP RL']).replace('em Saldo : :', 'em Satdo'), 'Aurora Exemplo FIF RF CP RL', false],
+      ['valor embaixo', FUNDO_SO(['Aurora Exemplo FIF RF CP RL']).replace(/em Saldo.*\nAtualizado.*\n/, 'bw Saldo\nAtualizado em 24/12/2026\nR$ 12.300,00\n'), 'Aurora Exemplo FIF RF CP RL', false],
+      ['R5', FUNDO_SO(['Aurora Exemplo FIF RF CP RL']).replace('R$ 12.300,00', 'R5 12.300,00'), 'Aurora Exemplo FIF RF CP RL', false],
+      ['WValoraplicado', FUNDO_SO(['Aurora Exemplo FIF RF CP RL']).replace('SE Valor aplicado', '& WValoraplicado'), 'Aurora Exemplo FIF RF CP RL', false],
+      ['sem investido', FUNDO_SO(['Aurora Exemplo FIF RF CP RL']).replace(/SE Valor aplicado.*/, 'SE Valor aplicado'), 'Aurora Exemplo FIF RF CP RL', true],
+    ]) {
+      await colar(texto); ls = await linhas(); const t = (ls[0] || {}).txt || '';
+      erra(ls.length === 1 && ls[0].tk === tk && /Saldo R\$\s?12\.300,00/.test(t), tag + caso + ': ' + JSON.stringify(ls));
+      erra(campo ? /Não li o valor investido/.test(t) && !/Rendimento/.test(t) : /Rendimento \+ R\$\s?1\.300,00/.test(t), tag + caso + ', investido: ' + t);
+      if (FOTOS && (campo || caso === 'Satdo')) { await p.evaluate(() => document.querySelector('.pr-res').scrollIntoView({ block: 'start' })); await p.evaluate(() => window.scrollBy(0, -90)); await p.screenshot({ path: path.join(OUT, `print-${campo ? 'sem-investido' : 'letra-errada'}-${largura}.png`) }); }
+      await clicar(/^limpar$/); await p.waitForTimeout(200);
+    }
+
     // ---------- (3) foto: o nome grande some na primeira leitura ----------
     if (largura === 412) {
       await p.click('[data-fonte="print"]'); await p.waitForTimeout(250);
