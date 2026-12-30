@@ -89,7 +89,9 @@ function juntar(base: Prov[], outra: Prov[]): Prov[] {
     if (i >= 0) { livres.delete(i); if (semPag(out[i]) && !semPag(x)) out[i].pagamento = x.pagamento; continue; }
     out.push({ ...x });
   }
-  return out.sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
+  // a brapi às vezes traz o mesmo JCP duas vezes, cheio e já sem o imposto (85% ou 82,5% exatos; visto na B3SA3): fica o cheio, que o app desconta
+  const jaSemImposto = (x: Prov) => !x.ref && jeito(x.tipo) === "jcp" && out.some((y) => y !== x && jeito(y.tipo) === "jcp" && y.data_com === x.data_com && y.pagamento === x.pagamento && [0.85, 0.825].some((k) => Math.abs(y.valor * k - x.valor) <= 1e-7));
+  return out.filter((x) => !jaSemImposto(x)).sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
 }
 // === JUNTAR-FIM ===
 
