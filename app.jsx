@@ -11391,7 +11391,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 :root:root .app .hj-ola small{color:#A9CDBB;font-size:13px}
 }
 .month-pill .mp-m{display:none}
-@media (min-width:390px) and (max-width:720px){:root:root .app.app .month-pill .mp-c{display:none!important}:root:root .app.app .month-pill .mp-m{display:inline!important;font-weight:600;font-size:13px}:root:root .app.app .topbar2 .month-pill .mp-open{padding:0 4px!important}}
+@media (min-width:390px) and (max-width:460px){:root:root .app.app .month-pill .mp-c{display:none!important}:root:root .app.app .month-pill .mp-m{display:inline!important;font-weight:600;font-size:13px}:root:root .app.app .topbar2 .month-pill .mp-open{padding:0 4px!important}}
 /* --- Hoje: cartão do saldo --- */
 :root:root .app #hoje-novo .hj-aneis{padding:18px}
 :root:root .app #hoje-novo .hj-saldo{display:block;margin-bottom:6px}
@@ -11743,8 +11743,19 @@ button.sd-ev{cursor:pointer}
 :root:root .app .qd-tb td.pr-nome>.av-h{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-right:10px;line-height:1}
 :root:root .app .qd-tb td.pr-nome>b{vertical-align:middle}
 :root:root .app .qd-tb td.pr-nome>small{display:inline;margin:0 0 0 8px;vertical-align:middle}
-}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* --- Fold aberto e tablet (600 a 1099 px): cartões na mesma largura; anéis e quem te deve usam a tela toda (30/12/2026) --- */
+@media (max-width:1099px){.app .cx,.app .oa{max-width:none}}
+@media (min-width:600px) and (max-width:1099px){
+:root:root .app #hoje-novo .hj-aneis-c{max-width:none;gap:28px}
+:root:root .app #hoje-novo .hj-aneis-svg{width:144px;height:144px}
+.qd-rolo .qd-c{flex:1 0 168px;width:auto}
+}
+@media (max-width:1099px){:root:root .app .cx-3:not(.cx-2)>.cx-box{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}:root:root .app .cx-3:not(.cx-2)>.cx-box .cx-anel{align-self:flex-start}}
+@media (max-width:720px){.app .cfg,.app .cfg-sub{max-width:none}}
+@media (min-width:721px) and (max-width:1099px){.app .cfg,.app .cfg-sub{margin-left:auto;margin-right:auto}}
+@media (min-width:721px) and (max-width:949px){.app .xl-row{grid-template-columns:26px 50px minmax(0,1fr) 112px 112px 122px 28px}.app .xl-row .xl-tipo{display:none}}
+@media (min-width:721px) and (max-width:819px){.app .xl-row{grid-template-columns:26px 50px minmax(0,1fr) 112px 122px 28px}.app .xl-row .xl-cat,.app .xl-row.xl-head>span:nth-child(4){display:none}}
 /* ===== D-FIM ===== */
 `}</style>
 
