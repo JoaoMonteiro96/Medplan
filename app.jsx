@@ -2095,26 +2095,6 @@ function DKpi({ label, value, sub, tone, subTone, spark, sparkColor }) {
   );
 }
 const deltaTxt = (now, prev, nome) => { if (!prev) return null; const p = ((now - prev) / Math.abs(prev)) * 100; if (!isFinite(p)) return null; return `${p >= 0 ? "▲" : "▼"} ${Math.abs(p).toFixed(1).replace(".", ",")}% vs ${nome}`; };
-// o caminho do dinheiro do mês (29/11/2026; refeito em 30/12/2026: o João, com salário atrasado, via "sobrou R$ 14 mil" de dinheiro que não caiu).
-// Começa no que é de verdade (caiu − pago − investido, os mesmos números dos anéis) e soma à parte o que ainda falta cair e pagar.
-function FluxoSobra({ a = {}, investido = 0, atrasado = 0, mes = "", quando = 0 }) {
-  const caiu = a.recebido || 0, pagas = a.pagas || 0, falE = Math.max(0, (a.previsto || 0) - caiu), falS = Math.max(0, (a.contas || 0) - pagas);
-  const real = caiu - pagas - investido, fim = real + falE - falS; // quando: -1 mês que passou, 0 este mês, 1 mês que vem
-  const temE = falE > 0.005, temS = falS > 0.005, temReal = caiu > 0.005 || pagas > 0.005 || Math.abs(investido) > 0.005, vem = quando > 0;
-  const sinal = (v) => (v < -0.5 ? "− " : "") + fmtRedondo(Math.abs(v)), nC = Math.max(0, (a.nContas || 0) - (a.nPagas || 0));
-  const passo = (k, rot, v, sub, cls = "") => <div key={k} className={`fs-p ${k} ${cls}`} data-fs={k}><small>{rot}</small><b className="mono">{comCentavos(sinal(v))}</b>{sub ? <em>{sub}</em> : null}</div>;
-  const op = (k, c) => <span key={"op" + k} className="fs-op" aria-hidden="true">{c}</span>;
-  const titReal = (real < -0.5 ? "Faltou" : "Sobrou") + (quando < 0 ? " em " + mes : " até hoje");
-  if (!temE && !temS) return (
-    <div className="fs" id="fluxo-sobra"><div className={`fs-so ${real < -0.5 ? "neg" : ""}`} data-fs="real"><span>{titReal}</span><b className="mono">{comCentavos(sinal(real))}</b>{caiu > 0 && real > 0 && <em>{Math.round((real / caiu) * 100)}% do que caiu</em>}</div></div>
-  );
-  const linha = [];
-  if (temReal || !vem) linha.push(passo("real", titReal, real, "caiu, menos o pago e o investido", real < -0.5 ? "neg" : ""));
-  if (temE) { if (linha.length) linha.push(op("e", "+")); linha.push(passo("entra", vem ? "Vai cair" : "Ainda não caiu", falE, atrasado > 0.5 ? (falE - atrasado > 0.5 ? fmtRedondo(atrasado) + " já era para ter caído" : "já era para ter caído") : vem ? "em " + mes : "no prazo", atrasado > 0.5 ? "atr" : "")); }
-  if (temS) { linha.push(op("s", "−")); linha.push(passo("sai", vem ? "Vai pagar" : "Falta pagar", falS, nC + (nC === 1 ? " conta" : " contas"))); }
-  linha.push(op("f", "=")); linha.push(passo("fim", vem ? "Previsto" : temE ? "Se tudo cair" : "Depois das contas", fim, quando < 0 ? "contando o que falta" : "no fim de " + mes, fim < -0.5 ? "neg" : ""));
-  return <div className="fs" id="fluxo-sobra"><div className="fs-linha">{linha}</div></div>;
-}
 // o dinheiro do mês, semana a semana (29/11/2026; refeito em 30/12/2026, o João achou confuso):
 // em cada semana, só o que caiu e o que foi pago de verdade; o que falta fica numa linha à parte e os totais batem com os da Hoje
 function semanasDoMes(fluxoDia = {}, y, m) {
@@ -2129,11 +2109,11 @@ function semanasDoMes(fluxoDia = {}, y, m) {
   }
   return { sem: l, dias, corte, ehMes };
 }
-function DFluxo({ fluxoDia = {}, viewYear, viewMonth, investido = 0 }) {
+function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
   const { sem: semanas, dias, corte, ehMes } = semanasDoMes(fluxoDia, viewYear, viewMonth);
   const soma = (k) => semanas.reduce((a, w) => a + w[k], 0);
   const entrou = soma("entra"), saiu = soma("sai"), falE = soma("falE") + soma("atrE"), falS = soma("falS") + soma("atrS");
-  const ateHoje = entrou - saiu - investido, falta = falE > 0.005 || falS > 0.005, fim = ateHoje + falE - falS;
+  const ateHoje = entrou - saiu, falta = falE > 0.005 || falS > 0.005, fim = ateHoje + falE - falS;
   const atual = ehMes ? semanas.findIndex((w) => corte >= w.ini && corte <= w.fim) : -1;
   const [aberta, setAberta] = useState(null);
   const nomeMes = (MONTHS_ABBR_PT[viewMonth] || "").toLowerCase();
@@ -2170,8 +2150,7 @@ function DFluxo({ fluxoDia = {}, viewYear, viewMonth, investido = 0 }) {
         {temReal && <div className="sem-l sem-tot" role="row"><span className="sem-n"><b>{corte >= dias ? "No mês" : "Até hoje"}</b></span><span className={`sem-v mono ${entrou > 0 ? "in" : "zero"}`}>{entrou > 0 ? v(entrou, "+ ") : "—"}</span><span className={`sem-v mono ${saiu > 0 ? "out" : "zero"}`}>{saiu > 0 ? v(saiu, "− ") : "—"}</span></div>}
       </div>
       <div className="sem-conta" id="sem-conta">
-        {temReal && Math.abs(investido) > 0.005 && <div id="sem-inv"><span>{investido > 0 ? "Investido" : "Vendi investimentos"}</span><b className="mono">{(investido > 0 ? "− " : "+ ") + fmtRedondo(Math.abs(investido))}</b></div>}
-        {temReal && <div id="sem-sobrou"><span>{(ateHoje < -0.5 ? "Faltou" : "Sobrou") + (corte >= dias && !falta ? " no mês" : " até hoje")}</span><b className="mono" style={cor(ateHoje)}>{sinal(ateHoje)}</b></div>}
+        {temReal && <div id="sem-sobrou"><span>{corte >= dias && !falta ? "Sobrou no mês" : "Sobrou até hoje"}</span><b className="mono" style={cor(ateHoje)}>{sinal(ateHoje)}</b></div>}
         {falE > 0.005 && <div><span>Falta cair</span><b className="mono">{"+ " + fmtRedondo(falE)}</b></div>}
         {falS > 0.005 && <div><span>Falta pagar</span><b className="mono">{"− " + fmtRedondo(falS)}</b></div>}
         {falta && <div className="fim" id="sem-fim"><span>{corte >= dias ? "Contando o que falta" : "Previsto no fim do mês"}</span><b className="mono" style={cor(fim)}>{sinal(fim)}</b></div>}
@@ -9987,13 +9966,6 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
           :root .app.app .dhero .dkpi small { color: var(--text-dim); } :root .app.app .dhero .dkpi b { color: var(--text); } :root .app.app .dhero .dkpi b[style] { color: #B91C1C !important; } :root .app.app .dhero .dkpi em { color: var(--text-dim) !important; }
         }
         /* caminho do dinheiro: recebeu − contas = sobra → investiu + livre */
-        .fs { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; }
-        .fs-linha { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
-        .fs-p { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); }
-        .fs-p small { font-size: 12px; color: var(--text-dim); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .fs-p b { font-family: "Manrope", "Inter", sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
-        .fs-p em { font-style: normal; font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .fs-op { align-self: center; flex-shrink: 0; font-family: "Manrope", sans-serif; font-size: 20px; font-weight: 700; color: var(--text-dim); width: 14px; text-align: center; }
         :root[data-theme="dark"] .hj-flx b.liv { color: #4ADE80; } :root[data-theme="dark"] .hj-flx b.neg { color: #F87171; }
         /* dinheiro do mês por semana */
         .sem-tab { display: flex; flex-direction: column; margin-top: 12px; border: 1px solid var(--hair, var(--border)); border-radius: 14px; overflow: hidden; }
@@ -11081,7 +11053,6 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .rc-tb tr.rc-g .rc-g-r{text-align:right;font-size:13px;color:var(--text-dim);white-space:nowrap}.rc-tb tr.rc-g .rc-g-r>span{margin-left:10px}.rc-tb tr.rc-g .rc-g-r b{color:var(--text)}
 /* caminho do dinheiro: blocos do tamanho do conteúdo e sinais iguais, no meio dos espaços */
 @media (min-width:1100px){
-.app .fs-op{width:28px;height:28px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;color:var(--text-dim)}
 }
 
 /* Despesas mês a mês no modelo dos outros gráficos: todos os meses do período, valores ao lado e linhas finas */
@@ -11860,25 +11831,18 @@ span.pl-pt{cursor:default}
 .ve-cor{display:block;width:20px;height:20px;border-radius:50%}
 .ve-c{display:flex;flex-direction:column;gap:14px;padding:4px 14px 16px}
 .ve-c .fm2-campo>.plf-l{display:none}
-/* o dinheiro do mês no Início do computador (30/12/2026): primeiro o que é de verdade, depois o que falta */
-:root:root .app.app .fs-linha{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px}
-:root:root .app.app .fs-p{flex:0 1 auto;min-width:0;border:1px solid transparent;background:none;padding:12px 6px;gap:3px;box-shadow:none}
-:root:root .app.app .fs-p small{white-space:nowrap;overflow:visible}:root:root .app.app .fs-p em{white-space:normal;line-height:1.3}
-:root:root .app.app .fs-p.sai,:root:root .app.app .fs-p.fim{flex-shrink:0}
-@media (max-width:1240px){:root:root .app.app .fs-linha{gap:8px}:root:root .app.app .fs-p.real,:root:root .app.app .fs-p.fim{padding:12px 14px}}
-:root:root .app.app .fs-p small::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px;background:#94A3B8}
-:root:root .app.app .fs-p.real{background:rgba(22,163,74,.08);border-color:rgba(22,163,74,.24);padding:12px 20px}
-:root:root .app.app .fs-p.real small::before{background:#16A34A}:root:root .app.app .fs-p.real b{color:var(--verde-t);font-size:24px}
-:root:root .app.app .fs-p.real.neg{background:rgba(220,38,38,.06);border-color:rgba(220,38,38,.22)}
-:root:root .app.app .fs-p.real.neg small::before{background:#DC2626}:root:root .app.app .fs-p.neg b,:root:root .app.app .fs-so.neg b{color:#B91C1C}
-:root:root .app.app .fs-p.entra small::before{background:#16A34A}:root:root .app.app .fs-p.sai small::before{background:#F59E0B}
-:root:root .app.app .fs-p.atr small::before{background:#EAB308}:root:root .app.app .fs-p.atr em{color:#92400E;font-weight:600}
-:root:root .app.app .fs-p.fim{border:1px dashed var(--border);padding:12px 20px}:root:root .app.app .fs-p.fim small::before{display:none}
-:root:root .app.app .fs-so{display:flex;align-items:baseline;gap:12px;font-size:15px;color:var(--text-dim);font-weight:600}
-:root:root .app.app .fs-so b{font-family:"Manrope","Inter",sans-serif;font-size:24px;font-weight:700;letter-spacing:-.03em;color:var(--verde-t)}.app .fs-so em{font-style:normal;font-size:13px;font-weight:500}
-:root[data-theme="dark"] .app.app .fs-p.real b,:root[data-theme="dark"] .app.app .fs-so:not(.neg) b{color:#34D399}
-:root[data-theme="dark"]:root .app.app .fs-p.neg b,:root[data-theme="dark"]:root .app.app .fs-so.neg b{color:#FCA5A5}
-:root[data-theme="dark"]:root .app.app .fs-p.atr em{color:#FDE047}
+/* Início do computador (30/12/2026): "Até hoje" e "Ainda falta" em duas colunas, no lugar da conta de sobra */
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button,:root:root .app.app .dh2 .hj-fal-t{grid-template-columns:minmax(0,1fr) 110px 142px;column-gap:20px;width:100%}
+.app .hj-fal-t{display:grid;box-sizing:border-box;font-size:12px;font-weight:600;color:var(--text-dim);padding:0 0 6px}:root:root .app.app .dh2 .hj-fal-t>span{display:block;text-align:right;justify-self:stretch}
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button{align-items:center;min-height:58px}
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta b{text-align:right}
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button>span>.hj-leg-n{justify-content:center}
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button>.hj-fal{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+:root:root .app.app .dh2 .hj-fal b{color:var(--text-dim)}
+.app .hj-fal small{font-size:12px;font-weight:500;color:var(--text-dim);white-space:nowrap}.app .hj-fal small.atr{color:#92400E;font-weight:600}
+:root[data-theme="dark"] .app .hj-fal small.atr{color:#FDE047}
+@media (max-width:1240px){:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button,:root:root .app.app .dh2 .hj-fal-t{grid-template-columns:minmax(0,1fr) 82px 112px;column-gap:10px}
+:root:root .app.app .dh2 .com-falta b{font-size:15px}:root:root .app.app .dh2 .hj-aneis-c:has(.com-falta){gap:18px}:root:root .app.app .dh2 .hj-aneis-c:has(.com-falta) .hj-aneis-svg{width:104px;height:104px}.app .hj-fal small{font-size:11px}}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -14374,7 +14338,7 @@ function SaldoContaDesk({ conta, saldo, simples }) {
   </>);
 }
 let ANEIS_VISTOS = false; // os anéis se desenham na primeira vez que a Hoje aparece; nas voltas já vêm prontos (25/12/2026)
-function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true, conta = null, folga = null, onFolga }) {
+function HojeAneis({ a, falta = null, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true, conta = null, folga = null, onFolga }) {
   const [sel, setSel] = useState(null);
   const [jaViu] = useState(() => ANEIS_VISTOS); useEffect(() => { if (a) ANEIS_VISTOS = true; }, [!a]);
   const [verConta, setVerConta] = useState(false); // de onde vem o saldo em caixa // anel tocado: mostra a porcentagem no meio
@@ -14404,9 +14368,10 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
         </g>
         {sel && (() => { const x = aneis.find((y) => y.k === sel); return x ? <text x="66" y="70.5" textAnchor="middle" className="hj-anel-pc" fill={x.cor}>{Math.round(x.p * 100)}%</text> : null; })()}
       </svg>
-      <div className="hj-aneis-leg">
+      <div className={"hj-aneis-leg" + (falta && falta.tem ? " com-falta" : "")}>
+        {falta && falta.tem && <div className="hj-fal-t" aria-hidden="true"><span /><span>Até hoje</span><span>Ainda falta</span></div>}
         {aneis.map((x) => (
-          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} /><span className="hj-leg-n">{x.nome}{x.fixo && <small>{x.fixo}</small>}</span></span><b className="mono"><CountUp chave={"anel-" + x.k} value={Math.round(x.v)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b>{sel === x.k && x.sub && <em>{x.sub}</em>}</button>
+          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} /><span className="hj-leg-n">{x.nome}{x.fixo && !(falta && falta.tem) && <small>{x.fixo}</small>}</span></span><b className="mono"><CountUp chave={"anel-" + x.k} value={Math.round(x.v)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b>{falta && falta.tem && <span className="hj-fal" data-falta={x.k}>{falta[x.k] ? <><b className="mono">{fmtRedondo(falta[x.k].v)}</b>{falta[x.k].atr ? <small className="atr">{fmtRedondo(falta[x.k].atr)} atrasado</small> : falta[x.k].sub ? <small>{falta[x.k].sub}</small> : null}</> : null}</span>}{sel === x.k && x.sub && !(falta && falta.tem) && <em>{x.sub}</em>}</button>
         ))}
       </div>
       </div>
@@ -14595,7 +14560,7 @@ function QuemTeDeve({ grupos = [], siglas = {}, onCobrar, onVer }) {
 }
 // o mês em barras, semana a semana (entrou x saiu); "Abrir" mostra a tabela com o que caiu e o que foi pago
 // 30/12/2026: cor cheia = já caiu ou já foi pago; cor clara = ainda falta (antes o atrasado aparecia como "entrou")
-function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth, titulo = "", investido = 0, children = null }) {
+function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth, titulo = "", children = null }) {
   const [ab, setAb] = useState(false);
   const [sel, setSel] = useState(null);
   const { sem, ehMes, corte } = semanasDoMes(fluxoDia, viewYear, viewMonth);
@@ -14633,7 +14598,7 @@ function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth, titulo = "", investi
           ))}
         </div>
       </div>
-      {ab && <div className="sb-tab"><DFluxo investido={investido} fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} /></div>}
+      {ab && <div className="sb-tab"><DFluxo fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} /></div>}
       {children}
     </section>
   );
@@ -14942,6 +14907,12 @@ function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = nu
     receber: Math.max(0, curStats.net - jaCaiuH), nReceber: juntarPag(monthIncomeItems.filter((i) => !i.recebido)).length, pagar: totalPendingExpenses, nPagar: monthExpenseItems.filter((e) => !e.paid).length,
     ir: { hora: () => setActiveTab("faturamento"), imposto: () => setActiveTab("contabilidade"), patrimonio: () => setActiveTab("investimentos"), meta: () => setActiveTab("metas"), receber: () => setActiveTab("faturamento"), pagar: () => setActiveTab("despesas"), despesas: () => setActiveTab("despesas"), receitas: () => setActiveTab("faturamento"), investido: () => setActiveTab("investimentos"), sobra: () => setActiveTab("despesas"), carteiraDia: () => setActiveTab("investimentos"), feitos: () => setActiveTab("calendario"), folgaDia: () => onCaixa && onCaixa() } };
   const aneisMes = { recebido: jaCaiuH, previsto: curStats.net, pagas: monthExpenseItems.filter((e) => e.paid).reduce((a, e) => a + (Number(e.amount) || 0), 0), contas: monthExpenseItems.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, curStats.invested || 0), nPagas: monthExpenseItems.filter((e) => e.paid).length, nContas: monthExpenseItems.length };
+  // Início do computador (30/12/2026): ao lado do que já caiu e já foi pago, o que ainda falta; sem conta de sobra (o João achou confusa)
+  const faltaMes = (() => {
+    const v = Math.max(0, aneisMes.previsto - aneisMes.recebido), c = Math.max(0, aneisMes.contas - aneisMes.pagas), nC = aneisMes.nContas - aneisMes.nPagas, h = todayStr();
+    const atr = monthIncomeItems.filter((x) => !x.recebido && x.dateIso && x.dateIso < h && !emCalma(x.dateIso, h)).reduce((t, x) => t + (Number(x.net) || 0), 0);
+    return { tem: v > 0.5 || c > 0.5, rec: v > 0.5 ? { v, atr: atr > 0.5 ? atr : 0 } : null, pag: c > 0.5 ? { v: c, sub: nC + (nC === 1 ? " conta" : " contas") } : null };
+  })();
   // de onde vem o saldo em caixa: o que sobrou antes deste mês + o que caiu − pagas − investido no mês
   const contaSaldo = (() => {
     const rec = aneisMes.recebido || 0, pag = aneisMes.pagas || 0, inv = aneisMes.investido || 0; // no Simples também: o saldo em caixa desconta o investido, então a conta mostra a linha quando houver
@@ -14965,7 +14936,7 @@ function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = nu
       <HojeAneis folga={ehMesAtual ? caixaPrev : null} onFolga={() => onCaixa && onCaixa()} a={aneisMes} simples={simples} atual={ehMesAtual} conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
       {!comeco && confirmarHj}
       {ehMesAtual && <QuemTeDeve grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} />}
-      {totalDados > 0 && <SemanaBarras investido={curStats.invested || 0} fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} />}
+      {totalDados > 0 && <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} />}
       {ehMesAtual && totalDados > 0 && onSemana && <SemanaCard onAbrir={onSemana} sub={semanaSub} />}
       {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
       {ehMesAtual && !comeco && (simples ? (convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />) : <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")}>{convite ? <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} /> : null}</LembreteCarteira>)}
@@ -15047,13 +15018,12 @@ function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = nu
         {guia}
         <div className="dhero dh2" id="pc-hero">
           <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp chave="pc-saldo" value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
-          <div className="dh2-b"><div className="dh2-t"><span>{MONTHS_PT[viewMonth]}{ehMesAtual ? " até hoje" : " de " + viewYear}</span></div><HojeAneis a={aneisMes} simples={false} /></div>
-          <div className="dh2-c"><FluxoSobra a={aneisMes} investido={curStats.invested || 0} atrasado={monthIncomeItems.filter((x) => !x.recebido && x.dateIso && x.dateIso < todayStr()).reduce((t, x) => t + (Number(x.net) || 0), 0)} mes={MONTHS_PT[viewMonth].toLowerCase()} quando={ehMesAtual ? 0 : new Date(viewYear, viewMonth, 1) < new Date() ? -1 : 1} /></div>
+          <div className="dh2-b"><div className="dh2-t"><span>{MONTHS_PT[viewMonth]}{ehMesAtual ? "" : " de " + viewYear}</span></div><HojeAneis a={aneisMes} falta={faltaMes} simples={false} /></div>
         </div>
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
         {extrasDesk}
         <div className="dgrid dh2-g" style={{ gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", alignItems: "start" }}>
-          <SemanaBarras investido={curStats.invested || 0} fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} titulo="O dinheiro do mês, semana a semana">{ehMesAtual && deve.length > 0 ? <QuemTeDeveLista grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} /> : null}</SemanaBarras>
+          <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} titulo="O dinheiro do mês, semana a semana">{ehMesAtual && deve.length > 0 ? <QuemTeDeveLista grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} /> : null}</SemanaBarras>
           <div className="card dh2-dir">{confirmarHj}<div className="dh2-px"><div className="sd-cab"><h3>Próximos lançamentos</h3><button type="button" className="link-btn" onClick={() => setActiveTab("despesas")}>Ver o mês<IconChevronRight size={14} /></button></div><DProximos incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} max={confirmarHj ? 4 : 7} onVer={() => setActiveTab("despesas")} /></div></div>
         </div>
         <DGrid>
