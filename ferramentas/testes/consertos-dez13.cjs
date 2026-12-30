@@ -92,12 +92,13 @@ const FOTOS = process.argv.includes('fotos');
     await irPara(q, 'calendario'); await q.waitForTimeout(500); await clicarDia(14);
     await q.evaluate(() => { const b = [...document.querySelectorAll('.dia-it .dia-row')].find((x) => /Diarismo Hospital Norte/.test(x.textContent)); b && b.click(); }); await q.waitForTimeout(400);
     await q.evaluate(() => { const b = document.querySelector('[data-editar-cargo]'); b && b.click(); }); await q.waitForTimeout(400);
-    await q.evaluate(() => { const b = document.querySelector('.dia-cargo-form .plf-mais'); b && b.click(); }); await q.waitForTimeout(400);
+    await q.evaluate(() => { const b = document.querySelector('.dia-cargo-form [data-ve="cai"]'); b && b.click(); }); await q.waitForTimeout(400);
     ok(await q.evaluate(() => { const g = document.querySelector('.dia-cargo-form .pz.meses'); if (!g) return false; const tops = new Set([...g.children].map((c) => Math.round(c.getBoundingClientRect().top))); return g.children.length === 5 && tops.size === 1; }), `${larg}: "O mês trabalhado cai quando?" numa linha só, 5 botões`);
     ok(!(await apertado()).length, `${larg}: botões do cargo sem texto apertado`, JSON.stringify(await apertado()));
+    await q.click('.dia-cargo-form [data-ve="escala"]'); await q.waitForTimeout(300); ok(!(await apertado()).length, `${larg}: escala sem texto apertado`);
     ok(await q.evaluate(() => [...document.querySelectorAll('.dia-cargo-form .esc-sum-b b')].every((b) => b.getBoundingClientRect().height < 26)), `${larg}: cada período da escala com o dia numa linha só`);
     ok(await q.evaluate(() => { const f = document.querySelector('.dia-cargo-form .mini-form'); const c = getComputedStyle(f); return c.borderTopWidth === '0px' && c.paddingLeft === '0px'; }), `${larg}: edição do cargo sem caixa dentro de caixa`);
-    if (FOTOS) { await q.evaluate(() => { const e = document.querySelector('.dia-cargo-form .vf-liq') || document.querySelector('.dia-cargo-form .plf-mais'); e.scrollIntoView({ block: 'start' }); }); await q.waitForTimeout(300); await q.screenshot({ path: path.join(__dirname, `../saida/conserto-cargo-${larg}.png`) }); }
+    if (FOTOS) { await q.evaluate(() => { const e = document.querySelector('.dia-cargo-form .ve-l'); e.scrollIntoView({ block: 'start' }); }); await q.waitForTimeout(300); await q.screenshot({ path: path.join(__dirname, `../saida/conserto-cargo-${larg}.png`) }); }
     await q.evaluate(() => document.querySelector('.dia-cargo-form [data-escala="c"] .esc-sum-b').click()); await q.waitForTimeout(300);
     const fq = await q.evaluate(() => [...document.querySelectorAll('.dia-cargo-form .esc-rep option')].map((o) => o.value).join(','));
     ok(fq === '1,2,3,4', `${larg}: escala nova sem "Mensal" e com "A cada 4 semanas"`, fq);

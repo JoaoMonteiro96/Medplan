@@ -30,7 +30,7 @@ const OUT = path.join(__dirname, '..', 'saida');
     const temForm = await p.evaluate(() => !!document.querySelector('.dia-cargo-form #cargo-form'));
     if (!temForm) falhas.push('não abriu a edição do cargo');
     else {
-      await p.fill('.dia-cargo-form .plf-campo input[inputmode="numeric"]', '2222200'); await p.waitForTimeout(200);
+      await p.click('.dia-cargo-form [data-ve="valor"]'); await p.fill('.dia-cargo-form .plf-campo input[inputmode="numeric"]', '2222200'); await p.waitForTimeout(200);
       await p.evaluate(() => document.querySelector('.dia-cargo-form').scrollIntoView({ block: 'center' })); await p.waitForTimeout(200);
       await p.screenshot({ path: path.join(OUT, 'cargo-dia-2.png') });
       await p.evaluate(() => { const b = [...document.querySelectorAll('.dia-cargo-form button')].find((x) => /Salvar/.test(x.textContent)); b.click(); }); await p.waitForTimeout(700);

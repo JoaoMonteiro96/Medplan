@@ -82,7 +82,7 @@ ok(!(await p.locator('#rc-lugares').count()), `${L}: sem o botão "Hospitais e c
     if (FOTOS) await p.addStyleTag({ content: '.aviso{display:none!important}' });
     // edita o hospital dentro da linha dele
     if (!(await p.locator('[data-partes="Hospital Central"]').count())) await p.click('#fat-plantoes [data-abre-pl="Hospital Central"]'); await p.waitForTimeout(250); await p.locator('[data-ed-hosp="Hospital Central"]').scrollIntoViewIfNeeded(); await foto('3-hospital');
-    await p.click('[data-ed-hosp="Hospital Central"]'); await p.waitForTimeout(300); await p.fill('[data-partes="Hospital Central"] .mini-form input', 'Hospital Central Norte'); if (FOTOS) { await p.evaluate(() => { document.querySelector('#hosp-form').scrollIntoView(); scrollBy(0, -120); }); await p.screenshot({ path: path.join(DIR, `${W}-${tema}-4-editar.png`) }); }
+    await p.click('[data-ed-hosp="Hospital Central"]'); await p.waitForTimeout(300); if (FOTOS) { await p.evaluate(() => { document.querySelector('#hosp-form').scrollIntoView(); scrollBy(0, -120); }); await p.screenshot({ path: path.join(DIR, `${W}-${tema}-4a-lista.png`) }); } await p.click('#hosp-form [data-ve="nome"]'); await p.fill('[data-partes="Hospital Central"] .mini-form input', 'Hospital Central Norte'); if (FOTOS) { await p.evaluate(() => { document.querySelector('#hosp-form').scrollIntoView(); scrollBy(0, -120); }); await p.screenshot({ path: path.join(DIR, `${W}-${tema}-4-editar.png`) }); }
     await p.locator('[data-partes="Hospital Central"] .mini-form button', { hasText: 'Salvar' }).click(); dd = await dados();
     ok(dd.vinculos.find((v) => v.id === 'v3').nome === 'Hospital Central Norte' && /Hospital Central Norte/.test(await linhaDe('Hospital Central Norte')), `${L}: muda o nome do hospital tocando nele`);
     // o cargo: toca e edita, também o que não tem nada no mês
@@ -128,6 +128,7 @@ ok(!(await p.locator('#rc-lugares').count()), `${L}: sem o botão "Hospitais e c
     ok(dd.vinculos.find((v) => v.id === 'c9').recebidoMonths[ant] === true && !dd.vinculos.find((v) => v.id === 'c9').recebidoMonths[mk] && a2 && !a2.l.some((x) => /Coordenação/.test(x)), `${L}: Recebi no salário antigo marca só aquele mês e a linha sai`);
     // cargo como sócio com imposto informado: o campo diz que é o valor antes do imposto
     await p.evaluate(() => document.querySelector('#fat-plantoes [data-sec="cg"] .pl-it[data-grupo="Coordenação Clínica Sul"] .pl-t').click()); await p.waitForTimeout(500);
+    await p.evaluate(() => { const b = document.querySelector('#cargo-form [data-ve="valor"]'); b && b.click(); }); await p.waitForTimeout(250);
     const rot = await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-ed .plf-l, #fat-plantoes .pl-ed label')].map((x) => x.textContent).join(' | '));
     ok(/Valor antes do imposto, por mês/.test(rot) && !/Quanto cai no Pix por mês/.test(rot), `${L}: sócio com imposto informado: "Valor antes do imposto, por mês"`);
     ok(!erros.length, `${L}: sem erro na página ${erros.slice(0, 2).join(' | ')}`);

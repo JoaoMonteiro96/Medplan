@@ -17,7 +17,7 @@ const OUT = path.join(__dirname, '..', 'saida');
   if (await p.$('#gaveta-todo-mes .fg-h')) { await p.click('#gaveta-todo-mes .fg-h'); await p.waitForTimeout(300); }
   if (await p.$('#fat-plantoes .pl-mais')) { await p.click('#fat-plantoes .pl-mais'); await p.waitForTimeout(300); } // recebidos ficam depois dos que faltam
   await p.evaluate(() => { const g = [...document.querySelectorAll('#gaveta-todo-mes .fg-h')].find((b) => /Diarismo Hospital Norte/.test(b.textContent) && !b.closest('#gaveta-todo-mes > .fg-h')); if (g) g.click(); }); await p.waitForTimeout(300);
-  const ok = await p.evaluate(() => { const b = document.querySelector('[aria-label="Editar Diarismo Hospital Norte"]'); if (b) b.click(); return !!b; }); await p.waitForTimeout(400);
+  const ok = await p.evaluate(() => { const b = document.querySelector('[aria-label="Editar Diarismo Hospital Norte"]'); if (b) b.click(); return !!b; }); await p.waitForTimeout(400); await p.evaluate(() => { const b = document.querySelector('#cargo-form [data-ve="valor"]'); b && b.click(); }); await p.waitForTimeout(300);
   if (!ok) { falhas.push('não achou o botão de editar o cargo'); }
   else {
     const campo = await p.evaluateHandle(() => { const f = document.querySelector('#cargo-form, .fz-ed form, .fz-ed'); return [...f.querySelectorAll('input')].find((i) => i.inputMode === 'numeric' && /22\.000/.test(i.value)); });
@@ -29,7 +29,7 @@ const OUT = path.join(__dirname, '..', 'saida');
     const mk = new Date().toISOString().slice(0, 7);
     if (!v.valorMes || v.valorMes[mk] !== 24200 || Number(v.valorMensal) !== 22000) falhas.push('não gravou só este mês: ' + JSON.stringify({ vm: v.valorMes, base: v.valorMensal, valores: v.valores }));
     // depois, mudar para "Todos os meses" apaga o mês mudado antes
-    await p.evaluate(() => { const b = document.querySelector('[aria-label="Editar Diarismo Hospital Norte"]'); if (b) b.click(); }); await p.waitForTimeout(400);
+    await p.evaluate(() => { const b = document.querySelector('[aria-label="Editar Diarismo Hospital Norte"]'); if (b) b.click(); }); await p.waitForTimeout(400); await p.click('#cargo-form [data-ve="valor"]'); await p.waitForTimeout(300);
     const c2 = await p.evaluateHandle(() => { const f = document.querySelector('#cargo-form, .fz-ed form, .fz-ed'); return [...f.querySelectorAll('input')].find((i) => i.inputMode === 'numeric' && /\d\.\d{3},/.test(i.value)); });
     if (!c2.asElement()) falhas.push('não reabriu o cargo');
     else {

@@ -190,7 +190,7 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   await pg.waitForTimeout(400); return cl(`[data-ed-hosp="${nome}"]`); }, gav = await abreFicha(A.p, 'Hospital São Lucas'); await A.p.waitForTimeout(500);
     if (!gav) ok(false, 'Ficha do hospital: não achei "Hospitais e cargos"');
     else {
-      await prazo(A.p, 60, '.fz-ed'); await A.p.waitForTimeout(300);
+      await A.p.click('#hosp-form [data-ve="cai"]'); await A.p.waitForTimeout(300); await prazo(A.p, 60, '.fz-ed'); await A.p.waitForTimeout(300);
       await A.p.evaluate(() => { const b = [...document.querySelectorAll('.fz-ed button')].find((x) => /Salvar alterações/.test(x.textContent)); if (b) b.click(); }); await A.p.waitForTimeout(600);
       const d = await guardado(A.p), h2 = d.vinculos.find((v) => v.id === 'h2');
       ok(h2.prazoPadrao === -1000010 && h2.fixos[0].prazo === -1000010 && olha(d, 'z1') === '-1000010 2027-04-10' && olha(d, 'z0') === '30 2027-03-03', 'Ficha do hospital: o prazo novo vai para a repetição e para os a receber (repetição: ' + h2.fixos[0].prazo + ')');
