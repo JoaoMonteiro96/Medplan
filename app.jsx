@@ -11453,10 +11453,10 @@ button.sd-ev{cursor:pointer}
 :root:root .app .sem-card{border:1.5px solid transparent;background:linear-gradient(var(--surface),var(--surface)) padding-box,linear-gradient(120deg,#C4B5FD,#86EFAC) border-box}
 /* --- Plantões (celular): abas no verde, resumo com anel, calendário com título, próximos e por hospital --- */
 @media (max-width:720px){
-:root:root .app.app .pg-tit+.grp-seg{background:rgba(0,0,0,.22);box-shadow:none;border-radius:13px;padding:3px;margin-bottom:16px}
-:root:root .app.app .pg-tit+.grp-seg button{color:#B9D7C8;border-radius:10px;font-size:13px}
-:root:root .app.app .pg-tit+.grp-seg button.on{background:#fff;color:#0B3D2E;box-shadow:0 2px 6px rgba(0,0,0,.18)}
-:root[data-theme="dark"]:root .app.app .pg-tit+.grp-seg button.on{background:#E8EFEB;color:#0B3D2E}
+:root:root .app.app .pg-tit+.grp-seg,:root:root .app.app .pg-tit~.ct>.grp-seg:first-child{background:rgba(0,0,0,.22);box-shadow:none;border-radius:13px;padding:3px;margin-bottom:16px}
+:root:root .app.app .pg-tit+.grp-seg button,:root:root .app.app .pg-tit~.ct>.grp-seg:first-child button{color:#B9D7C8;border-radius:10px;font-size:13px}
+:root:root .app.app .pg-tit+.grp-seg button.on,:root:root .app.app .pg-tit~.ct>.grp-seg:first-child button.on{background:#fff;color:#0B3D2E;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+:root[data-theme="dark"]:root .app.app .pg-tit+.grp-seg button.on,:root[data-theme="dark"]:root .app.app .pg-tit~.ct>.grp-seg:first-child button.on{background:#E8EFEB;color:#0B3D2E}
 :root:root .app.app .page>.pg-zona[data-t="calendario"],:root:root .app.app .page>.pg-zona[data-t="faturamento"]{--zh:232px}
 }
 :root .app .pl-res{display:flex;align-items:center;gap:16px;padding:16px 18px;margin-bottom:12px}
@@ -11574,6 +11574,20 @@ button.sd-ev{cursor:pointer}
 :root:root .app #desp-cat .donut-wrap{flex-direction:column}
 :root:root .app #desp-cat .donut-wrap>div:last-child{width:100%;flex:none}
 }
+/* --- Investimentos e Impostos (celular): abas no verde --- */
+@media (max-width:720px){
+:root:root .app.app .inv-abas-topo{margin:0 -16px 12px;padding:0;border:0;display:block}
+:root:root .app.app .inv-abas-topo .subtabs.inv-tabs{background:none;border:0;border-radius:0;padding:0 16px!important;gap:6px;width:100%;order:0;scroll-padding:0 16px;-webkit-mask-image:none;mask-image:none}
+:root:root .app.app .inv-abas-topo .inv-tabs .subtab{flex:0 0 auto;flex-direction:row;min-width:0;height:34px;padding:0 14px;border:0;border-radius:17px;background:none;color:#CFE5DA;font:600 13px/1 Inter,sans-serif;box-shadow:none}
+:root:root .app.app .inv-abas-topo .inv-tabs .subtab.active{background:#fff;color:#0B3D2E;border:0}
+:root[data-theme="dark"]:root .app.app .inv-abas-topo .inv-tabs .subtab.active{background:#E8EFEB;color:#0B3D2E}
+:root:root .app.app .page>.pg-zona[data-t="investimentos"]{--zh:236px}
+:root:root .app.app .inv-novo-cel{flex:none;display:inline-flex;align-items:center;gap:6px;height:46px;padding:0 14px;border:0;border-radius:14px;background:#BEF264;color:#14321F;font:700 14px/1 Inter,sans-serif;cursor:pointer}
+:root:root .app.app .inv-novo-cel:active{scale:.97}
+:root:root .app.app .inv-novo-cel:focus-visible{outline:2px solid #fff;outline-offset:2px}
+:root:root .app.app .page>.pg-zona[data-t="contabilidade"]{--zh:232px}
+}
+@media (max-width:380px){:root:root .app.app .inv-novo-cel{width:46px;padding:0;justify-content:center}:root:root .app.app .inv-novo-cel span{display:none}}
 /* ===== D-FIM ===== */
 `}</style>
 
