@@ -85,9 +85,8 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
       const d = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).vinculos.filter((v) => v.cobrarWhats).map((v) => v.cobrarWhats));
       ok(d.length === 1 && d[0] === '11987654321', 'Salvar na janela Cobrar não guardou: ' + JSON.stringify(d));
       ok(await p.$('#cob-num-editar') && await p.$('#cobrar-sheet'), 'depois de salvar, a janela devia continuar aberta com Editar');
-      // tom da mensagem (14/12/2026): Cordial, Direto e Firme trocam o texto
-      ok(await p.$('#cob-tom [data-tom="firme"]'), 'janela Cobrar sem o tom da mensagem');
-      if (await p.$('#cob-tom [data-tom="firme"]')) { const t0 = await p.inputValue('#cob-txt'); await p.click('#cob-tom [data-tom="firme"]'); await p.waitForTimeout(200); const t1 = await p.inputValue('#cob-txt'); ok(t1 !== t0 && /em atraso/.test(t1) && /até amanhã/.test(t1), 'tom Firme não trocou o texto: ' + t1.slice(0, 80)); if (process.argv[2] === 'fotos') await p.screenshot({ path: 'ferramentas/saida/levas/cobranca-firme.png' }); await p.click('#cob-tom [data-tom="cordial"]'); await p.waitForTimeout(200); }
+      // dois modelos só (30/12/2026): o pronto, em tom técnico, e o da pessoa
+      ok(/^Prezados, consta/.test(await p.inputValue('#cob-txt')) && await p.locator('#cob-modelo button').count() === 2 && !(await p.$('#cob-tom')), 'a cobrança devia ter só Modelo pronto e Escrever a minha');
       if (process.argv[2] === 'fotos') await p.screenshot({ path: 'ferramentas/saida/cobranca-whats-janela.png' });
       await p.click('#cob-enviar'); await p.waitForTimeout(400);
       const u = await p.evaluate(() => window.__abriu);
@@ -108,7 +107,7 @@ const { servidor, abrirApp, irPara, sobra } = require('../comum.cjs');
         if (process.argv[2] === 'fotos') await p.screenshot({ path: 'ferramentas/saida/cobranca-email-janela.png' });
         await p.click('#cob-enviar'); await p.waitForTimeout(400);
         const m = await p.evaluate(() => window.__abriu);
-        ok(m.length === 1 && /^mailto:financeiro@upanorte\.com\.br\?subject=Pagamento%20de%20plant%C3%A3o%20em%20aberto&body=Ol%C3%A1/.test(m[0]), 'Enviar por e-mail devia abrir o e-mail com assunto e mensagem: ' + JSON.stringify(m).slice(0, 160));
+        ok(m.length === 1 && /^mailto:financeiro@upanorte\.com\.br\?subject=Pagamento%20de%20plant%C3%A3o%20em%20aberto&body=Prezados/.test(m[0]), 'Enviar por e-mail devia abrir o e-mail com assunto e mensagem: ' + JSON.stringify(m).slice(0, 160));
         // a escolha fica: abrir de novo já vem em E-mail
         await p.waitForTimeout(500);
         await p.evaluate(() => { const b = [...document.querySelectorAll('.pl-cob, button')].find((x) => x.offsetParent && /^Cobrar$/.test((x.innerText || '').trim())); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } }); await p.waitForTimeout(600);
