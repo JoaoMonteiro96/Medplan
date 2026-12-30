@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { jaTrabalhado, emCalma, comCentavos, ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { Av, jaTrabalhado, emCalma, comCentavos, ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -425,7 +425,7 @@ function QuemDeve({ itens = [], tarde = [], hojeIso, onCobrar }) {
 // Celular e computador: total que falta, quanto já passou do dia, barra por tempo de atraso e um hospital por linha;
 // tocar no hospital abre o que falta cair, com "Recebi" em cada um e "Cobrar".
 const QD_FX = [["No prazo", (d) => d <= 0], ["1 a 30 dias", (d) => d >= 1 && d <= 30], ["31 a 60 dias", (d) => d >= 31 && d <= 60], ["Mais de 60 dias", (d) => d > 60]];
-function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe }) {
+function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe, siglas = {} }) {
   const [ab, setAb] = useState(null);
   const dm = (iso) => fmtDatePt(iso).slice(0, 5);
   const mapa = new Map();
@@ -449,7 +449,7 @@ function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe }) {
   const linha = (o) => { const aberto = ab === o.k, atr = o.tot - o.v[0], f = faixa(o.pior), n = o.n; return (
           <div className="qdt-h" key={o.k} data-grupo={o.nome}>
             <button type="button" className="qdt-cab" aria-expanded={aberto} onClick={() => setAb(aberto ? null : o.k)}>
-              <span className="legend-dot" style={{ background: o.cor }} />
+              <Av cor={o.cor} sigla={siglas[o.k]} nome={o.nome} />
               <span className="qdt-nm"><b>{o.nome}</b><small>{n} a receber · {o.pior > 0 ? <em className={"qdt-a" + f}>atrasado há {o.pior} {o.pior === 1 ? "dia" : "dias"}</em> : demora[o.k] && o.prox ? "cai " + dm(o.prox) : "no prazo"}</small>{demora[o.k] && <span className="qdt-tarde" data-tarde={demora[o.k].meses}>Paga {demora[o.k].meses} meses depois{demora[o.k].dia ? `, dia ${demora[o.k].dia}` : ""}</span>}</span>
               <b className="qdt-v mono">{fmtBRL(o.tot)}</b>
               <span className="qdt-seta" aria-hidden="true"><IconChevronDown size={18} /></span>
@@ -485,7 +485,7 @@ function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe }) {
       {(L2.length > 0 || semNada.length > 0) && <section className="card qdt-lista" id="qdt-tarde">
         <h3>Pagam com atraso</h3>
         {L2.map(linha)}
-        {semNada.map((t) => <div className="qdt-h" key={t.vid} data-grupo={t.nome}><div className="qdt-cab parado"><span className="legend-dot" style={{ background: t.cor }} /><span className="qdt-nm"><b>{t.nome}</b><small>{t.prox ? "próximo cai " + dm(t.prox) : "nada a receber"}</small><span className="qdt-tarde" data-tarde={t.meses}>Paga {t.meses} meses depois{t.dia ? `, dia ${t.dia}` : ""}</span></span></div></div>)}
+        {semNada.map((t) => <div className="qdt-h" key={t.vid} data-grupo={t.nome}><div className="qdt-cab parado"><Av cor={t.cor} sigla={siglas[t.vid]} nome={t.nome} /><span className="qdt-nm"><b>{t.nome}</b><small>{t.prox ? "próximo cai " + dm(t.prox) : "nada a receber"}</small><span className="qdt-tarde" data-tarde={t.meses}>Paga {t.meses} meses depois{t.dia ? `, dia ${t.dia}` : ""}</span></span></div></div>)}
       </section>}
     </div>
   );

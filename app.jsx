@@ -1365,7 +1365,7 @@ function SvgBarChart({ data, height = 200, color = TEAL, negativeColor = BRICK, 
           const y = v >= 0 ? zeroY - h : zeroY;
           return (
             <g key={i}>
-              <rect className="bar-anim" x={x} y={y} width={barW} height={h} rx="4" fill={v >= 0 ? color : negativeColor} opacity={active !== null && active !== i ? 0.32 : 1} style={{ transformOrigin: v >= 0 ? "50% 100%" : "50% 0%", animationDelay: `${i * 0.03}s` }} />
+              <rect className="bar-anim" x={x} y={y} width={barW} height={h} rx="6" fill={v >= 0 ? color : negativeColor} opacity={active !== null ? (active !== i ? 0.32 : 1) : i < n - 1 && v >= 0 ? 0.55 : 1} style={{ transformOrigin: v >= 0 ? "50% 100%" : "50% 0%", animationDelay: `${i * 0.03}s` }} />
               <text x={x + barW / 2} y={height - 8} textAnchor="middle" fontSize="10" fill={active === i ? "#1F2D3A" : "#8FA3A0"} fontWeight={active === i ? 700 : 400} className="eixo-x">{d[labelKey]}</text>
               <rect x={padL + slot * i} y="0" width={slot} height={height} fill="transparent" style={{ cursor: "pointer" }} onMouseEnter={() => setActive(i)} onClick={() => click(i)} />
             </g>
@@ -1856,8 +1856,16 @@ function useJanelasVivas() {
 // "R$ 91.897,50" com os centavos menores e mais claros
 function comCentavos(txt) {
   if (typeof txt !== "string") return txt;
-  const m = txt.match(/^(.*\d)(,\d{2})(\D*)$/);
-  return m ? <>{m[1]}<span className="cent">{m[2]}</span>{m[3]}</> : txt;
+  // 30/12/2026: o "R$" vem num pedaço próprio (classe rs), para ficar menor ao lado dos valores grandes; sem estilo, sai igual
+  const r = txt.match(/^([^R\d]{0,3})R\$(\s?)([\s\S]*)$/), resto = r ? r[3] : txt;
+  const m = resto.match(/^(.*\d)(,\d{2})(\D*)$/);
+  const corpo = m ? <>{m[1]}<span className="cent">{m[2]}</span>{m[3]}</> : resto;
+  return r ? <>{r[1]}<bdi className="rs">R$</bdi>{r[2]}{corpo}</> : corpo;
+}
+// selo do hospital (30/12/2026): quadrado de canto redondo com a sigla, na cor dele; sem sigla, monta pelo nome
+function Av({ cor, sigla, nome, p = false }) {
+  const s = sigla || siglaOpcoes(nome)[0] || "?";
+  return <span className={"av-h" + (p ? " p" : "") + (s.length >= 4 ? " ap" : "")} style={{ "--c": cor || "#16A34A" }} aria-hidden="true">{s}</span>;
 }
 // 25/12/2026: com "chave", o número lembra o último valor mostrado nesta abertura do app: ao voltar para a tela ele já aparece certo
 // (antes recomeçava de R$ 0 a cada volta e o saldo só se lia depois de quase meio segundo). Conta na primeira vez e quando o valor muda.
@@ -6018,6 +6026,7 @@ function App() {
     const iso = fut[0].dateIso, nomes = [...new Set(fut.map((i) => i.nome))], datas = new Set(fut.map((i) => i.dateIso));
     return { iso, total: fut.reduce((a, i) => a + i.net, 0), quem: nomes.length === 1 ? nomes[0] : nomes.length + " hospitais", quando: (datas.size > 1 ? "a partir de " : "cai dia ") + fmtDatePt(iso).slice(0, 5), mes: MONTHS_PT[Number(iso.slice(5, 7)) - 1].toLowerCase(), y: Number(iso.slice(0, 4)), m: Number(iso.slice(5, 7)) - 1 };
   })();
+  const siglasHj = useMemo(() => siglasDe(vinculos), [vinculos]);
   const hojeInfo = (() => {
     const t = new Date(), ty = t.getFullYear(), tm = t.getMonth(), hoje = todayStr(), amanha = addDaysIso(hoje, 1);
     const ehMesAtual = ty === viewYear && tm === viewMonth;
@@ -6056,8 +6065,8 @@ function App() {
     expCur.filter((e) => !e.paid && e.amount > 0).sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))).forEach((e) => { if (e.amount <= resta + 0.005) { resta -= e.amount; n++; total += e.amount; } });
     const abertas = expCur.filter((e) => !e.paid && e.amount > 0).length;
     // próximo plantão (de hoje em diante), para o bilhete da Hoje
-    const futuros = shifts.filter((x) => x.date >= hoje && !x.passado).map((x) => { const v = vinculoMap[x.vinculoId]; return { date: x.date, nome: v ? v.nome : "Plantão", cor: v ? v.cor : GOLD, horas: Number(x.hours) || 0, valor: liquidoVinc(v, x.gross), periodo: x.periodo || "" }; });
-    [[ty, tm], tm === 11 ? [ty + 1, 0] : [ty, tm + 1]].forEach(([y, m]) => vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).filter((e) => e.date >= hoje && !e.off).forEach((e) => futuros.push({ date: e.date, nome: v.nome, cor: v.cor, horas: e.hours, turno: TURNOS[e.turno] || "Escala", escala: true }))));
+    const futuros = shifts.filter((x) => x.date >= hoje && !x.passado).map((x) => { const v = vinculoMap[x.vinculoId]; return { date: x.date, nome: v ? v.nome : "Plantão", cor: v ? v.cor : GOLD, sigla: v ? siglasHj[v.id] : "", horas: Number(x.hours) || 0, valor: liquidoVinc(v, x.gross), periodo: x.periodo || "" }; });
+    [[ty, tm], tm === 11 ? [ty + 1, 0] : [ty, tm + 1]].forEach(([y, m]) => vinculos.filter((v) => v.tipo === "mensal").forEach((v) => escalaDoMes(v, y, m).filter((e) => e.date >= hoje && !e.off).forEach((e) => futuros.push({ date: e.date, nome: v.nome, cor: v.cor, sigla: siglasHj[v.id], horas: e.hours, turno: TURNOS[e.turno] || "Escala", escala: true }))));
     futuros.sort((a, b) => a.date.localeCompare(b.date) || (a.escala ? 1 : 0) - (b.escala ? 1 : 0));
     const aneis = { recebido, previsto: incCur.reduce((a, i) => a + (Number(i.net) || 0), 0), pagas, contas: expCur.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, investido) };
     // "5º de 13 no mês": a posição do próximo plantão entre os plantões do mês dele
@@ -11267,6 +11276,67 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 :root .app .ir-anos .segmented{display:flex;margin:0}
 :root .app .ir-anos .seg-btn{min-width:72px;min-height:40px;font-size:14px;font-variant-numeric:tabular-nums}
 /* ===== B-FIM ===== */
+/* ===== C-INI: visual de 30/12/2026 (mesma estrutura, pele nova) ===== */
+:root{--sombra:0 1px 0 rgba(12,26,19,.04),0 12px 32px -18px rgba(12,26,19,.18);--hair:rgba(12,26,19,.07);--raio:22px}
+:root[data-theme="dark"]{--sombra:0 1px 2px rgba(0,0,0,.3);--hair:rgba(255,255,255,.09)}
+/* cartões: canto maior, sombra funda e macia */
+:root:root .app .card,:root:root .app .kpi,:root:root .app.app .hj-aneis,:root:root .app.app .ct-hero,:root:root .app.app .dhero,:root:root .app .cfg-group,:root:root .app .anl-card{border-radius:var(--raio)}
+/* rótulos: frase normal, sem caixa alta */
+:root:root .app .hj-saldo-bt small,:root:root .app .kpi-label,:root:root .app .cx-box>small,:root:root .app .cx-box .cx-rot,:root:root .app.app .ct-hero-l,:root:root .app .hj-bl>small,:root:root .app .rot-b,:root:root .app .pat-l,:root:root .app .xl-sec b,:root:root .app .pl-sub,:root:root .app .qdt-topo .qdt-rot,:root:root .app.app .wr-main>span{font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-dim)}
+/* topo verde do celular: luz no canto e grade fina */
+@media (max-width:720px){
+:root:root .app.app .page>.pg-zona{background:radial-gradient(120% 130% at 88% -30%,#17694B 0%,#0E4A36 42%,#0B3D2E 100%);overflow:hidden}
+:root:root .app.app .page>.pg-zona::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 90%);mask-image:linear-gradient(180deg,#000,transparent 90%)}
+}
+/* selo do hospital: quadrado de canto redondo com a sigla */
+.av-h{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--c);color:#fff;font:800 12px/1 Manrope,Inter,sans-serif;letter-spacing:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);white-space:nowrap;overflow:hidden}
+.av-h.ap{font-size:10px}.av-h.p{width:32px;height:32px;border-radius:10px;font-size:10px}.av-h.p.ap{font-size:9px}
+:root .app .pl-it>.av-h{grid-column:1;grid-row:1 / span 2;align-self:center}
+@media (max-width:380px){.av-h{width:34px;height:34px;border-radius:11px;font-size:11px}.av-h.ap{font-size:9px}}
+/* valores grandes: R$ menor ao lado do número */
+:root:root .app #hoje-novo .hj-saldo b .rs,:root:root .app .ct-hero-v .rs,:root:root .app .pat-v .rs,:root:root .app .dhero-s b .rs,:root:root .app .qdt-topo b .rs{font-size:.46em;font-weight:600;color:var(--text-dim);letter-spacing:-.01em;margin-right:1px}
+:root:root .app #hoje-novo .hj-saldo b{font-weight:700;letter-spacing:-.04em}
+/* Hoje: linhas dos anéis separadas por um fio */
+:root:root .app #hoje-novo .hj-aneis-leg{gap:0}
+:root:root .app #hoje-novo .hj-aneis-leg>button{padding:9px 0;border-top:1px solid var(--hair)}
+:root:root .app #hoje-novo .hj-aneis-leg>button:first-child{border-top:0}
+:root:root .app.app .hj-aneis::before{display:none}
+/* calendário do celular: um cartão só, dias sem caixinha, fim de semana com fundo leve */
+@media (max-width:1099px){
+:root:root .app .cal-cx{background:var(--surface);border:1px solid var(--hair);border-radius:var(--raio);box-shadow:var(--sombra);padding:12px 10px 14px;margin-bottom:12px;overflow:hidden}
+:root:root .app .cal-cx .calendar-grid{gap:3px}
+:root:root .app .cal-cx .cal-cell,:root:root .app .cal-cx .cal-cell[class*="fx-"]{background:none;border:0;border-radius:12px;box-shadow:none}
+:root:root .app .cal-cx .sem-dom .cal-cell:not(.empty):nth-child(7n+1),:root:root .app .cal-cx .sem-dom .cal-cell:not(.empty):nth-child(7n),:root:root .app .cal-cx .sem-seg .cal-cell:not(.empty):nth-child(7n+6),:root:root .app .cal-cx .sem-seg .cal-cell:not(.empty):nth-child(7n){background:var(--surface-2)}
+:root:root .app .cal-cx .cal-cell.selected,:root:root .app .cal-cx .cal-cell.selected[class*="fx-"]{box-shadow:inset 0 0 0 1.5px #0B3D2E}
+:root:root .app .cal-cx .cal-cell.ferias,:root:root .app .cal-cx .cal-cell.ferias[class*="fx-"]{background:#F0F9FF}
+:root:root .app .cal-cx .cal-leg{margin:12px 4px 0;padding-top:12px;border-top:1px solid var(--hair)}
+:root:root .app .cal-cx .cal-nomes{margin:8px 4px 0!important}
+:root[data-theme="dark"] .app .cal-cx .cal-cell.selected{box-shadow:inset 0 0 0 1.5px #34D399}
+:root[data-theme="dark"] .app .cal-cx .cal-cell.ferias,:root[data-theme="dark"] .app .cal-cx .cal-cell.ferias[class*="fx-"]{background:rgba(14,165,233,.13)}
+}
+/* Contas: as três bolinhas num cartão só (celular e computador) */
+:root:root .app .cx-3{gap:0;background:var(--surface);border:1px solid var(--hair);border-radius:var(--raio);box-shadow:var(--sombra);overflow:hidden}
+:root:root .app .cx-3>.cx-box,:root:root .app .cx-3>.cx-box.cx-livre{background:none;border:0;border-radius:0;box-shadow:none;color:var(--text);padding:14px 12px 14px}
+:root:root .app .cx-3>.cx-box+.cx-box{border-left:1px solid var(--hair)}
+:root:root .app .cx-3.cx-2>.cx-livre{border-left:0;border-top:1px solid var(--hair)}
+:root:root .app .cx-3>.cx-box.on{background:var(--surface-2)}
+:root:root .app .cx-3>.cx-livre>small,:root:root .app .cx-3>.cx-livre>span{color:var(--text-dim)}
+:root:root .app .cx-3>.cx-livre>b{color:var(--verde-t)}:root:root .app .cx-3>.cx-livre.neg>b{color:#DC2626}
+@media (max-width:1099px){:root:root .app .cx-3>.cx-box b.mono{font-size:17px}}
+@media (max-width:360px){:root:root .app .cx-3>.cx-box b.mono{font-size:15px}}
+:root:root .app .cx-3>.cx-livre .cx-sinal{color:var(--text-dim)}
+.qdt-cab>.av-h{margin:0}
+/* barra de baixo: o + um pouco acima da barra */
+@media (max-width:1099px){:root:root .app .dk-novo{transform:translateY(-10px);box-shadow:0 10px 22px -8px rgba(11,61,46,.55);background:linear-gradient(180deg,#178A45,#126B36)}:root:root .app .dk-novo:active{transform:translateY(-10px) scale(.95)}
+:root:root .app .dock{box-shadow:0 14px 36px -14px rgba(12,26,19,.32),0 0 0 1px rgba(12,26,19,.05)}}
+@media (min-width:1100px){:root:root .app.app #cx-caixinhas>.cx-box.cx-box{padding:20px 22px;align-items:center;column-gap:16px;display:grid;position:relative;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto}
+:root:root .app .cx .cx-3>.cx-box .cx-anel{grid-row:1 / span 3;width:56px;height:56px;margin:0}
+:root:root .app .cx .cx-3>.cx-box small{margin:0}:root:root .app .cx .cx-3>.cx-box b.mono{font-size:24px;margin:2px 0}
+:root:root .app .cx .cx-3>.cx-box .cx-sinal{position:absolute;right:16px;top:16px}}
+/* rótulos de tabela e da barra lateral: frase normal */
+:root:root .app .dsb-lb,:root:root .app .sem-l span,:root:root .app .rc-tb thead th,:root:root .app .rc-tb thead th button,:root:root .app .an-tb thead th,:root:root .app .tbl th,:root:root .app .xl-head,:root:root .app .xl-head button,:root:root .app .donut-center span{text-transform:none;letter-spacing:0}
+:root:root .app .dsb-lb{font-size:12px;font-weight:600}
+/* ===== C-FIM ===== */
 `}</style>
 
       <div className="main">
@@ -11391,7 +11461,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
             abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
         )}
         {activeTab === "deve" && (
-          <QuemDeveTela tarde={pagamTarde()} itens={quemDeve()} hojeIso={todayStr()} desk={desk} viaDe={(id) => viaCobranca(vinculos.find((x) => x.id === id))}
+          <QuemDeveTela siglas={siglasHj} tarde={pagamTarde()} itens={quemDeve()} hojeIso={todayStr()} desk={desk} viaDe={(id) => viaCobranca(vinculos.find((x) => x.id === id))}
             onCobrar={(id) => { if (vinculos.some((v) => v.id === id)) setCobrarId(id); else avisar("Este hospital foi apagado. Não dá para cobrar por aqui."); }} />
         )}
         {activeTab === "metas" && (
@@ -11994,6 +12064,7 @@ function FaturamentoTab({
   netByVinculo, gainScope, setGainScope, history12, chartMonths, setChartMonths, goMonth, workCard, discreto, setDiscreto, desk, simples = false, onCobrar, onApagarPlantoes
 }) {
   const gv = useGv();
+  const siglasPl = useMemo(() => siglasDe(vinculos), [vinculos]);
   const [editKey, setEditKey] = useState(null);
   const [addOpen, setAddOpen] = useState(vinculos.length === 0 ? "vinculo" : null);
   const fechar = () => setEditKey(null);
@@ -12133,7 +12204,7 @@ function FaturamentoTab({
         {(verPl ? linhasPl : linhasPl.slice(0, Math.max(8, pendPl.length))).map(({ it, g, ant }) => (
           <React.Fragment key={(ant ? "ant-" : "") + it.key}>
             <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""} ${atrasadoPl(it) && onCobrar && it.vinculoId ? "tem-cob" : ""}`} data-grupo={g.nome}>
-              <span className="legend-dot" style={{ background: it.cor }} />
+              <Av cor={it.cor} sigla={it.vinculoId ? siglasPl[it.vinculoId] : ""} nome={g.nome} />
               {((tx0) => (it.partes ? <span className="pl-t">{tx0}</span> : <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{tx0}</button>))((() => { const atr = !atrasadoPl(it) ? null : emCalma(it.dateIso, hojeIso) ? " · era para cair " + fmtDatePt(it.dateIso).slice(0, 5) : <em className="conf-atr"> · atrasado</em>; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const tx = pagTxt(it), i = tx.indexOf(" · atrasado desde"); return <><b>{g.nome}</b><small className="quebra">{i > 0 ? tx.slice(0, i) : tx}{i > 0 ? <em className="conf-atr">{tx.slice(i)}</em> : null}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}</small></>; })())}
               {onCobrar && it.vinculoId && atrasadoPl(it) && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
               <b className="mono pl-v">{fmtBRL(it.net)}</b>
@@ -12826,7 +12897,7 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
       <div className="cx-3" id="cx-caixinhas">
         {caixa("recebi", "", totRec > 0 ? recebido / totRec : 0, "#16A34A", "#DCFCE7", rel > 0 ? "Vai receber" : "Recebi", semC(rel > 0 ? totRec : recebido), rel > 0 ? "previsto" : totRec > 0 ? Math.round((recebido / totRec) * 100) + "% do mês" : "nada lançado")}
         {caixa("contas", "", totContas > 0 ? pagas / totContas : 1, "#F59E0B", "#FEF3C7", rel > 0 ? "Contas" : "Paguei", semC(rel > 0 ? totContas : pagas), rel > 0 ? "previstas" : aPagar > 0.005 ? "faltam " + semC(aPagar) : totContas > 0 ? "tudo pago" : "nenhuma conta")}
-        {caixa("livre", `cx-livre ${tenho < 0 ? "neg" : ""}`, recebido > 0 ? Math.max(0, tenho) / Math.max(recebido, 1) : 0, "#6EE7B7", "rgba(255,255,255,0.15)", rel > 0 ? "Vai sobrar" : rel < 0 ? (tenho < 0 ? "Faltou" : "Sobrou") : <>Tenho agora<i className="cx-so"> em {MONTHS_PT[viewMonth].toLowerCase()}</i></>, (tenho < 0 ? "− " : "") + semC(Math.abs(tenho)), rel !== 0 ? "no mês" : aPagar > 0.005 ? "depois das contas: " + (depois < 0 ? "− " : "") + semC(Math.abs(depois)) : "para gastar ou juntar")}
+        {caixa("livre", `cx-livre ${tenho < 0 ? "neg" : ""}`, recebido > 0 ? Math.max(0, tenho) / Math.max(recebido, 1) : 0, tenho < 0 ? "#EF4444" : "#16A34A", tenho < 0 ? "#FEE2E2" : "#DCFCE7", rel > 0 ? "Vai sobrar" : rel < 0 ? (tenho < 0 ? "Faltou" : "Sobrou") : <>Tenho agora<i className="cx-so"> em {MONTHS_PT[viewMonth].toLowerCase()}</i></>, (tenho < 0 ? "− " : "") + semC(Math.abs(tenho)), rel !== 0 ? "no mês" : aPagar > 0.005 ? "depois das contas: " + (depois < 0 ? "− " : "") + semC(Math.abs(depois)) : "para gastar ou juntar")}
       </div>
     );
     const linha = (rot, v, cls = "") => <div className={`cx-dl ${cls}`}><span>{rot}</span><b className="mono">{v}</b></div>;
@@ -13722,7 +13793,7 @@ function ProximoPlantao({ p, onVer }) {
   const quando = diaRotulo(p.date);
   return (
     <button type="button" className="card hj-lin" id="proximo-plantao" onClick={onVer}>
-      <span className="hj-lin-ic" style={{ color: p.cor || "#16A34A" }}><IconClock size={20} /></span>
+      <Av cor={p.cor} sigla={p.sigla} nome={p.nome} />
       <span className="hj-lin-t"><b>{p.nome}</b><small className="pp-sub">{[`${p.escala ? "Escala" : "Plantão"} ${quando.toLowerCase()}`, per ? (p.periodo ? p.periodo + " " : "") + per.ini + " às " + per.fim : fmtHoras(p.horas), p.nMes > 1 && p.ordem > 0 ? `${p.ordem}º de ${p.nMes} no mês` : ""].filter(Boolean).map((t, i, l) => <React.Fragment key={i}>{i > 0 ? " " : ""}<span>{t}{i < l.length - 1 ? " ·" : ""}</span></React.Fragment>)}</small></span>
       {p.valor > 0 && <b className="mono hj-lin-v">{fmtCurto(p.valor)}</b>}
     </button>
@@ -14637,7 +14708,8 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
           <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>
         </div>
       )}
-      <div className={`calendar-grid cal-m-a ${desk ? "cal-desk" : ""} ${desliza ? "cal-" + desliza : ""}`} onTouchStart={onTS} onTouchEnd={onTE}>
+      <div className={`cal-cx ${desk ? "desk" : ""}`}>
+      <div className={`calendar-grid cal-m-a ${desk ? "cal-desk" : ""} ${semanaSeg ? "sem-seg" : "sem-dom"} ${desliza ? "cal-" + desliza : ""}`} onTouchStart={onTS} onTouchEnd={onTE}>
         {(semanaSeg ? WEEKDAYS_PT.slice(1).concat(WEEKDAYS_PT[0]) : WEEKDAYS_PT).map((w, i) => <div key={i} className="weekday-label">{w}</div>)}
         {cells.map((day, idx) => {
           if (!day) return <div key={idx} className="cal-cell empty" />;
@@ -14676,6 +14748,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
       {usedVinc.length > 0 && (
         <div className="legend inline cal-nomes" style={{ marginTop: 10 }}>{usedVinc.map((v) => <span key={v.id}><i style={{ background: v.cor }} />{!desk && siglas[v.id] !== String(v.nome || "").toUpperCase() && <b>{siglas[v.id]}</b>}{v.nome}</span>)}</div>
       )}
+      </div>
       {desk && resumoPc && resumoPc.length > 0 && <PlantoesResumoPc linhas={resumoPc} mes={MONTHS_PT[viewMonth] + " de " + viewYear} />}
 
       {selectedDay && (
@@ -15450,7 +15523,7 @@ if (typeof window !== "undefined") { window.__impostoVendas = impostoVendas; win
 // testes automáticos: carregam a tela de Importar antes de usar window.__mp
 if (typeof window !== "undefined") window.__carregarImportar = () => ImportTab.carregar();
 // usados pelas telas da pasta telas/
-export { parseTabelaFatura, parseFaturaFoto, refData, pdfEmFotos, ehPlanilha, textoDe, abrirContato, adiantarLeitorFoto, jaTrabalhado, emCalma, CONVITE_LINK, O_QUE_E, registrarPasso, fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, segurar, ApagarModeloSheet, turnoChave, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
+export { Av, parseTabelaFatura, parseFaturaFoto, refData, pdfEmFotos, ehPlanilha, textoDe, abrirContato, adiantarLeitorFoto, jaTrabalhado, emCalma, CONVITE_LINK, O_QUE_E, registrarPasso, fimRepeticao, ehCodigo, semCodigos, diasAntigos, prontoEntre, CampoNum, prazoAtraso, mesmaLoja, juntarPag, pagTxt, segurar, ApagarModeloSheet, turnoChave, IconClock, diasAtivos, VinculoForm, fixoDatas, fixoTxt, formaDe, siglasDe, slotNaSemana, escalaDoMes, PrazoPicker, pagEm, fmtHoras, ultimoDiaUtil, baixarCsv, tirarAcento, fmtInt, IconAjuda, IconGear, IconHome, IconWallet, IconPie, IconAno, IconFileText, AJUDA, minBRT, ASSET_DB, ASSET_NAME, AnaliseAtivo, AnexosField, BRICK, CARD_PAY_RE, CRIPTO_MAP, CRIPTO_MOEDAS, ChartTip, DGv, DISCRETO, DKpi, DonutAtivos, EXP_CATS, EXP_CAT_MAP, ExpIcon, EyeBtn, FATOR_R_MIN, FII_GRUPO, FII_SEG, FIXED_INCOME_OPTIONS, FORMA_CURTA, FormBtns, GOLD, GradeEixo, GrupoSeg, IC_TOM, INSS_TETO_2026, INVEST_RE, INV_CATEGORIES, IR_DEP_ANUAL, IR_EDU_LIMITE, IconArrowIn, IconBusca, IconCalc, IconCalendar, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDownload, IconLogo, IconPlus, IconReceipt, IconRefresh, IconSol, IconTarget, IconTrash, IconTrending, IconUpload, IconX, InteractiveDonut, Kpi, LIMITE_ISENCAO_ACOES, LimitRow, MES_LETRA, MONTHS_ABBR_PT, MONTHS_PT, ModoEscolha, MoneyInput, PALETTE, PROV_CATS, PerfBars, ProIc, RESERVE_OPTIONS, RangeTabs, Ring, SALARIO_MINIMO_2026, SALDO_ANTERIOR_RE, SvgBarChart, TEAL, _sb, abrirAnexo, addDaysIso, anlVal, apagarAnexo, avisar, b3Category, calcPresumido, calcProventos, calcSimples, catCompra, catDoBanco, chaveLoja, chaveRF, chavesRF, cleanTicker, comCentavos, computePortfolio, contabGuias, contabParams, dateStr, diaBahia, dolarHoje, ehDedutivel, ehRendaFixa, excelDate, faturaInfo, fileToTables, findB3Header, fmtBRL, fmtDatePt, fmtEixo, fmtQty, fmtRedondo, fmtUSD, guessExpCat, guessYear, impostoVendas, iniciais, invCatMeta, irAnual, juntar3, juntarConfig, lerPrint, lsGet, lsSet, monthKeyOf, normH, normTxt, notaIso, numB3, numOf, pad, parseAmountBR, parseCSV, parseNotaCorretagem, parseOFX, separarNegocios, parseStatementLines, pctTxt, pdfToLines, prefersReducedMotion, proLaboreParaFatorR, provLiquido, provUnicos, numQtd, r2, readTextSmart, registrarUso, resultadoVendas, rfGet, rendeOk, rendeTxt, rendeCurto, saiuDoGrafico, socioRetencoes, stripAcc, tdFamilia, tdNome, tickerFrom, tickerValido, todayStr, uid, useArrasto, useGv, useVoltar, valorInvBRL, vibrar };
 
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(<App />);
