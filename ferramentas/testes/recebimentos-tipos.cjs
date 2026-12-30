@@ -5,9 +5,10 @@ const path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
 const { RAIZ, servidor } = require('../comum.cjs');
 const FOTOS = process.argv.includes('fotos'), DIR = path.join(RAIZ, 'ferramentas', 'saida', 'recebimentos');
-const hoje = new Date(), pad = (n) => String(n).padStart(2, '0'), Y = hoje.getFullYear(), M = hoje.getMonth() + 1;
+// o relógio do teste fica no dia 20 do mês de hoje, para o "atrasado" caber sempre dentro do mês
+const agora = new Date(), hoje = new Date(agora.getFullYear(), agora.getMonth(), 20, 12), pad = (n) => String(n).padStart(2, '0'), Y = hoje.getFullYear(), M = hoje.getMonth() + 1;
 const mk = Y + '-' + pad(M), ant = M === 1 ? (Y - 1) + '-12' : Y + '-' + pad(M - 1), ult = new Date(Y, M, 0).getDate();
-// o dia "atrasado" é sempre 6 dias antes de hoje (ou do mês passado, no começo do mês) e o "vai cair" é o último dia do mês
+// o dia "atrasado" é 6 dias antes do dia 20 e o "vai cair" é o último dia do mês
 const atr = new Date(hoje); atr.setDate(atr.getDate() - 6); const ATR = atr.getFullYear() + '-' + pad(atr.getMonth() + 1) + '-' + pad(atr.getDate());
 const base = JSON.parse(fs.readFileSync(path.join(RAIZ, 'ferramentas', 'dados', 'teste.json'), 'utf8'));
 base.vinculos = base.vinculos.filter((v) => v.id !== 'v1');
@@ -31,9 +32,9 @@ let ruins = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA ') + m);
     const L = W + ' ' + tema, d = JSON.parse(JSON.stringify(base)); if (W >= 1100) d.contab = { ...(d.contab || {}), modoApp: 'simples' }; // no computador, a lista é a do modo Simples (o Completo tem a tabela)
     const ctx = await nav.newContext({ viewport: { width: W, height: W > 1000 ? 1000 : 915 }, isMobile: W < 721, hasTouch: W < 721, deviceScaleFactor: FOTOS ? 2 : 1, locale: 'pt-BR' });
     await ctx.route(/^https?:\/\/(?!localhost|127)/, (r) => (/functions\/v1\/proventos/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ proventos: [{ data_com: ant + '-28', pagamento: mk + '-01', valor: 1.1, tipo: 'RENDIMENTO' }] }) }) : r.abort()));
-    await ctx.addInitScript(([d, t]) => { if (localStorage.getItem('mediplan-data-v2')) return; localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-tema', t); localStorage.setItem('mediplan-guia', 'antigo'); const m = new Date().toISOString().slice(0, 7); localStorage.setItem('mediplan-resumo-visto', m); localStorage.setItem('mediplan-retro-visto', m.slice(0, 4) + '-completo'); localStorage.setItem('mediplan-ja-entrou', '1'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [d, tema]);
+    await ctx.addInitScript(([d, t]) => { if (localStorage.getItem('mediplan-data-v2')) return; localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-tema', t); localStorage.setItem('mediplan-guia', 'antigo'); const m = new Date().toISOString().slice(0, 7); localStorage.setItem('mediplan-perfil-ok', '1'); localStorage.setItem('mediplan-resumo-visto', m); localStorage.setItem('mediplan-retro-visto', m.slice(0, 4) + '-completo'); localStorage.setItem('mediplan-ja-entrou', '1'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [d, tema]);
     const p = await ctx.newPage(), erros = []; p.on('pageerror', (e) => erros.push(e.message));
-    await p.goto(s.url); await p.waitForTimeout(3200);
+    await p.clock.install({ time: hoje }); await p.goto(s.url); await p.waitForTimeout(3200);
     await p.addStyleTag({ content: '#splash{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important}' });
     if (W < 1100) { await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(600); await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Recebimentos/.test(x.textContent.trim())); b && b.click(); }); }
     else await p.evaluate(() => { const b = document.querySelector('.dsb [data-tab="faturamento"]'); b && b.click(); });
@@ -78,6 +79,46 @@ let ruins = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA ') + m);
     await p.click('#rc-lugares'); await p.waitForTimeout(300);
     const lug = await p.evaluate(() => [...document.querySelectorAll('.rc-pe .fz-out b')].map((x) => x.textContent)); ok(['Diarismo Clínica Sul', 'Hospital Central', 'Hospital São Lucas', 'UPA Norte'].every((x) => lug.includes(x)), `${L}: "Hospitais e cargos" lista todos (${lug.join(', ')})`);
     await foto('3-lugares');
+    ok(!erros.length, `${L}: sem erro na página ${erros.slice(0, 2).join(' | ')}`);
+    await ctx.close();
+  }
+  // cargo fixo que não caiu no mês passado nem neste (vídeo do João, 30/12/2026: o cargo aparecia duas vezes, sem dizer de que mês era cada linha)
+  const NM = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'], mesAnt = NM[(M + 10) % 12];
+  for (const W of [412, 690]) {
+    const L = W + ' cargo de dois meses', d = JSON.parse(JSON.stringify(base));
+    d.vinculos = d.vinculos.concat([{ id: 'c9', nome: 'Coordenação Clínica Sul', cor: '#FACC15', tipo: 'mensal', forma: 'socio', taxSocio: 15, valorMensal: 4200, diaRecebimento: 10, prazoMeses: 0, startMonth: ant, recebidoMonths: {} }]);
+    d.shifts.push(pl('v3', ant.slice(0, 4) + '-' + ant.slice(5) + '-02', 1600, ant + '-20', 0), pl('v3', ant + '-03', 1600, ant + '-20', 0));
+    const ctx = await nav.newContext({ viewport: { width: W, height: 915 }, isMobile: true, hasTouch: true, deviceScaleFactor: FOTOS ? 2 : 1, locale: 'pt-BR' });
+    await ctx.route(/^https?:\/\/(?!localhost|127)/, (r) => r.abort());
+    await ctx.addInitScript(([d]) => { if (localStorage.getItem('mediplan-data-v2')) return; localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); const m = new Date().toISOString().slice(0, 7); localStorage.setItem('mediplan-resumo-visto', m); localStorage.setItem('mediplan-retro-visto', m.slice(0, 4) + '-completo'); localStorage.setItem('mediplan-ja-entrou', '1'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [d]);
+    const p = await ctx.newPage(), erros = []; p.on('pageerror', (e) => erros.push(e.message));
+    await p.clock.install({ time: hoje }); await p.goto(s.url); await p.waitForTimeout(3200);
+    await p.addStyleTag({ content: '#splash{display:none!important}*,*::before,*::after{animation:none!important;transition:none!important}' });
+    await p.evaluate(() => document.querySelector('.dk-btn[data-tab="calendario"]').click()); await p.waitForTimeout(600); await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.offsetParent && /^Recebimentos/.test(x.textContent.trim())); b && b.click(); }); await p.waitForTimeout(1500);
+    const sec = (k) => p.evaluate((k) => { const e = document.querySelector(`#fat-plantoes [data-sec="${k}"]`); return e ? { h: e.querySelector('.rc-sec-h').innerText.replace(/\s+/g, ' '), l: [...e.querySelectorAll('.pl-it')].map((x) => x.innerText.replace(/\s+/g, ' ')) } : null; }, k);
+    const a = await sec('ant'), c = await sec('cg'), primeira = await p.evaluate(() => document.querySelector('#fat-plantoes .rc-sec').dataset.sec);
+    ok(a && primeira === 'ant' && /^De meses anteriores R\$\s6\.290/.test(a.h), `${L}: parte "De meses anteriores" no topo, com o total (${a && a.h})`);
+    const sal = a ? a.l.find((x) => /Coordenação Clínica Sul/.test(x)) || '' : '';
+    ok(new RegExp('Salário de ' + mesAnt + '( ·)? atrasado desde 10/' + ant.slice(5)).test(sal) && /R\$\s3\.570,00/.test(sal) && /Recebi/.test(sal), `${L}: o salário do mês passado diz de que mês é (${sal})`);
+    const hp = a ? a.l.find((x) => /Hospital Central/.test(x)) || '' : '';
+    ok(/2 plantões · atrasado desde 20\//.test(hp) && /R\$\s2\.720,00/.test(hp), `${L}: plantões de meses anteriores numa linha do hospital (${hp})`);
+    const noMes = c ? c.l.filter((x) => /Coordenação Clínica Sul/.test(x)) : [];
+    ok(noMes.length === 1 && /dia 10 · atrasado/.test(noMes[0]) && /^Cargos fixos R\$\s18\.020/.test(c.h), `${L}: em Cargos fixos o cargo aparece uma vez só, e o total é o do mês (${c && c.h} | ${noMes.join(' / ')})`);
+    const hc = await p.evaluate(() => { const e = document.querySelector('#fat-plantoes [data-sec="pl"] .pl-it[data-grupo="Hospital Central"]'); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
+    ok(/5 de 8 recebidos/.test(hc) && /R\$\s10\.880,00/.test(hc), `${L}: o hospital do mês não mistura os plantões de meses anteriores (${hc})`);
+    // abre os plantões antigos e marca o total; o salário antigo recebe e some da parte
+    await p.click('#fat-plantoes [data-abre-pl-ant="Hospital Central"]'); await p.waitForTimeout(300);
+    ok(await p.locator('#fat-plantoes [data-partes-ant="Hospital Central"] .pl-parte').count() === 2, `${L}: a linha de meses anteriores abre os 2 plantões`);
+    const sob = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), cort = await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes b, #fat-plantoes small, #fat-plantoes button')].filter((x) => x.offsetParent && x.children.length === 0 && x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent));
+    ok(sob === 0 && !cort.length, `${L}: nada sai para o lado e nenhum texto cortado ${cort.join(' | ')}`);
+    if (FOTOS) { await p.evaluate(() => { document.querySelector('#fat-plantoes').scrollIntoView({ block: 'start' }); scrollBy(0, -150); }); await p.waitForTimeout(200); await p.screenshot({ path: path.join(DIR, `${W}-meses-anteriores.png`) }); }
+    await p.evaluate(() => document.querySelector('#fat-plantoes .pl-it[data-ant="Coordenação Clínica Sul"] .pl-rb').click()); await p.waitForTimeout(1000);
+    const dd = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2'))), a2 = await sec('ant');
+    ok(dd.vinculos.find((v) => v.id === 'c9').recebidoMonths[ant] === true && !dd.vinculos.find((v) => v.id === 'c9').recebidoMonths[mk] && a2 && !a2.l.some((x) => /Coordenação/.test(x)), `${L}: Recebi no salário antigo marca só aquele mês e a linha sai`);
+    // cargo como sócio com imposto informado: o campo diz que é o valor antes do imposto
+    await p.evaluate(() => document.querySelector('#fat-plantoes [data-sec="cg"] .pl-it[data-grupo="Coordenação Clínica Sul"] .pl-t').click()); await p.waitForTimeout(500);
+    const rot = await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-ed .plf-l, #fat-plantoes .pl-ed label')].map((x) => x.textContent).join(' | '));
+    ok(/Valor antes do imposto, por mês/.test(rot) && !/Quanto cai no Pix por mês/.test(rot), `${L}: sócio com imposto informado: "Valor antes do imposto, por mês"`);
     ok(!erros.length, `${L}: sem erro na página ${erros.slice(0, 2).join(' | ')}`);
     await ctx.close();
   }

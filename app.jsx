@@ -2765,6 +2765,29 @@ function ApagarDiaSheet({ e, v, iguais, onApagar, onClose }) {
     </div>
   );
 }
+// Apagar cargo fixo ou receita de todo mês (30/12/2026): um mês só, daquele mês em diante ou tudo
+function ApagarCargoSheet({ q, onUm, onDiante, onTudo, onClose }) {
+  useVoltar(true, onClose);
+  useEffect(() => { const k = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); onClose(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, []);
+  const cargo = q.t === "cargo", x = q.x, mes = MONTHS_PT[Number(q.ck.slice(5)) - 1].toLowerCase(), ini = String(x.startMonth || "");
+  const vivo = (!ini || q.ck >= ini) && (!x.endMonth || q.ck <= x.endMonth) && !(x.semMes && x.semMes[q.ck]);
+  const vai = (f) => { onClose(); f(); };
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet apl" role="dialog" aria-modal="true" aria-label={"Apagar " + q.nome} id="apagar-cargo" onClick={(ev) => ev.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="sheet-title" style={{ margin: 0, padding: 0 }}>O que você quer apagar?</div>
+        <div className="apd-h"><i style={{ background: x.cor || SLATE }} />{q.nome}</div>
+        <div className="apd-ops">
+          {vivo && <button type="button" className="apd-op" data-apagar="um" onClick={() => vai(onUm)}><IconTrash size={18} /><span><b>{cargo ? `Só o salário de ${mes}` : `Só a de ${mes}`}</b><small>Os outros meses ficam.</small></span></button>}
+          {vivo && ini && q.ck > ini && <button type="button" className="apd-op" data-apagar="diante" onClick={() => vai(onDiante)}><IconTrash size={18} /><span><b>De {mes} em diante</b><small>Os meses de antes ficam.</small></span></button>}
+          <button type="button" className="apd-op" data-apagar="tudo" onClick={() => vai(onTudo)}><IconTrash size={18} /><span><b>{cargo ? "O cargo inteiro" : "A receita inteira"}</b><small>Todos os meses, inclusive os já recebidos.</small></span></button>
+        </div>
+        <button type="button" className="btn btn-ghost apd-nao" onClick={onClose}>Cancelar</button>
+      </div>
+    </div>
+  );
+}
 // Segurar um modelo (hospital ou cargo) na tela Lançar ou nos atalhos do dia (26/12/2026, pedido do João): abre "Apagar o modelo".
 // O toque comum continua igual; arrastar a fila de modelos cancela; no computador, também com o botão direito.
 let segT = null, segX = 0, segY = 0;
@@ -3908,7 +3931,10 @@ function App() {
   }, []);
   const [vinculos, setVinculos] = useState([]);
   const [shifts, setShifts] = useState([]);
-  const [presencas, setPresencas] = useState([]);
+  const [presencasT, setPresencas] = useState([]);
+  // 30/12/2026 (pedido do João): cargo "só o salário" (coordenação dentro do horário que a pessoa já faz) não tem dias nem horas. Os dias que
+  // ele já tinha ficam guardados (presencasT vai para o aparelho, a nuvem e o backup) e só não aparecem nem somam; desligando, voltam
+  const presencas = useMemo(() => { const so = new Set(vinculos.filter((v) => v && v.semHorario).map((v) => v.id)); return so.size ? presencasT.filter((p) => !p || !so.has(p.vinculoId)) : presencasT; }, [presencasT, vinculos]);
   const [extraRecurringIncomes, setExtraRecurringIncomes] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [recurringExpenses, setRecurringExpenses] = useState([]);
@@ -4073,7 +4099,7 @@ function App() {
       setSaveError(false);
     } catch (e) { setSaveError(true); }
   };
-  const dadosAgora = { vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab };
+  const dadosAgora = { vinculos, shifts, presencas: presencasT, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab };
   const dadosAgoraRef = useRef(null); dadosAgoraRef.current = loaded ? dadosAgora : null;
   useEffect(() => {
     if (!loaded) return;
@@ -4081,7 +4107,7 @@ function App() {
     if (pendSyncRef.current) { gravarAparelho(dadosAgora, true); return; }
     const t = setTimeout(() => gravarAparelho(dadosAgora, true), 400);
     return () => clearTimeout(t);
-  }, [vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab, loaded, salvarJa]);
+  }, [vinculos, shifts, presencasT, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab, loaded, salvarJa]);
   // 12/12/2026: não deu para gravar (aparelho sem espaço): avisa onde a pessoa estiver, com "Tentar de novo" (antes só aparecia em Configurações)
   useEffect(() => {
     if (!saveError) return;
@@ -4159,7 +4185,7 @@ function App() {
   const latestRef = useRef(null);
   const settersRef = useRef(null);
   latestRef.current = {
-    vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, oneOffIncomes,
+    vinculos, shifts, presencas: presencasT, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, oneOffIncomes,
     settings: { taxRateGeral, cotacoes, brapiToken, importedKeys, importLog, limits, contab },
   };
   settersRef.current = {
@@ -4421,7 +4447,7 @@ function App() {
     if (!session || !pulledRef.current) return;
     const t = setTimeout(() => pushToCloud(), 1200);
     return () => clearTimeout(t);
-  }, [vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, oneOffIncomes, taxRateGeral, cotacoes, brapiToken, importedKeys, importLog, limits, contab, session]);
+  }, [vinculos, shifts, presencasT, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, oneOffIncomes, taxRateGeral, cotacoes, brapiToken, importedKeys, importLog, limits, contab, session]);
 
   // tenta de novo quando a internet volta e atualiza ao reabrir o app
   useEffect(() => {
@@ -4636,7 +4662,7 @@ function App() {
     vinculos.filter((v) => v.tipo === "mensal").forEach((v) => {
       const d = Number(v.prazoMeses || 0);
       const ck = shiftMonthKey(mk, -d);
-      if (v.startMonth > ck || !ativoAte(v, ck)) return;
+      if (v.startMonth > ck || !ativoAte(v, ck) || (v.semMes && v.semMes[ck])) return;
       items.push({ key: "mensal-" + v.id + "-" + ck, vinculoId: v.id, forma: formaDe(v), nome: v.nome, cor: v.cor, tipo: "mensal", dateIso: dateStr(y, m, clampDay(y, m, v.diaRecebimento || 5)),
         dateLabel: d > 0 ? `dia ${v.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${v.diaRecebimento || 5} · mensal fixo`, gross: valorNoMes(v, "valorMensal", ck), net: liqMes(v, ck),
         recebido: !!(v.recebidoMonths && v.recebidoMonths[ck]), volta: taxaDoMes(v, ck) !== null ? () => setVinculos((prev) => prev.map((x) => (x.id === v.id ? { ...x, recebidoMonths: { ...x.recebidoMonths, [ck]: true }, taxaMes: { ...(x.taxaMes || {}), [ck]: v.taxaMes[ck] } } : x))) : null, toggle: () => toggleVinculoMensalRecebido(v.id, ck), removable: false, ref: { t: "vinculo", id: v.id }, marca: { t: "mensal", id: v.id, ck } });
@@ -4652,7 +4678,7 @@ function App() {
     extraRecurringIncomes.forEach((e) => {
       const d = Number(e.prazoMeses || 0);
       const ck = shiftMonthKey(mk, -d);
-      if (e.startMonth > ck || !ativoAte(e, ck)) return;
+      if (e.startMonth > ck || !ativoAte(e, ck) || (e.semMes && e.semMes[ck])) return;
       items.push({ key: "extra-" + e.id + "-" + ck, vinculoId: null, forma: e.tipoReceita === "dividendos" ? "div" : e.tipoReceita === "prolabore" ? "clt" : e.tipoReceita === "aluguel" ? "aluguel" : e.tipoReceita ? "outro" : formaDe(e), nome: e.description, cor: SLATE, tipo: "extra", dateIso: dateStr(y, m, clampDay(y, m, e.diaRecebimento || 5)),
         dateLabel: d > 0 ? `dia ${e.diaRecebimento || 5} · ref. ${refLabel(ck)}` : `dia ${e.diaRecebimento || 5} · recorrente`, gross: valorNoMes(e, "amount", ck), net: taxaDoMes(e, ck) !== null ? valorNoMes(e, "amount", ck) * (1 - taxaDoMes(e, ck) / 100) : e.tipoReceita ? liquidoReceita(e, valorNoMes(e, "amount", ck), netOf) : netOf(valorNoMes(e, "amount", ck), e.taxOverride), tipoReceita: e.tipoReceita,
         recebido: !!(e.recebidoMonths && e.recebidoMonths[ck]), toggle: () => toggleExtraIncomeRecebido(e.id, ck), removable: true, remove: () => removeExtraRecurringIncome(e.id, ck), ref: { t: "extra", id: e.id }, marca: { t: "extra", id: e.id, ck } });
@@ -4939,6 +4965,7 @@ function App() {
       v.startMonth = data.startMonth || monthKey;
       v.recebidoMonths = {};
       if (Array.isArray(data.escala) && data.escala.length) v.escala = data.escala;
+      if (data.semHorario) v.semHorario = true;
     }
     setVinculos((prev) => [...prev, v]);
     return v.id;
@@ -4952,7 +4979,7 @@ function App() {
       avisar(`Encerrado a partir de ${mesRotulo(mk)}`, () => setVinculos((prev) => prev.map((v) => { if (v.id !== id) return v; const n = { ...v }; if (antes) n.endMonth = antes; else delete n.endMonth; return n; })));
       return;
     }
-    const sv = shifts.filter((s) => s.vinculoId === id), pv = presencas.filter((p) => p.vinculoId === id);
+    const sv = shifts.filter((s) => s.vinculoId === id), pv = presencasT.filter((p) => p.vinculoId === id);
     setVinculos((prev) => prev.filter((v) => v.id !== id));
     setShifts((prev) => prev.filter((s) => s.vinculoId !== id));
     setPresencas((prev) => prev.filter((p) => p.vinculoId !== id));
@@ -4973,7 +5000,7 @@ function App() {
     if (v.id !== id) return v;
     const n = { ...v, nome: data.nome, cor: data.cor, forma: data.forma || v.forma || "pj", clt13: !!data.clt13, feriasMes: data.feriasMes === undefined ? v.feriasMes : data.feriasMes, taxOverride: taxaPropria(data.taxOverride), taxSocio: data.taxSocio === undefined ? v.taxSocio || 0 : Number(data.taxSocio) || 0 };
     if (v.tipo === "plantao") { n.prazoPadrao = Number(data.prazoPadrao) || 0; if (v.fixos && n.prazoPadrao !== Number(v.prazoPadrao || 0)) n.fixos = fixosComPrazo(v.fixos, n.prazoPadrao); }
-    else { n.prazoMeses = Number(data.prazoMeses) || 0; if (data.valorDesde !== undefined) { const c = comValorDesde(n, "valorMensal", data.valorMensal, data.valorDesde, v); delete n.valores; delete n.valorMes; Object.assign(n, c); } n.diaRecebimento = Number(data.diaRecebimento) || 5; if (Array.isArray(data.escala) && data.escala.length) n.escala = data.escala; else delete n.escala; }
+    else { n.prazoMeses = Number(data.prazoMeses) || 0; if (data.valorDesde !== undefined) { const c = comValorDesde(n, "valorMensal", data.valorMensal, data.valorDesde, v); delete n.valores; delete n.valorMes; Object.assign(n, c); } n.diaRecebimento = Number(data.diaRecebimento) || 5; if (Array.isArray(data.escala) && data.escala.length) n.escala = data.escala; else delete n.escala; if (data.semHorario !== undefined) { if (data.semHorario) n.semHorario = true; else delete n.semHorario; } }
     return n;
   }));
   // valor de receita de todo mês: valorDesde "AAAA-MM" (a partir do mês), "" (todos os meses) ou ausente (valor não mudou)
@@ -5180,6 +5207,11 @@ function App() {
       irAoMes(primeiro);
       avisar(`Cargo fixo salvo · ${d.nome}`, () => { voltaImp(); setVinculos((prev) => prev.filter((v) => v.id !== id)); setPresencas((prev) => prev.filter((p) => p.vinculoId !== id)); });
     },
+    cargoHorario: (vid, so) => {
+      const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
+      const por = (x) => setVinculos((prev) => prev.map((v) => { if (v.id !== vid) return v; const n = { ...v }; if (x) n.semHorario = true; else delete n.semHorario; return n; }));
+      por(so); avisar(so ? `${v0.nome}: só o salário` : `${v0.nome}: com dias e horas`, () => por(!so));
+    },
     cargoDias: (vid, muda, horas) => {
       const v0 = vinculos.find((v) => v.id === vid); if (!v0) return;
       const off0 = v0.escalaOff || {}, off = { ...off0 }, tirar = new Set(), novas = [], naEscala = (d) => escalaDoMes(v0, Number(d.slice(0, 4)), Number(d.slice(5, 7)) - 1).some((e) => e.date === d);
@@ -5190,7 +5222,7 @@ function App() {
       const n = Object.keys(muda).length; irAoMes(Object.keys(muda).sort()[0]);
       avisar(`${v0.nome}: ${n} ${n > 1 ? "dias mudados" : "dia mudado"}`, () => { setVinculos((prev) => prev.map((v) => (v.id === vid ? { ...v, escalaOff: off0 } : v))); setPresencas((prev) => [...prev.filter((p) => !nId.has(p.id)), ...sai]); });
     },
-    cargoEditar: (vid, d) => { const v0 = vinculos.find((v) => v.id === vid); updateVinculo(vid, d); avisar(`${d.nome}: salvo`, () => setVinculos((prev) => prev.map((v) => (v.id === vid ? v0 : v)))); },
+    cargoEditar: (vid, d) => { const v0 = vinculos.find((v) => v.id === vid); updateVinculo(vid, d); avisar(cargoSalvo(d), () => setVinculos((prev) => prev.map((v) => (v.id === vid ? v0 : v)))); },
   };
   // Apagar do calendário (23/12/2026, pedido do João): sempre pergunta "só este" ou todos do mesmo dia da semana, deste em diante.
   // Mesmo hospital, mesmo dia da semana e mesmo turno (ou da mesma repetição); os já recebidos e os passados à vista ficam.
@@ -5258,6 +5290,12 @@ function App() {
       diaRecebimento: Number(data.diaRecebimento) || 5, prazoMeses: Number(data.prazoMeses) || 0, startMonth: data.startMonth || monthKey, taxOverride: data.taxOverride === "" ? null : Number(data.taxOverride), recebidoMonths: {} }]);
   };
   // receita de todo mês: a partir de um mês, encerra (os meses de antes ficam); no 1º mês dela, apaga. Sempre com Desfazer
+  // apaga um mês só do cargo fixo ou da receita de todo mês; os outros meses ficam (30/12/2026)
+  const tirarMes = (t, id, ck, txt) => {
+    const set = t === "extra" ? setExtraRecurringIncomes : setVinculos;
+    set((prev) => prev.map((x) => (x.id === id ? { ...x, semMes: { ...(x.semMes || {}), [ck]: true } } : x)));
+    avisar(txt, () => set((prev) => prev.map((x) => { if (x.id !== id) return x; const m = { ...(x.semMes || {}) }; delete m[ck]; const n = { ...x, semMes: m }; if (!Object.keys(m).length) delete n.semMes; return n; })));
+  };
   const removeExtraRecurringIncome = (id, mk) => {
     const e0 = extraRecurringIncomes.find((e) => e.id === id); if (!e0) return;
     if (mk && e0.startMonth && mk > e0.startMonth) setExtraRecurringIncomes((prev) => prev.map((e) => e.id === id ? { ...e, endMonth: shiftMonthKey(mk, -1) } : e));
@@ -6427,7 +6465,7 @@ function App() {
   const leftover = scopedNet - scopedExpensesTotal - scopedInvested;
 
   const downloadBackup = () => {
-    const data = JSON.stringify({ vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken: "" /* o token da pessoa não vai no arquivo */, oneOffIncomes, importedKeys, importLog, limits, contab }, null, 2);
+    const data = JSON.stringify({ vinculos, shifts, presencas: presencasT, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken: "" /* o token da pessoa não vai no arquivo */, oneOffIncomes, importedKeys, importLog, limits, contab }, null, 2);
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = `mediplan-backup-${todayStr()}.json`;
@@ -6436,7 +6474,7 @@ function App() {
   // 08/12/2026: restaurar backup confere o arquivo, pergunta antes e tem Desfazer (antes apagava tudo sem perguntar, inclusive na nuvem)
   const [backupPend, setBackupPend] = useState(null);
   const BACKUP_LISTAS = ["vinculos", "shifts", "presencas", "extraRecurringIncomes", "expenses", "recurringExpenses", "investments", "goals", "oneOffIncomes"];
-  const estadoBackup = () => ({ vinculos, shifts, presencas, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab });
+  const estadoBackup = () => ({ vinculos, shifts, presencas: presencasT, extraRecurringIncomes, expenses, recurringExpenses, investments, goals, taxRateGeral, cotacoes, brapiToken, oneOffIncomes, importedKeys, importLog, limits, contab });
   const aplicarBackup = (d) => {
     setVinculos(soItens(d.vinculos)); setShifts(soItens(d.shifts)); setPresencas(soItens(d.presencas));
     setExtraRecurringIncomes(soItens(d.extraRecurringIncomes)); setExpenses(soItens(d.expenses));
@@ -11910,7 +11948,7 @@ span.pl-pt{cursor:default}
             expanded={expanded} toggleSection={toggleSection} viewMonth={viewMonth} monthKey={monthKey}
             monthIncomeItems={monthIncomeItems}
             totalGross={totalGross} totalNet={totalNet}
-            vinculos={vinculos} addVinculo={addVinculo} removeVinculo={removeVinculo} updateVinculoTax={updateVinculoTax} updateVinculoPrazo={updateVinculoPrazo} updateVinculoEscala={updateVinculoEscala}
+            vinculos={vinculos} addVinculo={addVinculo} removeVinculo={removeVinculo} tirarMes={tirarMes} voltarVinculo={(v0) => setVinculos((prev) => prev.map((v) => (v.id === v0.id ? v0 : v)))} updateVinculoTax={updateVinculoTax} updateVinculoPrazo={updateVinculoPrazo} updateVinculoEscala={updateVinculoEscala}
             extraRecurringIncomes={extraRecurringIncomes} addExtraRecurringIncome={addExtraRecurringIncome} removeExtraRecurringIncome={removeExtraRecurringIncome} updateExtraPrazo={updateExtraPrazo}
             shifts={shifts} oneOffIncomes={oneOffIncomes} updateVinculo={updateVinculo} updateExtra={updateExtra} updateShift={updateShift} updateOneOff={updateOneOff} addOneOff={addOneOff}
             netByVinculo={netByVinculo} gainScope={gainScope} setGainScope={setGainScope} history12={history12}
@@ -12014,7 +12052,7 @@ span.pl-pt{cursor:default}
       {quickOpen && (
         <AddSheet comeco={comeco} feitos={!!quickOpen.feitos} inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={treino ? TREINO_VINC : comImposto(vinculos)} shifts={treino ? TREINO_SHIFTS : shifts} taxaPadrao={impostoPadrao} monthKey={monthKey}
-          lancarOps={treino ? { treino: true, plantao: (d) => mudaTreino({ ...treinoRef.current, datas: d.datas }), cargoNovo() {}, cargoDias() {}, cargoEditar() {}, hospital() {} } : lancarOps} presencas={treino ? [] : presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
+          lancarOps={treino ? { treino: true, plantao: (d) => mudaTreino({ ...treinoRef.current, datas: d.datas }), cargoNovo() {}, cargoDias() {}, cargoHorario() {}, cargoEditar() {}, hospital() {} } : lancarOps} presencas={treino ? [] : presencas} ano={viewYear} mes={viewMonth} semanaSeg={!!contab.semanaSegunda} addExtra={addExtraRecurringIncome} addOneOff={addOneOff} simples={simples} onVale={() => { setQuickOpen(false); setTimeout(() => setValeAberto(true), 150); }} />
       )}
 
       <Aviso />
@@ -12193,6 +12231,7 @@ function FormBtns({ label, onSubmit, onCancel, onDelete }) {
 // obj.valores = [{ desde: "AAAA-MM", valor }]: cada mês usa o valor mais recente com "desde" até ele; antes do 1º, o 1º.
 // obj[campo] fica sempre com o valor mais novo (para telas que não olham o mês).
 const valorNoMes = (obj, campo, ck) => {
+  if (ck && obj && obj.semMes && obj.semMes[ck]) return 0; // mês que a pessoa apagou sozinho (30/12/2026)
   if (ck && obj && obj.valorMes && obj.valorMes[ck] !== undefined) return Number(obj.valorMes[ck]) || 0; // valor só daquele mês (05/12/2026)
   const h = obj && Array.isArray(obj.valores) && obj.valores.length ? obj.valores : null;
   if (!h) return Number(obj && obj[campo]) || 0;
@@ -12295,6 +12334,8 @@ const liquidoReceita = (o, amount, netOf) => {
 };
 
 // "Vale a partir de": aparece ao mudar o valor de um lançamento de todo mês. Mostra também os valores que já valeram.
+// aviso ao salvar o cargo: com prazo, diz em que mês o salário deste mês cai (senão parece que ele sumiu da lista)
+const cargoSalvo = (d) => { const n = Number(d.prazoMeses) || 0, h = todayStr().slice(0, 7), nm = (k) => MONTHS_PT[Number(k.slice(5)) - 1].toLowerCase(); return n > 0 ? `Salvo. ${nm(h)[0].toUpperCase() + nm(h).slice(1)} cai em ${nm(shiftMonthKey(h, n))}` : `${d.nome}: salvo`; };
 const mesRotulo = (ck) => { const [a, m] = String(ck).split("-").map(Number); return MONTHS_ABBR_PT[m - 1] + "/" + a; };
 function ValorDesde({ ini, campo, valor, mesRef, desde, setDesde }) {
   const ref = mesRef || todayStr().slice(0, 7);
@@ -12448,6 +12489,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
   const [prazoPadrao, setPrazoPadrao] = useState(Number(ini.prazoPadrao) || 0);
   const [prazoMeses, setPrazoMeses] = useState(Number(ini.prazoMeses) || 0);
   const [escala, setEscala] = useState(Array.isArray(ini.escala) ? ini.escala : []);
+  const [semHorario, setSemHorario] = useState(!!ini.semHorario);
   const [forma, setForma] = useState(formaDe(ini));
   const [clt13, setClt13] = useState(inicial ? !!ini.clt13 : true);
   const [feriasMes, setFeriasMes] = useState(ini.feriasMes === undefined || ini.feriasMes === null ? "" : String(ini.feriasMes));
@@ -12460,7 +12502,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
     const txS = Number(String(taxSocio).replace(",", ".")) || 0;
     if (forma === "socio" && (txS < 0 || txS >= 100)) { setErroV("O imposto pago pela empresa precisa ficar entre 0 e 99%."); return; }
     setErroV("");
-    onSubmit({ nome, cor, tipo, taxOverride: forma === "pj" ? tx : 0, taxSocio: forma === "socio" ? txS : 0, valorMensal, valorDesde: tipo === "mensal" ? desdeParaSalvar(inicial, "valorMensal", valorMensal, mesRef, valorDesde) : undefined, diaRecebimento, prazoPadrao, prazoMeses, escala, forma, clt13: forma === "clt" && tipo === "mensal" ? clt13 : false, feriasMes: forma === "clt" && tipo === "mensal" && feriasMes !== "" ? Number(feriasMes) : null, startMonth: defaultStartMonth });
+    onSubmit({ nome, cor, tipo, taxOverride: forma === "pj" ? tx : 0, taxSocio: forma === "socio" ? txS : 0, valorMensal, valorDesde: tipo === "mensal" ? desdeParaSalvar(inicial, "valorMensal", valorMensal, mesRef, valorDesde) : undefined, diaRecebimento, prazoPadrao, prazoMeses, escala, semHorario: tipo === "mensal" && semHorario, forma, clt13: forma === "clt" && tipo === "mensal" ? clt13 : false, feriasMes: forma === "clt" && tipo === "mensal" && feriasMes !== "" ? Number(feriasMes) : null, startMonth: defaultStartMonth });
     if (!inicial) { setNome(""); setValorMensal(""); setPrazoPadrao(0); setPrazoMeses(0); setEscala([]); }
   };
 
@@ -12473,7 +12515,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
         <div className="plf-sec"><div className="plf-l">Nome</div><input className="plf-in" style={{ marginTop: 0 }} value={nome} onChange={(e) => { setNome(e.target.value); setErroV(""); }} placeholder="Ex.: Diarismo Hospital Central" autoComplete="off" /></div>
         <div className="plf-sec"><FormaPicker value={forma} onChange={(f) => { setForma(f); setErroV(""); }} /></div>
         <div className="plf-sec plf-dois">
-          <label className="plf-campo"><span className="plf-l">{forma === "clt" ? "Quanto cai por mês" : forma === "socio" ? "Quanto cai no Pix por mês" : "Valor por mês (da nota)"}</span><MoneyInput value={valorMensal} onChange={(v) => { setValorMensal(v); setErroV(""); }} /></label>
+          <label className="plf-campo"><span className="plf-l">{forma === "clt" ? "Quanto cai por mês" : forma === "socio" ? (Number(String(taxSocio).replace(",", ".")) > 0 ? "Valor antes do imposto, por mês" : "Quanto cai no Pix por mês") : "Valor por mês (da nota)"}</span><MoneyInput value={valorMensal} onChange={(v) => { setValorMensal(v); setErroV(""); }} /></label>
           <label className="plf-campo"><span className="plf-l">Cai todo dia</span><input type="number" inputMode="numeric" min="1" max="31" value={diaRecebimento} onChange={(e) => setDiaRecebimento(e.target.value)} /></label>
 
         </div>
@@ -12481,11 +12523,12 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
         {inicial && <ValorDesde ini={ini} campo="valorMensal" valor={valorMensal} mesRef={mesRef} desde={valorDesde} setDesde={setValorDesde} />}
         {Number(valorMensal) > 0 && forma !== "clt" && liq > 0 && liq < Number(valorMensal) && <div className="vf-liq"><span>Fica com você</span><b className="mono">{fmtBRL(liq)}<small> por mês</small></b></div>}
         <button type="button" className={`plf-mais ${maisOpV ? "on" : ""}`} aria-expanded={maisOpV} onClick={() => setMaisOpV(!maisOpV)}>
-          <span><b>Mais opções</b><small>{prazoText("meses", Number(prazoMeses) || 0).toLowerCase()} · {escala.length ? escala.length + (escala.length === 1 ? " período de escala" : " períodos de escala") : "sem escala"}{forma === "clt" ? (clt13 ? " · com 13º" : "") : ""}</small></span><IconChevronDown size={17} /></button>
+          <span><b>Mais opções</b><small>{prazoText("meses", Number(prazoMeses) || 0).toLowerCase()} · {semHorario ? "só o salário" : escala.length ? escala.length + (escala.length === 1 ? " período de escala" : " períodos de escala") : "sem escala"}{forma === "clt" ? (clt13 ? " · com 13º" : "") : ""}</small></span><IconChevronDown size={17} /></button>
         {maisOpV && (
           <div className="plf-op">
             <div><div className="plf-l">O mês trabalhado cai quando?</div><PrazoPicker key="m" unit="meses" value={prazoMeses} onChange={setPrazoMeses} /></div>
-            <div><div className="plf-l">Escala no calendário</div><EscalaEditor value={escala} onChange={setEscala} /></div>
+            <label className="ct-check" style={{ marginTop: 0 }}><input type="checkbox" id="cargo-sem-horario" checked={semHorario} onChange={(e) => setSemHorario(e.target.checked)} /><span>Só o salário, sem dias e horas</span></label>
+            {!semHorario && <div><div className="plf-l">Escala no calendário</div><EscalaEditor value={escala} onChange={setEscala} /></div>}
             {forma === "socio" && <SocioImposto value={taxSocio} onChange={(v) => { setTaxSocio(v); setErroV(""); }} />}
             {forma === "clt" && <>
               <label className="ct-check" style={{ marginTop: 0 }}><input type="checkbox" checked={clt13} onChange={(e) => setClt13(e.target.checked)} /><span>Recebo 13º salário</span></label>
@@ -12550,7 +12593,7 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
 function FaturamentoTab({
   atrasadosAnt = [], quemDeve = null, pagamTarde = null, comoPaga = [], prox = null, onVerProx,
   expanded, toggleSection, viewMonth, monthKey, monthIncomeItems, totalGross, totalNet,
-  vinculos, addVinculo, removeVinculo, updateVinculoTax, updateVinculoPrazo, updateVinculoEscala, extraRecurringIncomes, addExtraRecurringIncome, removeExtraRecurringIncome, updateExtraPrazo,
+  vinculos, addVinculo, removeVinculo, tirarMes, voltarVinculo, updateVinculoTax, updateVinculoPrazo, updateVinculoEscala, extraRecurringIncomes, addExtraRecurringIncome, removeExtraRecurringIncome, updateExtraPrazo,
   shifts = [], oneOffIncomes = [], updateVinculo, updateExtra, updateShift, updateOneOff, addOneOff, onAdd, taxaPadrao,
   netByVinculo, gainScope, setGainScope, history12, chartMonths, setChartMonths, goMonth, workCard, discreto, setDiscreto, desk, simples = false, onCobrar, onApagarPlantoes
 }) {
@@ -12559,15 +12602,20 @@ function FaturamentoTab({
   const [editKey, setEditKey] = useState(null);
   const [addOpen, setAddOpen] = useState(null);
   const fechar = () => setEditKey(null);
-  const encerraV = (x) => x.startMonth && monthKey > x.startMonth;
-  const confirmaVinculo = (v) => { if (window.confirm(v.tipo === "mensal" && encerraV(v) ? `Encerrar "${v.nome}" a partir de ${mesRotulo(monthKey)}? Os meses anteriores continuam como estão.` : `Excluir "${v.nome}"? Os plantões dele também serão apagados, inclusive os já recebidos.`)) { removeVinculo(v.id, monthKey); fechar(); } };
-  const confirmaExtra = (e) => { if (window.confirm(encerraV(e) ? `Parar "${e.description}" a partir de ${mesRotulo(monthKey)}? Os meses anteriores continuam como estão.` : `Excluir a receita "${e.description}"?`)) { removeExtraRecurringIncome(e.id, monthKey); fechar(); } };
-  const editorVinculo = (v) => <VinculoForm key={"v" + v.id} inicial={v} mesRef={monthKey} taxaPadrao={taxaPadrao} onSubmit={(d) => { updateVinculo(v.id, d); fechar(); }} onCancel={fechar} onDelete={() => confirmaVinculo(v)} />;
-  const editorExtra = (e) => <ExtraIncomeForm key={"e" + e.id} inicial={e} mesRef={monthKey} onSubmit={(d) => { updateExtra(e.id, d); fechar(); }} onCancel={fechar} onDelete={() => confirmaExtra(e)} />;
+  // 30/12/2026 (vídeo do João: apagava em dezembro e a linha continuava): o que cai neste mês pode ser o salário de um mês anterior.
+  // Apagar vale para o mês da linha tocada (ck), e a pergunta diz qual é
+  const [apagarC, setApagarC] = useState(null);
+  const ckDe = (x, it) => { const m = it && /-(\d{4}-\d{2})(-[a-z0-9]+)?$/.exec(String(it.key || "")); return m ? m[1] : shiftMonthKey(monthKey, -(Number(x.prazoMeses) || 0)); };
+  const confirmaVinculo = (v, it) => { if (v.tipo === "mensal") { setApagarC({ t: "cargo", x: v, nome: v.nome, ck: ckDe(v, it) }); return; }
+    if (window.confirm(`Excluir "${v.nome}"? Os plantões dele também serão apagados, inclusive os já recebidos.`)) { removeVinculo(v.id, monthKey); fechar(); } };
+  const confirmaExtra = (e, it) => setApagarC({ t: "extra", x: e, nome: e.description, ck: ckDe(e, it) });
+  const salvarVinculo = (v, d) => { updateVinculo(v.id, d); fechar(); if (v.tipo === "mensal") avisar(cargoSalvo(d), () => voltarVinculo(v)); };
+  const editorVinculo = (v, it) => <VinculoForm key={"v" + v.id} inicial={v} mesRef={monthKey} taxaPadrao={taxaPadrao} onSubmit={(d) => salvarVinculo(v, d)} onCancel={fechar} onDelete={() => confirmaVinculo(v, it)} />;
+  const editorExtra = (e, it) => <ExtraIncomeForm key={"e" + e.id} inicial={e} mesRef={monthKey} onSubmit={(d) => { updateExtra(e.id, d); fechar(); }} onCancel={fechar} onDelete={() => confirmaExtra(e, it)} />;
   const editor = (it) => {
     const r = it.ref || {};
-    if (r.t === "vinculo") { const v = vinculos.find((x) => x.id === r.id); return v ? <><div className="fz-tit">Editar {v.nome}</div>{editorVinculo(v)}</> : null; }
-    if (r.t === "extra") { const e = extraRecurringIncomes.find((x) => x.id === r.id); return e ? <><div className="fz-tit">Editar {e.description}</div>{editorExtra(e)}</> : null; }
+    if (r.t === "vinculo") { const v = vinculos.find((x) => x.id === r.id); return v ? <><div className="fz-tit">Editar {v.nome}</div>{editorVinculo(v, it)}</> : null; }
+    if (r.t === "extra") { const e = extraRecurringIncomes.find((x) => x.id === r.id); return e ? <><div className="fz-tit">Editar {e.description}</div>{editorExtra(e, it)}</> : null; }
     if (r.t === "shift") { const s = shifts.find((x) => x.id === r.id); return s ? <><div className="fz-tit">Editar plantão de {fmtDatePt(s.date)} · {it.nome}</div><ShiftEditForm key={s.id} shift={s} outros={shifts} onSubmit={(d) => { updateShift(s.id, d); fechar(); avisar("Plantão salvo", () => updateShift(s.id, s)); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir este plantão?")) { it.remove(); fechar(); } }} /></> : null; }
     if (r.t === "avulsa") { const o = oneOffIncomes.find((x) => x.id === r.id); return o ? <><div className="fz-tit">Editar receita extra</div><OneOffEditForm key={o.id} item={o} onSubmit={(d) => { updateOneOff(o.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir esta entrada?")) { it.removeOne(); fechar(); } }} /></> : null; }
     return null;
@@ -12595,14 +12643,18 @@ function FaturamentoTab({
   const todosItens = (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).map((it) => ({ it, ant: true })).concat(monthIncomeItems.map((it) => ({ it, ant: false })));
   const tipoDe = (it) => (it.tipo === "plantao" ? "pl" : it.vinculoId ? "cg" : it.tipo === "provento" ? "dv" : "ex");
   const ordemPend = (a, b) => (a.it.recebido ? 1 : 0) - (b.it.recebido ? 1 : 0) || String(a.it.dateIso || "").localeCompare(String(b.it.dateIso || ""));
-  const doTipo = (t) => todosItens.filter((x) => tipoDe(x.it) === t).sort(ordemPend);
+  // 30/12/2026 (vídeo do João: o mesmo cargo aparecia duas vezes, sem dizer que uma linha era o salário de novembro): o que não caiu
+  // em meses anteriores fica numa parte própria, no topo, com o mês escrito; os tipos mostram só o mês da tela e os totais batem com o topo
+  const doTipo = (t) => todosItens.filter((x) => !x.ant && tipoDe(x.it) === t).sort(ordemPend);
+  const antL = todosItens.filter((x) => x.ant).map((x) => x.it).sort((a, b) => String(a.dateIso || "").localeCompare(String(b.dateIso || "")));
   const somaNet = (l) => l.reduce((a, x) => a + (Number(x.net) || 0), 0);
-  const hospitais = (() => {
+  const porHospital = (lista) => {
     const m = new Map();
-    doTipo("pl").forEach(({ it }) => { const k = it.vinculoId || "n-" + it.nome; if (!m.has(k)) m.set(k, { k, vid: it.vinculoId || "", nome: String(it.nome || "").split(" · ")[0], cor: it.cor, itens: [] }); m.get(k).itens.push(it); });
+    lista.forEach((it) => { const k = it.vinculoId || "n-" + it.nome; if (!m.has(k)) m.set(k, { k, vid: it.vinculoId || "", nome: String(it.nome || "").split(" · ")[0], cor: it.cor, itens: [] }); m.get(k).itens.push(it); });
     return [...m.values()].map((g) => { const itens = [...g.itens].sort((x, y) => String(x.trab || x.dateIso || "").localeCompare(String(y.trab || y.dateIso || ""))), pend = itens.filter((x) => !x.recebido).sort((x, y) => String(x.dateIso || "").localeCompare(String(y.dateIso || ""))); return { ...g, itens, pend, tarde: pend.filter(atrasadoPl), net: somaNet(itens) }; })
       .sort((x, y) => (y.tarde.length ? 1 : 0) - (x.tarde.length ? 1 : 0) || (y.pend.length ? 1 : 0) - (x.pend.length ? 1 : 0) || (x.pend.length ? String(x.pend[0].dateIso || "").localeCompare(String(y.pend[0].dateIso || "")) : 0) || y.net - x.net);
-  })();
+  };
+  const hospitais = porHospital(doTipo("pl").map((x) => x.it)), hospitaisAnt = porHospital(antL.filter((it) => tipoDe(it) === "pl"));
   const cargosL = doTipo("cg"), extrasL = doTipo("ex"), divL = doTipo("dv").map((x) => x.it).sort((x, y) => String(x.dateIso || "").localeCompare(String(y.dateIso || "")));
   // o que falta receber, contado como a pessoa vê: um pagamento por hospital
   const pendItens = todosItens.map((x) => x.it).filter((it) => !it.recebido), nPend = juntarPag(pendItens).length;
@@ -12625,7 +12677,7 @@ function FaturamentoTab({
   // uma linha: selo, nome, quando, valor e Recebi; tocar no nome abre a edição
   const linha = (it, { nome, sub, av, ant, fixo }) => (
     <React.Fragment key={(ant ? "ant-" : "") + it.key}>
-      <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""} ${atrasadoPl(it) && onCobrar && it.vinculoId ? "tem-cob" : ""}`} data-grupo={nome}>
+      <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""} ${atrasadoPl(it) && onCobrar && it.vinculoId ? "tem-cob" : ""}`} {...(ant ? { "data-ant": nome } : { "data-grupo": nome })}>
         {av}
         {fixo ? <span className="pl-t"><b>{nome}</b><small className="quebra">{sub}</small></span>
           : <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}><b>{nome}</b><small className="quebra">{sub}</small></button>}
@@ -12639,9 +12691,9 @@ function FaturamentoTab({
   const subPlantao = (it) => { const tx = pagTxt(it), i = tx.indexOf(" · atrasado desde"); return <>{i > 0 ? tx.slice(0, i) : tx}{i > 0 ? <em className="conf-atr">{tx.slice(i)}</em> : null}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}</>; };
   const abre = (k) => setAbertos((o) => ({ ...o, [k]: !o[k] }));
   // o hospital: uma linha com o total; aberta, cada plantão com o seu Recebi
-  const linhaHosp = (g) => {
-    if (g.itens.length === 1) return linha(g.itens[0], { nome: g.nome, sub: subPlantao(g.itens[0]), av: avHosp(g.itens[0], g.nome) });
-    const k = "h-" + g.k, ab = !!abertos[k], n = g.itens.length, rec = n - g.pend.length, feitos = g.pend.filter(feitoPl), venc = feitos.filter((x) => String(x.dateIso || "") <= hojeIso), alvo = venc.length ? venc : feitos, cob = g.tarde.length > 0 && onCobrar && g.vid;
+  const linhaHosp = (g, ant) => {
+    if (g.itens.length === 1) return linha(g.itens[0], { nome: g.nome, sub: subPlantao(g.itens[0]), av: avHosp(g.itens[0], g.nome), ant });
+    const k = (ant ? "a-" : "h-") + g.k, dA = (n, v) => ({ ["data-" + n + (ant ? "-ant" : "")]: v }), ab = !!abertos[k], n = g.itens.length, rec = n - g.pend.length, feitos = g.pend.filter(feitoPl), venc = feitos.filter((x) => String(x.dateIso || "") <= hojeIso), alvo = venc.length ? venc : feitos, cob = g.tarde.length > 0 && onCobrar && g.vid;
     const jp = g.pend.length ? juntarPag(g.pend, { sempre: true }) : [], um = jp.length === 1 && jp[0].partes ? pagTxt(jp[0]).split(" · ").slice(1).join(" · ") : "", forte = g.tarde.filter((x) => !emCalma(x.dateIso, hojeIso)).length;
     const nT = g.tarde.length, dmT = nT ? fmtDatePt(g.tarde[0].dateIso).slice(0, 5) : "";
     // o que falta num pagamento só: "cai 31/12", "atrasado desde 20/12"; com datas misturadas, diz o que já passou do dia ("3 atrasados desde 20/12")
@@ -12651,16 +12703,16 @@ function FaturamentoTab({
     const sub = parcial ? <><span className="pl-l">{rec} de {n} recebidos</span><span className="pl-l">falta {fmtRedondo(somaNet(g.pend))}</span>{fim ? (/atrasad/.test(fim) ? <em className="conf-atr pl-l">{fim}</em> : <span className="pl-l">{fim}</span>) : null}</> : comAtraso(`${n} plantões`, fim);
     return (
       <React.Fragment key={k}>
-        <div className={`pl-it pl-grp ${ab ? "aberta" : ""} ${g.tarde.length ? "atr" : ""} ${cob ? "tem-cob" : ""}`} data-grupo={g.nome}>
+        <div className={`pl-it pl-grp ${ab ? "aberta" : ""} ${g.tarde.length ? "atr" : ""} ${cob ? "tem-cob" : ""}`} {...(ant ? { "data-ant": g.nome } : { "data-grupo": g.nome })}>
           {avHosp(g.itens[0], g.nome)}
-          <button type="button" className="pl-t" data-abre-pl={g.nome} aria-expanded={ab} aria-label={(ab ? "Fechar" : "Ver") + " os plantões de " + g.nome} onClick={() => abre(k)}><b>{g.nome}{"\u00a0"}<IconChevronDown size={15} /></b><small className="quebra">{sub}</small></button>
+          <button type="button" className="pl-t" {...dA("abre-pl", g.nome)} aria-expanded={ab} aria-label={(ab ? "Fechar" : "Ver") + " os plantões de " + g.nome} onClick={() => abre(k)}><b>{g.nome}{"\u00a0"}<IconChevronDown size={15} /></b><small className="quebra">{sub}</small></button>
           {cob && <button type="button" className="pl-cob" onClick={() => onCobrar(g.vid)} aria-label={"Cobrar " + g.nome}>Cobrar</button>}
           <b className="mono pl-v">{fmtBRL(g.net)}</b>
           {!g.pend.length ? <button type="button" className="pl-ok" onClick={() => marcarJuntos(g.itens, g.nome)} aria-label={"Desmarcar " + g.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>
             : alvo.length ? <button type="button" className="pl-rb" onClick={() => marcarJuntos(alvo, g.nome)} aria-label={"Marcar " + g.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>}
         </div>
         {ab && (
-          <div className="pl-partes" data-partes={g.nome}>
+          <div className="pl-partes" {...dA("partes", g.nome)}>
             {g.itens.map((it) => { const d = String(it.trab || it.dateIso || ""), s = it.ref && it.ref.t === "shift" ? shifts.find((x) => x.id === it.ref.id) : null, per = s && s.periodo ? s.periodo : "", q = it.passado ? "passado à vista" : it.recebido ? "" : !atrasadoPl(it) ? quandoCai(it) : emCalma(it.dateIso, hojeIso) ? "era dia " + fmtDatePt(it.dateIso).slice(0, 5) : "atrasado"; return (
               <React.Fragment key={it.key}>
                 <div className={"pl-parte" + (atrasadoPl(it) ? " atr" : "")} data-parte={d}>
@@ -12697,11 +12749,18 @@ function FaturamentoTab({
     </div>
   );
   const nomeDe = (it) => String(it.nome || "").split(" · ")[0];
+  // cargo que paga em outro mês: "dia 10 · salário de novembro" (antes "ref. Nov/2026")
+  const rotuloCargo = (it) => { const r = rotuloCurto(it); return / · ref\./.test(r) ? r.replace(/ · ref\..*$/, "") + " · salário de " + mesAnt(it) : r; };
+  // de que mês é: o salário diz o mês trabalhado ("Salário de novembro"); o resto, o mês em que era para ter caído
+  const mesAnt = (it) => { const m = /^mensal-.*-(\d{4})-(\d{2})$/.exec(String(it.key || "")), n = m ? Number(m[2]) : Number(String(it.dateIso || "").slice(5, 7)); return (MONTHS_PT[n - 1] || "").toLowerCase(); };
+  const subAnt = (it) => { const q = quandoCai(it), o = it.tipo === "mensal" ? (/^mensal-/.test(String(it.key || "")) ? "Salário de " + mesAnt(it) : String(it.dateLabel || "") + " de " + mesAnt(it)) : it.tipo === "avulsa" ? "" : "De " + mesAnt(it); return <>{o ? <span className="pl-l">{o}</span> : null}{/atrasad/.test(q) ? <em className="conf-atr pl-l">{q}</em> : <span className="pl-l">{q}</span>}</>; };
   const listaTipos = todosItens.length > 0 && (
     <div className="pl-bloco" id="fat-plantoes">
-      {hospitais.length > 0 && secao("pl", "Plantões", String(hospitais.reduce((a, g) => a + g.itens.length, 0)), hospitais.reduce((a, g) => a + g.net, 0), hospitais.map(linhaHosp))}
-      {cargosL.length > 0 && secao("cg", new Set(cargosL.map((x) => x.it.vinculoId)).size === 1 ? "Cargo fixo" : "Cargos fixos", "", somaNet(cargosL.map((x) => x.it)), cargosL.map(({ it, ant }) => linha(it, { nome: nomeDe(it), sub: <>{ant ? it.dateLabel : rotuloCurto(it)}{!atrasadoPl(it) ? null : emCalma(it.dateIso, hojeIso) ? " · era para cair " + fmtDatePt(it.dateIso).slice(0, 5) : <em className="conf-atr"> · atrasado</em>}</>, av: avHosp(it, nomeDe(it)), ant })))}
-      {extrasL.length > 0 && secao("ex", extrasL.length === 1 ? "Receita extra" : "Receitas extras", "", somaNet(extrasL.map((x) => x.it)), extrasL.map(({ it, ant }) => linha(it, { nome: it.nome, sub: <>{it.tipo === "avulsa" ? fmtDatePt(it.dateIso).slice(0, 5) : (ant ? it.dateLabel : rotuloCurto(it)) + " · todo mês"}{atrasadoPl(it) && !emCalma(it.dateIso, hojeIso) ? <em className="conf-atr"> · atrasado</em> : null}</>, av: avIcone("ex"), ant })))}
+      {antL.length > 0 && secao("ant", "De meses anteriores", "", somaNet(antL), [...hospitaisAnt.map((g) => linhaHosp(g, true)),
+        ...antL.filter((it) => tipoDe(it) !== "pl").map((it) => linha(it, { nome: tipoDe(it) === "cg" ? nomeDe(it) : it.nome, sub: subAnt(it), av: tipoDe(it) === "cg" ? avHosp(it, nomeDe(it)) : avIcone("ex"), ant: true }))])}
+      {hospitais.length > 0 && secao("pl", "Plantões", String(hospitais.reduce((a, g) => a + g.itens.length, 0)), hospitais.reduce((a, g) => a + g.net, 0), hospitais.map((g) => linhaHosp(g)))}
+      {cargosL.length > 0 && secao("cg", new Set(cargosL.map((x) => x.it.vinculoId)).size === 1 ? "Cargo fixo" : "Cargos fixos", "", somaNet(cargosL.map((x) => x.it)), cargosL.map(({ it }) => linha(it, { nome: nomeDe(it), sub: <>{rotuloCargo(it)}{!atrasadoPl(it) ? null : emCalma(it.dateIso, hojeIso) ? " · era para cair " + fmtDatePt(it.dateIso).slice(0, 5) : <em className="conf-atr"> · atrasado</em>}</>, av: avHosp(it, nomeDe(it)) })))}
+      {extrasL.length > 0 && secao("ex", extrasL.length === 1 ? "Receita extra" : "Receitas extras", "", somaNet(extrasL.map((x) => x.it)), extrasL.map(({ it }) => linha(it, { nome: it.nome, sub: <>{it.tipo === "avulsa" ? fmtDatePt(it.dateIso).slice(0, 5) : rotuloCurto(it) + " · todo mês"}{atrasadoPl(it) && !emCalma(it.dateIso, hojeIso) ? <em className="conf-atr"> · atrasado</em> : null}</>, av: avIcone("ex") })))}
       {divL.length > 0 && secao("dv", "Dividendos", "", somaNet(divL), linhasDiv())}
     </div>
   );
@@ -12715,6 +12774,10 @@ function FaturamentoTab({
   return (
     <div>
       <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />
+      {apagarC && <ApagarCargoSheet q={apagarC} onClose={() => setApagarC(null)}
+        onUm={() => { fechar(); tirarMes(apagarC.t, apagarC.x.id, apagarC.ck, `${apagarC.nome}: ${MONTHS_PT[Number(apagarC.ck.slice(5)) - 1].toLowerCase()} apagado`); }}
+        onDiante={() => { fechar(); (apagarC.t === "cargo" ? removeVinculo : removeExtraRecurringIncome)(apagarC.x.id, apagarC.ck); }}
+        onTudo={() => { fechar(); (apagarC.t === "cargo" ? removeVinculo : removeExtraRecurringIncome)(apagarC.x.id); }} />}
       {!desk ? (() => {
         // celular (30/12/2026, folhas aprovadas): um cartão só, com o que já caiu, a barra do mês e os números do mês dentro
         const atras = monthIncomeItems.filter((i) => !i.recebido && i.dateIso && i.dateIso < hojeIso && !emCalma(i.dateIso, hojeIso)).reduce((a, i) => a + (Number(i.net) || 0), 0), falta = Math.max(0, totalNet - received), prazo = Math.max(0, falta - atras);
@@ -13969,7 +14032,7 @@ const limpaOff = (off, date) => { delete off[date]; Object.keys(off).forEach((k)
 const diaParou = (s, wd, iso) => { const f = s.fimDias && s.fimDias[wd]; return !!f && iso >= f; };
 const diasAtivos = (s) => (s.dias || []).filter((d) => !diaParou(s, d, todayStr()));
 function escalaDoMes(v, y, m) {
-  if (!v || v.tipo !== "mensal" || !Array.isArray(v.escala) || v.escala.length === 0) return [];
+  if (!v || v.tipo !== "mensal" || v.semHorario || !Array.isArray(v.escala) || v.escala.length === 0) return [];
   if ((v.startMonth && v.startMonth > monthKeyOf(y, m)) || !ativoAte(v, monthKeyOf(y, m))) return [];
   const out = [], n = new Date(y, m + 1, 0).getDate(), off = v.escalaOff || {}, feito = v.escalaFeito || {}, aj = v.escalaAjuste || {};
   for (let d = 1; d <= n; d++) {
@@ -15278,7 +15341,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
   };
   // cargo fixo no dia (29/11/2026): um toque anota as horas daquele dia; a edição do cargo abre no próprio dia
   const mkDia = `${viewYear}-${pad2(viewMonth + 1)}`; // cargo encerrado (ou que ainda não começou) neste mês não aparece no dia (26/12/2026)
-  const cargosDia = vinculos.filter((v) => v.tipo === "mensal" && !v.semModelo && (!v.startMonth || v.startMonth <= mkDia) && ativoAte(v, mkDia)).map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
+  const cargosDia = vinculos.filter((v) => v.tipo === "mensal" && !v.semModelo && !v.semHorario && (!v.startMonth || v.startMonth <= mkDia) && ativoAte(v, mkDia)).map((v) => ({ v, horas: Number(((v.escala || []).find((x) => Number(x.horas) > 0) || {}).horas) || 6 }));
   const lancarCargo = (c) => { const id = uid(); addPresenca(selectedDay, c.v.id, c.horas, id); vibrar && vibrar(10); avisar(`${c.v.nome}: ${fmtHoras(c.horas)} anotadas`, () => removePresenca(id)); };
   const [cargoEdit, setCargoEdit] = useState(null);
   const [modeloQ, setModeloQ] = useState(null); // modelo segurado: pergunta se quer apagar
