@@ -513,12 +513,12 @@ function PlantoesResumoPc({ linhas = [], mes, siglas = {}, titulo = "" }) {
         <thead><tr><th scope="col">Hospital</th><th scope="col" className="num">Plantões</th><th scope="col" className="num">Horas</th>{turno && <><th scope="col" className="num">De dia</th><th scope="col" className="num">À noite</th></>}<th scope="col" className="num">Fim de semana</th><th scope="col" className="num">Bruto</th><th scope="col" className="num">Líquido</th><th scope="col" className="num">R$ por hora</th><th scope="col" className="num">Já recebido</th><th scope="col" className="pr-bar-h">Recebido · a receber</th></tr></thead>
         <tbody>{linhas.map((o) => (
           <tr key={o.id} data-grupo={o.nome}>
-            <td className="rc-c-nome pr-nome" role="rowheader"><Av cor={o.cor} sigla={siglas[String(o.id).replace(/^c/, "")]} nome={o.nome} p /><b title={o.nome}>{o.nome}</b>{o.cargo && <small>cargo fixo</small>}</td>
+            <td className="rc-c-nome pr-nome" role="rowheader"><Av cor={o.cor} sigla={siglas[o.cargo ? String(o.id).slice(1) : o.id]} nome={o.nome} p /><b title={o.nome}>{o.nome}</b>{o.cargo && <small>cargo fixo</small>}</td>
             <td className="num">{n0(o.n)}</td><td className="num">{o.horas > 0 ? fmtInt(o.horas) + "h" : "–"}</td>
             {turno && <><td className="num">{o.cargo ? "–" : n0(o.sd)}</td><td className="num">{o.cargo ? "–" : n0(o.sn)}</td></>}<td className="num">{o.cargo ? "–" : n0(o.fds)}</td>
             <td className="num">{fmtBRL(o.bruto)}</td><td className="num rc-forte">{fmtBRL(o.liq)}</td><td className="num">{o.horas > 0 ? fmtBRL(o.liq / o.horas) : "–"}</td>
             <td className={`num${o.liq > 0 && o.rec >= o.liq - 0.005 ? " pr-ok" : ""}`}>{o.rec > 0.004 ? fmtBRL(o.rec) : "–"}</td>
-            <td className="pr-bar-c"><span className="ph-bar" style={{ "--c": o.cor || "#16A34A" }} aria-hidden="true"><i style={{ width: (o.liq > 0 ? Math.min(100, (o.rec / o.liq) * 100) : 0) + "%" }} /></span></td>
+            <td className="pr-bar-c"><span className="plh-bar" style={{ "--c": o.cor || "#16A34A" }} aria-hidden="true"><i style={{ width: (o.liq > 0 ? Math.min(100, (o.rec / o.liq) * 100) : 0) + "%" }} /></span></td>
           </tr>
         ))}</tbody>
         {linhas.length > 1 && <tfoot><tr><th scope="row">Total</th><td className="num">{n0(T((o) => o.n))}</td><td className="num">{tH > 0 ? fmtInt(tH) + "h" : "–"}</td>{turno && <><td className="num">{n0(T((o) => (o.cargo ? 0 : o.sd)))}</td><td className="num">{n0(T((o) => (o.cargo ? 0 : o.sn)))}</td></>}<td className="num">{n0(T((o) => (o.cargo ? 0 : o.fds)))}</td><td className="num">{fmtBRL(T((o) => o.bruto))}</td><td className="num rc-forte">{fmtBRL(tL)}</td><td className="num">{tH > 0 ? fmtBRL(tLH / tH) : "–"}</td><td className="num">{fmtBRL(T((o) => o.rec))}</td><td /></tr></tfoot>}

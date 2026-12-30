@@ -2900,7 +2900,7 @@ function ValorCaiuSheet({ v, onSalvar, onClose }) {
 }
 // conta aberta pelo Google (a tela do código usa: quem entrou assim não tem senha no Sallos)
 // primeiro nome de quem está com a conta aberta, para o cumprimento da Hoje ("Boa noite, Ana"); sem conta ou sem nome, só o cumprimento
-const primeiroNome = (ses) => { const n = String((((ses || {}).user || {}).user_metadata || {}).nome || (((ses || {}).user || {}).user_metadata || {}).full_name || "").trim().split(/\s+/)[0] || ""; return /^[A-Za-zÀ-ÿ]{2,14}$/.test(n) ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : ""; };
+const primeiroNome = (ses) => { const n = String((((ses || {}).user || {}).user_metadata || {}).nome || (((ses || {}).user || {}).user_metadata || {}).full_name || (((ses || {}).user || {}).user_metadata || {}).name || "").trim().split(/\s+/)[0] || ""; return /^[A-Za-zÀ-ÿ]{2,14}$/.test(n) ? n.charAt(0).toUpperCase() + n.slice(1).toLowerCase() : ""; };
 const pelaGoogle = (u) => !!u && (((u.app_metadata || {}).provider === "google") || ((u.app_metadata || {}).providers || []).includes("google") || (u.user_metadata || {}).entrou_por === "google");
 // como cada hospital paga: prazo real e valor que veio diferente (Recebimentos)
 function ComoPaga({ lista = [] }) {
@@ -11492,24 +11492,24 @@ button.sd-ev{cursor:pointer}
 :root:root .app .cal-cab .cal-fer-btn{height:34px;padding:0 10px;border-radius:10px;border:1px solid var(--hair,var(--border));background:var(--surface);box-shadow:none;font-size:13px;font-weight:600;color:var(--text)}
 .cal-fer-txt.na-cx{display:flex;align-items:center;gap:6px;padding:0 8px 10px;font-size:13px}
 @media (max-width:380px){.cal-cab{padding:2px 6px 8px}.cal-cab h3{font-size:15px}:root:root .app .cal-cab .cal-fer-btn{padding:0 8px;font-size:12px}}
-:root .app .pp,:root .app .ph{padding:18px 18px 8px;margin-top:12px}
+:root .app .pp,:root .app .plh{padding:18px 18px 8px;margin-top:12px}
 .pp-it{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;column-gap:12px;width:100%;padding:12px 0;border:0;border-top:1px solid var(--hair,var(--border));background:transparent;font:inherit;color:inherit;text-align:left;cursor:pointer}
-.sd-cab+.pp-it,.sd-cab+.ph-it{border-top:0;margin-top:6px}
-.pp-dia{width:46px;height:46px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 13%,var(--surface))}
-.pp-dia b{font:700 17px/1 Manrope,sans-serif;color:color-mix(in srgb,var(--c) 82%,var(--text))}
-.pp-dia small{margin-top:2px;font:700 9px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:color-mix(in srgb,var(--c) 82%,var(--text))}
-.pp-t,.ph-t{min-width:0;display:block}
-.pp-t b,.ph-t b{display:block;font:600 15px/1.3 Inter,sans-serif;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pp-t small,.ph-t small{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:13px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd-cab+.pp-it,.sd-cab+.plh-it{border-top:0;margin-top:6px}
+.pp-dia{width:46px;height:46px;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--surface-2);background:color-mix(in srgb,var(--c) 13%,var(--surface))}
+.pp-dia b{font:700 17px/1 Manrope,sans-serif;color:var(--text);color:color-mix(in srgb,var(--c) 82%,var(--text))}
+.pp-dia small{margin-top:2px;font:700 9px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--text-dim);color:color-mix(in srgb,var(--c) 82%,var(--text))}
+.pp-t,.plh-t{min-width:0;display:block}
+.pp-t b,.plh-t b{display:block;font:600 15px/1.3 Inter,sans-serif;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-t small,.plh-t small{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:13px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-v{text-align:right;white-space:nowrap}
 .pp-v b{display:block;font:700 15px/1.3 Manrope,sans-serif;letter-spacing:-.02em;color:var(--text)}
 .pp-v small{display:block;margin-top:2px;font-size:12px;color:var(--text-dim)}
-.ph-leg{font-size:12px;font-weight:500;color:var(--text-dim);white-space:nowrap}
-.ph-it{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;column-gap:11px;row-gap:10px;padding:12px 0 14px;border-top:1px solid var(--hair,var(--border))}
-.ph-t b{font-size:14px}.ph-t small{font-size:12px}
-.ph-v{font:700 15px/1 Manrope,sans-serif;letter-spacing:-.02em;white-space:nowrap;color:var(--text)}
-.ph-bar{grid-column:1 / -1;display:block;height:6px;border-radius:3px;overflow:hidden;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,var(--surface)) 0 4px,color-mix(in srgb,var(--c) 16%,var(--surface)) 4px 8px)}
-.ph-bar i{display:block;height:100%;background:var(--c);border-radius:3px 0 0 3px}
+.plh-leg{font-size:12px;font-weight:500;color:var(--text-dim);white-space:nowrap}
+.plh-it{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;column-gap:11px;row-gap:10px;padding:12px 0 14px;border-top:1px solid var(--hair,var(--border))}
+.plh-t b{font-size:14px}.plh-t small{font-size:12px}
+.plh-v{font:700 15px/1 Manrope,sans-serif;letter-spacing:-.02em;white-space:nowrap;color:var(--text)}
+.plh-bar{grid-column:1 / -1;display:block;height:6px;border-radius:3px;overflow:hidden;background:var(--surface-3);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,var(--surface)) 0 4px,color-mix(in srgb,var(--c) 16%,var(--surface)) 4px 8px)}
+.plh-bar i{display:block;height:100%;background:var(--c);border-radius:3px 0 0 3px}
 .pl-res-c{display:flex;flex-direction:column;align-items:center;line-height:1}
 /* --- Recebimentos (celular): cartão do que já caiu --- */
 :root .app .rc-hero{padding:18px;margin-bottom:12px}
@@ -11518,11 +11518,11 @@ button.sd-ev{cursor:pointer}
 .rc-hero-v b{font:700 40px/1.1 Manrope,sans-serif;letter-spacing:-.04em;color:var(--text);white-space:nowrap}
 .rc-hero-v b .rs{font-size:.45em;font-weight:600;letter-spacing:-.01em;margin-right:5px;color:inherit;opacity:.55}
 .rc-hero-bar{display:flex;gap:2px;height:8px;margin-top:14px;border-radius:4px;overflow:hidden}
-.rc-hero-bar i{display:block;min-width:4px}.rc-hero-bar .ok{background:#15803D}.rc-hero-bar .pz{background:#CBD5D1}.rc-hero-bar .at{background:#F59E0B}
-:root[data-theme="dark"] .rc-hero-bar .pz{background:#3A4A44}
+.rc-hero-bar i{display:block;min-width:4px}.rc-hero-bar .ok{background:#15803D}.rc-hero-bar .np{background:#CBD5D1}.rc-hero-bar .at{background:#F59E0B}
+:root[data-theme="dark"] .rc-hero-bar .np{background:#3A4A44}
 .rc-hero-leg{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font:500 12px/1.2 Inter,sans-serif;color:var(--text-dim)}
 .rc-hero-leg span{display:flex;align-items:center;gap:6px;white-space:nowrap}
-.rc-hero-leg span::before{content:"";width:8px;height:8px;border-radius:3px;background:#15803D}.rc-hero-leg .pz::before{background:#CBD5D1}.rc-hero-leg .at::before{background:#F59E0B}
+.rc-hero-leg span::before{content:"";width:8px;height:8px;border-radius:3px;background:#15803D}.rc-hero-leg .np::before{background:#CBD5D1}.rc-hero-leg .at::before{background:#F59E0B}
 .rc-hero-g{display:grid;grid-template-columns:1fr 1fr;margin-top:16px;border-top:1px solid var(--hair,var(--border))}
 .rc-hero-g>div{padding:14px 0 14px 16px;border-top:1px solid var(--hair,var(--border));min-width:0}
 .rc-hero-g>div:nth-child(odd){padding-left:0;border-right:1px solid var(--hair,var(--border))}
@@ -11659,8 +11659,8 @@ button.sd-ev{cursor:pointer}
 .pr-nome{display:flex;align-items:center;gap:10px}
 .pr-bar-h{min-width:150px;text-align:left;padding-left:18px!important}
 .pr-bar-c{padding-left:18px!important;width:17%}
-.pr-bar-c .ph-bar{display:block;height:7px;border-radius:4px;overflow:hidden;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,var(--surface)) 0 4px,color-mix(in srgb,var(--c) 16%,var(--surface)) 4px 8px)}
-.pr-bar-c .ph-bar i{display:block;height:100%;background:var(--c)}
+.pr-bar-c .plh-bar{display:block;height:7px;border-radius:4px;overflow:hidden;background:var(--surface-3);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,var(--surface)) 0 4px,color-mix(in srgb,var(--c) 16%,var(--surface)) 4px 8px)}
+.pr-bar-c .plh-bar i{display:block;height:100%;background:var(--c)}
 }
 @media (min-width:1100px){
 :root:root .app .rc-pc-topo{padding:6px 24px 20px;margin-bottom:16px}
@@ -11710,6 +11710,27 @@ button.sd-ev{cursor:pointer}
 @media (max-width:599px){:root:root .app .cal-cx .cal-tag{justify-content:center;gap:3px}}
 :root:root .app .cal-setas .cal-fer-btn{color:var(--text)}
 :root:root .app.app .dh2 .hj-aneis{box-shadow:none!important;background:none!important}
+
+/* --- consertos da revisão do código (30/12/2026) --- */
+.plh-t small{display:block}.plh-t small svg{display:inline-block;vertical-align:-1px;margin-left:4px}
+@media (max-width:380px){.plh-t small{font-size:11px}}
+:root[data-theme="dark"] .rc-hero-leg .np::before{background:#3A4A44}
+:root[data-theme="dark"]:root .app .cal-cx .cal-cell.selected,:root[data-theme="dark"]:root .app .cal-cx .cal-cell.selected[class*="fx-"]{box-shadow:inset 0 0 0 1.5px #34D399,0 4px 12px -6px rgba(0,0,0,.5)}
+:root[data-theme="dark"]:root .app .cal-cx .cal-desk .cal-cell.selected{border-color:#34D399}
+.sb-vazio{margin:10px 0 4px;font-size:14px;color:var(--text-dim)}
+:root:root .app .qd-tb td.pr-nome{display:table-cell;white-space:nowrap}
+:root:root .app .qd-tb td.pr-nome>.av-h{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-right:10px;line-height:1}
+:root:root .app .qd-tb td.pr-nome>b{vertical-align:middle}
+:root:root .app .qd-tb td.pr-nome>small{display:inline;margin:0 0 0 8px;vertical-align:middle}
+@media (max-width:520px){
+:root:root .app .sb-tab .sem-h{display:none}
+:root:root .app .sb-tab .sem-l{grid-template-columns:1fr 1fr;gap:6px 12px;padding:12px}
+:root:root .app .sb-tab .sem-l>.sem-n{grid-column:1 / -1;flex-direction:row;align-items:baseline;gap:8px}
+:root:root .app .sb-tab .sem-l>.sem-s{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:baseline;text-align:left;font-size:14px}
+:root:root .app .sb-tab .sem-l>.sem-s::before{content:"Sobra até aqui";font:500 12px/1.2 Inter,sans-serif;color:var(--text-dim)}
+:root:root .app .sb-tab .sem-v b{font-size:13px}
+}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -11722,7 +11743,7 @@ button.sd-ev{cursor:pointer}
             <div className="tb-nome">
               <span className="tb-marca" aria-hidden="true">Sa<span>ll</span>os</span>
               <span className="tb-kick">{SECAO_TOPO[activeTab] || ""}</span>
-              <h1 className={`tb-title${(TITULO_CURTO[activeTab] || "").length > 10 ? " longa" : ""}`}><span className="tb-t-longo">{desk && activeTab === "inicio" ? (() => { const h = new Date().getHours(); return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite"; })() : (PAGE_TITLES[activeTab] || [""])[0]}</span><span className="tb-t-curto">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</span><span className={`cloud-dot ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></h1>
+              <h1 className={`tb-title${(TITULO_CURTO[activeTab] || "").length > 10 ? " longa" : ""}`}><span className="tb-t-longo">{desk && activeTab === "inicio" ? (() => { const h = new Date().getHours(); const n = primeiroNome(session); return (h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + (n ? ", " + n : ""); })() : (PAGE_TITLES[activeTab] || [""])[0]}</span><span className="tb-t-curto">{TITULO_CURTO[activeTab] || (PAGE_TITLES[activeTab] || [""])[0]}</span><span className={`cloud-dot ${cloud.status}`} title={cloudLabel} role="img" aria-label={cloudLabel} /></h1>
               <p className="tb-sub">{desk && activeTab === "inicio" ? new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, (c) => c.toUpperCase()) : (PAGE_TITLES[activeTab] || ["", ""])[1]}</p>
             </div>
           </div>
@@ -12605,14 +12626,14 @@ function FaturamentoTab({
       <EyeBtn on={discreto} toggle={() => setDiscreto(!discreto)} />
       {!desk ? (() => {
         // celular (30/12/2026, folhas aprovadas): um cartão só, com o que já caiu, a barra do mês e os números do mês dentro
-        const atras = monthIncomeItems.filter((i) => !i.recebido && i.dateIso && i.dateIso < hojeIso).reduce((a, i) => a + (Number(i.net) || 0), 0), falta = Math.max(0, totalNet - received), prazo = Math.max(0, falta - atras);
+        const atras = monthIncomeItems.filter((i) => !i.recebido && i.dateIso && i.dateIso < hojeIso && !emCalma(i.dateIso, hojeIso)).reduce((a, i) => a + (Number(i.net) || 0), 0), falta = Math.max(0, totalNet - received), prazo = Math.max(0, falta - atras);
         const pc = totalNet > 0 ? Math.round((received / totalNet) * 100) : 0, imp = totalGross - totalNet;
         return (
           <section className="card rc-hero" id="rc-hero">
             <span className="rc-hero-l">Já recebido em {MONTHS_PT[viewMonth].toLowerCase()}</span>
             <div className="rc-hero-v"><b className="mono">{comCentavos(fmtRedondo(received))}</b>{totalNet > 0 && <span className="hj-chip">{pc}% do mês</span>}</div>
-            {totalNet > 0 && <div className="rc-hero-bar" aria-hidden="true">{received > 0.004 && <i className="ok" style={{ flex: received }} />}{prazo > 0.004 && <i className="pz" style={{ flex: prazo }} />}{atras > 0.004 && <i className="at" style={{ flex: atras }} />}</div>}
-            {totalNet > 0 && <div className="rc-hero-leg"><span className="ok">Caiu</span>{prazo > 0.004 && <span className="pz">No prazo {fmtRedondo(prazo)}</span>}{atras > 0.004 && <span className="at">Atrasado {fmtRedondo(atras)}</span>}</div>}
+            {totalNet > 0 && <div className="rc-hero-bar" aria-hidden="true">{received > 0.004 && <i className="ok" style={{ flex: received }} />}{prazo > 0.004 && <i className="np" style={{ flex: prazo }} />}{atras > 0.004 && <i className="at" style={{ flex: atras }} />}</div>}
+            {totalNet > 0 && <div className="rc-hero-leg"><span className="ok">Caiu</span>{prazo > 0.004 && <span className="np">No prazo {fmtRedondo(prazo)}</span>}{atras > 0.004 && <span className="at">Atrasado {fmtRedondo(atras)}</span>}</div>}
             <div className={"rc-hero-g" + (simples ? " dois" : "")}>
               {simples ? <div><small>Entra no mês</small><b className="mono">{fmtRedondo(totalNet)}</b><em>já sem o imposto</em></div> : <>
                 <div><small>Receita bruta</small><b className="mono">{fmtRedondo(totalGross)}</b></div>
@@ -12629,7 +12650,7 @@ function FaturamentoTab({
       </div>
       ) : (() => {
         // computador (30/12/2026, folhas aprovadas): os quatro números num cartão só, com a barra do que caiu, do que está no prazo e do atrasado
-        const atras = monthIncomeItems.filter((i) => !i.recebido && i.dateIso && i.dateIso < hojeIso).reduce((a, i) => a + (Number(i.net) || 0), 0), prazo = Math.max(0, totalNet - received - atras);
+        const atras = monthIncomeItems.filter((i) => !i.recebido && i.dateIso && i.dateIso < hojeIso && !emCalma(i.dateIso, hojeIso)).reduce((a, i) => a + (Number(i.net) || 0), 0), prazo = Math.max(0, totalNet - received - atras);
         return (
           <section className="card rc-pc-topo" id="rc-pc-topo">
             <div className="kpi-row">
@@ -12638,8 +12659,8 @@ function FaturamentoTab({
               <Kpi label="Receita líquida" value={fmtBRL(totalNet)} sub="entra neste mês" />
               <Kpi label="Já recebido" value={fmtBRL(received)} tone="var(--verde-t)" sub={totalNet > 0 ? Math.round((received / totalNet) * 100) + "% do líquido" : null} />
             </div>
-            {totalNet > 0 && <div className="rc-hero-bar" aria-hidden="true">{received > 0.004 && <i className="ok" style={{ flex: received }} />}{prazo > 0.004 && <i className="pz" style={{ flex: prazo }} />}{atras > 0.004 && <i className="at" style={{ flex: atras }} />}</div>}
-            {totalNet > 0 && <div className="rc-hero-leg"><span className="ok">Caiu {fmtRedondo(received)}</span>{prazo > 0.004 && <span className="pz">No prazo {fmtRedondo(prazo)}</span>}{atras > 0.004 && <span className="at">Atrasado {fmtRedondo(atras)}</span>}</div>}
+            {totalNet > 0 && <div className="rc-hero-bar" aria-hidden="true">{received > 0.004 && <i className="ok" style={{ flex: received }} />}{prazo > 0.004 && <i className="np" style={{ flex: prazo }} />}{atras > 0.004 && <i className="at" style={{ flex: atras }} />}</div>}
+            {totalNet > 0 && <div className="rc-hero-leg"><span className="ok">Caiu {fmtRedondo(received)}</span>{prazo > 0.004 && <span className="np">No prazo {fmtRedondo(prazo)}</span>}{atras > 0.004 && <span className="at">Atrasado {fmtRedondo(atras)}</span>}</div>}
           </section>
         );
       })()}
@@ -13289,19 +13310,19 @@ function OrganizacaoTab({ viewYear, viewMonth, incomeItems, expenseItems, invIte
     const tenho = (rel > 0 ? totRec - totContas : recebido - pagas) - inv + vendeu;
     const depois = tenho - (rel === 0 ? aPagar : 0); // depois de pagar as contas que faltam
     const semC = (v) => fmtBRL(Math.round(v)).replace(/,\d\d$/, "");
-    const anel = (frac, cor, fundo) => (
-      <svg className="cx-anel" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke={fundo} strokeWidth="5" /><circle className="cx-arco" cx="18" cy="18" r="15" fill="none" stroke={cor} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${Math.max(0.01, Math.min(1, frac)) * 94.25} 200`} transform="rotate(-90 18 18)" /><text className="cx-pc" x="18" y="21.2" textAnchor="middle">{Math.round(Math.max(0, Math.min(1, frac)) * 100)}%</text></svg>
+    const anel = (frac, cor, fundo, semPc) => (
+      <svg className="cx-anel" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke={fundo} strokeWidth="5" /><circle className="cx-arco" cx="18" cy="18" r="15" fill="none" stroke={cor} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${Math.max(0.01, Math.min(1, frac)) * 94.25} 200`} transform="rotate(-90 18 18)" />{!semPc && <text className="cx-pc" x="18" y="21.2" textAnchor="middle">{Math.round(Math.max(0, Math.min(1, frac)) * 100)}%</text>}</svg>
     );
-    const caixa = (id, cls, frac, cor, fundo, rot, val, sub) => (
+    const caixa = (id, cls, frac, cor, fundo, rot, val, sub, semPc) => (
       <button type="button" className={`cx-box ${cls} ${cxAberta === id ? "on" : ""}`} data-cx={id} aria-expanded={cxAberta === id} onClick={() => setCxAberta(cxAberta === id ? null : id)}>
-        {anel(frac, cor, fundo)}<small>{rot}</small><b className="mono">{val}</b><span>{sub}</span>
+        {anel(frac, cor, fundo, semPc)}<small>{rot}</small><b className="mono">{val}</b><span>{sub}</span>
         <svg className="cx-sinal" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
     );
     const caixas = (
       <div className="cx-3" id="cx-caixinhas">
-        {caixa("recebi", "", totRec > 0 ? recebido / totRec : 0, "#16A34A", "#DCFCE7", rel > 0 ? "Vai receber" : "Recebi", semC(rel > 0 ? totRec : recebido), rel > 0 ? "previsto" : totRec > 0 ? Math.round((recebido / totRec) * 100) + "% do mês" : "nada lançado")}
-        {caixa("contas", "", totContas > 0 ? pagas / totContas : 1, "#F59E0B", "#FEF3C7", rel > 0 ? "Contas" : "Paguei", semC(rel > 0 ? totContas : pagas), rel > 0 ? "previstas" : aPagar > 0.005 ? "faltam " + semC(aPagar) : totContas > 0 ? "tudo pago" : "nenhuma conta")}
+        {caixa("recebi", "", totRec > 0 ? recebido / totRec : 0, "#16A34A", "#DCFCE7", rel > 0 ? "Vai receber" : "Recebi", semC(rel > 0 ? totRec : recebido), rel > 0 ? "previsto" : totRec > 0 ? Math.round((recebido / totRec) * 100) + "% do mês" : "nada lançado", !(totRec > 0))}
+        {caixa("contas", "", totContas > 0 ? pagas / totContas : 1, "#F59E0B", "#FEF3C7", rel > 0 ? "Contas" : "Paguei", semC(rel > 0 ? totContas : pagas), rel > 0 ? "previstas" : aPagar > 0.005 ? "faltam " + semC(aPagar) : totContas > 0 ? "tudo pago" : "nenhuma conta", !(totContas > 0))}
         {caixa("livre", `cx-livre ${tenho < 0 ? "neg" : ""}`, recebido > 0 ? Math.max(0, tenho) / Math.max(recebido, 1) : 0, tenho < 0 ? "#EF4444" : "#16A34A", tenho < 0 ? "#FEE2E2" : "#DCFCE7", rel > 0 ? "Vai sobrar" : rel < 0 ? (tenho < 0 ? "Faltou" : "Sobrou") : <>Tenho agora<i className="cx-so"> em {MONTHS_PT[viewMonth].toLowerCase()}</i></>, (tenho < 0 ? "− " : "") + semC(Math.abs(tenho)), rel !== 0 ? "no mês" : aPagar > 0.005 ? <><i className="cx-s1">depois das contas:</i> <i className="cx-s2">{(depois < 0 ? "− " : "") + semC(Math.abs(depois))}</i></> : "para gastar ou juntar")}
       </div>
     );
@@ -14157,7 +14178,7 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
   const [verConta, setVerConta] = useState(false); // de onde vem o saldo em caixa // anel tocado: mostra a porcentagem no meio
   if (!a) return null;
   const sobraPrev = a.previsto - a.contas, sobraReal = a.recebido - a.pagas;
-  const noMes = a.recebido > 0 || a.pagas > 0 ? a.recebido - a.pagas - (simples ? 0 : a.investido || 0) : null; // o que sobrou do mês até agora (o mesmo "Tenho agora" de Contas)
+  const noMes = a.recebido > 0 || a.pagas > 0 ? a.recebido - a.pagas - (a.investido || 0) + (a.vendeu || 0) : null; // o que sobrou do mês até agora (o mesmo "Tenho agora" de Contas)
   const aneis = [
     { k: "rec", nome: "Recebido", cor: "#16A34A", v: a.recebido, p: pctDe(a.recebido, a.previsto), fixo: a.previsto > 0 ? `${Math.round(pctDe(a.recebido, a.previsto) * 100)}% do mês` : "", sub: a.previsto > 0 ? `${Math.round(pctDe(a.recebido, a.previsto) * 100)}% de ${fmtCurto(a.previsto)}` : "nada previsto ainda" },
     { k: "pag", nome: "Contas pagas", cor: "#F59E0B", v: a.pagas, p: pctDe(a.pagas, a.contas), fixo: a.nContas > 0 ? `${a.nPagas} de ${a.nContas}` : "", sub: a.contas > 0 ? `${Math.round(pctDe(a.pagas, a.contas) * 100)}% de ${fmtCurto(a.contas)}` : "nenhuma conta no mês" },
@@ -14309,9 +14330,9 @@ function SeuDia({ p, itens = [], onVer, onCobrar, tudoEmDia = false, prox = null
             <span className="sd-c">
               <span className="sd-a"><b>{rec ? x.titulo + " pagou?" : x.titulo}</b><em className="mono">{fmtRedondo(x.valor)}</em></span>
               <small className="sd-s">{rec && x.n > 1 ? <span>{x.n + "\u00A0plantões ·"} </span> : null}<span className={x.late && !x.calma ? (rec ? "sd-tag a" : "sd-tag r") : ""}>{rec ? String(x.sub || "").replace("devia ter caído em", "atrasado desde") : x.sub}</span></small>
-              {!fora && <span className="sd-bts hj-perg-bts">
+              {<span className="sd-bts hj-perg-bts">
                 <button type="button" className={"hj-bt v sm" + (rec ? "" : " o")} aria-label={rec ? `Sim, ${x.titulo} caiu na conta` : `Sim, paguei ${x.titulo}`} onClick={(ev) => comSaida(ev, ".hj-perg", "hj-saiu", x.fazer, 200)}>{rec ? "Caiu na conta" : "Paguei"}</button>
-                {rec && (x.late && x.vinculoId && onCobrar ? <button type="button" className="hj-bt c sm" onClick={() => onCobrar(x.vinculoId)}>Cobrar</button> : <button type="button" className="hj-bt n sm" onClick={() => setDepois((d) => [...d.filter((k) => k !== x.key), x.key])}>Ainda não</button>)}
+                {rec && (x.late && x.vinculoId && onCobrar ? <button type="button" className="hj-bt c sm" onClick={() => onCobrar(x.vinculoId)}>Cobrar</button> : !fora && <button type="button" className="hj-bt n sm" onClick={() => setDepois((d) => [...d.filter((k) => k !== x.key), x.key])}>Ainda não</button>)}
               </span>}
             </span>
           </div>); })}
@@ -14329,7 +14350,7 @@ function deveGrupos(itens = [], hoje = todayStr()) {
   itens.forEach((it) => {
     const k = it.vinculoId; if (!m.has(k)) m.set(k, { k, nome: String(it.nome || "").split(" · ")[0], cor: it.cor, tot: 0, atr: 0, n: 0, np: 0, pior: 0, prox: "" });
     const o = m.get(k), d = dias(it.dateIso), v = Number(it.net) || 0;
-    o.tot += v; o.n += it.n || 1; if (it.tipo === "plantao") o.np += it.n || 1; if (d > 0) { o.atr += v; if (d > o.pior) o.pior = d; } else if (!o.prox || it.dateIso < o.prox) o.prox = it.dateIso;
+    o.tot += v; o.n += it.n || 1; if (it.tipo === "plantao") o.np += it.n || 1; if (d > 0) { o.atr += v; if (d > o.pior) { o.pior = d; o.desde = it.dateIso; } } else if (!o.prox || it.dateIso < o.prox) o.prox = it.dateIso;
   });
   return [...m.values()].sort((a, b) => b.atr - a.atr || b.tot - a.tot);
 }
@@ -14338,11 +14359,11 @@ function QuemTeDeveLista({ grupos = [], siglas = {}, onCobrar, onVer }) {
   const total = grupos.reduce((a, o) => a + o.tot, 0), atr = grupos.reduce((a, o) => a + o.atr, 0);
   return (
     <div className="qd-ls" id="hoje-deve">
-      <div className="sd-cab"><h3>Quem te deve</h3><button type="button" className="link-btn" onClick={onVer}><span className="mono">{fmtRedondo(total)}</span>{atr > 0.004 && <> · atrasado <span className="mono">{fmtRedondo(atr)}</span></>}</button></div>
+      <div className="sd-cab"><h3>Quem te deve</h3><button type="button" className="link-btn" onClick={onVer}><span className="mono">{fmtRedondo(total)}</span>{atr > 0.004 && grupos.some((o) => o.pior > CALMA_DIAS) && <> · atrasado <span className="mono">{fmtRedondo(atr)}</span></>}</button></div>
       {grupos.slice(0, 4).map((o) => (
         <div className="qd-l" key={o.k}>
           <Av cor={o.cor} sigla={siglas[o.k]} nome={o.nome} p />
-          <span className="qd-l-t"><b>{o.nome}</b><small>{o.n} {o.np === o.n ? (o.n === 1 ? "plantão" : "plantões") : "a receber"} · {o.pior > 0 ? `atrasado há ${o.pior} ${o.pior === 1 ? "dia" : "dias"}` : o.prox ? (o.prox === todayStr() ? "cai hoje" : "cai dia " + fmtDatePt(o.prox).slice(0, 5)) : "no prazo"}</small></span>
+          <span className="qd-l-t"><b>{o.nome}</b><small>{o.n} {o.np === o.n ? (o.n === 1 ? "plantão" : "plantões") : "a receber"} · {o.pior > CALMA_DIAS ? `atrasado há ${o.pior} dias` : o.pior > 0 ? "era para cair dia " + fmtDatePt(o.desde).slice(0, 5) : o.prox ? (o.prox === todayStr() ? "cai hoje" : "cai dia " + fmtDatePt(o.prox).slice(0, 5)) : "no prazo"}</small></span>
           <b className="mono qd-l-v">{fmtRedondo(o.tot)}</b>
           {o.atr > 0.004 && onCobrar ? <button type="button" className="hj-bt c sm" onClick={() => onCobrar(o.k)}>Cobrar</button> : <button type="button" className="hj-bt n sm" onClick={onVer}>Ver</button>}
         </div>
@@ -14353,7 +14374,7 @@ function QuemTeDeveLista({ grupos = [], siglas = {}, onCobrar, onVer }) {
 function QuemTeDeve({ grupos = [], siglas = {}, onCobrar, onVer }) {
   if (!grupos.length) return null;
   const total = grupos.reduce((a, o) => a + o.tot, 0);
-  const nivel = (d) => (d > 60 ? 4 : d > 30 ? 3 : d > 0 ? 2 : 1);
+  const nivel = (d) => (d > 60 ? 4 : d > 30 ? 3 : d > CALMA_DIAS ? 2 : 1);
   return (
     <section className="qd-hj" id="hoje-deve">
       <div className="hj-sec"><h3>Quem te deve</h3><button type="button" className="link-btn" onClick={onVer}><span className="mono">{fmtRedondo(total)}</span> · ver tudo</button></div>
@@ -14362,7 +14383,7 @@ function QuemTeDeve({ grupos = [], siglas = {}, onCobrar, onVer }) {
           <div className="qd-c" key={o.k} data-grupo={o.nome}>
             <div className="qd-c-h"><Av cor={o.cor} sigla={siglas[o.k]} nome={o.nome} p /><b>{o.nome}</b></div>
             <b className="qd-c-v mono">{fmtRedondo(o.tot)}</b>
-            <small>{o.n} {plural} · {o.pior > 0 ? `atrasado há ${o.pior} ${o.pior === 1 ? "dia" : "dias"}` : o.prox ? (o.prox === todayStr() ? "cai hoje" : "cai dia " + fmtDatePt(o.prox).slice(0, 5)) : "no prazo"}</small>
+            <small>{o.n} {plural} · {o.pior > CALMA_DIAS ? `atrasado há ${o.pior} dias` : o.pior > 0 ? "era para cair dia " + fmtDatePt(o.desde).slice(0, 5) : o.prox ? (o.prox === todayStr() ? "cai hoje" : "cai dia " + fmtDatePt(o.prox).slice(0, 5)) : "no prazo"}</small>
             <span className={"qd-fx n" + nv} aria-hidden="true"><i /><i /><i /><i /></span>
             {o.pior > 0 && onCobrar ? <button type="button" className="hj-bt c sm" onClick={() => onCobrar(o.k)}>Cobrar</button> : <button type="button" className="hj-bt n sm" onClick={onVer}>Ver</button>}
           </div>); })}
@@ -14380,10 +14401,10 @@ function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth, titulo = "", childre
   const [ab, setAb] = useState(false);
   const sem = semanasDoMes(fluxoDia, viewYear, viewMonth);
   const maior = Math.max(...sem.map((w) => Math.max(w.entra, w.sai)), 0);
-  if (!(maior > 0)) return children ? <section className="card sb" id="hoje-semanas">{children}</section> : null;
+  if (!(maior > 0)) return children || titulo ? <section className="card sb" id="hoje-semanas">{titulo && <div className="sb-cab"><h3>{titulo}</h3></div>}{titulo && <p className="sb-vazio">Nada entrou nem saiu neste mês.</p>}{children}</section> : null;
   const pot = Math.pow(10, Math.floor(Math.log10(maior / 3))), passo = [1, 2, 2.5, 5, 10].map((k) => k * pot).find((s) => s * 3 >= maior) || pot * 10, topo = passo * 3;
   const hoje = new Date(), atual = hoje.getFullYear() === viewYear && hoje.getMonth() === viewMonth ? sem.findIndex((w) => hoje.getDate() >= w.ini && hoje.getDate() <= w.fim) : -1;
-  const rot = (v) => (DISCRETO ? "••" : v >= 1000 ? String(Math.round(v / 100) / 10).replace(".", ",") + " mil" : String(Math.round(v)));
+  const rot = (v) => (DISCRETO ? "••" : v >= 1000 ? (v >= 1e6 ? String(Math.round(v / 1e5) / 10).replace(".", ",") + " mi" : String(Math.round(v / 100) / 10).replace(".", ",") + " mil") : String(Math.round(v)));
   return (
     <section className="card sb" id="hoje-semanas">
       <div className="sb-cab"><h3>{titulo || MONTHS_PT[viewMonth] + ", semana a semana"}</h3><button type="button" className="link-btn" aria-expanded={ab} onClick={() => setAb(!ab)}>{ab ? "Fechar" : "Abrir"}<IconChevronRight size={14} /></button></div>
@@ -14866,7 +14887,7 @@ function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = nu
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
         {extrasDesk}
         <div className="dgrid dh2-g" style={{ gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", alignItems: "start" }}>
-          <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} titulo="O dinheiro do mês, semana a semana">{ehMesAtual && <QuemTeDeveLista grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} />}</SemanaBarras>
+          <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} titulo="O dinheiro do mês, semana a semana">{ehMesAtual && deve.length > 0 ? <QuemTeDeveLista grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} /> : null}</SemanaBarras>
           <div className="card dh2-dir">{confirmarHj}<div className="dh2-px"><div className="sd-cab"><h3>Próximos lançamentos</h3><button type="button" className="link-btn" onClick={() => setActiveTab("despesas")}>Ver o mês<IconChevronRight size={14} /></button></div><DProximos incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} max={confirmarHj ? 4 : 7} onVer={() => setActiveTab("despesas")} /></div></div>
         </div>
         <DGrid>
@@ -15239,10 +15260,11 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
       {desk ? null : (() => {
         // celular (30/12/2026, folhas aprovadas): um cartão só com o mês: quantos plantões já foram feitos, horas, dias, ganho por hora e o previsto
         const liqMes = (resumoPc || []).reduce((a, o) => a + o.liq, 0), hMes = (resumoPc || []).reduce((a, o) => a + o.horas, 0), nDias = Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length;
-        const pc = nPlantoes > 0 && mesAtualAg ? (nFeitos / nPlantoes) * 100 : nPlantoes > 0 ? (dateStr(viewYear, viewMonth, 1) < hojeAg ? 100 : 0) : 0;
+        const tTot = nPlantoes || allEntries.filter((e) => !e.off).length, tFei = nPlantoes ? nFeitos : feitos.length; // quem só tem cargo fixo: conta os dias de cargo
+        const pc = tTot > 0 && mesAtualAg ? (tFei / tTot) * 100 : tTot > 0 ? (dateStr(viewYear, viewMonth, 1) < hojeAg ? 100 : 0) : 0;
         return (
           <section className="card pl-res" id="pl-resumo">
-            <AnelSegmentos total={nPlantoes} feitos={mesAtualAg ? nFeitos : pc >= 100 ? nPlantoes : 0} size={78} stroke={7}><span className="pl-res-c"><b className="mono">{mesAtualAg ? nFeitos : nPlantoes}{mesAtualAg && <i>/{nPlantoes}</i>}</b><small>{mesAtualAg ? (nFeitos === 1 ? "feito" : "feitos") : nPlantoes === 1 ? "plantão" : "plantões"}</small></span></AnelSegmentos>
+            <AnelSegmentos total={tTot} feitos={mesAtualAg ? tFei : pc >= 100 ? tTot : 0} size={78} stroke={7}><span className="pl-res-c"><b className="mono">{mesAtualAg ? tFei : tTot}{mesAtualAg && tTot > 0 && <i>/{tTot}</i>}</b><small>{mesAtualAg ? (tFei === 1 ? "feito" : "feitos") : nPlantoes ? (tTot === 1 ? "plantão" : "plantões") : tTot === 1 ? "dia" : "dias"}</small></span></AnelSegmentos>
             <div className="pl-res-d">
               <div className="pl-res-n">
                 <span><b className="mono">{totHoras.toFixed(0)}h</b><small>no mês</small></span>
@@ -15323,13 +15345,13 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
       )}
       {!desk && resumoPc && resumoPc.length > 0 && (
         <section className="card ph" id="pl-hospitais">
-          <div className="sd-cab"><h3>Por hospital</h3><span className="ph-leg">recebido · a receber</span></div>
+          <div className="sd-cab"><h3>Por hospital</h3><span className="plh-leg">recebido · a receber</span></div>
           {resumoPc.map((o) => (
-            <div className="ph-it" key={o.id} style={{ "--c": o.cor || "#16A34A" }}>
-              <Av cor={o.cor} sigla={siglas[String(o.id).replace(/^c/, "")]} nome={o.nome} p />
-              <span className="ph-t"><b>{o.nome}</b><small>{o.n} {o.cargo ? (o.n === 1 ? "dia" : "dias") : o.n === 1 ? "plantão" : "plantões"} · {fmtHoras(o.horas)}{o.horas > 0 && o.liq > 0 ? " · " + fmtRedondo(Math.round(o.liq / o.horas)) + "/h" : ""}</small></span>
-              <b className="ph-v mono">{fmtRedondo(o.liq)}</b>
-              <span className="ph-bar" aria-hidden="true"><i style={{ width: (o.liq > 0 ? Math.min(100, (o.rec / o.liq) * 100) : 0) + "%" }} /></span>
+            <div className="plh-it" key={o.id} style={{ "--c": o.cor || "#16A34A" }} aria-label={o.nome + ": recebido " + fmtRedondo(o.rec) + " de " + fmtRedondo(o.liq)}>
+              <Av cor={o.cor} sigla={siglas[o.cargo ? String(o.id).slice(1) : o.id]} nome={o.nome} p />
+              <span className="plh-t"><b>{o.nome}</b><small>{o.n} {o.cargo ? (o.n === 1 ? "dia" : "dias") : o.n === 1 ? "plantão" : "plantões"} · {fmtHoras(o.horas)}{o.horas > 0 && o.liq > 0 ? " · " + fmtRedondo(Math.round(o.liq / o.horas)) + "/h" : ""}</small></span>
+              <b className="plh-v mono">{fmtRedondo(o.liq)}</b>
+              <span className="plh-bar" aria-hidden="true"><i style={{ width: (o.liq > 0 ? Math.min(100, (o.rec / o.liq) * 100) : 0) + "%" }} /></span>
             </div>
           ))}
         </section>
