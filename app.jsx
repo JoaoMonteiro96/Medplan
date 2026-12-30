@@ -1877,7 +1877,8 @@ function comCentavos(txt) {
   const r = txt.match(/^([^R\d]{0,3})R\$(\s?)([\s\S]*)$/), resto = r ? r[3] : txt;
   const m = resto.match(/^(.*\d)(,\d{2})(\D*)$/);
   const corpo = m ? <>{m[1]}<span className="cent">{m[2]}</span>{m[3]}</> : resto;
-  return r ? <>{r[1]}<bdi className="rs">R$</bdi>{r[2]}{corpo}</> : corpo;
+  // 30/12/2026 (print do João: o menos grande e solto na frente do saldo): o sinal também vem num pedaço próprio (classe sn)
+  return r ? <>{r[1] ? <bdi className="sn">{r[1]}</bdi> : null}<bdi className="rs">R$</bdi>{r[2]}{corpo}</> : corpo;
 }
 // selo do hospital (30/12/2026): quadrado de canto redondo com a sigla, na cor dele; sem sigla, monta pelo nome
 // a sigla é desenhada pelo CSS (data-s): assim o texto da linha continua o mesmo de antes (testes e leitor de tela leem só o nome)
@@ -2124,41 +2125,48 @@ function FluxoSobra({ receita = 0, despesas = 0, investido = 0, ant = null }) {
     </div>
   );
 }
-// o dinheiro do mês, semana a semana (29/11/2026): quanto entrou, quanto saiu e quanto sobrou até o fim de cada semana;
-// tocar na semana mostra o que caiu e o que foi pago nela
-function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
-  const dias = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const hoje = new Date(); const ehMes = hoje.getFullYear() === viewYear && hoje.getMonth() === viewMonth;
-  const corte = ehMes ? hoje.getDate() : (new Date(viewYear, viewMonth, 1) < hoje ? dias : 0);
-  const semanas = [];
+// o dinheiro do mês, semana a semana (29/11/2026; refeito em 30/12/2026, o João achou confuso):
+// em cada semana, só o que caiu e o que foi pago de verdade; o que falta fica numa linha à parte e os totais batem com os da Hoje
+function semanasDoMes(fluxoDia = {}, y, m) {
+  const dias = new Date(y, m + 1, 0).getDate(), l = [];
+  const hoje = new Date(), ehMes = hoje.getFullYear() === y && hoje.getMonth() === m;
+  const corte = ehMes ? hoje.getDate() : (new Date(y, m, 1) < hoje ? dias : 0);
   for (let ini = 1; ini <= dias; ini += 7) {
-    const fim = Math.min(dias, ini + 6); let entra = 0, sai = 0; const itens = [];
-    for (let d = ini; d <= fim; d++) { const f = fluxoDia[d]; if (f) { entra += f.entra; sai += f.sai; f.itens.forEach((it) => itens.push({ ...it, dia: d })); } }
-    semanas.push({ ini, fim, entra, sai, itens });
+    const fim = Math.min(dias, ini + 6), w = { ini, fim, entra: 0, sai: 0, falE: 0, falS: 0, atrE: 0, atrS: 0, itens: [] };
+    for (let d = ini; d <= fim; d++) { const f = fluxoDia[d]; if (!f) continue; f.itens.forEach((it) => { const v = Number(it.v) || 0; w.itens.push({ ...it, dia: d });
+      if (it.ok) { if (it.in) w.entra += v; else w.sai += v; } else if (d < corte || (corte >= dias && !ehMes)) { if (it.in) w.atrE += v; else w.atrS += v; } else if (it.in) w.falE += v; else w.falS += v; }); }
+    l.push(w);
   }
-  let acc = 0; semanas.forEach((w) => { acc += w.entra - w.sai; w.sobra = acc; });
-  const fim = acc;
-  // 26/12/2026: só o que já caiu e já foi pago; o atrasado não conta como dinheiro na mão
-  const ateHoje = semanas.reduce((a, w) => a + w.itens.reduce((x, it) => x + (it.ok ? (it.in ? it.v : -it.v) : 0), 0), 0), falta = Math.abs(ateHoje - fim) > 0.005;
-  const atual = semanas.findIndex((w) => corte >= w.ini && corte <= w.fim);
+  return { sem: l, dias, corte, ehMes };
+}
+function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
+  const { sem: semanas, dias, corte, ehMes } = semanasDoMes(fluxoDia, viewYear, viewMonth);
+  const soma = (k) => semanas.reduce((a, w) => a + w[k], 0);
+  const entrou = soma("entra"), saiu = soma("sai"), falE = soma("falE") + soma("atrE"), falS = soma("falS") + soma("atrS");
+  const ateHoje = entrou - saiu, falta = falE > 0.005 || falS > 0.005, fim = ateHoje + falE - falS;
+  const atual = ehMes ? semanas.findIndex((w) => corte >= w.ini && corte <= w.fim) : -1;
   const [aberta, setAberta] = useState(null);
-  const maior = Math.max(1, ...semanas.map((w) => Math.max(w.entra, w.sai)));
   const nomeMes = (MONTHS_ABBR_PT[viewMonth] || "").toLowerCase();
+  const v = (x, sinal) => comCentavos(sinal + fmtRedondo(x));
+  const cor = (x) => ({ color: x >= 0 ? "var(--verde-t, #15803D)" : "#B91C1C" });
+  const sinal = (x) => (x < 0 ? "− " : "") + fmtRedondo(Math.abs(x));
+  const temReal = entrou > 0 || saiu > 0;
   return (
     <div className="dflx sem">
-      <div className="dflx-kpis">
-        {corte > 0 && (corte < dias || falta) && <div><small>Sobrou até hoje</small><b className="mono" style={{ color: ateHoje >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(ateHoje)}</b></div>}
-        <div><small>{corte >= dias && !falta ? "Sobrou no mês" : corte >= dias ? "Contando o que falta" : "Vai sobrar no mês"}</small><b className="mono" style={{ color: fim >= 0 ? "#15803D" : "#B91C1C" }}>{fmtBRL(fim)}</b></div>
-      </div>
       <div className="sem-tab" role="table" aria-label="O dinheiro do mês por semana">
-        <div className="sem-l sem-h" role="row"><span>Semana</span><span>Entrou</span><span>Saiu</span><span>Sobra até aqui</span></div>
-        {semanas.map((w, k) => (
+        <div className="sem-l sem-h" role="row"><span>Semana</span><span>Entrou</span><span>Saiu</span></div>
+        {semanas.map((w, k) => { const pend = w.atrE > 0 || w.atrS > 0 || w.falE > 0 || w.falS > 0; return (
           <React.Fragment key={k}>
-            <button type="button" className={`sem-l ${k === atual ? "agora" : ""} ${aberta === k ? "on" : ""} ${corte > 0 && w.ini > corte ? "fut" : ""}`} role="row" aria-expanded={aberta === k} onClick={() => setAberta(aberta === k ? null : k)}>
-              <span className="sem-n"><b>{w.ini} a {w.fim} {nomeMes}</b>{k === atual && <small>esta semana</small>}</span>
-              <span className="sem-v in"><b className="mono">{w.entra > 0 ? "+ " + fmtBRL(w.entra) : "—"}</b><i style={{ width: `${(w.entra / maior) * 100}%` }} /></span>
-              <span className="sem-v out"><b className="mono">{w.sai > 0 ? "− " + fmtBRL(w.sai) : "—"}</b><i style={{ width: `${(w.sai / maior) * 100}%` }} /></span>
-              <span className={`sem-s mono ${w.sobra < 0 ? "neg" : ""}`}>{fmtBRL(w.sobra)}</span>
+            <button type="button" className={`sem-l ${k === atual ? "agora" : ""} ${aberta === k ? "on" : ""}`} role="row" aria-expanded={aberta === k} onClick={() => setAberta(aberta === k ? null : k)}>
+              <span className="sem-n"><b>{w.ini} a {w.fim}<i> {nomeMes}</i></b>{k === atual && <small>esta semana</small>}</span>
+              <span className={`sem-v mono ${w.entra > 0 ? "in" : "zero"}`}>{w.entra > 0 ? v(w.entra, "+ ") : "—"}</span>
+              <span className={`sem-v mono ${w.sai > 0 ? "out" : "zero"}`}>{w.sai > 0 ? v(w.sai, "− ") : "—"}</span>
+              {pend && <span className="sem-p">
+                {w.atrE > 0 && <em className="atr">Não caiu: <b className="mono">{fmtRedondo(w.atrE)}</b></em>}
+                {w.falE > 0 && <em>Vai cair: <b className="mono">{fmtRedondo(w.falE)}</b></em>}
+                {w.atrS > 0 && <em className="ven">Não paga: <b className="mono">{fmtRedondo(w.atrS)}</b></em>}
+                {w.falS > 0 && <em>Vai sair: <b className="mono">{fmtRedondo(w.falS)}</b></em>}
+              </span>}
             </button>
             {aberta === k && (
               <div className="sem-det">
@@ -2168,7 +2176,14 @@ function DFluxo({ fluxoDia = {}, viewYear, viewMonth }) {
               </div>
             )}
           </React.Fragment>
-        ))}
+        ); })}
+        {temReal && <div className="sem-l sem-tot" role="row"><span className="sem-n"><b>{corte >= dias ? "No mês" : "Até hoje"}</b></span><span className={`sem-v mono ${entrou > 0 ? "in" : "zero"}`}>{entrou > 0 ? v(entrou, "+ ") : "—"}</span><span className={`sem-v mono ${saiu > 0 ? "out" : "zero"}`}>{saiu > 0 ? v(saiu, "− ") : "—"}</span></div>}
+      </div>
+      <div className="sem-conta" id="sem-conta">
+        {temReal && <div id="sem-sobrou"><span>{corte >= dias && !falta ? "Sobrou no mês" : "Sobrou até hoje"}</span><b className="mono" style={cor(ateHoje)}>{sinal(ateHoje)}</b></div>}
+        {falE > 0.005 && <div><span>Falta cair</span><b className="mono">{"+ " + fmtRedondo(falE)}</b></div>}
+        {falS > 0.005 && <div><span>Falta pagar</span><b className="mono">{"− " + fmtRedondo(falS)}</b></div>}
+        {falta && <div className="fim" id="sem-fim"><span>{corte >= dias ? "Contando o que falta" : "Previsto no fim do mês"}</span><b className="mono" style={cor(fim)}>{sinal(fim)}</b></div>}
       </div>
     </div>
   );
@@ -9958,22 +9973,23 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         @media (max-width: 1099px) { .fs-linha { flex-wrap: wrap; } .fs-div { flex-basis: 100%; } .fs-seta { display: none; } }
         /* dinheiro do mês por semana */
         .sem-tab { display: flex; flex-direction: column; margin-top: 12px; border: 1px solid var(--hair, var(--border)); border-radius: 14px; overflow: hidden; }
-        .sem-l { display: grid; grid-template-columns: minmax(110px, 1.1fr) 1fr 1fr minmax(110px, 0.9fr); align-items: center; gap: 12px; padding: 12px 14px; border: 0; border-top: 1px solid var(--hair, var(--border)); background: var(--surface); color: var(--text); font: inherit; text-align: left; width: 100%; cursor: pointer; transition: background .15s var(--ease); }
+        .sem-l { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; gap: 4px 10px; padding: 12px 14px; border: 0; border-top: 1px solid var(--hair, var(--border)); background: var(--surface); color: var(--text); font: inherit; text-align: left; width: 100%; cursor: pointer; transition: background .15s var(--ease); }
         .sem-l:first-child { border-top: 0; } button.sem-l:hover { background: var(--surface-2); }
-        .sem-h { cursor: default; background: var(--surface-2); font-size: 12px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; padding: 9px 14px; }
-        .sem-h span:last-child, .sem-s { text-align: right; }
-        .sem-l.agora { background: rgba(22,163,74,0.06); box-shadow: inset 3px 0 0 #16A34A; }
-        .sem-l.on { background: var(--surface-2); } .sem-l.fut { color: var(--text-dim); } .sem-l.fut .sem-v b, .sem-l.fut .sem-s { opacity: .72; }
-        .sem-n { display: flex; flex-direction: column; min-width: 0; } .sem-n b { font-size: 14px; font-weight: 700; } .sem-n small { font-size: 12px; color: #15803D; font-weight: 600; }
-        .sem-v { display: flex; flex-direction: column; gap: 5px; min-width: 0; } .sem-v b { font-size: 14px; font-weight: 700; white-space: nowrap; }
-        .sem-v i { display: block; height: 5px; border-radius: 5px; min-width: 2px; } .sem-v.in b { color: #15803D; } .sem-v.out b { color: #B91C1C; } .sem-v.in i { background: #86EFAC; } .sem-v.out i { background: #FCA5A5; }
-        .sem-s { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; } .sem-s.neg { color: #B91C1C; }
+        .sem-h { cursor: default; background: var(--surface-2); font-size: 12px; font-weight: 600; color: var(--text-dim); padding: 9px 14px; }
+        .sem-h span + span, .sem-v { text-align: right; }
+        .sem-l.agora { box-shadow: inset 3px 0 0 #16A34A; } .sem-l.on { background: var(--surface-2); }
+        .sem-n { display: flex; flex-direction: column; min-width: 0; } .sem-n b { font-size: 14px; font-weight: 700; white-space: nowrap; } .sem-n b i { font-style: normal; } .sem-n small { font-size: 12px; color: var(--verde-t, #15803D); font-weight: 600; white-space: nowrap; }
+        .sem-v { min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; } .sem-v.in { color: var(--verde-t, #15803D); } .sem-v.out { color: #B91C1C; } .sem-v.zero { color: var(--text-dim); font-weight: 500; }
+        .sem-p { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 12px; color: var(--text-dim); } .sem-p em { font-style: normal; white-space: nowrap; } .sem-p em b { font-weight: 600; } .sem-p em.atr { color: #92400E; } .sem-p em.ven { color: #B91C1C; }
+        .sem-tot { cursor: default; background: var(--surface-2); }
+        .sem-conta { display: flex; flex-direction: column; margin-top: 10px; } .sem-conta > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 2px; font-size: 14px; } .sem-conta span { color: var(--text-dim); min-width: 0; } .sem-conta b { font-weight: 700; white-space: nowrap; }
+        .sem-conta .fim { border-top: 1px solid var(--hair, var(--border)); margin-top: 4px; padding-top: 11px; } .sem-conta .fim span { color: var(--text); font-weight: 600; } .sem-conta .fim b { font-size: 16px; }
+        :root[data-theme="dark"] .sem-v.out, :root[data-theme="dark"] .sem-p em.ven { color: #F87171; } :root[data-theme="dark"] .sem-p em.atr { color: #FCD34D; }
+        @media (max-width: 400px) { .sem-l { padding: 11px 10px; gap: 4px 8px; } .sem-h { padding: 8px 10px; } .sem-n b i { display: none; } .sem-v { font-size: 13px; } }
+        @media (max-width: 350px) { .sem-l .sem-v .rs { display: none; } }
         .sem-det { padding: 6px 14px 10px; background: var(--surface-2); border-top: 1px solid var(--hair, var(--border)); }
         .sem-det .dflx-it { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--hair, var(--border)); } .sem-det .dflx-it:last-child { border-bottom: 0; }
         .sem-det .dflx-it span { display: flex; flex-direction: column; min-width: 0; } .sem-det .dflx-it b { font-size: 14px; } .sem-det .dflx-it small { font-size: 12px; color: var(--text-dim); }
-        :root[data-theme="dark"] .sem-v.in b, :root[data-theme="dark"] .sem-n small { color: #4ADE80; } :root[data-theme="dark"] .sem-v.out b, :root[data-theme="dark"] .sem-s.neg { color: #F87171; }
-        :root[data-theme="dark"] .sem-v.in i { background: #166534; } :root[data-theme="dark"] .sem-v.out i { background: #7F1D1D; }
-        @media (max-width: 520px) { .sem-l { grid-template-columns: 1fr 1fr 1fr; } .sem-n { grid-column: 1 / -1; } .sem-h span:first-child { display: none; } }
         /* ================= v118 (29/11/2026): topo com ícone da tela, seção, nuvem e Ajuda ================= */
         .tb-pg, .tb-kick, .tb-nuvem { display: none; }
         .tb-ajuda { height: 38px; min-width: 38px; flex-shrink: 0; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); display: inline-flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; padding: 0; font: inherit; font-size: 14px; font-weight: 600; position: relative; transition: background .15s var(--ease), border-color .15s var(--ease); }
@@ -11315,6 +11331,8 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 @media (max-width:360px){.av-h{width:30px;height:30px;border-radius:10px;font-size:10px}:root:root .app .pl-it{column-gap:8px}}
 /* valores grandes: R$ menor ao lado do número */
 :root:root .app #hoje-novo .hj-saldo b .rs,:root:root .app .ct-hero-v .rs,:root:root .app .pat-v .rs,:root:root .app .dhero-s b .rs,:root:root .app .qdt-topo b .rs{font-size:.46em;font-weight:600;color:inherit;opacity:.55;letter-spacing:-.01em;margin-right:1px}
+:root:root .app #hoje-novo .hj-saldo b .sn,:root:root .app .ct-hero-v .sn,:root:root .app .pat-v .sn,:root:root .app .dhero-s b .sn,:root:root .app .qdt-topo b .sn{font-size:.46em;font-weight:600;color:inherit;letter-spacing:0}
+:root:root .app #hoje-novo .hj-saldo b.neg .rs,:root:root .app .dhero-s b.neg .rs{opacity:.8}
 :root:root .app #hoje-novo .hj-saldo b{font-weight:700;letter-spacing:-.04em}
 /* Hoje: linhas dos anéis separadas por um fio */
 :root:root .app #hoje-novo .hj-aneis-leg{gap:0}
@@ -11448,7 +11466,9 @@ button.sd-ev{cursor:pointer}
 .sb-cab .link-btn{display:inline-flex;align-items:center;gap:2px;flex:none}
 .sb-leg{display:flex;gap:14px;margin-top:6px;font:500 12px/1 Inter,sans-serif;color:var(--text-dim)}
 .sb-leg span{display:flex;align-items:center;gap:6px}
+.sb-leg{flex-wrap:wrap;row-gap:6px}
 .sb-leg span::before{content:"";width:8px;height:8px;border-radius:3px;background:#15803D}.sb-leg .out::before{background:#EF6461}
+.sb-leg .fal::before{width:16px;background:linear-gradient(90deg,rgba(46,148,86,.3) 0 50%,rgba(239,100,97,.3) 50% 100%)}
 .sb-g{position:relative;height:176px;margin-top:16px;padding:0 44px 22px 0;box-sizing:border-box}
 .sb-y{position:absolute;left:0;right:0;top:0;bottom:22px;pointer-events:none}
 .sb-y span{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:flex-end;height:0;font:500 10px/1 Inter,sans-serif;color:var(--text-dim);white-space:nowrap}
@@ -11456,10 +11476,11 @@ button.sd-ev{cursor:pointer}
 .sb-cols{position:relative;display:flex;height:100%;gap:4px}
 .sb-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;position:relative}
 .sb-b{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px}
-.sb-b i{display:block;width:34%;max-width:20px;min-height:0;border-radius:5px 5px 2px 2px}
-.sb-b i.in{background:#2E9456}.sb-b i.out{background:#EF6461}
-.sb-col.on .sb-b i.in{background:#15803D}
-.sb-col.fut .sb-b i{opacity:.4}
+.sb-bar{display:flex;flex-direction:column;width:34%;max-width:20px;min-height:0;border-radius:5px 5px 2px 2px;overflow:hidden}
+.sb-bar i,.sb-bar em{display:block;flex:1 1 0;min-height:0}
+.sb-bar.in i{background:#2E9456}.sb-bar.out i{background:#EF6461}
+.sb-bar.in em{background:rgba(46,148,86,.3)}.sb-bar.out em{background:rgba(239,100,97,.3)}
+.sb-col.on .sb-bar.in i{background:#15803D}
 .sb-col small{position:absolute;bottom:-20px;left:0;right:0;text-align:center;font:500 10px/1 Inter,sans-serif;color:var(--text-dim);white-space:nowrap}
 .sb-col.on small{color:var(--text);font-weight:700}
 .sb-tab{margin-top:18px;border-top:1px solid var(--hair,var(--border));padding-top:12px}
@@ -11722,13 +11743,6 @@ button.sd-ev{cursor:pointer}
 :root:root .app .qd-tb td.pr-nome>.av-h{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-right:10px;line-height:1}
 :root:root .app .qd-tb td.pr-nome>b{vertical-align:middle}
 :root:root .app .qd-tb td.pr-nome>small{display:inline;margin:0 0 0 8px;vertical-align:middle}
-@media (max-width:520px){
-:root:root .app .sb-tab .sem-h{display:none}
-:root:root .app .sb-tab .sem-l{grid-template-columns:1fr 1fr;gap:6px 12px;padding:12px}
-:root:root .app .sb-tab .sem-l>.sem-n{grid-column:1 / -1;flex-direction:row;align-items:baseline;gap:8px}
-:root:root .app .sb-tab .sem-l>.sem-s{grid-column:1 / -1;display:flex;justify-content:space-between;align-items:baseline;text-align:left;font-size:14px}
-:root:root .app .sb-tab .sem-l>.sem-s::before{content:"Sobra até aqui";font:500 12px/1.2 Inter,sans-serif;color:var(--text-dim)}
-:root:root .app .sb-tab .sem-v b{font-size:13px}
 }
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 /* ===== D-FIM ===== */
@@ -14392,29 +14406,28 @@ function QuemTeDeve({ grupos = [], siglas = {}, onCobrar, onVer }) {
   );
 }
 // o mês em barras, semana a semana (entrou x saiu); "Abrir" mostra a tabela com o que caiu e o que foi pago
-function semanasDoMes(fluxoDia = {}, y, m) {
-  const dias = new Date(y, m + 1, 0).getDate(), l = [];
-  for (let ini = 1; ini <= dias; ini += 7) { const fim = Math.min(dias, ini + 6); let entra = 0, sai = 0; for (let d = ini; d <= fim; d++) { const f = fluxoDia[d]; if (f) { entra += f.entra; sai += f.sai; } } l.push({ ini, fim, entra, sai }); }
-  return l;
-}
+// 30/12/2026: cor cheia = já caiu ou já foi pago; cor clara = ainda falta (antes o atrasado aparecia como "entrou")
 function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth, titulo = "", children = null }) {
   const [ab, setAb] = useState(false);
-  const sem = semanasDoMes(fluxoDia, viewYear, viewMonth);
-  const maior = Math.max(...sem.map((w) => Math.max(w.entra, w.sai)), 0);
+  const { sem, ehMes, corte } = semanasDoMes(fluxoDia, viewYear, viewMonth);
+  const tot = sem.map((w) => ({ e: w.entra + w.atrE + w.falE, s: w.sai + w.atrS + w.falS, fe: w.atrE + w.falE, fs: w.atrS + w.falS }));
+  const maior = Math.max(...tot.map((t) => Math.max(t.e, t.s)), 0);
   if (!(maior > 0)) return children || titulo ? <section className="card sb" id="hoje-semanas">{titulo && <div className="sb-cab"><h3>{titulo}</h3></div>}{titulo && <p className="sb-vazio">Nada entrou nem saiu neste mês.</p>}{children}</section> : null;
-  const pot = Math.pow(10, Math.floor(Math.log10(maior / 3))), passo = [1, 2, 2.5, 5, 10].map((k) => k * pot).find((s) => s * 3 >= maior) || pot * 10, topo = passo * 3;
-  const hoje = new Date(), atual = hoje.getFullYear() === viewYear && hoje.getMonth() === viewMonth ? sem.findIndex((w) => hoje.getDate() >= w.ini && hoje.getDate() <= w.fim) : -1;
+  const pot = Math.pow(10, Math.floor(Math.log10(maior / 3))), passo = [1, 2, 2.5, 5, 10].map((k) => k * pot).find((x) => x * 3 >= maior) || pot * 10, topo = passo * 3;
+  const atual = ehMes ? sem.findIndex((w) => corte >= w.ini && corte <= w.fim) : -1;
+  const temFalta = tot.some((t) => t.fe > 0.005 || t.fs > 0.005);
   const rot = (v) => (DISCRETO ? "••" : v >= 1000 ? (v >= 1e6 ? String(Math.round(v / 1e5) / 10).replace(".", ",") + " mi" : String(Math.round(v / 100) / 10).replace(".", ",") + " mil") : String(Math.round(v)));
+  const barra = (tipo, total, falta) => <span className={"sb-bar " + tipo} style={{ height: (total / topo) * 100 + "%" }}>{falta > 0.005 && <em style={{ flexGrow: falta }} />}{total - falta > 0.005 && <i style={{ flexGrow: total - falta }} />}</span>;
   return (
     <section className="card sb" id="hoje-semanas">
       <div className="sb-cab"><h3>{titulo || MONTHS_PT[viewMonth] + ", semana a semana"}</h3><button type="button" className="link-btn" aria-expanded={ab} onClick={() => setAb(!ab)}>{ab ? "Fechar" : "Abrir"}<IconChevronRight size={14} /></button></div>
-      <div className="sb-leg"><span className="in">Entrou</span><span className="out">Saiu</span></div>
+      <div className="sb-leg"><span className="in">Entrou</span><span className="out">Saiu</span>{temFalta && <span className="fal">Falta cair ou pagar</span>}</div>
       <div className="sb-g" role="img" aria-label={"Entrou e saiu em cada semana de " + MONTHS_PT[viewMonth].toLowerCase()}>
         <div className="sb-y" aria-hidden="true">{[3, 2, 1, 0].map((k) => <span key={k} style={{ bottom: (k / 3) * 100 + "%" }}><i />{k ? rot(passo * k) : "0"}</span>)}</div>
         <div className="sb-cols">
           {sem.map((w, k) => (
-            <div key={k} className={"sb-col" + (k === atual ? " on" : "") + (atual >= 0 && k > atual ? " fut" : "")}>
-              <div className="sb-b"><i className="in" style={{ height: (w.entra / topo) * 100 + "%" }} /><i className="out" style={{ height: (w.sai / topo) * 100 + "%" }} /></div>
+            <div key={k} className={"sb-col" + (k === atual ? " on" : "")}>
+              <div className="sb-b">{barra("in", tot[k].e, tot[k].fe)}{barra("out", tot[k].s, tot[k].fs)}</div>
               <small>{w.ini} a {w.fim}</small>
             </div>
           ))}
