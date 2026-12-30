@@ -28,7 +28,7 @@ const prazoEsc = async (p, g, v) => (g === 'mes' ? p.selectOption('[data-prazo-m
   await pg.waitForTimeout(400); return cl(`[data-ed-hosp="${nome}"]`); }, gav = await abreFicha(p, 'Hospital Fecha');
   await p.waitForTimeout(500);
   if (!gav) { console.log('NÃO VERIFICADO: não achei a gaveta "Outros hospitais" (tela mudou?)', abriu); await nav.close(); s.fechar(); process.exit(2); }
-  await prazoEsc(p, 'corte', '15'); await prazoEsc(p, 'dia', '10'); await p.waitForTimeout(300);
+  await p.waitForTimeout(400); await p.click('#hosp-form [data-ve="cai"]'); await p.waitForTimeout(300); await prazoEsc(p, 'corte', '15'); await prazoEsc(p, 'dia', '10'); await p.waitForTimeout(300);
   await p.evaluate(() => { const b = [...document.querySelectorAll('.fz-ed button')].find((x) => /Salvar alterações/.test(x.textContent)); b.click(); }); await p.waitForTimeout(800);
   const sh = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.filter((x) => x.vinculoId === 'v-fecha').reduce((o, x) => (o[x.id] = x, o), {}));
   const pad = (n) => String(n).padStart(2, '0');
