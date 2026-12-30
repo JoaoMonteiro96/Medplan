@@ -11756,6 +11756,20 @@ button.sd-ev{cursor:pointer}
 @media (min-width:721px) and (max-width:1099px){.app .cfg,.app .cfg-sub{margin-left:auto;margin-right:auto}}
 @media (min-width:721px) and (max-width:949px){.app .xl-row{grid-template-columns:26px 50px minmax(0,1fr) 112px 112px 122px 28px}.app .xl-row .xl-tipo{display:none}}
 @media (min-width:721px) and (max-width:819px){.app .xl-row{grid-template-columns:26px 50px minmax(0,1fr) 112px 122px 28px}.app .xl-row .xl-cat,.app .xl-row.xl-head>span:nth-child(4){display:none}}
+/* --- semana a semana com toque (30/12/2026): tocar numa semana mostra os valores dela --- */
+.sb-cols{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.sb-col::before{content:"";position:absolute;left:1px;right:1px;top:-4px;bottom:-24px;border-radius:10px;background:transparent;transition:background .15s}
+.sb-col.sel::before{background:var(--surface-2)}
+.sb-b{position:relative;z-index:1}.sb-col small{z-index:1}
+.sb-bar{transition:opacity .15s}
+.sb-cols.tem-sel .sb-col:not(.sel) .sb-bar{opacity:.38}
+.sb-col.sel small{color:var(--text);font-weight:700}
+.sb-leg.dois{min-height:30px;align-content:flex-start}
+.sb-leg b{font-weight:700;color:var(--text);white-space:nowrap}
+.sb-leg span{white-space:nowrap}
+.sb-leg .sb-sem{font:700 12px/1 Inter,sans-serif}
+.sb-leg .in.fp::before{background:rgba(46,148,86,.3)}.sb-leg .out.fp::before{background:rgba(239,100,97,.3)}
+@media (max-width:360px){.sb-leg.lido{gap:10px;row-gap:6px}}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -14420,7 +14434,10 @@ function QuemTeDeve({ grupos = [], siglas = {}, onCobrar, onVer }) {
 // 30/12/2026: cor cheia = já caiu ou já foi pago; cor clara = ainda falta (antes o atrasado aparecia como "entrou")
 function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth, titulo = "", children = null }) {
   const [ab, setAb] = useState(false);
+  const [sel, setSel] = useState(null);
   const { sem, ehMes, corte } = semanasDoMes(fluxoDia, viewYear, viewMonth);
+  // 30/12/2026: tocar numa semana (ou passar o dedo) mostra os valores dela; tocar de novo desmarca
+  const arr = useArrasto(sem.length, (x) => Math.floor((x / 600) * sem.length), setSel, sel);
   const tot = sem.map((w) => ({ e: w.entra + w.atrE + w.falE, s: w.sai + w.atrS + w.falS, fe: w.atrE + w.falE, fs: w.atrS + w.falS }));
   const maior = Math.max(...tot.map((t) => Math.max(t.e, t.s)), 0);
   if (!(maior > 0)) return children || titulo ? <section className="card sb" id="hoje-semanas">{titulo && <div className="sb-cab"><h3>{titulo}</h3></div>}{titulo && <p className="sb-vazio">Nada entrou nem saiu neste mês.</p>}{children}</section> : null;
@@ -14428,16 +14445,25 @@ function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth, titulo = "", childre
   const atual = ehMes ? sem.findIndex((w) => corte >= w.ini && corte <= w.fim) : -1;
   const temFalta = tot.some((t) => t.fe > 0.005 || t.fs > 0.005);
   const rot = (v) => (DISCRETO ? "••" : v >= 1000 ? (v >= 1e6 ? String(Math.round(v / 1e5) / 10).replace(".", ",") + " mi" : String(Math.round(v / 100) / 10).replace(".", ",") + " mil") : String(Math.round(v)));
+  const ws = sel !== null && sem[sel] ? sem[sel] : null;
   const barra = (tipo, total, falta) => <span className={"sb-bar " + tipo} style={{ height: (total / topo) * 100 + "%" }}>{falta > 0.005 && <em style={{ flexGrow: falta }} />}{total - falta > 0.005 && <i style={{ flexGrow: total - falta }} />}</span>;
   return (
     <section className="card sb" id="hoje-semanas">
       <div className="sb-cab"><h3>{titulo || MONTHS_PT[viewMonth] + ", semana a semana"}</h3><button type="button" className="link-btn" aria-expanded={ab} onClick={() => setAb(!ab)}>{ab ? "Fechar" : "Abrir"}<IconChevronRight size={14} /></button></div>
-      <div className="sb-leg"><span className="in">Entrou</span><span className="out">Saiu</span>{temFalta && <span className="fal">Falta cair ou pagar</span>}</div>
+      <div className={"sb-leg" + (ws ? " lido" : "") + (temFalta ? " dois" : "")} id="sb-leg" aria-live="polite">
+        {ws ? <>
+          <b className="sb-sem">{ws.ini} a {ws.fim}</b>
+          <span className="in">Entrou <b className="mono">{fmtRedondo(ws.entra)}</b></span>
+          {tot[sel].fe > 0.005 && <span className="in fp">Falta cair <b className="mono">{fmtRedondo(tot[sel].fe)}</b></span>}
+          <span className="out">Saiu <b className="mono">{fmtRedondo(ws.sai)}</b></span>
+          {tot[sel].fs > 0.005 && <span className="out fp">Falta pagar <b className="mono">{fmtRedondo(tot[sel].fs)}</b></span>}
+        </> : <><span className="in">Entrou</span><span className="out">Saiu</span>{temFalta && <span className="fal">Falta cair ou pagar</span>}</>}
+      </div>
       <div className="sb-g" role="img" aria-label={"Entrou e saiu em cada semana de " + MONTHS_PT[viewMonth].toLowerCase()}>
         <div className="sb-y" aria-hidden="true">{[3, 2, 1, 0].map((k) => <span key={k} style={{ bottom: (k / 3) * 100 + "%" }}><i />{k ? rot(passo * k) : "0"}</span>)}</div>
-        <div className="sb-cols">
+        <div className={"sb-cols" + (ws ? " tem-sel" : "")} {...arr} style={{ touchAction: "pan-y" }} onMouseLeave={saiuDoGrafico(() => setSel(null))}>
           {sem.map((w, k) => (
-            <div key={k} className={"sb-col" + (k === atual ? " on" : "")}>
+            <div key={k} className={"sb-col" + (k === atual ? " on" : "") + (ws && k === sel ? " sel" : "")} data-sem={k}>
               <div className="sb-b">{barra("in", tot[k].e, tot[k].fe)}{barra("out", tot[k].s, tot[k].fs)}</div>
               <small>{w.ini} a {w.fim}</small>
             </div>
@@ -14446,52 +14472,6 @@ function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth, titulo = "", childre
       </div>
       {ab && <div className="sb-tab"><DFluxo fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} /></div>}
       {children}
-    </section>
-  );
-}
-
-const BLOCOS_HOJE = [
-  ["hora", "Ganho por hora"], ["imposto", "Separar p/ imposto"], ["patrimonio", "Patrimônio investido"], ["meta", "Meta"],
-  ["saldo", "Saldo em caixa"], ["sobra", "Sobra do mês"], ["receber", "Falta receber"], ["pagar", "Falta pagar"],
-  ["receitas", "Receitas do mês"], ["despesas", "Despesas do mês"], ["investido", "Investido no mês"], ["reserva", "Reserva em meses"],
-  ["carteiraDia", "Carteira hoje"], ["feitos", "Plantões feitos"],
-];
-const BLOCOS_SO_COMPLETO = ["patrimonio", "investido", "carteiraDia"];
-function HojeBlocos({ escolha, setEscolha, simples, d, onSemana = null }) {
-  const [editar, setEditar] = useState(false);
-  const opcoes = BLOCOS_HOJE.filter(([k]) => !(simples && BLOCOS_SO_COMPLETO.includes(k)));
-  const padrao = simples ? ["hora", "receber"] : ["hora", "meta"];
-  const sel = (Array.isArray(escolha) && escolha.length ? escolha : padrao).filter((k) => opcoes.some((o) => o[0] === k)).slice(0, 2);
-  const trocar = (k) => { const s = sel.includes(k) ? sel.filter((x) => x !== k) : [...sel, k].slice(-2); if (s.length) setEscolha(s); };
-  const bloco = (k) => {
-    const nome = (BLOCOS_HOJE.find((b) => b[0] === k) || [])[1];
-    let v = null, extra = null;
-    if (k === "hora") { v = d.hora > 0 ? (DISCRETO ? "R$ ••••" : "R$ " + Math.round(d.hora)) : "—"; if (d.hora > 0 && d.horaAnt > 0) { const p = ((d.hora - d.horaAnt) / d.horaAnt) * 100; extra = <span className={`hj-pill ${p >= 0 ? "up" : "dn"}`}>{p >= 0 ? "+" : "−"}{Math.abs(p).toFixed(0)}%</span>; } }
-    if (k === "imposto") { v = fmtCurto(d.imposto); extra = <small>do que entra no mês</small>; }
-    if (k === "patrimonio") v = fmtCurto(d.carteira);
-    if (k === "meta") { if (!d.meta) { v = "—"; extra = <small>nenhuma meta</small>; } else { v = Math.round(d.meta.pct) + "%"; extra = <><small className="hj-bl-meta">{d.meta.nome}</small><span className="hj-bar"><i style={{ width: d.meta.pct + "%", background: d.meta.cor || "#16A34A" }} /></span></>; } }
-    if (k === "saldo") v = fmtCurto(d.saldo);
-    if (k === "sobra") { v = fmtCurto(d.sobra); if (d.receitas > 0) extra = <small>{Math.round((d.sobra / d.receitas) * 100)}% da receita</small>; }
-    if (k === "receber") { if (!(d.receber > 0) && d.prox) { v = fmtCurto(d.prox.total); extra = <small>cai em {d.prox.mes}</small>; } else { v = fmtCurto(d.receber); extra = <small>{d.nReceber} {d.nReceber === 1 ? "pagamento" : "pagamentos"}</small>; } }
-    if (k === "pagar") { v = fmtCurto(d.pagar); extra = <small>{d.nPagar} {d.nPagar === 1 ? "conta aberta" : "contas abertas"}</small>; }
-    if (k === "receitas") { v = fmtCurto(d.receitas); if (d.receitasAnt > 0) { const p = ((d.receitas - d.receitasAnt) / d.receitasAnt) * 100; extra = <span className={`hj-pill ${p >= 0 ? "up" : "dn"}`}>{p >= 0 ? "+" : "−"}{Math.abs(p).toFixed(0)}%</span>; } }
-    if (k === "despesas") { v = fmtCurto(d.despesas); if (d.despesasAnt > 0) { const p = ((d.despesas - d.despesasAnt) / d.despesasAnt) * 100; extra = <span className={`hj-pill ${p <= 0 ? "up" : "dn"}`}>{p >= 0 ? "+" : "−"}{Math.abs(p).toFixed(0)}%</span>; } }
-    if (k === "investido") v = fmtCurto(d.investido);
-    if (k === "carteiraDia") { const c = d.carteiraDia; if (!c) { v = fmtCurto(d.carteira); extra = <small>sem cotação de hoje</small>; } else { v = (c.v >= 0 ? "+" : "−") + fmtCurto(Math.abs(c.v)); extra = <><span className={`hj-pill ${c.v >= 0 ? "up" : "dn"}`}>{c.v >= 0 ? "+" : "−"}{Math.abs(c.pct).toFixed(1).replace(".", ",")}%</span><small>{c.hoje ? "hoje" : "último pregão"}</small></>; } }
-    if (k === "feitos") { const f = d.feitos || { n: 0, total: 0 }; v = f.total ? `${f.n} de ${f.total}` : "—"; extra = f.total ? <span className="hj-bar"><i style={{ width: Math.round((f.n / f.total) * 100) + "%", background: "#16A34A" }} /></span> : <small>nenhum plantão no mês</small>; }
-    if (k === "reserva") {
-      // quantos meses de contas o dinheiro guardado paga (caixa, renda fixa e reserva); marcas em 3 e 6 meses
-      if (d.reservaMeses === null || d.reservaMeses === undefined) { v = "—"; extra = <small>lance as contas do mês</small>; }
-      else { const m = d.reservaMeses, w = Math.min(100, (m / 6) * 100); v = (m >= 10 ? Math.round(m) : m.toFixed(1).replace(".", ",")) + (m >= 0.95 && m < 1.05 ? " mês" : " meses");
-        extra = <><small>{m >= 6 ? "acima dos 6 meses" : `faltam ${(6 - m).toFixed(1).replace(".", ",")} para 6 meses`}</small><span className="hj-bar hj-res" aria-hidden="true"><i style={{ width: w + "%", background: m >= 6 ? "#16A34A" : m >= 3 ? "#0E5640" : "#D97706" }} /><em style={{ left: "50%" }} /></span></>; }
-    }
-    return <button type="button" key={k} className="card hj-bl" data-bloco={k} onClick={d.ir && d.ir[k] ? d.ir[k] : undefined}><small>{nome}</small><span><b className="mono">{v}</b>{extra}</span></button>;
-  };
-  return (
-    <section className="hj-blocos" id="hoje-blocos">
-      <div className="hj-sec"><h3>Seu mês</h3><span className="hj-sec-bt"><button type="button" className="link-btn" onClick={() => setEditar(!editar)}>{editar ? "Pronto" : "Editar"}</button></span></div>
-      {editar && <div className="hj-bl-ed chip-row">{opcoes.map(([k, nome]) => <button key={k} type="button" className={`chip sm ${sel.includes(k) ? "active" : ""}`} onClick={() => trocar(k)}>{sel.includes(k) && <IconCheck size={13} />}{nome}</button>)}</div>}
-      <div className="hj-bl-g">{sel.map(bloco)}</div>
     </section>
   );
 }
@@ -14827,7 +14807,6 @@ function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = nu
       {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
       {ehMesAtual && !comeco && (simples ? (convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />) : <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")}>{convite ? <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} /> : null}</LembreteCarteira>)}
       {ehMesAtual && comeco && !pergFeitos && convite && <ConviteHoje {...convite} parte="resto" vazio={false} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />}
-      {totalDados > 0 && <HojeBlocos escolha={blocosHoje} setEscolha={setBlocosHoje} simples={simples} d={dBlocos} />}
       {alerts.length > 0 && <Avisos alerts={alerts} />}
       <InsightsCaixa items={insights} />
       {!simples && <button className="btn btn-ghost hj-pdf" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>}
