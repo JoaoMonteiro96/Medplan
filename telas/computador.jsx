@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Av, jaTrabalhado, emCalma, comCentavos, ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { Av, fmtRedondo, jaTrabalhado, emCalma, comCentavos, ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -476,7 +476,7 @@ function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe, siglas
         <div className="qdt-tot mono" id="qdt-total">{comCentavos(fmtBRL(total))}</div>
         <div className={`qdt-sub ${atrasado > 0.004 ? "" : "ok"}`} id="qdt-atraso">{atrasado > 0.004 ? <><b>{fmtBRL(atrasado)}</b> já passou do dia de cair</> : <><b>Nada atrasado</b> · tudo dentro do prazo</>}</div>
         {barra(T, "qdt-barra")}
-        <div className="qdt-leg">{QD_FX.map((f, i) => (T[i] > 0.004 ? <span key={f[0]}><i className={"qdt-f" + i} />{f[0]} <b>{fmtBRL(T[i])}</b></span> : null))}</div>
+        <div className="qdt-g">{QD_FX.map((f, i) => <div key={f[0]} className={"qdt-gx g" + i + (T[i] > 0.004 ? "" : " z")}><small>{f[0]}</small><b className="mono">{fmtRedondo(T[i])}</b></div>)}</div>
       </section>}
       {L1.length > 0 && <section className="card qdt-lista" id="qdt-lista">
         <h3>Por hospital</h3>
