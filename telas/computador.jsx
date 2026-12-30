@@ -249,7 +249,7 @@ const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 // seta do cabeçalho que ordena
 const Seta = ({ dir }) => <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true" className="rc-seta"><path d={dir === "desc" ? "M1.5 3.5 5 7l3.5-3.5" : "M1.5 6.5 5 3l3.5 3.5"} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
-function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, hojeIso, editKey, setEditKey, editor, onCobrar, onApagarPlantoes }) {
+function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, hojeIso, editKey, setEditKey, editor, onCobrar, onApagarPlantoes , siglas = {} }) {
   const [sit, setSit] = useState("todos"), [ord, setOrd] = useState(null), [tudo, setTudo] = useState(false);
   // hospital pedido pela busca (Ctrl K): a tabela já abre filtrada nele; se a tela já estava aberta, o pedido chega pelo evento
   const [hosp, setHosp] = useState(() => { try { const h = window.__rcHospPedido || ""; window.__rcHospPedido = ""; return h; } catch (e) { return ""; } });
@@ -349,7 +349,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
               <React.Fragment key={x.k}>
                 <tr className={`rc-l${x.est === 0 && !x.calma ? " atr" : x.est === 2 ? " ok" : ""}${ab ? " aberta" : ""}`} data-grupo={x.nome}>
                   <td className="rc-c-dia">{it.partes ? (x.dia === x.diaFim ? diaSem(x.dia) : `${diaCurto(x.dia)} a ${diaCurto(x.diaFim)}`) : x.temDia ? diaSem(x.dia) : <span className="rc-fraco">mês todo</span>}</td>
-                  <td className="rc-c-nome" role="rowheader"><span className="legend-dot" style={{ background: x.cor }} /><b title={x.nome}>{x.nome}</b><small title={x.det}>{x.det}</small></td>
+                  <td className="rc-c-nome pr-nome" role="rowheader">{it.vinculoId && siglas[it.vinculoId] ? <Av cor={x.cor} sigla={siglas[it.vinculoId]} nome={x.nome} p /> : <span className="legend-dot" style={{ background: x.cor }} />}<span className="rc-nm"><b title={x.nome}>{x.nome}</b><small title={x.det}>{x.det}</small></span></td>
                   <td className="num">{x.horas > 0 ? fmtInt(x.horas) + "h" : "–"}</td>
                   {det && <td className="num">{fmtBRL(x.bruto)}</td>}
                   {det && <td className="num rc-fraco">{x.imp > 0.004 ? fmtBRL(x.imp) : "–"}</td>}

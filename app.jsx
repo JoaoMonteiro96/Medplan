@@ -11648,6 +11648,29 @@ button.sd-ev{cursor:pointer}
 .pr-bar-c .ph-bar{display:block;height:7px;border-radius:4px;overflow:hidden;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,var(--surface)) 0 4px,color-mix(in srgb,var(--c) 16%,var(--surface)) 4px 8px)}
 .pr-bar-c .ph-bar i{display:block;height:100%;background:var(--c)}
 }
+@media (min-width:1100px){
+:root:root .app .rc-pc-topo{padding:6px 24px 20px;margin-bottom:16px}
+:root:root .app .rc-pc-topo>.kpi-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0}
+:root:root .app .rc-pc-topo>.kpi-row>*{background:none;border:0;box-shadow:none;border-radius:0;padding:16px 20px 18px;margin:0}
+:root:root .app .rc-pc-topo>.kpi-row>*+*{border-left:1px solid var(--hair)}
+:root:root .app .rc-pc-topo>.kpi-row>*:first-child{padding-left:0}
+:root:root .app .rc-pc-topo .rc-hero-bar{margin-top:4px}
+.rc-nm{min-width:0;display:inline-flex;align-items:baseline;gap:8px}
+}
+@media (min-width:1100px){:root:root .app .cx-3 .cx-pc{display:block}}
+/* --- Investimentos: Por ativo ao lado da distribuição; abas em cima no computador --- */
+:root:root .app .inv-res-g>*:only-child{grid-column:1 / -1}
+:root:root .app .inv-res-g>*{margin-bottom:0;min-width:0}
+:root:root .app .inv-res-g{margin-bottom:16px;align-items:stretch}
+@media (max-width:1099px){:root:root .app .inv-res-g>.card:not(.dn-at):last-child{order:-1}}
+@media (min-width:1100px){
+:root:root .app.app .inv-abas-pc{border:0;margin:0 0 14px;align-items:center}
+:root:root .app.app .inv-abas-pc .subtabs.inv-tabs{background:none;border:0;padding:0;gap:6px;flex:0 1 auto}
+:root:root .app.app .inv-abas-pc .inv-tabs .subtab{height:36px;padding:0 15px;border:1px solid var(--hair);border-radius:18px;background:var(--surface);color:var(--text);font-size:13px;box-shadow:none}
+:root:root .app.app .inv-abas-pc .inv-tabs .subtab svg{display:none}
+:root:root .app.app .inv-abas-pc .inv-tabs .subtab.active{background:#0F172A;border-color:#0F172A;color:#fff}
+:root[data-theme="dark"]:root .app.app .inv-abas-pc .inv-tabs .subtab.active{background:#E8EFEB;border-color:#E8EFEB;color:#0B3D2E}
+}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -12565,18 +12588,28 @@ function FaturamentoTab({
         <Kpi label="Entra no mês" value={fmtBRL(totalNet)} sub="já sem o imposto" />
         <Kpi label="Já recebido" value={fmtBRL(received)} tone="var(--verde-t)" sub={totalNet > 0 ? Math.round((received / totalNet) * 100) + "% do mês" : null} />
       </div>
-      ) : <div className="kpi-row">
-        <Kpi label="Receita bruta" value={fmtBRL(totalGross)} />
-        <Kpi label="Impostos" value={fmtBRL(totalGross - totalNet)} tone="var(--brick)" />
-        <Kpi label="Receita líquida" value={fmtBRL(totalNet)} sub="entra neste mês" />
-        <Kpi label="Já recebido" value={fmtBRL(received)} tone="var(--verde-t)" sub={totalNet > 0 ? Math.round((received / totalNet) * 100) + "% do líquido" : null} />
-      </div>}
+      ) : (() => {
+        // computador (30/12/2026, folhas aprovadas): os quatro números num cartão só, com a barra do que caiu, do que está no prazo e do atrasado
+        const atras = monthIncomeItems.filter((i) => !i.recebido && i.dateIso && i.dateIso < hojeIso).reduce((a, i) => a + (Number(i.net) || 0), 0), prazo = Math.max(0, totalNet - received - atras);
+        return (
+          <section className="card rc-pc-topo" id="rc-pc-topo">
+            <div className="kpi-row">
+              <Kpi label="Receita bruta" value={fmtBRL(totalGross)} />
+              <Kpi label="Impostos" value={fmtBRL(totalGross - totalNet)} tone="var(--brick)" />
+              <Kpi label="Receita líquida" value={fmtBRL(totalNet)} sub="entra neste mês" />
+              <Kpi label="Já recebido" value={fmtBRL(received)} tone="var(--verde-t)" sub={totalNet > 0 ? Math.round((received / totalNet) * 100) + "% do líquido" : null} />
+            </div>
+            {totalNet > 0 && <div className="rc-hero-bar" aria-hidden="true">{received > 0.004 && <i className="ok" style={{ flex: received }} />}{prazo > 0.004 && <i className="pz" style={{ flex: prazo }} />}{atras > 0.004 && <i className="at" style={{ flex: atras }} />}</div>}
+            {totalNet > 0 && <div className="rc-hero-leg"><span className="ok">Caiu {fmtRedondo(received)}</span>{prazo > 0.004 && <span className="pz">No prazo {fmtRedondo(prazo)}</span>}{atras > 0.004 && <span className="at">Atrasado {fmtRedondo(atras)}</span>}</div>}
+          </section>
+        );
+      })()}
 
 
       {gruposPl.length === 0 && confirmar}
       <div className={desk && !pc ? "dgrid dgrid-eq" : ""} style={desk && !pc ? { gridTemplateColumns: "1fr" } : null}>
       <div className={`card flush${pc ? " rc-card" : ""}`}>
-        {pc ? <RecebimentosPc itens={monthIncomeItems} anteriores={(atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key))} shifts={shifts} mes={MONTHS_PT[viewMonth]} ano={Number(String(monthKey || "").slice(0, 4)) || 0} hojeIso={hojeIso} editKey={editKey} setEditKey={setEditKey} editor={editor} onCobrar={onCobrar} onApagarPlantoes={onApagarPlantoes} /> : (<>
+        {pc ? <RecebimentosPc siglas={siglasPl} itens={monthIncomeItems} anteriores={(atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key))} shifts={shifts} mes={MONTHS_PT[viewMonth]} ano={Number(String(monthKey || "").slice(0, 4)) || 0} hojeIso={hojeIso} editKey={editKey} setEditKey={setEditKey} editor={editor} onCobrar={onCobrar} onApagarPlantoes={onApagarPlantoes} /> : (<>
         <div className="card-head pad pl-cab"><div><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos")}<span className="pl-cab-mes">{" de " + MONTHS_PT[viewMonth].toLowerCase()}</span></h3>{gruposPl.length > 0 && <span className="card-note"><span className="pl-cab-mes2">{MONTHS_PT[viewMonth]} · </span>{pendPl.length ? pendPl.length + " a receber" : "tudo recebido"}</span>}</div>{gruposPl.length > 0 && pendHoje.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = pendHoje.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>{pendHoje.length === pendPl.length ? "Recebi todos" : `Recebi os ${pendHoje.length} até hoje`}</button>}</div>
         {sorted.length === 0 ? (prox ? <div className="empty-state" id="pl-prox">Nada cai neste mês.<br /><b>A receber {fmtBRL(prox.total)}</b> · {prox.quem}, {prox.quando}<br /><button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={onVerProx}>Ver {prox.mes}</button></div> : <div className="empty-state">Nenhuma receita neste mês ainda.</div>) : (
           <div className="fg-list">

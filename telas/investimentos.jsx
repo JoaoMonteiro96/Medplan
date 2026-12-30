@@ -1191,20 +1191,24 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
           ))}
         </div>
   );
+  const abasRow = (
+    <div className="subtabs-row inv-abas-pc">
+        {abasEl}
+        <div className="inv-acoes">
+          <button className="btn btn-primary" id="inv-novo" onClick={() => { if (showForm) setShowForm(false); else abrirNovo(); }}>{showForm ? "Fechar" : "Novo investimento"}</button>
+        </div>
+      </div>
+  );
   return (
     <div>
       {analise && <AnaliseAtivo p={analise} cotacoes={cotacoes} onClose={() => setAnalise(null)} />}
       {apagarInv && <ApagarLancSheet i={apagarInv} onCancel={() => setApagarInv(null)} onOk={() => { removeInvestment(apagarInv.id); setApagarInv(null); }} />}
       {cel && <div className="subtabs-row inv-abas-topo">{abasEl}</div>}
+      {desk && abasRow}
       <div className={"bp-linha" + (cel ? " com-novo" : "")}><BuscaPapel positions={positions} onAbrir={setAnalise} /><EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />{cel && <button type="button" className="inv-novo-cel" id="inv-novo" aria-label={showForm ? "Fechar" : "Novo investimento"} onClick={() => { if (showForm) setShowForm(false); else abrirNovo(); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">{showForm ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M12 5v14M5 12h14" />}</svg><span>{showForm ? "Fechar" : "Novo"}</span></button>}</div>
       {positions.length > 0 && (!cel || (tab !== "ativos" && tab !== "dividendos")) && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} dia={diaItens.length ? { v: diaVar, pct: diaPct, rot: diaRot } : null} />}
 
-      {!cel && <div className="subtabs-row">
-        {abasEl}
-        <div className="inv-acoes">
-          <button className="btn btn-primary" id="inv-novo" onClick={() => { if (showForm) setShowForm(false); else abrirNovo(); }}>{showForm ? "Fechar" : "Novo investimento"}</button>
-        </div>
-      </div>}
+      {!cel && !desk && abasRow}
 
       {showForm && (
         <div className="card inv-form" ref={formRef}>
@@ -1348,20 +1352,20 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {/* ---------- RESUMO ---------- */}
       {tab === "resumo" && (
         <div>
-          <div className="grid-2">
+          <div className="grid-2 inv-res-g">
+            <DonutAtivos positions={positions} />
             <div className="card">
               <div className="card-head"><h3 className="card-title">Distribuição da carteira</h3></div>
               {classes.length === 0 ? <div className="empty-state">Registre seu primeiro lançamento para ver a distribuição.</div> : (
                 <InteractiveDonut data={classes} size={160} stroke={22} centerLabel="total" />
               )}
             </div>
-            <div className="card">
+          </div>
+          <div className="card inv-desemp">
               <div className="card-head"><h3 className="card-title">Desempenho por ativo</h3></div>
               {perfCats.length > 0 && <div className="dn-at-tabs" role="tablist" id="perf-filtro">{[["todos", "Total"], ...perfCats].map(([c, n]) => <button key={c} type="button" role="tab" aria-selected={perfAtual === c} className={perfAtual === c ? "on" : ""} data-perf={c} onClick={() => setPerfCat(c)}>{n}</button>)}</div>}
               {perf.length === 0 ? <div className="empty-state">Informe a cotação (ou o valor atual) de cada ativo na aba “Ativos” para ver quem está subindo e quem está caindo.</div> : <PerfBars items={perf} />}
-            </div>
           </div>
-          <DonutAtivos positions={positions} />
         </div>
       )}
 
