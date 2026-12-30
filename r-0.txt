@@ -1,0 +1,6 @@
+0 25s apagar-modelo.cjs :: Tudo certo
+0 24s aviso-erro.cjs :: Tudo certo
+0 16s aviso-jogar.cjs :: Tudo certo
+0 20s avisos-arrastar.cjs :: Tudo certo
+0 17s avisos-carteira.cjs :: Tudo certo
+0 32s avisos-todos.cjs :: Tudo certo

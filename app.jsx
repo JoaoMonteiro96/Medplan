@@ -1613,6 +1613,20 @@ function HorizontalBarList({ data, color = BRICK }) {
 }
 
 
+function AnelSegmentos({ total = 0, feitos = 0, size = 76, stroke = 7, children }) {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r, n = Math.max(0, Math.round(total)), f = Math.max(0, Math.min(n, Math.round(feitos)));
+  const seg = n > 0 ? c / n : c, vao = n > 1 && n <= 40 ? Math.min(seg * 0.34, 3.2) : 0, traco = Math.max(0.5, seg - vao);
+  const cheios = n > 0 ? (vao ? Array.from({ length: f }, () => traco + " " + vao).concat(["0 " + c]).join(" ") : (c * f) / n + " " + c) : "0 " + c;
+  return (
+    <div className="anel-seg" style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
+      <svg width={size} height={size} aria-hidden="true" style={{ transform: "rotate(-90deg)" }}>
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--surface-3)" strokeWidth={stroke} strokeDasharray={vao ? traco + " " + vao : undefined} strokeDashoffset={vao ? -vao / 2 : undefined} />
+        {f > 0 && <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#15803D" strokeWidth={stroke} strokeLinecap={vao ? "butt" : "round"} strokeDasharray={cheios} strokeDashoffset={vao ? -vao / 2 : undefined} />}
+      </svg>
+      <div className="ring-label">{children}</div>
+    </div>
+  );
+}
 function Ring({ pct, size = 64, stroke = 7, color = TEAL, children }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, p = Math.max(0, Math.min(100, pct || 0));
   return (
@@ -11671,6 +11685,28 @@ button.sd-ev{cursor:pointer}
 :root:root .app.app .inv-abas-pc .inv-tabs .subtab.active{background:#0F172A;border-color:#0F172A;color:#fff}
 :root[data-theme="dark"]:root .app.app .inv-abas-pc .inv-tabs .subtab.active{background:#E8EFEB;border-color:#E8EFEB;color:#0B3D2E}
 }
+/* --- Agenda do celular como na folha: anel em segmentos, dias passados mais claros, dinheiro do dia num pontinho --- */
+.anel-seg .ring-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.pl-res .anel-seg b.mono{font-size:19px}.pl-res .anel-seg b.mono i{font-size:11px}
+.cal-setas .cal-fer-btn{width:34px;padding:0!important;justify-content:center}
+.cal-pe{display:flex;gap:8px;margin:12px 4px 0}
+:root:root .app .cal-pe .cal-fer-btn{flex:1;justify-content:center;height:40px;border-radius:12px;border:1px solid var(--hair,var(--border));background:var(--surface);box-shadow:none;font-size:13px;font-weight:600;color:var(--text)}
+@media (max-width:1099px){
+:root:root .app .cal-cx .cal-cell.pas .cal-day-num{color:var(--text-dim);font-weight:500;opacity:.8}
+:root:root .app .cal-cx .cal-cell.pas .cal-tag{opacity:.62}
+:root:root .app .cal-cx .cal-cell.fut .cal-day-num{color:var(--text);font-weight:700}
+:root:root .app .cal-cx .cal-cell.today .cal-day-num{font-weight:700}
+:root:root .app .cal-cx .cal-tag{background:color-mix(in srgb,var(--c) 13%,var(--surface));color:color-mix(in srgb,var(--c) 80%,var(--text))}
+:root:root .app .cal-cx .cal-m-a .cal-cell[class*="fx-"]::after{left:50%;right:auto;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%}
+:root:root .app .cal-cx .cal-m-a .cal-cell.fut[class*="fx-in"]::after{box-shadow:inset 0 0 0 1.2px rgba(22,163,74,.7)}
+:root:root .app .cal-cx .cal-m-a .cal-cell.fut[class*="fx-out"]::after{box-shadow:inset 0 0 0 1.2px rgba(220,38,38,.65)}
+:root:root .app .cal-cx .cal-leg i.lg-in,:root:root .app .cal-cx .cal-leg i.lg-out,:root:root .app .cal-cx .cal-leg i.lg-prev{width:6px;height:6px;border-radius:50%}
+:root:root .app .cal-cx .cal-cell.selected,:root:root .app .cal-cx .cal-cell.selected[class*="fx-"]{background:var(--surface);box-shadow:inset 0 0 0 1.5px #0B3D2E,0 4px 12px -6px rgba(15,23,42,.3)}
+}
+.pl-res-p span i{font-style:normal}
+@media (max-width:380px){.pl-res-p span i{display:none}}
+@media (max-width:599px){:root:root .app .cal-cx .cal-tag{justify-content:center;gap:3px}}
+:root:root .app .cal-setas .cal-fer-btn{color:var(--text)}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -15203,14 +15239,14 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
         const pc = nPlantoes > 0 && mesAtualAg ? (nFeitos / nPlantoes) * 100 : nPlantoes > 0 ? (dateStr(viewYear, viewMonth, 1) < hojeAg ? 100 : 0) : 0;
         return (
           <section className="card pl-res" id="pl-resumo">
-            <Ring pct={pc} size={74} stroke={7} color="#15803D"><span className="pl-res-c"><b className="mono">{mesAtualAg ? nFeitos : nPlantoes}{mesAtualAg && <i>/{nPlantoes}</i>}</b><small>{mesAtualAg ? (nFeitos === 1 ? "feito" : "feitos") : nPlantoes === 1 ? "plantão" : "plantões"}</small></span></Ring>
+            <AnelSegmentos total={nPlantoes} feitos={mesAtualAg ? nFeitos : pc >= 100 ? nPlantoes : 0} size={78} stroke={7}><span className="pl-res-c"><b className="mono">{mesAtualAg ? nFeitos : nPlantoes}{mesAtualAg && <i>/{nPlantoes}</i>}</b><small>{mesAtualAg ? (nFeitos === 1 ? "feito" : "feitos") : nPlantoes === 1 ? "plantão" : "plantões"}</small></span></AnelSegmentos>
             <div className="pl-res-d">
               <div className="pl-res-n">
                 <span><b className="mono">{totHoras.toFixed(0)}h</b><small>no mês</small></span>
                 <span><b className="mono">{nDias}</b><small>{nDias === 1 ? "dia" : "dias"}</small></span>
                 <span><b className="mono">{hMes > 0 && liqMes > 0 ? fmtRedondo(Math.round(liqMes / hMes)) : "—"}</b><small>por hora</small></span>
               </div>
-              <div className="pl-res-p"><span>Previsto em {MONTHS_PT[viewMonth].toLowerCase()}</span><b className="mono">{fmtRedondo(liqMes)}</b></div>
+              <div className="pl-res-p"><span>Previsto<i> em {MONTHS_PT[viewMonth].toLowerCase()}</i></span><b className="mono">{fmtRedondo(liqMes)}</b></div>
             </div>
           </section>
         );
@@ -15227,7 +15263,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
       </div>
       <div className="cal-cab pc"><h3>{MONTHS_PT[viewMonth]} de {viewYear}</h3>{feriasMes.length > 0 && <span className="cal-fer-txt"><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</span>}{onFerias && <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>}</div>
       </>}
-      {!desk && <div className="cal-cab"><h3>{MONTHS_PT[viewMonth]} de {viewYear}</h3>{onFerias && <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>}</div>}
+      {!desk && <div className="cal-cab"><h3>{MONTHS_PT[viewMonth]} de {viewYear}</h3>{goMonth && <span className="cal-bts cal-setas"><button type="button" className="cal-fer-btn" aria-label="Mês anterior" onClick={() => trocarMes(-1)}><IconChevronLeft size={16} /></button><button type="button" className="cal-fer-btn" aria-label="Próximo mês" onClick={() => trocarMes(1)}><IconChevronRight size={16} /></button></span>}</div>}
       {!desk && feriasMes.length > 0 && <div className="cal-fer-txt na-cx"><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</div>}
       <div className={`calendar-grid cal-m-a ${desk ? "cal-desk" : ""} ${semanaSeg ? "sem-seg" : "sem-dom"} ${desliza ? "cal-" + desliza : ""}`} onTouchStart={onTS} onTouchEnd={onTE}>
         {(semanaSeg ? WEEKDAYS_PT.slice(1).concat(WEEKDAYS_PT[0]) : WEEKDAYS_PT).map((w, i) => <div key={i} className="weekday-label">{w}</div>)}
@@ -15237,7 +15273,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
           const dEntries = entriesByDay[day] || [];
           const isToday = iso === today, isSelected = selectedDay === day, evs = evDoDia(iso);
           return (
-            <div key={idx} className={`cal-cell ${isToday ? "today" : ""} ${isSelected ? "selected" : ""} ${fxClasse(day)} ${iso > today ? "fut" : ""} ${emFerias(iso) ? "ferias" : ""}`} onClick={() => setSelectedDay(day)}>
+            <div key={idx} className={`cal-cell ${isToday ? "today" : ""} ${isSelected ? "selected" : ""} ${fxClasse(day)} ${iso > today ? "fut" : iso < today ? "pas" : ""} ${emFerias(iso) ? "ferias" : ""}`} onClick={() => setSelectedDay(day)}>
               <span className="cal-day-num mono">{day}</span>
               {(() => { const f = fluxoDia[day]; const net = f ? f.entra - f.sai : 0; if (Math.abs(net) < 1) return null; const av = Math.abs(net); const t = av >= 1e3 ? (av / 1e3).toFixed(av >= 1e4 ? 0 : 1).replace(".", ",") + " mil" : String(Math.round(av)); return <span className={`cal-val ${net > 0 ? "in" : "out"}`}>{(net > 0 ? "+" : "−") + t}</span>; })()}
               {!desk && dEntries.length > 0 && (() => { const vis = dEntries.slice(0, 3); // celular (19/12/2026): sigla do hospital escrita, lua à noite e "24" no de 24 horas
@@ -15268,6 +15304,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
       {usedVinc.length > 0 && (
         <div className="legend inline cal-nomes" style={{ marginTop: 10 }}>{usedVinc.map((v) => <span key={v.id}><i style={{ background: v.cor }} />{!desk && siglas[v.id] !== String(v.nome || "").toUpperCase() && <b>{siglas[v.id]}</b>}{v.nome}</span>)}</div>
       )}
+      {!desk && onFerias && <div className="cal-pe">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></div>}
       </div>
       {desk && resumoPc && resumoPc.length > 0 && <PlantoesResumoPc linhas={resumoPc} siglas={siglas} titulo="Plantões por hospital" mes={MONTHS_PT[viewMonth] + " de " + viewYear} />}
       {!desk && mesAtualAg && proximos.length > 0 && (

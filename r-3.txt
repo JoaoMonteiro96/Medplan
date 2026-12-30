@@ -1,0 +1,2 @@
+0 74s letra-grande.cjs :: Tudo certo: letra maior sem nada cortado ou encostado
+0 63s iphone.cjs :: Tudo certo
