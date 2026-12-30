@@ -3352,7 +3352,7 @@ function MonthPicker({ year, setYear, viewYear, viewMonth, statsOf, onPick, onCl
   const maxV = Math.max(1, ...months.map((x) => Math.max(x.net, x.expTotal)));
   const tot = months.reduce((a, x) => ({ net: a.net + x.net, exp: a.exp + x.expTotal }), { net: 0, exp: 0 });
   const saldo = tot.net - tot.exp;
-  const short = (v) => (Math.abs(v) >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : Math.round(v).toLocaleString("pt-BR"));
+  const short = (v) => (DISCRETO ? "••••" : Math.abs(v) >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : Math.round(v).toLocaleString("pt-BR"));
   return (
     <div className="sheet-backdrop" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Escolher o mês" className="sheet mp-sheet" onClick={(e) => e.stopPropagation()}>
@@ -3365,7 +3365,7 @@ function MonthPicker({ year, setYear, viewYear, viewMonth, statsOf, onPick, onCl
         </div>
         <div className="mp-totals">
           <div><span>Receitas no ano</span><b className="mono" style={{ color: "var(--verde-t)" }}>{fmtBRL(tot.net)}</b></div>
-          <div><span>Despesas no ano</span><b className="mono" style={{ color: "var(--brick)" }}>{fmtBRL(tot.exp)}</b></div>
+          <div><span>Gastos no ano</span><b className="mono" style={{ color: "var(--brick)" }}>{fmtBRL(tot.exp)}</b></div>
           <div><span>Saldo do ano</span><b className="mono" style={{ color: saldo >= 0 ? "var(--text)" : "var(--brick)" }}>{fmtBRL(saldo)}</b></div>
         </div>
         <div className="mp-grid">
@@ -3376,15 +3376,15 @@ function MonthPicker({ year, setYear, viewYear, viewMonth, statsOf, onPick, onCl
             const empty = x.net === 0 && x.expTotal === 0;
             return (
               <button key={x.m} className={`mp-cell ${sel ? "sel" : ""} ${empty ? "empty" : ""}`} onClick={() => onPick(year, x.m)}>
-                <div className="mp-top"><b>{MONTHS_PT[x.m]}</b>{isNow ? <span className="mp-now">hoje</span> : (year > now.getFullYear() || (year === now.getFullYear() && x.m > now.getMonth())) && !empty ? <span className="mp-now fut">previsto</span> : null}</div>
+                <div className="mp-top"><b><span className="mp-nl">{MONTHS_PT[x.m]}</span><span className="mp-nc">{MONTHS_ABBR_PT[x.m]}</span></b>{isNow ? <span className="mp-now">hoje</span> : (year > now.getFullYear() || (year === now.getFullYear() && x.m > now.getMonth())) && !empty ? <span className="mp-now fut">previsto</span> : null}</div>
                 <div className="mp-bars">
                   <i style={{ width: `${(x.net / maxV) * 100}%`, background: TEAL }} />
                   <i style={{ width: `${(x.expTotal / maxV) * 100}%`, background: BRICK }} />
                 </div>
-                <div className="mp-row"><span>Receitas</span><b className="mono" style={{ color: "var(--verde-t)" }}>{short(x.net)}</b></div>
-                <div className="mp-row"><span>Gastos</span><b className="mono" style={{ color: "var(--brick)" }}>{short(x.expTotal)}</b></div>
-                <div className="mp-row hr"><span>{x.workHours > 0 ? fmtHoras(x.workHours) : "Horas"}</span><b className="mono">{x.workHours > 0 ? (DISCRETO ? "R$ ••••" : "R$ " + Math.round(x.workHourly).toLocaleString("pt-BR") + "/h") : "—"}</b></div>
-                <div className="mp-row bal"><span>Saldo</span><b className="mono" style={{ color: bal >= 0 ? "var(--text)" : "var(--brick)" }}>{empty ? "—" : (bal >= 0 ? "+" : "−") + short(Math.abs(bal))}</b></div>
+                <div className="mp-row"><span>Receitas</span><i className="mp-s">+</i><b className="mono" style={{ color: "var(--verde-t)" }}>{short(x.net)}</b></div>
+                <div className="mp-row"><span>Gastos</span><i className="mp-s">−</i><b className="mono" style={{ color: "var(--brick)" }}>{short(x.expTotal)}</b></div>
+                <div className="mp-row hr"><span>{x.workHours > 0 ? fmtHoras(x.workHours) : "Horas"}</span><i className="mp-s">{x.workHours > 0 ? fmtHoras(x.workHours) : ""}</i><b className="mono">{x.workHours > 0 ? (DISCRETO ? "R$ ••••" : "R$ " + Math.round(x.workHourly).toLocaleString("pt-BR") + "/h") : "—"}</b></div>
+                <div className="mp-row bal"><span>Saldo</span><i className="mp-s">=</i><b className="mono" style={{ color: bal >= 0 ? "var(--text)" : "var(--brick)" }}>{empty ? "—" : <><span className={"mp-sg" + (bal >= 0 ? " mais" : "")}>{bal >= 0 ? "+" : "−"}</span>{short(Math.abs(bal))}</>}</b></div>
               </button>
             );
           })}
@@ -11919,6 +11919,28 @@ span.pl-pt{cursor:default}
 .app .dv-res .dv-orig{margin-top:14px;padding-top:14px;border-top:1px solid var(--hair)}
 .dv-bar.duas{display:flex}.dv-bar.duas>i{flex:none}.dv-bar.duas>i+i{border-radius:0 5px 5px 0;background:#A7D7BE}:root[data-theme="dark"] .dv-bar.duas>i+i{background:#2F6B52}
 :root .app .cob-guarda{width:100%;margin-top:8px}
+.app .mp-nc,.app .mp-s{display:none}
+.app .mp-row .mp-sg{display:inline;color:inherit}
+/* 30/12/2026 (print do João): o ano inteiro numa tela só, sem rolar, em qualquer celular */
+@media (max-width:720px){
+:root .app .mp-sheet{padding-bottom:max(14px,env(safe-area-inset-bottom,0px));max-height:96vh;max-height:96dvh}
+:root .app .mp-head{padding:0 0 8px}
+:root .app .mp-totals{gap:6px;margin-bottom:8px}:root .app .mp-totals>div{padding:7px 9px;min-width:0}:root .app .mp-totals span{font-size:11px}
+:root .app .mp-grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:6px}
+:root .app .mp-cell{padding:7px 9px;display:flex;flex-direction:column}:root .app .mp-cell.sel{padding:6px 8px}
+.app .mp-nl{display:none}.app .mp-nc{display:inline}
+:root .app .mp-top{margin-bottom:3px}:root .app .mp-top b{font-size:14px}
+:root .app .mp-bars{margin-bottom:3px}
+:root .app .mp-cell .mp-row>span{display:none}
+.app .mp-s{display:inline;font-style:normal;color:var(--text-dim)}
+:root .app .mp-cell .mp-row{font-size:12px;line-height:1.45}:root .app .mp-cell .mp-row b{font-size:12px}
+:root .app .mp-cell .mp-row.hr{order:5;border-top:0;margin-top:0;padding-top:0}:root .app .mp-cell .mp-row.hr,:root .app .mp-cell .mp-row.hr b{font-size:11px;font-weight:500;color:var(--text-dim)}
+:root .app .mp-cell .mp-row.bal{margin-top:2px;padding-top:2px}
+.app .mp-row.bal .mp-sg.mais{display:none}
+:root .app .mp-cell.empty>.mp-bars,:root .app .mp-cell.empty>.mp-row:not(.bal){display:none}:root .app .mp-cell.empty>.mp-row.bal{border-top:0}:root .app .mp-cell.empty .mp-s{display:none}
+}
+@media (max-width:720px) and (max-height:760px){:root .app .mp-cell .mp-row.hr{display:none}}
+@media (max-width:720px) and (max-height:600px){:root .app .mp-bars{display:none}:root .app .mp-grid{gap:5px}:root .app .mp-cell{padding:4px 9px}:root .app .mp-cell.sel{padding:3px 8px}:root .app .mp-top{margin-bottom:0}}
 /* ===== D-FIM ===== */
 `}</style>
 
