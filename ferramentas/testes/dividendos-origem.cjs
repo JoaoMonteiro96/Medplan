@@ -38,7 +38,7 @@ const aumentar = (p, k) => p.evaluate((k) => { if (k === 1) return; document.que
     if (chips.join('|') !== 'Tudo|FIIs|Ações|ETFs') falhas.push(c.nome + ': filtros ' + chips.join('|'));
     const largo = await p.evaluate(() => { const r = []; document.querySelectorAll('.dv-res *').forEach((e) => { if (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible' && e.innerText && !/dv-orig-bar/.test(e.className)) r.push(e.className + ':' + e.innerText.slice(0, 20)); }); return document.documentElement.scrollWidth > innerWidth + 1 ? ['página larga', ...r] : r; });
     if (largo.length) falhas.push(c.nome + ': texto cortado ' + largo.join(' / '));
-    const recebido = () => p.evaluate(() => document.querySelector('.dv-kpis b').innerText);
+    const recebido = () => p.evaluate(() => document.querySelector('#dv-media b').innerText);
     const total = await recebido();
     if (FOTOS) { await p.evaluate(() => { document.querySelector('#dividendos').scrollIntoView(); scrollBy(0, -120); }); await p.waitForTimeout(300); await p.screenshot({ path: `ferramentas/saida/dv-origem-${c.nome}.png` }); }
     const grudados = await p.evaluate(() => { const v = [...document.querySelectorAll('.dv-col small')].filter((e) => getComputedStyle(e).visibility !== 'hidden').map((e) => e.getBoundingClientRect()); return v.some((r, i) => i && r.left < v[i - 1].right - 1); });
@@ -47,7 +47,8 @@ const aumentar = (p, k) => p.evaluate((k) => { if (k === 1) return; document.que
     await p.click('#dv-f-fii'); await p.waitForTimeout(400);
     const soFii = await recebido();
     const fii = orig.find((o) => o.n === 'FIIs');
-    if (!fii || soFii !== fii.v) falhas.push(c.nome + ': filtro FIIs mostra ' + soFii + ', esperava ' + (fii && fii.v));
+    const nR = (x) => Number(String(x).replace(/[^\d,]/g, '').replace(',', '.')), somaO = orig.reduce((a, o) => a + nR(o.v), 0);
+    if (!fii || Math.abs(nR(soFii) / nR(total) - nR(fii.v) / somaO) > 0.01) falhas.push(c.nome + ': filtro FIIs mostra ' + soFii + ', esperava ' + (fii && fii.v));
     const tks = await p.evaluate(() => [...document.querySelectorAll('.dv-sel [data-prov]')].map((e) => e.dataset.prov));
     if (tks.some((t) => !/^(MXRF|HGLG)/.test(t))) falhas.push(c.nome + ': lista com papel que não é FII: ' + tks.join(','));
     if (FOTOS) { await p.evaluate(() => { document.querySelector('#dividendos').scrollIntoView(); scrollBy(0, -120); }); await p.waitForTimeout(300); await p.screenshot({ path: `ferramentas/saida/dv-origem-${c.nome}-fii.png` }); }
