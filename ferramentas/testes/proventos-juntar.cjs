@@ -27,6 +27,10 @@ if (require.main === module) {
   const bon = [{ factor: 1.03, label: "BONIFICACAO", lastDatePrior: "2026-12-23T03:00:00.000Z" }], ant = [r("2026-12-09", "2027-03-06", 0.358980582524)];
   ok(juntar([b("2026-12-09", "2027-03-06", 0.36975)], listaBrapi(ant, "TEST3", H, bon)).length === 1, "depois de uma bonificação, o JCP antigo não aparece duas vezes");
   ok(listaBrapi(ant, "TEST3", H, [{ factor: 4, label: "DESDOBRAMENTO", lastDatePrior: "2026-12-23T03:00:00.000Z" }]).length === 0, "valor mexido por desdobramento fica de fora");
+  const cheio = r("2026-12-30", "2027-01-13", 0.10078121), liq = r("2026-12-30", "2027-01-13", 0.08566403);
+  const sl = juntar([], L([liq, cheio])); ok(sl.length === 1 && sl[0].valor === 0.10078121, "JCP que veio cheio e sem o imposto: fica só o cheio");
+  ok(juntar([b("2026-12-30", "2027-01-13", 0.08566403), b("2026-12-30", "2027-01-13", 0.10078121)], []).length === 1, "o que já ficou guardado em dobro também some");
+  ok(juntar([b("2026-09-22", "2026-10-07", 0.15068791747, "JRS CAP PROPRIO", "Complementar/2026"), b("2026-09-22", "2026-10-07", 0.0759467104, "JRS CAP PROPRIO", "3º Trimestre/2026")], []).length === 2, "dois JCP de verdade no mesmo dia continuam dois");
   ok(juntar([], []).length === 0 && juntar([b("2026-12-10", "2027-01-10", 1)], []).length === 1, "fonte vazia não apaga nada");
   console.log(erros ? erros + " erro(s)" : "Tudo certo"); process.exit(erros ? 1 : 0);
 }

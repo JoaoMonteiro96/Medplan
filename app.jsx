@@ -2095,36 +2095,6 @@ function DKpi({ label, value, sub, tone, subTone, spark, sparkColor }) {
   );
 }
 const deltaTxt = (now, prev, nome) => { if (!prev) return null; const p = ((now - prev) / Math.abs(prev)) * 100; if (!isFinite(p)) return null; return `${p >= 0 ? "▲" : "▼"} ${Math.abs(p).toFixed(1).replace(".", ",")}% vs ${nome}`; };
-// o caminho do dinheiro do mês (29/11/2026): recebeu − contas = sobra; da sobra saiu o investido; o que fica é o livre
-function FluxoSobra({ receita = 0, despesas = 0, investido = 0, ant = null }) {
-  const sobra = receita - despesas, inv = Math.max(0, investido), livre = sobra - inv;
-  const base = Math.max(1, receita, despesas + inv);
-  const pc = (v) => `${Math.max(0, (v / base) * 100)}%`;
-  const passo = (rot, v, cls, sub) => <div className={`fs-p ${cls}`}><small>{rot}</small><b className="mono">{comCentavos(fmtBRL(v))}</b>{sub ? <em>{sub}</em> : null}</div>;
-  return (
-    <div className="fs" id="fluxo-sobra">
-      <div className="fs-linha">
-        {passo("Receita líquida", receita, "rec", ant ? deltaTxt(receita, ant.receita, ant.nome) : null)}
-        <span className="fs-op" aria-hidden="true">−</span>
-        {passo("Despesas", despesas, "con", ant ? deltaTxt(despesas, ant.despesas, ant.nome) : null)}
-        <span className="fs-op" aria-hidden="true">=</span>
-        {passo("Sobra do mês", sobra, `sob ${sobra < 0 ? "neg" : ""}`, receita > 0 ? Math.round((sobra / receita) * 100) + "% do que recebeu" : null)}
-        <span className="fs-op fs-seta" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
-        <div className="fs-div">
-          {passo("Investiu", inv, "inv", sobra > 0 ? Math.round((inv / sobra) * 100) + "% da sobra" : null)}
-          <span className="fs-op fs-mais" aria-hidden="true">{livre < 0 ? "−" : "+"}</span>
-          {passo(livre < 0 ? "Faltou" : "Ainda livre", Math.abs(livre), `liv ${livre < 0 ? "neg" : ""}`, livre < 0 ? "investiu mais do que sobrou" : "já sem o investido")}
-        </div>
-      </div>
-      <div className="fs-bar" aria-label="Para onde foi o que você recebeu">
-        <i className="con" style={{ width: pc(despesas) }} title={"Contas " + fmtBRL(despesas)} />
-        <i className="inv" style={{ width: pc(inv) }} title={"Investido " + fmtBRL(inv)} />
-        {livre > 0 && <i className="liv" style={{ width: pc(livre) }} title={"Livre " + fmtBRL(livre)} />}
-      </div>
-      <div className="fs-leg"><span><i className="con" />Contas</span><span><i className="inv" />Investido</span><span><i className="liv" />Livre</span></div>
-    </div>
-  );
-}
 // o dinheiro do mês, semana a semana (29/11/2026; refeito em 30/12/2026, o João achou confuso):
 // em cada semana, só o que caiu e o que foi pago de verdade; o que falta fica numa linha à parte e os totais batem com os da Hoje
 function semanasDoMes(fluxoDia = {}, y, m) {
@@ -10023,26 +9993,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
           :root .app.app .dhero .dkpi small { color: var(--text-dim); } :root .app.app .dhero .dkpi b { color: var(--text); } :root .app.app .dhero .dkpi b[style] { color: #B91C1C !important; } :root .app.app .dhero .dkpi em { color: var(--text-dim) !important; }
         }
         /* caminho do dinheiro: recebeu − contas = sobra → investiu + livre */
-        .fs { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; }
-        .fs-linha { display: flex; align-items: stretch; gap: 8px; min-width: 0; }
-        .fs-p { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--hair, var(--border)); }
-        .fs-p small { font-size: 12px; color: var(--text-dim); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .fs-p b { font-family: "Manrope", "Inter", sans-serif; font-size: 20px; font-weight: 700; letter-spacing: -0.03em; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
-        .fs-p em { font-style: normal; font-size: 12px; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .fs-p.con b { color: var(--text); } .fs-p.sob { background: rgba(22,163,74,0.07); border-color: rgba(22,163,74,0.22); } .fs-p.sob b { color: var(--text); }
-        .fs-p.inv b, .fs-p.liv b { color: var(--text); } .fs-p small::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #94A3B8; } .fs-p.con small::before { background: #F59E0B; } .fs-p.inv small::before { background: #2563EB; } .fs-p.liv small::before, .fs-p.sob small::before { background: #16A34A; } .fs-p.neg b { color: #B91C1C; }
-        .fs-op { align-self: center; flex-shrink: 0; font-family: "Manrope", sans-serif; font-size: 20px; font-weight: 700; color: var(--text-dim); width: 14px; text-align: center; }
-        .fs-seta { display: inline-flex; width: 20px; color: #16A34A; }
-        .fs-div { flex: 2.1 1 0; min-width: 0; display: flex; gap: 8px; padding: 6px; border-radius: 16px; border: 1px dashed rgba(22,163,74,0.35); }
-        .fs-div .fs-p { background: var(--surface); }
-        .fs-div .fs-p.liv { position: relative; }
-        .fs-bar { display: flex; height: 10px; border-radius: 10px; overflow: hidden; background: var(--surface-3); gap: 2px; }
-        .fs-bar i { display: block; height: 100%; min-width: 0; transition: width .5s var(--ease); } .fs-bar i.con { background: #F59E0B; } .fs-bar i.inv { background: #2563EB; } .fs-bar i.liv { background: #16A34A; }
-        .fs-leg { display: flex; gap: 16px; font-size: 12px; color: var(--text-dim); } .fs-leg span { display: inline-flex; align-items: center; gap: 6px; } .fs-leg i { width: 9px; height: 9px; border-radius: 3px; }
-        .fs-leg i.con { background: #F59E0B; } .fs-leg i.inv { background: #2563EB; } .fs-leg i.liv { background: #16A34A; }
-        :root[data-theme="dark"] .fs-p.con b, :root[data-theme="dark"] .fs-p.sob b, :root[data-theme="dark"] .fs-p.liv b, :root[data-theme="dark"] .fs-p.inv b { color: var(--text); } :root[data-theme="dark"] .fs-p.neg b { color: #F87171; }
         :root[data-theme="dark"] .hj-flx b.liv { color: #4ADE80; } :root[data-theme="dark"] .hj-flx b.neg { color: #F87171; }
-        @media (max-width: 1099px) { .fs-linha { flex-wrap: wrap; } .fs-div { flex-basis: 100%; } .fs-seta { display: none; } }
         /* dinheiro do mês por semana */
         .sem-tab { display: flex; flex-direction: column; margin-top: 12px; border: 1px solid var(--hair, var(--border)); border-radius: 14px; overflow: hidden; }
         .sem-l { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); align-items: baseline; gap: 4px 10px; padding: 12px 14px; border: 0; border-top: 1px solid var(--hair, var(--border)); background: var(--surface); color: var(--text); font: inherit; text-align: left; width: 100%; cursor: pointer; transition: background .15s var(--ease); }
@@ -10573,8 +10524,6 @@ button.hj-lin{cursor:pointer}
 /* foco nas janelas */
 [role="dialog"]:focus{outline:none}
 /* Início do computador: sem caixa dentro de caixa */
-:root .app .fs-p:not(.sob){background:none;border-color:transparent;padding-left:4px;padding-right:4px;box-shadow:none}
-:root .app .fs-div{border:0;padding:0}:root .app .fs-div .fs-p{background:none}
 /* computador */
 @media (min-width:1000px){
 :root .app .cfg:has(>.cfg-head){max-width:960px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr auto;gap:0 20px;align-items:start}
@@ -11131,14 +11080,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 .rc-tb tr.rc-g .rc-g-r{text-align:right;font-size:13px;color:var(--text-dim);white-space:nowrap}.rc-tb tr.rc-g .rc-g-r>span{margin-left:10px}.rc-tb tr.rc-g .rc-g-r b{color:var(--text)}
 /* caminho do dinheiro: blocos do tamanho do conteúdo e sinais iguais, no meio dos espaços */
 @media (min-width:1100px){
-:root .app .fs-linha{justify-content:space-between;align-items:center;gap:10px}
-:root .app .fs-p{flex:0 1 auto}
-:root .app .fs-div{flex:0 1 auto;align-items:center;gap:22px}
-:root .app .fs-p.sob{padding:12px 20px}
-.app .fs-op{width:28px;height:28px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:inline-flex;align-items:center;justify-content:center;font-size:16px;line-height:1;color:var(--text-dim)}
-.app .fs-op.fs-seta{background:rgba(22,163,74,.1);border-color:rgba(22,163,74,.25);color:#16A34A}.app .fs-op.fs-seta svg{width:15px;height:15px}
 }
-@media (max-width:1099px){.fs-mais{display:none}}
 
 /* Despesas mês a mês no modelo dos outros gráficos: todos os meses do período, valores ao lado e linhas finas */
 .app .dmes-txt{flex-wrap:nowrap;align-items:baseline;margin-bottom:14px}.app .dmes-txt>span{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -11914,6 +11856,18 @@ span.pl-pt{cursor:default}
 .ve-cor{display:block;width:20px;height:20px;border-radius:50%}
 .ve-c{display:flex;flex-direction:column;gap:14px;padding:4px 14px 16px}
 .ve-c .fm2-campo>.plf-l{display:none}
+/* Início do computador (30/12/2026): "Até hoje" e "Ainda falta" em duas colunas, no lugar da conta de sobra */
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button,:root:root .app.app .dh2 .hj-fal-t{grid-template-columns:minmax(0,1fr) 110px 142px;column-gap:20px;width:100%}
+.app .hj-fal-t{display:grid;box-sizing:border-box;font-size:12px;font-weight:600;color:var(--text-dim);padding:0 0 6px}:root:root .app.app .dh2 .hj-fal-t>span{display:block;text-align:right;justify-self:stretch}
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button{align-items:center;min-height:58px}
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta b{text-align:right}
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button>span>.hj-leg-n{justify-content:center}
+:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button>.hj-fal{display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+:root:root .app.app .dh2 .hj-fal b{color:var(--text-dim)}
+.app .hj-fal small{font-size:12px;font-weight:500;color:var(--text-dim);white-space:nowrap}.app .hj-fal small.atr{color:#92400E;font-weight:600}
+:root[data-theme="dark"] .app .hj-fal small.atr{color:#FDE047}
+@media (max-width:1240px){:root:root .app.app .dh2 .hj-aneis-leg.com-falta>button,:root:root .app.app .dh2 .hj-fal-t{grid-template-columns:minmax(0,1fr) 82px 112px;column-gap:10px}
+:root:root .app.app .dh2 .com-falta b{font-size:15px}:root:root .app.app .dh2 .hj-aneis-c:has(.com-falta){gap:18px}:root:root .app.app .dh2 .hj-aneis-c:has(.com-falta) .hj-aneis-svg{width:104px;height:104px}.app .hj-fal small{font-size:11px}}
 .dv-falta{margin:-4px 0 0;font-size:14px;font-weight:600;color:var(--verde-t);font-variant-numeric:tabular-nums}
 .app .dv-kpis.dv-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0;border-bottom:0;padding-bottom:0}
 .app .dv-res .dv-orig{margin-top:14px;padding-top:14px;border-top:1px solid var(--hair)}
@@ -14436,7 +14390,7 @@ function SaldoContaDesk({ conta, saldo, simples }) {
   </>);
 }
 let ANEIS_VISTOS = false; // os anéis se desenham na primeira vez que a Hoje aparece; nas voltas já vêm prontos (25/12/2026)
-function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true, conta = null, folga = null, onFolga }) {
+function HojeAneis({ a, falta = null, simples, saldo = null, saldoTit = "Saldo em caixa", dir = null, atual = true, conta = null, folga = null, onFolga }) {
   const [sel, setSel] = useState(null);
   const [jaViu] = useState(() => ANEIS_VISTOS); useEffect(() => { if (a) ANEIS_VISTOS = true; }, [!a]);
   const [verConta, setVerConta] = useState(false); // de onde vem o saldo em caixa // anel tocado: mostra a porcentagem no meio
@@ -14466,9 +14420,10 @@ function HojeAneis({ a, simples, saldo = null, saldoTit = "Saldo em caixa", dir 
         </g>
         {sel && (() => { const x = aneis.find((y) => y.k === sel); return x ? <text x="66" y="70.5" textAnchor="middle" className="hj-anel-pc" fill={x.cor}>{Math.round(x.p * 100)}%</text> : null; })()}
       </svg>
-      <div className="hj-aneis-leg">
+      <div className={"hj-aneis-leg" + (falta && falta.tem ? " com-falta" : "")}>
+        {falta && falta.tem && <div className="hj-fal-t" aria-hidden="true"><span /><span>Até hoje</span><span>Ainda falta</span></div>}
         {aneis.map((x) => (
-          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} /><span className="hj-leg-n">{x.nome}{x.fixo && <small>{x.fixo}</small>}</span></span><b className="mono"><CountUp chave={"anel-" + x.k} value={Math.round(x.v)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b>{sel === x.k && x.sub && <em>{x.sub}</em>}</button>
+          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} /><span className="hj-leg-n">{x.nome}{x.fixo && !(falta && falta.tem) && <small>{x.fixo}</small>}</span></span><b className="mono"><CountUp chave={"anel-" + x.k} value={Math.round(x.v)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b>{falta && falta.tem && <span className="hj-fal" data-falta={x.k}>{falta[x.k] ? <><b className="mono">{fmtRedondo(falta[x.k].v)}</b>{falta[x.k].atr ? <small className="atr">{fmtRedondo(falta[x.k].atr)} atrasado</small> : falta[x.k].sub ? <small>{falta[x.k].sub}</small> : null}</> : null}</span>}{sel === x.k && x.sub && !(falta && falta.tem) && <em>{x.sub}</em>}</button>
         ))}
       </div>
       </div>
@@ -15004,6 +14959,12 @@ function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = nu
     receber: Math.max(0, curStats.net - jaCaiuH), nReceber: juntarPag(monthIncomeItems.filter((i) => !i.recebido)).length, pagar: totalPendingExpenses, nPagar: monthExpenseItems.filter((e) => !e.paid).length,
     ir: { hora: () => setActiveTab("faturamento"), imposto: () => setActiveTab("contabilidade"), patrimonio: () => setActiveTab("investimentos"), meta: () => setActiveTab("metas"), receber: () => setActiveTab("faturamento"), pagar: () => setActiveTab("despesas"), despesas: () => setActiveTab("despesas"), receitas: () => setActiveTab("faturamento"), investido: () => setActiveTab("investimentos"), sobra: () => setActiveTab("despesas"), carteiraDia: () => setActiveTab("investimentos"), feitos: () => setActiveTab("calendario"), folgaDia: () => onCaixa && onCaixa() } };
   const aneisMes = { recebido: jaCaiuH, previsto: curStats.net, pagas: monthExpenseItems.filter((e) => e.paid).reduce((a, e) => a + (Number(e.amount) || 0), 0), contas: monthExpenseItems.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, curStats.invested || 0), nPagas: monthExpenseItems.filter((e) => e.paid).length, nContas: monthExpenseItems.length };
+  // Início do computador (30/12/2026): ao lado do que já caiu e já foi pago, o que ainda falta; sem conta de sobra (o João achou confusa)
+  const faltaMes = (() => {
+    const v = Math.max(0, aneisMes.previsto - aneisMes.recebido), c = Math.max(0, aneisMes.contas - aneisMes.pagas), nC = aneisMes.nContas - aneisMes.nPagas, h = todayStr();
+    const atr = monthIncomeItems.filter((x) => !x.recebido && x.dateIso && x.dateIso < h && !emCalma(x.dateIso, h)).reduce((t, x) => t + (Number(x.net) || 0), 0);
+    return { tem: v > 0.5 || c > 0.5, rec: v > 0.5 ? { v, atr: atr > 0.5 ? atr : 0 } : null, pag: c > 0.5 ? { v: c, sub: nC + (nC === 1 ? " conta" : " contas") } : null };
+  })();
   // de onde vem o saldo em caixa: o que sobrou antes deste mês + o que caiu − pagas − investido no mês
   const contaSaldo = (() => {
     const rec = aneisMes.recebido || 0, pag = aneisMes.pagas || 0, inv = aneisMes.investido || 0; // no Simples também: o saldo em caixa desconta o investido, então a conta mostra a linha quando houver
@@ -15109,8 +15070,7 @@ function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = nu
         {guia}
         <div className="dhero dh2" id="pc-hero">
           <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp chave="pc-saldo" value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
-          <div className="dh2-b"><div className="dh2-t"><span>{MONTHS_PT[viewMonth]}{ehMesAtual ? " até hoje" : " de " + viewYear}</span></div><HojeAneis a={aneisMes} simples={false} /></div>
-          <div className="dh2-c"><FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} ant={{ receita: prevStats.net, despesas: prevStats.expTotal, nome: prevNome.slice(0, 3) }} /></div>
+          <div className="dh2-b"><div className="dh2-t"><span>{MONTHS_PT[viewMonth]}{ehMesAtual ? "" : " de " + viewYear}</span></div><HojeAneis a={aneisMes} falta={faltaMes} simples={false} /></div>
         </div>
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
         {extrasDesk}

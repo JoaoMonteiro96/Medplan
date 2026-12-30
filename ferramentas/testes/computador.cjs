@@ -195,9 +195,9 @@ const num = (t) => Number(String(t).replace(/[^\d,−-]/g, '').replace('−', '-
       if (cx.length >= 3 && new Set(cx.slice(0, 3)).size !== 1) erro('as três caixinhas de Contas não estão na mesma linha: ' + cx.join(','));
       await foto('07-contas');
     }
-    // Início: comparação com o mês anterior
+    // Início: sem a conta de sobra (30/12/2026)
     await irPara(p, 'inicio'); await p.waitForTimeout(800);
-    if (!(await p.evaluate(() => /[▲▼] \d+,\d% vs /.test((document.querySelector('#fluxo-sobra') || {}).innerText || '')))) erro('Início sem a comparação com o mês anterior');
+    if (await p.$('#fluxo-sobra')) erro('voltou a conta de sobra no Início');
 
     // nada sai da tela nas larguras do computador
     for (const [w, h] of [[1100, 700], [1280, 720], [1440, 900], [1920, 1080]]) {
