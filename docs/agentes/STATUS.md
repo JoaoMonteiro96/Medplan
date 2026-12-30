@@ -1,6 +1,10 @@
 # Situação do projeto
 
-Atualizado em 27/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+Atualizado em 30/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+
+## 30/12/2026: JCP que demorava a aparecer nos Dividendos (pronto no ramo, sem publicar)
+
+- Função `proventos` com duas fontes (B3 e brapi) e app que pergunta de novo quando a resposta é velha. Falta o ok do João e ele publicar a função `proventos` no Supabase. Detalhes no `CLAUDE.md`.
 
 ## Publicado em 27/12/2026 (versão 202612271903, com o ok do João): 23 consertos da revisão de 27/12
 
