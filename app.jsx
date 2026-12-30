@@ -11772,6 +11772,22 @@ button.sd-ev{cursor:pointer}
 @media (max-width:360px){.sb-leg.lido{gap:10px;row-gap:6px}}
 /* --- 30/12/2026: com a tela rolada, a barra troca "Sallos" pelo nome da tela; de 390 a 460 px o mês inteiro ("Dezembro") cortava nome comprido ("Investim..."). Rolou, o mês fica curto ("Dez") --- */
 @media (min-width:390px) and (max-width:460px){:root:root .app.app .topwrap.rolou .month-pill .mp-m{display:none!important}:root:root .app.app .topwrap.rolou .month-pill .mp-c{display:inline!important}}
+/* --- 30/12/2026: atalhos do dia da Agenda ("tudo muito solto", pedido do João): modelos em cartões iguais, como os da tela Lançar (sigla na cor do hospital, nome, o que um toque lança), e Outro/Evento numa linha de dois botões iguais --- */
+:root .app #dia-rapido .dia-rap-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));grid-auto-rows:1fr;gap:8px}
+:root .app #dia-rapido .dia-rap-b{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;width:auto;max-width:none;min-width:0;min-height:92px;padding:12px;border:0;border-radius:18px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--border);text-align:left}
+:root .app #dia-rapido .dia-rap-b>i{width:auto;height:auto;max-width:calc(100% - 30px);overflow:hidden;font:700 12px/24px Manrope,Inter,sans-serif;font-style:normal;padding:0 8px;border-radius:8px;background:color-mix(in srgb,var(--k) 15%,var(--surface));color:color-mix(in srgb,var(--k) 72%,var(--text));white-space:nowrap}
+:root .app #dia-rapido .dia-rap-b>span{flex:none;display:flex;flex-direction:column;gap:2px;width:100%;min-width:0}
+:root .app #dia-rapido .dia-rap-b b{font-size:14px;font-weight:600;line-height:1.25;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+:root .app #dia-rapido .dia-rap-b small{font-size:12px;font-weight:500;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root .app #dia-rapido .dia-rap-b>em{position:absolute;top:12px;right:12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,#15803D 11%,var(--surface));color:var(--verde-t)}
+:root .app #dia-rapido .dia-rap-b>em svg{color:inherit}
+:root .app #dia-rapido .dia-rap-b:hover{background:color-mix(in srgb,#15803D 4%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,#15803D 45%,var(--border))}
+:root .app #dia-rapido .dia-rap-o{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+:root .app #dia-rapido .dia-rap-o.um{grid-template-columns:minmax(0,1fr)}
+:root .app #dia-rapido .dia-rap-b.outro{flex-direction:row;align-items:center;justify-content:center;gap:7px;min-height:46px;padding:0 12px;border-radius:14px;background:var(--surface-2);box-shadow:none}
+:root .app #dia-rapido .dia-rap-b.outro b{display:block;white-space:nowrap;text-overflow:ellipsis}
+:root .app #dia-rapido .dia-rap-b.outro>svg{color:var(--verde-t)}
+:root .app #dia-rapido .dia-rap-b.outro:hover{background:color-mix(in srgb,#15803D 8%,var(--surface-2))}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -15462,15 +15478,18 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
           {!addAberto && (dayEntries.length === 0 || lancarAb) && (
             <div className="dia-rap" id="dia-rapido">
               <div className="dia-sec">Lançar neste dia</div>
+              {(() => { const cg = cargosDia.filter((c) => !dayEntries.some((e) => e.vinculoId === c.v.id && !e.off)); return (cg.length + rapidos.length > 0) && (
               <div className="dia-rap-l">
-                {cargosDia.filter((c) => !dayEntries.some((e) => e.vinculoId === c.v.id && !e.off)).map((c) => <button key={c.v.id} type="button" className="dia-rap-b cargo" data-rapido-cargo={c.v.nome} title={"Cargo fixo · " + fmtHoras(c.horas)} onClick={() => lancarCargo(c)} {...segurar(() => setModeloQ(c.v))}>
-                  <IconPlus size={14} /><i style={{ background: c.v.cor }} /><b>{c.v.nome}</b>
+                {cg.map((c) => <button key={c.v.id} type="button" className="dia-rap-b cargo" data-rapido-cargo={c.v.nome} title={"Cargo fixo · " + fmtHoras(c.horas)} onClick={() => lancarCargo(c)} {...segurar(() => setModeloQ(c.v))} style={{ "--k": c.v.cor }}>
+                  <i>{siglas[c.v.id]}</i><span><b>{c.v.nome}</b><small>Cargo fixo · {fmtHoras(c.horas)}</small></span><em aria-hidden="true"><IconPlus size={13} /></em>
                 </button>)}
-                {rapidos.map((r) => <button key={r.v.id} type="button" className="dia-rap-b" data-rapido={r.v.nome} title={(r.periodo ? r.periodo + " · " : "") + fmtHoras(r.hours) + " · " + fmtBRL(r.gross)} onClick={() => lancarRapido(r, diaIso)} {...segurar(() => setModeloQ(r.v))}>
-                  <IconPlus size={14} /><i style={{ background: r.v.cor }} /><b>{r.v.nome}</b>{r.periodo && <small>{r.periodo}</small>}
+                {rapidos.map((r) => <button key={r.v.id} type="button" className="dia-rap-b" data-rapido={r.v.nome} title={(r.periodo ? r.periodo + " · " : "") + fmtHoras(r.hours) + " · " + fmtBRL(r.gross)} onClick={() => lancarRapido(r, diaIso)} {...segurar(() => setModeloQ(r.v))} style={{ "--k": r.v.cor }}>
+                  <i>{siglas[r.v.id]}</i><span><b>{r.v.nome}</b><small>{(r.periodo ? r.periodo + " · " : "") + fmtHoras(r.hours) + " · " + fmtRedondo(r.gross)}</small></span><em aria-hidden="true"><IconPlus size={13} /></em>
                 </button>)}
-                <button type="button" className="dia-rap-b outro" id="day-add-abrir" onClick={() => onLancarDia(diaIso)}><IconPlus size={14} /><b>{rapidos.length || cargosDia.length ? "Outro" : "Plantão ou cargo fixo"}</b></button>
-                {onSalvarEvento && <button type="button" className="dia-rap-b outro" id="day-evento" onClick={() => abrirEvento(null)}><IconPlus size={14} /><b>Evento</b></button>}
+              </div>); })()}
+              <div className={"dia-rap-o" + (onSalvarEvento ? "" : " um")}>
+                <button type="button" className="dia-rap-b outro" id="day-add-abrir" onClick={() => onLancarDia(diaIso)}><IconPlus size={15} /><b>{rapidos.length || cargosDia.length ? "Outro" : "Plantão ou cargo fixo"}</b></button>
+                {onSalvarEvento && <button type="button" className="dia-rap-b outro" id="day-evento" onClick={() => abrirEvento(null)}><IconPlus size={15} /><b>Evento</b></button>}
               </div>
             </div>
           )}
