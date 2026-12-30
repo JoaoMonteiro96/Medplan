@@ -118,7 +118,7 @@ const diaLivre = async (p) => { const vai = () => p.evaluate(() => { const c = [
 
   // ---------- 6. Outro valor?, Evento, Entender
   { const { ctx, p } = await abrirApp(nav, s.url, {});
-    await p.evaluate(() => { const b = [...document.querySelectorAll('.hj-perg button, .hj-conf button')].find((x) => x.offsetParent && x.textContent.trim() === 'Sim'); if (b) b.click(); }); await p.waitForTimeout(600);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('.hj-perg button, .hj-conf button')].find((x) => x.offsetParent && /^(Sim|Caiu na conta)$/.test(x.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(600);
     await p.click('#aviso-outro'); await p.waitForTimeout(900);
     ok((await foco(p)) === 'valor-caiu-v', '"Outro valor?" abre com o cursor no valor (' + await foco(p) + ')');
     await p.keyboard.type('100000'); await p.waitForTimeout(200);

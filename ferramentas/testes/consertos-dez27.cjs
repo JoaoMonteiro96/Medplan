@@ -335,7 +335,7 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
     ok(!f.some((x) => /^_modo:/.test(x)), `22: aparelho novo, antes de escolher o modo, não conta como Simples (fila: ${f.join(', ') || 'vazia'})`); await A.c.close();
     // quem já tem dados conta o modo; marcar Recebi e abrir Cobrar contam só o fato
     A = await abrir({ dados: base({ shifts: [pl('a', '2026-11-20', { payDate: '2026-12-20' })] }), uso: true });
-    await toque(A.p, /^Sim$/); await A.p.waitForTimeout(500);
+    await toque(A.p, /^(Sim|Caiu na conta)$/); await A.p.waitForTimeout(500);
     f = await A.fila();
     ok(f.includes('_modo:completo') && f.includes('_a:recebi'), `22: modo e "Recebi" contados (fila: ${f.join(', ')})`);
     await toque(A.p, /^Desfazer$/); await A.p.waitForTimeout(600); await toque(A.p, /^Cobrar$/); await A.p.waitForTimeout(900);

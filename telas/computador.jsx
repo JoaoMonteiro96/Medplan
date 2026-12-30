@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { jaTrabalhado, emCalma, comCentavos, ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { Av, fmtRedondo, jaTrabalhado, emCalma, comCentavos, ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -249,7 +249,7 @@ const r2 = (v) => Math.round((Number(v) || 0) * 100) / 100;
 // seta do cabeçalho que ordena
 const Seta = ({ dir }) => <svg width="9" height="9" viewBox="0 0 10 10" aria-hidden="true" className="rc-seta"><path d={dir === "desc" ? "M1.5 3.5 5 7l3.5-3.5" : "M1.5 6.5 5 3l3.5 3.5"} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
-function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, hojeIso, editKey, setEditKey, editor, onCobrar, onApagarPlantoes }) {
+function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, hojeIso, editKey, setEditKey, editor, onCobrar, onApagarPlantoes , siglas = {} }) {
   const [sit, setSit] = useState("todos"), [ord, setOrd] = useState(null), [tudo, setTudo] = useState(false);
   // hospital pedido pela busca (Ctrl K): a tabela já abre filtrada nele; se a tela já estava aberta, o pedido chega pelo evento
   const [hosp, setHosp] = useState(() => { try { const h = window.__rcHospPedido || ""; window.__rcHospPedido = ""; return h; } catch (e) { return ""; } });
@@ -349,7 +349,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
               <React.Fragment key={x.k}>
                 <tr className={`rc-l${x.est === 0 && !x.calma ? " atr" : x.est === 2 ? " ok" : ""}${ab ? " aberta" : ""}`} data-grupo={x.nome}>
                   <td className="rc-c-dia">{it.partes ? (x.dia === x.diaFim ? diaSem(x.dia) : `${diaCurto(x.dia)} a ${diaCurto(x.diaFim)}`) : x.temDia ? diaSem(x.dia) : <span className="rc-fraco">mês todo</span>}</td>
-                  <td className="rc-c-nome" role="rowheader"><span className="legend-dot" style={{ background: x.cor }} /><b title={x.nome}>{x.nome}</b><small title={x.det}>{x.det}</small></td>
+                  <td className="rc-c-nome" role="rowheader">{it.vinculoId && siglas[it.vinculoId] ? <Av cor={x.cor} sigla={siglas[it.vinculoId]} nome={x.nome} p /> : <span className="legend-dot" style={{ background: x.cor }} />}<span className="rc-nm"><b title={x.nome}>{x.nome}</b><small title={x.det}>{x.det}</small></span></td>
                   <td className="num">{x.horas > 0 ? fmtInt(x.horas) + "h" : "–"}</td>
                   {det && <td className="num">{fmtBRL(x.bruto)}</td>}
                   {det && <td className="num rc-fraco">{x.imp > 0.004 ? fmtBRL(x.imp) : "–"}</td>}
@@ -425,7 +425,7 @@ function QuemDeve({ itens = [], tarde = [], hojeIso, onCobrar }) {
 // Celular e computador: total que falta, quanto já passou do dia, barra por tempo de atraso e um hospital por linha;
 // tocar no hospital abre o que falta cair, com "Recebi" em cada um e "Cobrar".
 const QD_FX = [["No prazo", (d) => d <= 0], ["1 a 30 dias", (d) => d >= 1 && d <= 30], ["31 a 60 dias", (d) => d >= 31 && d <= 60], ["Mais de 60 dias", (d) => d > 60]];
-function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe }) {
+function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe, siglas = {} }) {
   const [ab, setAb] = useState(null);
   const dm = (iso) => fmtDatePt(iso).slice(0, 5);
   const mapa = new Map();
@@ -449,7 +449,7 @@ function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe }) {
   const linha = (o) => { const aberto = ab === o.k, atr = o.tot - o.v[0], f = faixa(o.pior), n = o.n; return (
           <div className="qdt-h" key={o.k} data-grupo={o.nome}>
             <button type="button" className="qdt-cab" aria-expanded={aberto} onClick={() => setAb(aberto ? null : o.k)}>
-              <span className="legend-dot" style={{ background: o.cor }} />
+              <Av cor={o.cor} sigla={siglas[o.k]} nome={o.nome} />
               <span className="qdt-nm"><b>{o.nome}</b><small>{n} a receber · {o.pior > 0 ? <em className={"qdt-a" + f}>atrasado há {o.pior} {o.pior === 1 ? "dia" : "dias"}</em> : demora[o.k] && o.prox ? "cai " + dm(o.prox) : "no prazo"}</small>{demora[o.k] && <span className="qdt-tarde" data-tarde={demora[o.k].meses}>Paga {demora[o.k].meses} meses depois{demora[o.k].dia ? `, dia ${demora[o.k].dia}` : ""}</span>}</span>
               <b className="qdt-v mono">{fmtBRL(o.tot)}</b>
               <span className="qdt-seta" aria-hidden="true"><IconChevronDown size={18} /></span>
@@ -476,7 +476,7 @@ function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe }) {
         <div className="qdt-tot mono" id="qdt-total">{comCentavos(fmtBRL(total))}</div>
         <div className={`qdt-sub ${atrasado > 0.004 ? "" : "ok"}`} id="qdt-atraso">{atrasado > 0.004 ? <><b>{fmtBRL(atrasado)}</b> já passou do dia de cair</> : <><b>Nada atrasado</b> · tudo dentro do prazo</>}</div>
         {barra(T, "qdt-barra")}
-        <div className="qdt-leg">{QD_FX.map((f, i) => (T[i] > 0.004 ? <span key={f[0]}><i className={"qdt-f" + i} />{f[0]} <b>{fmtBRL(T[i])}</b></span> : null))}</div>
+        <div className="qdt-g">{QD_FX.map((f, i) => <div key={f[0]} className={"qdt-gx g" + i + (T[i] > 0.004 ? "" : " z")}><small>{f[0]}</small><b className="mono">{fmtRedondo(T[i])}</b></div>)}</div>
       </section>}
       {L1.length > 0 && <section className="card qdt-lista" id="qdt-lista">
         <h3>Por hospital</h3>
@@ -485,14 +485,14 @@ function QuemDeveTela({ itens = [], tarde = [], hojeIso, onCobrar, viaDe }) {
       {(L2.length > 0 || semNada.length > 0) && <section className="card qdt-lista" id="qdt-tarde">
         <h3>Pagam com atraso</h3>
         {L2.map(linha)}
-        {semNada.map((t) => <div className="qdt-h" key={t.vid} data-grupo={t.nome}><div className="qdt-cab parado"><span className="legend-dot" style={{ background: t.cor }} /><span className="qdt-nm"><b>{t.nome}</b><small>{t.prox ? "próximo cai " + dm(t.prox) : "nada a receber"}</small><span className="qdt-tarde" data-tarde={t.meses}>Paga {t.meses} meses depois{t.dia ? `, dia ${t.dia}` : ""}</span></span></div></div>)}
+        {semNada.map((t) => <div className="qdt-h" key={t.vid} data-grupo={t.nome}><div className="qdt-cab parado"><Av cor={t.cor} sigla={siglas[t.vid]} nome={t.nome} /><span className="qdt-nm"><b>{t.nome}</b><small>{t.prox ? "próximo cai " + dm(t.prox) : "nada a receber"}</small><span className="qdt-tarde" data-tarde={t.meses}>Paga {t.meses} meses depois{t.dia ? `, dia ${t.dia}` : ""}</span></span></div></div>)}
       </section>}
     </div>
   );
 }
 
 // ================= Plantões do mês por hospital (abaixo do calendário, só no computador) =================
-function PlantoesResumoPc({ linhas = [], mes }) {
+function PlantoesResumoPc({ linhas = [], mes, siglas = {}, titulo = "" }) {
   if (!linhas.length) return null;
   const T = (f) => linhas.reduce((a, o) => a + (Number(f(o)) || 0), 0);
   const n0 = (v) => (v > 0 ? fmtInt(v) : "–");
@@ -507,20 +507,21 @@ function PlantoesResumoPc({ linhas = [], mes }) {
   };
   return (
     <section className="card pr-pc" id="plantoes-resumo">
-      <div className="card-head rc-cab"><h3 className="card-title">{mes}, por hospital</h3>
+      <div className="card-head rc-cab"><h3 className="card-title">{titulo || mes + ", por hospital"}</h3>
         <button type="button" className="btn btn-ghost sm an-baixar" id="pr-baixar" onClick={baixar}><IconDownload size={15} /> Baixar planilha</button></div>
       <div className="an-rolo"><table className="rc-tb qd-tb" aria-label={"Plantões de " + mes + ", por hospital"}>
-        <thead><tr><th scope="col">Hospital</th><th scope="col" className="num">Plantões</th><th scope="col" className="num">Horas</th>{turno && <><th scope="col" className="num">De dia</th><th scope="col" className="num">À noite</th></>}<th scope="col" className="num">Fim de semana</th><th scope="col" className="num">Bruto</th><th scope="col" className="num">Líquido</th><th scope="col" className="num">R$ por hora</th><th scope="col" className="num">Já recebido</th></tr></thead>
+        <thead><tr><th scope="col">Hospital</th><th scope="col" className="num">Plantões</th><th scope="col" className="num">Horas</th>{turno && <><th scope="col" className="num">De dia</th><th scope="col" className="num">À noite</th></>}<th scope="col" className="num">Fim de semana</th><th scope="col" className="num">Bruto</th><th scope="col" className="num">Líquido</th><th scope="col" className="num">R$ por hora</th><th scope="col" className="num">Já recebido</th><th scope="col" className="pr-bar-h">Recebido · a receber</th></tr></thead>
         <tbody>{linhas.map((o) => (
           <tr key={o.id} data-grupo={o.nome}>
-            <td className="rc-c-nome" role="rowheader"><span className="legend-dot" style={{ background: o.cor }} /><b title={o.nome}>{o.nome}</b>{o.cargo && <small>cargo fixo</small>}</td>
+            <td className="rc-c-nome pr-nome" role="rowheader"><Av cor={o.cor} sigla={siglas[o.cargo ? String(o.id).slice(1) : o.id]} nome={o.nome} p /><b title={o.nome}>{o.nome}</b>{o.cargo && <small>cargo fixo</small>}</td>
             <td className="num">{n0(o.n)}</td><td className="num">{o.horas > 0 ? fmtInt(o.horas) + "h" : "–"}</td>
             {turno && <><td className="num">{o.cargo ? "–" : n0(o.sd)}</td><td className="num">{o.cargo ? "–" : n0(o.sn)}</td></>}<td className="num">{o.cargo ? "–" : n0(o.fds)}</td>
             <td className="num">{fmtBRL(o.bruto)}</td><td className="num rc-forte">{fmtBRL(o.liq)}</td><td className="num">{o.horas > 0 ? fmtBRL(o.liq / o.horas) : "–"}</td>
             <td className={`num${o.liq > 0 && o.rec >= o.liq - 0.005 ? " pr-ok" : ""}`}>{o.rec > 0.004 ? fmtBRL(o.rec) : "–"}</td>
+            <td className="pr-bar-c"><span className="plh-bar" style={{ "--c": o.cor || "#16A34A" }} aria-hidden="true"><i style={{ width: (o.liq > 0 ? Math.min(100, (o.rec / o.liq) * 100) : 0) + "%" }} /></span></td>
           </tr>
         ))}</tbody>
-        {linhas.length > 1 && <tfoot><tr><th scope="row">Total</th><td className="num">{n0(T((o) => o.n))}</td><td className="num">{tH > 0 ? fmtInt(tH) + "h" : "–"}</td>{turno && <><td className="num">{n0(T((o) => (o.cargo ? 0 : o.sd)))}</td><td className="num">{n0(T((o) => (o.cargo ? 0 : o.sn)))}</td></>}<td className="num">{n0(T((o) => (o.cargo ? 0 : o.fds)))}</td><td className="num">{fmtBRL(T((o) => o.bruto))}</td><td className="num rc-forte">{fmtBRL(tL)}</td><td className="num">{tH > 0 ? fmtBRL(tLH / tH) : "–"}</td><td className="num">{fmtBRL(T((o) => o.rec))}</td></tr></tfoot>}
+        {linhas.length > 1 && <tfoot><tr><th scope="row">Total</th><td className="num">{n0(T((o) => o.n))}</td><td className="num">{tH > 0 ? fmtInt(tH) + "h" : "–"}</td>{turno && <><td className="num">{n0(T((o) => (o.cargo ? 0 : o.sd)))}</td><td className="num">{n0(T((o) => (o.cargo ? 0 : o.sn)))}</td></>}<td className="num">{n0(T((o) => (o.cargo ? 0 : o.fds)))}</td><td className="num">{fmtBRL(T((o) => o.bruto))}</td><td className="num rc-forte">{fmtBRL(tL)}</td><td className="num">{tH > 0 ? fmtBRL(tLH / tH) : "–"}</td><td className="num">{fmtBRL(T((o) => o.rec))}</td><td /></tr></tfoot>}
       </table></div>
     </section>
   );

@@ -91,6 +91,7 @@ const TAM = [[412, 915, 'claro'], [344, 882, 'escuro']];
     const mexer = (d) => { d.vinculos = [VINC({ id: 'v5', nome: 'UPA Norte', prazoPadrao: 0 }), VINC({ id: 'v6', nome: 'UPA Longe', prazoPadrao: -2000020 })]; d.oneOffIncomes = []; d.extraRecurringIncomes = []; d.investments = []; d.expenses = []; d.recurringExpenses = [];
       d.shifts = [PL('a', dia(-6), { gross: 2000, recebido: true }), PL('b', dia(-4), { gross: 5000 }), PL('c', dia(-3), { vinculoId: 'v6', gross: 3000, prazoDias: -2000020, payDate: `${mk(4)}-20` })]; };
     const A = await abrirApp(nav, s.url, { largura: 1440, altura: 900, escala: E, mexer });
+    await A.p.evaluate(() => { const b = document.querySelector('#hoje-semanas .sb-cab button'); if (b && b.getAttribute('aria-expanded') !== 'true') b.click(); }); await A.p.waitForTimeout(400); // 30/12/2026: a tabela da semana fica atrás de "Abrir"
     const t = await A.p.evaluate(() => { const b = [...document.querySelectorAll('small')].find((x) => /Sobrou até hoje/.test(x.textContent)); return b ? b.parentElement.innerText.replace(/\s+/g, ' ') : ''; }); ok(/R\$ 1\.700,00/.test(t), '22 "Sobrou até hoje" só com o que caiu (' + t + ')');
     if (FOTOS) { await A.p.evaluate(() => [...document.querySelectorAll('small')].find((x) => /Sobrou até hoje/.test(x.textContent)).scrollIntoView({ block: 'end' })); await foto(A.p, '1440-22-semanas'); }
     for (let i = 0; i < 3; i++) { await A.p.click('button[aria-label="Próximo mês"]'); await A.p.waitForTimeout(350); }

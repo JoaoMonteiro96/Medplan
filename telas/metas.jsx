@@ -369,8 +369,8 @@ function GoalsTab({ menosPlantoes = null, onVale = null, valoresPlantao = [], go
   return (
     <div className="mt">
       {onVale && <button type="button" className="card mt-vale" id="mt-vale" onClick={onVale}><i aria-hidden="true"><ProIc n="calculo" size={20} /></i><span><b>Vale a pena esse plantão?</b><small>Veja quanto entra, quanto dá por hora e quanto ajuda nas metas</small></span><IconChevronRight size={18} /></button>}
-      <TetoGastos monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
       {menosPlantoes && <MenosPlantoes {...menosPlantoes} />}
+      <TetoGastos monthExpenseItems={monthExpenseItems} limits={limits} setLimit={setLimit} viewYear={viewYear} viewMonth={viewMonth} />
 
       <div className="mt-head"><h3>Metas</h3><button type="button" className="link-btn" onClick={() => setShowForm((v) => !v)}>{showForm ? "Fechar" : "+ Nova meta"}</button></div>
       {showForm && (
