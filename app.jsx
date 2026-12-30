@@ -11390,7 +11390,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 :root:root .app #hoje-novo .hj-aneis-leg>button>span>i{margin-top:5px}
 :root:root .app #hoje-novo .hj-aneis-leg .hj-leg-n{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;font-size:14px;color:var(--text);overflow:hidden}
 :root:root .app #hoje-novo .hj-leg-n small{font-size:11px;line-height:1.25;color:var(--text-dim);font-weight:500;margin-top:1px;white-space:normal}
-:root:root .app #hoje-novo .hj-aneis-leg>button.on :root:root .app #hoje-novo .hj-leg-n small{display:none}
+:root:root .app #hoje-novo .hj-aneis-leg>button.on .hj-leg-n small{display:none}
 @media (max-width:400px){:root:root .app #hoje-novo .hj-aneis-svg{width:104px;height:104px}:root:root .app #hoje-novo .hj-aneis-c{gap:12px}:root:root .app #hoje-novo .hj-aneis-leg .hj-leg-n{font-size:13px}}
 @media (max-width:360px){:root:root .app #hoje-novo .hj-aneis-svg{width:88px;height:88px}:root:root .app #hoje-novo .hj-aneis{padding:16px 14px}}
 /* --- Seu dia --- */
@@ -11621,7 +11621,7 @@ button.sd-ev{cursor:pointer}
 :root:root .app.app .dh2 .hj-aneis-leg>button:first-child{border-top:0}
 :root:root .app.app .dh2 .hj-aneis-leg>button>span{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--text);min-width:0}
 :root:root .app.app .dh2 .hj-aneis-leg>button>span>i{margin-top:6px}
-:root:root .app.app .dh2 .hj-leg-n{display:flex;flex-direction:column;min-width:0}
+:root:root .app.app .dh2 .hj-aneis-leg>button>span>.hj-leg-n{display:flex;flex-direction:column;align-items:flex-start;min-width:0;font-size:14px;font-weight:500;color:var(--text);text-align:left}
 :root:root .app.app .dh2 .hj-leg-n small{font-size:12px;color:var(--text-dim);margin-top:1px}
 :root:root .app.app .dh2 .hj-aneis-leg b{font:700 18px/1.2 Manrope,sans-serif;letter-spacing:-.02em;color:var(--text)}
 :root:root .app.app .dh2 .hj-aneis-leg em{grid-column:1 / -1;font-style:normal;font-size:12px;color:var(--text-dim)}
@@ -11669,7 +11669,9 @@ button.sd-ev{cursor:pointer}
 :root:root .app .rc-pc-topo>.kpi-row>*+*{border-left:1px solid var(--hair)}
 :root:root .app .rc-pc-topo>.kpi-row>*:first-child{padding-left:0}
 :root:root .app .rc-pc-topo .rc-hero-bar{margin-top:4px}
-.rc-nm{min-width:0;display:inline-flex;align-items:baseline;gap:8px}
+.rc-nm{display:inline}
+:root:root .app .rc-tb .rc-c-nome>.av-h{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin:-3px 10px -3px 0;width:28px;height:28px;border-radius:9px;font-size:9px;line-height:1;text-indent:0;letter-spacing:0;padding:0}
+:root:root .app .rc-tb .rc-c-nome>.av-h.ap{font-size:8px}
 }
 @media (min-width:1100px){:root:root .app .cx-3 .cx-pc{display:block}}
 /* --- Investimentos: Por ativo ao lado da distribuição; abas em cima no computador --- */
@@ -11707,6 +11709,7 @@ button.sd-ev{cursor:pointer}
 @media (max-width:380px){.pl-res-p span i{display:none}}
 @media (max-width:599px){:root:root .app .cal-cx .cal-tag{justify-content:center;gap:3px}}
 :root:root .app .cal-setas .cal-fer-btn{color:var(--text)}
+:root:root .app.app .dh2 .hj-aneis{box-shadow:none!important;background:none!important}
 /* ===== D-FIM ===== */
 `}</style>
 

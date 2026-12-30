@@ -349,7 +349,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
               <React.Fragment key={x.k}>
                 <tr className={`rc-l${x.est === 0 && !x.calma ? " atr" : x.est === 2 ? " ok" : ""}${ab ? " aberta" : ""}`} data-grupo={x.nome}>
                   <td className="rc-c-dia">{it.partes ? (x.dia === x.diaFim ? diaSem(x.dia) : `${diaCurto(x.dia)} a ${diaCurto(x.diaFim)}`) : x.temDia ? diaSem(x.dia) : <span className="rc-fraco">mês todo</span>}</td>
-                  <td className="rc-c-nome pr-nome" role="rowheader">{it.vinculoId && siglas[it.vinculoId] ? <Av cor={x.cor} sigla={siglas[it.vinculoId]} nome={x.nome} p /> : <span className="legend-dot" style={{ background: x.cor }} />}<span className="rc-nm"><b title={x.nome}>{x.nome}</b><small title={x.det}>{x.det}</small></span></td>
+                  <td className="rc-c-nome" role="rowheader">{it.vinculoId && siglas[it.vinculoId] ? <Av cor={x.cor} sigla={siglas[it.vinculoId]} nome={x.nome} p /> : <span className="legend-dot" style={{ background: x.cor }} />}<span className="rc-nm"><b title={x.nome}>{x.nome}</b><small title={x.det}>{x.det}</small></span></td>
                   <td className="num">{x.horas > 0 ? fmtInt(x.horas) + "h" : "–"}</td>
                   {det && <td className="num">{fmtBRL(x.bruto)}</td>}
                   {det && <td className="num rc-fraco">{x.imp > 0.004 ? fmtBRL(x.imp) : "–"}</td>}
