@@ -4598,19 +4598,26 @@ function App() {
     let cache = null; try { cache = JSON.parse(localStorage.getItem("mediplan-prov") || "null"); } catch (e) {}
     const fresco = cache && cache.tks === provTks && Date.now() - (cache.em || 0) < 12 * 3600e3;
     if (fresco || typeof navigator !== "undefined" && navigator.onLine === false) return;
-    const tks = provTks.split(","), novo = {};
-    (async () => {
-      for (let k = 0; k < tks.length; k += 4) {
-        await Promise.all(tks.slice(k, k + 4).map((t) => fetch(PROV_URL + encodeURIComponent(t)).then((r) => { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then((j) => {
+    const tks = provTks.split(","), novo = {}, velhos = new Set();
+    // 30/12/2026: "velho" = o servidor respondeu com o que tinha e foi buscar o novo por trás; o app pergunta de novo dali a pouco (antes, um JCP recém-anunciado só aparecia 12 h depois)
+    const pegar = async (lista) => {
+      for (let k = 0; k < lista.length; k += 4) {
+        await Promise.all(lista.slice(k, k + 4).map((t) => fetch(PROV_URL + encodeURIComponent(t)).then((r) => { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then((j) => {
+          const veio = j && Array.isArray(j.proventos) && !j.falhou && !j.aviso;
+          if (veio && !j.velho) velhos.delete(t); else velhos.add(t);
           // resposta sem a lista (erro ou "tente de novo") não apaga o que já se sabia desse ativo
-          if (j && Array.isArray(j.proventos) && (j.proventos.length || !(cache && cache.dados && cache.dados[t] && cache.dados[t].length))) novo[t] = j.proventos;
-          else if (cache && cache.dados && cache.dados[t]) novo[t] = cache.dados[t];
-        }).catch(() => { if (cache && cache.dados && cache.dados[t]) novo[t] = cache.dados[t]; })));
+          if (veio && (j.proventos.length || !(cache && cache.dados && cache.dados[t] && cache.dados[t].length))) novo[t] = j.proventos;
+          else if (!novo[t] && cache && cache.dados && cache.dados[t]) novo[t] = cache.dados[t];
+        }).catch(() => { if (!novo[t] && cache && cache.dados && cache.dados[t]) novo[t] = cache.dados[t]; })));
       }
-      if (!vivo || !Object.keys(novo).length) return;
-      const falhou = tks.some((t) => !novo[t]);
+      if (!vivo || !Object.keys(novo).length) return false;
       setProvDados((ant) => ({ ...ant, ...novo }));
-      if (falhou) return; // alguma busca falhou: tenta de novo na próxima vez que abrir, sem guardar por 12 h
+      return true;
+    };
+    (async () => {
+      let ok = await pegar(tks);
+      if (ok && velhos.size) { await new Promise((r) => setTimeout(r, window.__provEspera || 12000)); if (!vivo) return; ok = await pegar([...velhos]); }
+      if (!ok || velhos.size || tks.some((t) => !novo[t])) return; // alguma busca falhou ou ainda veio velha: tenta de novo na próxima vez que abrir, sem guardar por 12 h
       try { localStorage.setItem("mediplan-prov", JSON.stringify({ em: Date.now(), tks: provTks, dados: novo })); } catch (e) {}
     })();
     return () => { vivo = false; };

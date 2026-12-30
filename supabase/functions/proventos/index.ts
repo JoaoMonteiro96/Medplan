@@ -1,4 +1,6 @@
 // Sallos: proventos (dividendos, JCP e rendimentos) de uma ação ou FII, direto da B3 (dados públicos).
+// 30/12/2026: a B3 recusa boa parte das consultas do servidor, e um JCP anunciado podia levar mais de uma semana para aparecer
+// (o da VAMO3). Agora a brapi (plano que o Sallos já assina, segredo BRAPI_TOKEN) é consultada junto e completa o que faltar.
 // O app chama ?t=BTAL11. A resposta fica guardada 12 horas na tabela "proventos_b3".
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -31,12 +33,13 @@ type Prov = { data_com: string | null; pagamento: string | null; valor: number; 
 const lista = (cd: Record<string, string>[]): Prov[] => (cd || []).map((x) => ({ data_com: iso(x.lastDatePrior), pagamento: iso(x.paymentDate), valor: num(x.rate), tipo: String(x.label || "").trim(), ref: String(x.relatedTo || "").trim() }))
   .filter((x) => x.valor > 0 && x.data_com);
 
-async function buscar(t: string) {
+// ok = a fonte respondeu de verdade (lista vazia vale: há papel que não paga); null = a fonte falhou
+async function buscarB3(t: string): Promise<{ proventos: Prov[]; nome: string } | null> {
   const m = /^([A-Z0-9]{4})(\d{1,2})B?$/.exec(t);
-  if (!m) return { proventos: [], nome: "" };
+  if (!m) return null;
   const [, raiz, suf] = m;
   if (suf === "11") {
-    const f = await b3("https://sistemaswebb3-listados.b3.com.br/fundsProxy/fundsCall/GetListedSupplementFunds/" + b64({ cnpj: "0", identifierFund: raiz, typeFund: 7 }));
+    const f = await b3("https://sistemaswebb3-listados.b3.com.br/fundsProxy/fundsCall/GetListedSupplementFunds/" + b64({ cnpj: "0", identifierFund: raiz, typeFund: 7 })).catch(() => null);
     if (f && (f.cashDividends?.length || f.fund)) {
       // se vierem várias classes (ex.: units), fica só com a cota do fundo (CTF) ou a unit (CDA)
       const cd = f.cashDividends || [], cls = (x: Record<string, string>) => String(x.isinCode || x.assetIssued || "").slice(6, 9);
@@ -44,11 +47,78 @@ async function buscar(t: string) {
       return { proventos: lista(pref ? cd.filter((x: Record<string, string>) => cls(x) === pref) : cd), nome: f.fund || "" };
     }
   }
-  const c = await b3("https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/" + b64({ issuingCompany: raiz, language: "pt-br" }));
-  if (!c) return { proventos: [], nome: "" };
+  const c = await b3("https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/CompanyCall/GetListedSupplementCompany/" + b64({ issuingCompany: raiz, language: "pt-br" })).catch(() => null);
+  if (!c) return null;
   const tipo = ISIN[suf];
   const cd = (c.cashDividends || []).filter((x: Record<string, string>) => !tipo || String(x.isinCode || x.assetIssued || "").slice(6).startsWith(tipo));
   return { proventos: lista(cd), nome: c.tradingName || "" };
+}
+
+// === JUNTAR-INI (testado em ferramentas/testes/proventos-juntar.cjs) ===
+type ProvBrapi = { rate?: number; rawRate?: number; lastDatePrior?: string | null; paymentDate?: string | null; label?: string; isinCode?: string; relatedTo?: string };
+const dia = (v: unknown) => (/^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? String(v).slice(0, 10) : null);
+const maisDias = (iso: string, n: number) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const jeito = (tipo: string) => (/JRS|JUROS|JCP/i.test(tipo) ? "jcp" : /REND/i.test(tipo) ? "rend" : /AMORT/i.test(tipo) ? "amort" : "div");
+// só do último ano até os próximos 45 dias: há banco com JCP mensal marcado até 2028, que a B3 também não mostra
+// depois de uma bonificação ou desdobramento, a brapi divide os proventos antigos; aqui o valor volta ao original (bonificação) ou o item
+// fica de fora (outros eventos), senão o mesmo JCP apareceria duas vezes, com valores diferentes (visto no ITUB4)
+type Evento = { factor?: number; label?: string; lastDatePrior?: string | null };
+function listaBrapi(cd: ProvBrapi[], t: string, hoje: string, eventos: Evento[] = []): Prov[] {
+  const suf = t.slice(4).replace(/B$/, ""), classe = suf === "11" ? null : ISIN[suf];
+  const valorPago = (x: ProvBrapi) => {
+    if (x.rawRate) return Number(x.rawRate);
+    const c = dia(x.lastDatePrior) || ""; let v = Number(x.rate);
+    for (const e of eventos || []) { const d = dia(e.lastDatePrior); if (!d || c > d) continue; v = /BONIF/i.test(String(e.label || "")) && Number(e.factor) > 1 ? v * Number(e.factor) : 0; }
+    return Math.round(v * 1e8) / 1e8;
+  };
+  return (cd || []).map((x) => ({ isin: String(x.isinCode || ""), data_com: dia(x.lastDatePrior), pagamento: dia(x.paymentDate), valor: valorPago(x), tipo: /^JCP$/i.test(String(x.label || "").trim()) ? "JRS CAP PROPRIO" : String(x.label || "").trim(), ref: String(x.relatedTo || "").trim() }))
+    .filter((x) => x.valor > 0 && x.data_com && x.data_com >= maisDias(hoje, -400) && x.data_com <= maisDias(hoje, 45) && !/SUBSCR|RESTIT/i.test(x.tipo))
+    .filter((x) => !x.isin || (classe ? x.isin.slice(6).startsWith(classe) : !/^ACN/.test(x.isin.slice(6))))
+    .map(({ isin: _i, ...x }) => x);
+}
+// põe em "base" só o que ainda não está lá. O mesmo provento tem o mesmo tipo e valor, e o mesmo pagamento ou a mesma data com;
+// dois iguais com pagamentos diferentes (JCP da Petrobras em duas parcelas) são dois de verdade e continuam dois.
+function juntar(base: Prov[], outra: Prov[]): Prov[] {
+  const out = base.map((x) => ({ ...x })), livres = new Set(out.map((_x, i) => i)), sobra: Prov[] = [];
+  const perto = (a: Prov, b: Prov) => jeito(a.tipo) === jeito(b.tipo) && Math.abs(a.valor - b.valor) <= Math.max(1e-6, a.valor * 5e-4);
+  const semPag = (x: Prov) => !x.pagamento || /^9999/.test(x.pagamento);
+  for (const x of outra) { const i = out.findIndex((y, k) => livres.has(k) && perto(x, y) && x.data_com === y.data_com && x.pagamento === y.pagamento); if (i >= 0) livres.delete(i); else sobra.push(x); }
+  for (const x of sobra) {
+    if (!semPag(x) && out.some((y) => perto(x, y) && y.pagamento === x.pagamento)) continue; // a mesma parcela com outra data com
+    const i = out.findIndex((y, k) => livres.has(k) && perto(x, y) && x.data_com === y.data_com);
+    if (i >= 0) { livres.delete(i); if (semPag(out[i]) && !semPag(x)) out[i].pagamento = x.pagamento; continue; }
+    out.push({ ...x });
+  }
+  return out.sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
+}
+// === JUNTAR-FIM ===
+
+const BRAPI = Deno.env.get("BRAPI_TOKEN") ?? "";
+async function brapi(caminho: string) {
+  if (!BRAPI) return null;
+  try {
+    const r = await fetch("https://brapi.dev" + caminho, { headers: { Authorization: "Bearer " + BRAPI }, signal: AbortSignal.timeout(8000) });
+    log.push("brapi " + r.status);
+    return r.ok ? await r.json() : null;
+  } catch (_e) { return null; }
+}
+async function buscarBrapi(t: string): Promise<Prov[] | null> {
+  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  if (/11B?$/.test(t)) {
+    const f = await brapi("/api/v2/fii/dividends?symbols=" + encodeURIComponent(t));
+    if (f?.dividends?.length) return listaBrapi(f.dividends, t, hoje);
+  }
+  const j = await brapi("/api/quote/" + encodeURIComponent(t) + "?dividends=true");
+  const x = j?.results?.[0];
+  return x ? listaBrapi(x.dividendsData?.cashDividends || [], t, hoje, x.dividendsData?.stockDividends || []) : null;
+}
+
+// as duas fontes ao mesmo tempo, mais o que já estava guardado (a B3 só mostra uns 12 meses e o histórico vai crescendo).
+// null = nenhuma respondeu: fica o guardado e a próxima consulta tenta de novo.
+async function buscar(t: string, guardado: { proventos?: Prov[]; nome?: string } | null) {
+  const [a, b] = await Promise.all([buscarB3(t), buscarBrapi(t)]);
+  if (!a && !b) return null;
+  return { proventos: juntar(juntar(a?.proventos ?? [], guardado?.proventos ?? []), b ?? []), nome: a?.nome || guardado?.nome || "" };
 }
 
 // Senha das tarefas automáticas: o agendador do Supabase manda o cabeçalho x-sallos-cron com o valor do
@@ -73,41 +143,21 @@ Deno.serve(async (req) => {
     const [{ data: h1 }, { data: h2 }] = await Promise.all([sb.from("precos_hist").select("ticker").eq("ticker", t).limit(1), sb.from("cotacoes").select("ticker").eq("ticker", t).limit(1)]);
     if (!(h1 ?? []).length && !(h2 ?? []).length) return resp({ proventos: [], nome: "" });
   }
-  // 16/12/2026: quem já tem resposta guardada (mesmo velha) recebe ela na hora; a B3 é consultada por trás
-  // (a B3 às vezes leva 20 s e a pessoa ficava olhando "Buscando proventos")
-  if (c && !debug) {
-    const renovar = (async () => {
-      try {
-        const dados = await buscar(t);
-        const chave = (x: Prov) => `${x.data_com}|${x.tipo}|${x.valor}`;
-        const vistos = new Set(dados.proventos.map(chave));
-        for (const x of (c.dados?.proventos || []) as Prov[]) if (!vistos.has(chave(x))) dados.proventos.push(x);
-        dados.proventos.sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
-        if (dados.proventos.length || dados.nome) await sb.from("proventos_b3").upsert({ ticker: t, dados, em: new Date().toISOString() });
-      } catch (_e) { /* fica com o guardado */ }
-    })();
+  const guardar = async () => {
+    const dados = await buscar(t, c?.dados ?? null);
+    if (dados && !debug) await sb.from("proventos_b3").upsert({ ticker: t, dados, em: new Date().toISOString() });
+    return dados;
+  };
+  // 16/12/2026: quem já tem resposta guardada (mesmo velha) recebe ela na hora; as fontes são consultadas por trás
+  // (a B3 às vezes leva 20 s e a pessoa ficava olhando "Buscando proventos"). "velho" avisa o app para perguntar de novo logo depois.
+  try {
     // deno-lint-ignore no-explicit-any
     const er = (globalThis as any).EdgeRuntime;
-    if (er && typeof er.waitUntil === "function") { er.waitUntil(renovar); return resp(c.dados); }
-    await renovar; // sem o recurso de rodar por trás, segue como antes
-    const { data: n } = await sb.from("proventos_b3").select("dados").eq("ticker", t).maybeSingle();
-    return resp(n?.dados ?? c.dados);
-  }
-  try {
-    const dados = await buscar(t);
-    dados.proventos.sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
+    if (c && !debug && er && typeof er.waitUntil === "function") { er.waitUntil(guardar().catch(() => null)); return resp({ ...c.dados, velho: true }); }
+    const dados = await guardar();
     if (debug) return resp({ ...dados, log });
-    // só guarda quando veio alguma coisa (se a B3 falhar, tenta de novo na próxima vez)
-    // a B3 só mostra uns 12 meses: junta com o que já estava guardado, para o histórico crescer
-    const chave = (x: Prov) => `${x.data_com}|${x.tipo}|${x.valor}`;
-    const vistos = new Set(dados.proventos.map(chave));
-    for (const x of (c?.dados?.proventos || []) as Prov[]) if (!vistos.has(chave(x))) dados.proventos.push(x);
-    dados.proventos.sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
-    if (dados.proventos.length || dados.nome) await sb.from("proventos_b3").upsert({ ticker: t, dados, em: new Date().toISOString() });
-    else if (c) return resp(c.dados);
-    return resp(dados);
-  } catch (e) {
-    if (c) return resp(c.dados);
-    return resp({ erro: "não deu para buscar agora", proventos: [] }, 200);
+    return resp(dados ?? c?.dados ?? { erro: "não deu para buscar agora", falhou: true, proventos: [] });
+  } catch (_e) {
+    return resp(c ? c.dados : { erro: "não deu para buscar agora", falhou: true, proventos: [] });
   }
 });
