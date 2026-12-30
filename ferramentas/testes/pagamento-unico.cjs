@@ -84,7 +84,7 @@ const foto = async (p, n) => { if (FOTOS) { await p.waitForTimeout(350); await p
     const lin = await p.evaluate(() => [...document.querySelectorAll('#fat-tabela .rc-l')].filter((x) => /Hospital Central/.test(x.innerText)).map((x) => x.innerText.replace(/\s+/g, ' ')));
     ok(lin.length === 1 && /3 plantões/.test(lin[0]) && /2\.805,00/.test(lin[0]) && /36h/.test(lin[0]), `1440: tabela com um valor por hospital (${lin.join(' | ')})`);
     await foto(p, '1440-1-recebimentos');
-    ok(await p.evaluate(() => !([...document.querySelectorAll('#fat-tabela .rc-l')].find((x) => /Hospital Central/.test(x.innerText)).querySelector('.fz-pen'))), '1440: sem lápis para abrir os plantões');
+{ const lap = p.locator('#fat-tabela .rc-l', { hasText: 'Hospital Central' }).first().locator('.fz-pen'); await lap.click(); await p.waitForTimeout(400); ok(await p.locator('#fat-tabela #hosp-form').count() === 1 && !(await p.locator('#fat-tabela .pl-parte').count()), '1440: o lápis edita o hospital, não abre os plantões'); await lap.click(); await p.waitForTimeout(300); }
     ok(await sobra(p) === 0 && erros.length === 0, '1440: nada sai da tela, sem erro ' + erros.join('; ')); await ctx.close();
   }
   await nav.close(); s.fechar(); console.log(virou ? '(virada de mês)' : '', ruins ? ruins + ' erro(s)' : 'Tudo certo'); process.exit(ruins ? 1 : 0);
