@@ -2,35 +2,57 @@
 // Refeito em 15/12/2026 a pedido do João: tela cheia, régua do plantão (07h às 19h) no topo, desenho grande,
 // título com marca-texto, uma frase só e, embaixo, Voltar e Continuar. Estilos em app.jsx (bloco "guia de abertura", classes gb-*).
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
-import { IconCheck, IconLogo, ModoEscolha, IconChevronLeft, IconChevronRight, IconTrending } from "../app.jsx";
+import { IconLogo, ModoEscolha, IconChevronLeft, IconChevronRight } from "../app.jsx";
 
-const Mic = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0" /><line x1="12" y1="17" x2="12" y2="21" /></svg>;
 const Zap = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 3.5A11 11 0 0 0 3.2 16.8L2 22l5.3-1.2A11 11 0 0 0 20.5 3.5Zm-8.5 17a9 9 0 0 1-4.6-1.3l-.3-.2-3.1.7.7-3-.2-.3A9 9 0 1 1 12 20.5Z" /></svg>;
 const Lua = () => <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" /></svg>;
-const Logo = () => <span className="gbi-logo"><IconLogo size={26} /></span>;
+const Seta = ({ d }) => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
-// anel simples para o desenho do saldo
-function Anel({ pct, cor, nome, valor }) {
-  const r = 22, c = 2 * Math.PI * r;
+// selo do hospital, como nas listas do app (sigla na cor dele)
+const Av = ({ h, s }) => <i className={"gbn-av " + h}>{s}</i>;
+
+// roda em pedaços da Agenda: um pedaço por plantão, os feitos preenchidos
+function Roda({ feitos, total }) {
+  const r = 21, c = 2 * Math.PI * r, p = c / total, v = 2.6;
   return (
-    <div className="gbi-anel">
-      <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r={r} fill="none" stroke="currentColor" strokeOpacity=".12" strokeWidth="7" /><circle className="gbi-anel-v" cx="29" cy="29" r={r} fill="none" stroke={cor} strokeWidth="7" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct)} transform="rotate(-90 29 29)" /></svg>
-      <small>{nome}</small><b className="mono">{valor}</b>
-    </div>
+    <span className="gbn-roda">
+      <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true">
+        {Array.from({ length: total }, (_, k) => <circle key={k} cx="29" cy="29" r={r} fill="none" className={k < feitos ? "on" : ""} strokeWidth="6" strokeDasharray={`${p - v} ${c - p + v}`} strokeDashoffset={-k * p} transform="rotate(-90 29 29)" />)}
+      </svg>
+      <b className="mono">{feitos}<small>/{total}</small></b>
+    </span>
   );
 }
 
-// desenhos: pedaços das telas de verdade, com dados fictícios
+// os três anéis da Hoje, um dentro do outro
+function Aneis({ itens }) {
+  return (
+    <svg className="gbn-aneis-s" width="84" height="84" viewBox="0 0 84 84" aria-hidden="true">
+      {itens.map(([pct, cor], k) => {
+        const r = 36 - k * 10.5;
+        return <g key={k} transform="rotate(-90 42 42)"><circle cx="42" cy="42" r={r} fill="none" stroke={cor} strokeOpacity=".16" strokeWidth="7" /><circle className="gbn-anel-v" cx="42" cy="42" r={r} fill="none" stroke={cor} strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray="100" strokeDashoffset={100 * (1 - pct)} /></g>;
+      })}
+    </svg>
+  );
+}
+
+// desenhos: pedaços das telas de verdade, com dados fictícios. Refeitos em 30/12/2026 com o visual novo do app
+// (cartão de canto 22, rótulo em frase normal, selo do hospital, "Caiu na conta", anéis juntos); valem nos dois modos.
 function Desenho({ id }) {
   if (id === "cal") {
-    // igual ao calendário do celular (19/12/2026): etiqueta com a sigla do hospital na cor dele, lua à noite, "24" no plantão de 24h, e a faixa do dinheiro do dia
+    // a Agenda de hoje: o resumo com a roda em pedaços e, embaixo, o calendário com a etiqueta do hospital (lua à noite, "24" no plantão de 24h)
     const SIG = { h1: "HC", h2: "UPA", h3: "HSL" };
     const pl = { 1: ["h1", "24"], 3: ["h1", ""], 5: ["h2", ""], 6: ["h3", "n"], 8: ["h1", ""], 10: ["h1", "n"], 11: ["h2", ""], 12: ["h3", ""], 15: ["h1", ""], 16: ["h2", "n"], 17: ["h1", ""], 18: ["h2", ""], 20: ["h3", "n"], 22: ["h1", ""], 24: ["h2", ""], 29: ["h1", "24"] };
-    const din = { 1: "in", 2: "out", 3: "in", 5: "in", 8: "in", 10: "in", 13: "out", 15: "prev", 16: "prev", 17: "prev", 18: "prev", 20: "prev", 21: "outp", 22: "prev", 24: "prev", 25: "outp", 29: "prev" };
     return (
       <div className="gbi">
-        <div className="gbi-card gbi-cal" style={{ "--d": 0 }}>
-          <div className="gbi-cal-top"><b>Dezembro</b></div>
+        <div className="gbi-card gbn-res" style={{ "--d": 0 }}>
+          <Roda feitos={8} total={16} />
+          <span><b className="mono">216h</b><small>no mês</small></span>
+          <span><b className="mono">16</b><small>plantões</small></span>
+          <span><b className="mono">R$ 106</b><small>por hora</small></span>
+        </div>
+        <div className="gbi-card gbi-cal" style={{ "--d": 1 }}>
+          <div className="gbi-cal-top"><b>Dezembro de 2026</b><span><i><Seta d="M15 18l-6-6 6-6" /></i><i><Seta d="M9 18l6-6-6-6" /></i></span></div>
           <div className="gbi-cal-g">
             {["D", "S", "T", "Q", "Q", "S", "S"].map((d, k) => <span key={"w" + k} className="w">{d}</span>)}
             <span className="v" /><span className="v" />
@@ -38,17 +60,9 @@ function Desenho({ id }) {
               <span key={d} className={`c ${d === 15 ? "hj" : ""}`}>
                 <b>{d}</b>
                 {pl[d] && <i className={"gbi-tg " + pl[d][0]}>{SIG[pl[d][0]]}{pl[d][1] === "n" ? <Lua /> : pl[d][1] === "24" ? <u>24</u> : null}</i>}
-                {din[d] && <em className={din[d]} />}
               </span>
             ))}
           </div>
-          <div className="gbi-leg"><span><em className="in" />entrou</span><span><em className="out" />contas</span><span><em className="prev" />previsto</span></div>
-        </div>
-        <div className="gbi-card gbi-flut gbi-dia" style={{ "--d": 1 }}>
-          <small className="gbi-rot">Sábado, 5</small>
-          <div className="gbi-lin"><span className="gbi-l1"><i className="gbi-tg h2">UPA</i><b>Plantão UPA Norte</b></span><small>SD · 12h</small></div>
-          <div className="gbi-lin"><span className="gbi-l1"><b>Caiu: Hospital Central</b></span><b className="mono gbi-mais">+ R$ 5.000</b></div>
-          <div className="gbi-lin"><span className="gbi-l1"><b>Pagar: aluguel</b></span><b className="mono gbi-menos">− R$ 2.500</b></div>
         </div>
       </div>
     );
@@ -56,89 +70,38 @@ function Desenho({ id }) {
   if (id === "receber") return (
     <div className="gbi">
       <div className="gbi-card" style={{ "--d": 0 }}>
-        <small className="gbi-rot">Caiu na conta?</small>
-        <div className="gbi-lin"><span><b>UPA Norte</b><small>plantão de 05/12</small></span><b className="mono">R$ 1.380</b></div>
-        <div className="gbi-bts"><em>Ainda não</em><em className="sim"><IconCheck size={13} />Sim</em></div>
+        <small className="gbi-rot">Seu dia</small>
+        <div className="gbi-lin"><Av h="h1" s="HC" /><span><b>Hospital Central pagou?</b><small>3 plantões · cai hoje</small></span><b className="mono">R$ 4.080</b></div>
+        <div className="gbi-bts"><em className="sim">Caiu na conta</em><em>Ainda não</em></div>
       </div>
       <div className="gbi-card gbi-flut gbi-atr" style={{ "--d": 1 }}>
         <small className="gbi-rot">Quem me deve</small>
-        <div className="gbi-lin"><span><b>Hospital Central</b><small className="gbi-amar">atrasado há 6 dias</small></span><em className="gbi-cob">Cobrar</em></div>
+        <div className="gbi-lin"><Av h="h2" s="UPA" /><span><b>UPA Norte</b><small className="gbi-amar">atrasado há 7 dias</small></span><em className="gbi-cob">Cobrar</em></div>
       </div>
-      <div className="gbi-zap gbi-flut" style={{ "--d": 2 }}><Zap /><span>Olá! O plantão de 02/12 ainda não caiu. Consegue ver para mim?</span></div>
-    </div>
-  );
-  if (id === "contas") return (
-    <div className="gbi">
-      <div className="gbi-card gbi-aviso" style={{ "--d": 0 }}>
-        <Logo /><span><b>2 contas para pagar hoje</b><small>Luz e internet · toque para ver</small></span><small className="gbi-hora">07:00</small>
-      </div>
-      <div className="gbi-card gbi-flut" style={{ "--d": 1 }}>
-        <small className="gbi-rot">Contas de dezembro</small>
-        {[["Aluguel", "pago", 1], ["Luz", "vence hoje", 0], ["Internet", "vence hoje", 0], ["Condomínio", "22/12", 0]].map(([n, s, ok]) => (
-          <div key={n} className="gbi-lin conta"><i className={`gbi-circ ${ok ? "ok" : ""}`}>{ok ? <IconCheck size={12} /> : null}</i><span><b className={ok ? "feito" : ""}>{n}</b><small className={s === "vence hoje" ? "gbi-amar" : ""}>{s}</small></span></div>
-        ))}
-      </div>
+      <div className="gbi-zap gbi-flut" style={{ "--d": 2 }}><Zap /><span>Prezados, consta em aberto o plantão de 02/12, com vencimento em 23/12.</span></div>
     </div>
   );
   if (id === "saldo") return (
     <div className="gbi">
       <div className="gbi-card gbi-saldo" style={{ "--d": 0 }}>
         <small className="gbi-rot">Saldo em caixa</small>
-        <div className="gbi-grande mono">R$ 12.480</div>
-        <div className="gbi-aneis">
-          <Anel pct={0.72} cor="#16A34A" nome="Recebi" valor="R$ 14.720" />
-          <Anel pct={0.6} cor="#F59E0B" nome="Paguei" valor="R$ 5.279" />
-          <Anel pct={0.4} cor="#2563EB" nome="Investi" valor="R$ 3.000" />
+        <div className="gbn-saldo"><span className="gbi-grande mono"><i>R$</i>12.480</span><em className="gbn-selo">+ R$ 9.441 no mês</em></div>
+        <div className="gbn-aneis">
+          <Aneis itens={[[0.87, "#16A34A"], [0.67, "#F59E0B"], [0.64, "#2563EB"]]} />
+          <ul>
+            <li><i style={{ background: "#16A34A" }} /><span>Recebido</span><b className="mono">R$ 14.720</b></li>
+            <li><i style={{ background: "#F59E0B" }} /><span>Contas pagas</span><b className="mono">R$ 5.279</b></li>
+            <li><i style={{ background: "#2563EB" }} /><span>Sobrou</span><b className="mono">R$ 9.441</b></li>
+          </ul>
         </div>
       </div>
-      <div className="gbi-card gbi-flut gbi-mini" style={{ "--d": 1 }}><IconTrending size={15} /><span>Sobrou <b className="mono">R$ 6.441</b> em dezembro</span></div>
-    </div>
-  );
-  if (id === "voz") return (
-    <div className="gbi">
-      <div className="gbi-fala" style={{ "--d": 0 }}><i><Mic /></i><span>“plantão sábado no Hospital Central”</span></div>
       <div className="gbi-card gbi-flut" style={{ "--d": 1 }}>
-        <small className="gbi-rot">Plantão novo</small>
-        <div className="gbi-lin"><span><b>Hospital Central</b><small>Sáb 19/12 · SD 7h às 19h</small></span><b className="mono">R$ 1.500</b></div>
-        <div className="gbi-bts"><em>Mudar</em><em className="sim"><IconCheck size={13} />Confirmar</em></div>
+        <small className="gbi-rot">Seu dia</small>
+        <div className="gbi-lin"><Av h="h2" s="UPA" /><span><b>Plantão · UPA Norte</b><small>Hoje · SN, 19h</small></span><b className="mono">R$ 1.380</b></div>
       </div>
     </div>
   );
-  if (id === "imposto") return (
-    <div className="gbi">
-      <div className="gbi-card" style={{ "--d": 0 }}>
-        <small className="gbi-rot">Separe para o imposto</small>
-        <div className="gbi-grande mono">R$ 2.180</div>
-        <div className="gbi-sub">de R$ 14.720 que caiu em dezembro</div>
-      </div>
-      <div className="gbi-card gbi-flut" style={{ "--d": 1 }}>
-        <small className="gbi-rot">Guias para pagar</small>
-        <div className="gbi-lin"><span><b>Imposto da empresa</b><small>vence 20/12 · R$ 2.180</small></span><em className="gbi-cob ok">Paguei</em></div>
-        <div className="gbi-lin"><span><b>Contador</b><small>vence 10/12</small></span><b className="mono">R$ 450</b></div>
-      </div>
-    </div>
-  );
-  const papeis = [["PETR4", "+ R$ 86", "+1,8%", 1, "M0 18 L12 16 L24 17 L36 12 L48 13 L60 8 L72 9 L84 4"], ["HGLG11", "+ R$ 41", "+0,6%", 1, "M0 14 L12 15 L24 12 L36 13 L48 10 L60 11 L72 9 L84 8"], ["ITUB4", "− R$ 23", "−0,4%", 0, "M0 6 L12 8 L24 7 L36 11 L48 10 L60 13 L72 12 L84 15"], ["MXRF11", "+ R$ 9", "+0,3%", 1, "M0 13 L12 12 L24 14 L36 11 L48 12 L60 10 L72 11 L84 9"]];
-  return (
-    <div className="gbi">
-      <div className="gbi-card gbi-inv" style={{ "--d": 0 }}>
-        <div className="gbi-inv-top"><span><small className="gbi-rot">Sua carteira hoje</small><b className="mono gbi-med">+ R$ 1.240</b> <span className="gbi-pill">+0,7%</span></span></div>
-        <div className="gbi-vivo"><i />atualizado às 14:35 · a cada 5 min</div>
-        {papeis.map(([t, v, p, sobe, d]) => (
-          <div key={t} className="gbi-papel">
-            <span className="gbi-tk">{t.slice(0, 2)}<img src={"logos/" + t + ".svg"} alt="" width="30" height="30" onError={(e) => { e.currentTarget.style.display = "none"; }} /></span>
-            <b>{t}</b>
-            <svg viewBox="0 0 84 20" aria-hidden="true"><path d={d} fill="none" stroke={sobe ? "#16A34A" : "#DC2626"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <span className="gbi-pv"><b className="mono">{v}</b><span className={"gbi-pill " + (sobe ? "" : "neg")}>{p}</span></span>
-          </div>
-        ))}
-      </div>
-      <div className="gbi-card gbi-flut gbi-mini2" style={{ "--d": 1 }}>
-        <span><small>Desde a compra</small><b className="mono gbi-sobe">▲ 12,4%</b></span>
-        <span><small>Dividendos no mês</small><b className="mono">R$ 842</b></span>
-      </div>
-    </div>
-  );
+  return null;
 }
 
 // 25/12/2026 (pedido do João): de 7 telas para 3, mais a escolha do modo. Vem logo depois da conta e termina no 1º plantão.
@@ -146,7 +109,7 @@ function Desenho({ id }) {
 // 15/12/2026 (2ª versão): o João achou a primeira "copiada" do app de exemplo. A cara agora é do Sallos:
 // "passagem de plantão" com a régua de 07h a 19h no topo, texto à esquerda, marca-texto verde e a voz de quem dá plantão.
 const BV_PASSOS = [
-  ["cal", "Agenda", "Escala e dinheiro na ", "mesma folha", "", "Plantão, pagamento e conta, cada um no seu dia. Sem caderninho."],
+  ["cal", "Agenda", "Toda a escala numa ", "folha só", "", "Plantão e cargo fixo, cada hospital com a sua cor. Sem caderninho."],
   ["receber", "Recebimentos e Quem me deve", "Plantão feito é plantão ", "pago", "", "O Sallos sabe quando cada hospital deve pagar. Atrasou? A cobrança vai pronta, no WhatsApp ou no e-mail."],
   ["saldo", "Hoje", "Quanto sobra, ", "sem planilha", "", "O que caiu menos o que saiu, num número só. Todo dia."],
 ];
