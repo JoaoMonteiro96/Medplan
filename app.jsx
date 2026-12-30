@@ -11864,6 +11864,13 @@ span.pl-pt{cursor:default}
 :root .app .rc-pe>.fz-ed{grid-column:1 / -1;margin:0}
 @media (min-width:721px){:root .app .fz-add-wrap.rc-pe{grid-template-columns:repeat(2,minmax(0,220px))}}
 :root .app .rc-card .fz-add-wrap.rc-pe{padding:16px 13px 6px}
+.pl-pe{display:flex;flex-wrap:wrap;gap:0 22px}
+.app .pl-ed-hosp{display:inline-flex;align-items:center;gap:7px;min-height:40px;font-weight:600;color:var(--verde-t)}
+:root .app .pl-pe>.link-btn{margin:2px 0;min-height:40px;font-size:13px;font-weight:600}
+:root .app .rc-card .rc-sem-l{padding:14px 22px 0}
+@media (min-width:721px){:root .app .fz-add-wrap.rc-pe.um{grid-template-columns:minmax(0,220px)}:root .app .rc-card .fz-add-wrap.rc-pe{padding-left:22px;padding-right:22px}}
+.app .rc-sem .pl-it.pl-it{display:flex}.rc-sem .pl-it>.pl-t{flex:1}
+.rc-sem .pl-it>svg{flex:none;margin-left:auto;color:var(--text-dim)}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -12544,6 +12551,19 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
       </div>
     );
   }
+  // hospital que já existe: o mesmo desenho do cargo, com o nome na linha inteira (30/12/2026)
+  if (inicial) return (
+    <div className="mini-form plf vf" id="hosp-form">
+      <div className="plf-sec"><div className="plf-l">Nome</div><input className="plf-in" style={{ marginTop: 0 }} value={nome} onChange={(e) => { setNome(e.target.value); setErroV(""); }} autoComplete="off" /></div>
+      <div className="plf-sec"><FormaPicker value={forma} onChange={(f) => { setForma(f); setErroV(""); }} /></div>
+      {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="Ex.: 15,5" /></label>}
+      {forma === "socio" && <SocioImposto value={taxSocio} onChange={(v) => { setTaxSocio(v); setErroV(""); }} />}
+      <div className="plf-sec"><PrazoPicker key="p" unit="dias" value={prazoPadrao} onChange={setPrazoPadrao} /></div>
+      <div className="plf-sec"><div className="plf-l">Cor no calendário</div><div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={cor === c} onClick={() => setCor(c)} />)}</div></div>
+      {erroV && <div className="note-bad">{erroV}</div>}
+      <FormBtns label="Salvar alterações" onSubmit={submit} onCancel={onCancel} onDelete={onDelete} />
+    </div>
+  );
   return (
     <div className="mini-form">
       <div className="form-grid">
@@ -12600,28 +12620,32 @@ function FaturamentoTab({
   const gv = useGv();
   const siglasPl = useMemo(() => siglasDe(vinculos), [vinculos]);
   const [editKey, setEditKey] = useState(null);
-  const [addOpen, setAddOpen] = useState(null);
-  const fechar = () => setEditKey(null);
+  const fechar = () => { setEditKey(null); setHospEd(""); };
   // 30/12/2026 (vídeo do João: apagava em dezembro e a linha continuava): o que cai neste mês pode ser o salário de um mês anterior.
   // Apagar vale para o mês da linha tocada (ck), e a pergunta diz qual é
   const [apagarC, setApagarC] = useState(null);
-  const ckDe = (x, it) => { const m = it && /-(\d{4}-\d{2})(-[a-z0-9]+)?$/.exec(String(it.key || "")); return m ? m[1] : shiftMonthKey(monthKey, -(Number(x.prazoMeses) || 0)); };
+  const ckDe = (x, it) => { const m = it && /-(\d{4}-\d{2})(-[a-z0-9]+)?$/.exec(String(it.key || "")); if (m) return m[1]; const c = shiftMonthKey(monthKey, -(Number(x.prazoMeses) || 0)); return x.startMonth && x.startMonth > c ? x.startMonth : c; };
   const confirmaVinculo = (v, it) => { if (v.tipo === "mensal") { setApagarC({ t: "cargo", x: v, nome: v.nome, ck: ckDe(v, it) }); return; }
     if (window.confirm(`Excluir "${v.nome}"? Os plantões dele também serão apagados, inclusive os já recebidos.`)) { removeVinculo(v.id, monthKey); fechar(); } };
   const confirmaExtra = (e, it) => setApagarC({ t: "extra", x: e, nome: e.description, ck: ckDe(e, it) });
   const salvarVinculo = (v, d) => { updateVinculo(v.id, d); fechar(); if (v.tipo === "mensal") avisar(cargoSalvo(d), () => voltarVinculo(v)); };
   const editorVinculo = (v, it) => <VinculoForm key={"v" + v.id} inicial={v} mesRef={monthKey} taxaPadrao={taxaPadrao} onSubmit={(d) => salvarVinculo(v, d)} onCancel={fechar} onDelete={() => confirmaVinculo(v, it)} />;
   const editorExtra = (e, it) => <ExtraIncomeForm key={"e" + e.id} inicial={e} mesRef={monthKey} onSubmit={(d) => { updateExtra(e.id, d); fechar(); }} onCancel={fechar} onDelete={() => confirmaExtra(e, it)} />;
+  // 30/12/2026 (pedido do João: "botar tudo para ser editável" ao tocar, sem o botão "Hospitais e cargos"): o hospital se edita dentro da linha dele
+  const [hospEd, setHospEd] = useState("");
+  useEffect(() => { if (!editKey) setHospEd(""); }, [editKey]);
+  const editaHosp = (v) => <><div className="fz-tit">Editar {v.nome}</div>{editorVinculo(v)}</>;
+  const btHosp = (v, fazer, ab) => <button type="button" className="link-btn pl-ed-hosp" data-ed-hosp={v.nome} aria-expanded={!!ab} onClick={fazer}><IconEdit size={14} />Editar {v.nome}</button>;
   const editor = (it) => {
     const r = it.ref || {};
+    const vp = it.tipo === "plantao" && it.vinculoId ? vinculos.find((x) => x.id === it.vinculoId) : null;
+    if (vp && (it.partes || hospEd === it.key)) return editaHosp(vp);
     if (r.t === "vinculo") { const v = vinculos.find((x) => x.id === r.id); return v ? <><div className="fz-tit">Editar {v.nome}</div>{editorVinculo(v, it)}</> : null; }
     if (r.t === "extra") { const e = extraRecurringIncomes.find((x) => x.id === r.id); return e ? <><div className="fz-tit">Editar {e.description}</div>{editorExtra(e, it)}</> : null; }
-    if (r.t === "shift") { const s = shifts.find((x) => x.id === r.id); return s ? <><div className="fz-tit">Editar plantão de {fmtDatePt(s.date)} · {it.nome}</div><ShiftEditForm key={s.id} shift={s} outros={shifts} onSubmit={(d) => { updateShift(s.id, d); fechar(); avisar("Plantão salvo", () => updateShift(s.id, s)); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir este plantão?")) { it.remove(); fechar(); } }} /></> : null; }
+    if (r.t === "shift") { const s = shifts.find((x) => x.id === r.id); return s ? <><div className="fz-tit">Editar plantão de {fmtDatePt(s.date)} · {it.nome}</div><ShiftEditForm key={s.id} shift={s} outros={shifts} onSubmit={(d) => { updateShift(s.id, d); fechar(); avisar("Plantão salvo", () => updateShift(s.id, s)); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir este plantão?")) { it.remove(); fechar(); } }} />{vp && !abertos["h-" + vp.id] && !abertos["a-" + vp.id] && btHosp(vp, () => setHospEd(it.key))}</> : null; }
     if (r.t === "avulsa") { const o = oneOffIncomes.find((x) => x.id === r.id); return o ? <><div className="fz-tit">Editar receita extra</div><OneOffEditForm key={o.id} item={o} onSubmit={(d) => { updateOneOff(o.id, d); fechar(); }} onCancel={fechar} onDelete={() => { if (window.confirm("Excluir esta entrada?")) { it.removeOne(); fechar(); } }} /></> : null; }
     return null;
   };
-  const vincNoMes = new Set(monthIncomeItems.map((i) => i.vinculoId).filter(Boolean));
-  const extraNoMes = new Set(monthIncomeItems.filter((i) => i.ref && i.ref.t === "extra").map((i) => i.ref.id));
   // "05/11 · qui" (e "paga em 05/12" quando o pagamento é depois)
   const rotuloPlantao = (it) => {
     const m = String(it.dateLabel || "").match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?/); if (!m) return it.dateLabel;
@@ -12693,7 +12717,7 @@ function FaturamentoTab({
   // o hospital: uma linha com o total; aberta, cada plantão com o seu Recebi
   const linhaHosp = (g, ant) => {
     if (g.itens.length === 1) return linha(g.itens[0], { nome: g.nome, sub: subPlantao(g.itens[0]), av: avHosp(g.itens[0], g.nome), ant });
-    const k = (ant ? "a-" : "h-") + g.k, dA = (n, v) => ({ ["data-" + n + (ant ? "-ant" : "")]: v }), ab = !!abertos[k], n = g.itens.length, rec = n - g.pend.length, feitos = g.pend.filter(feitoPl), venc = feitos.filter((x) => String(x.dateIso || "") <= hojeIso), alvo = venc.length ? venc : feitos, cob = g.tarde.length > 0 && onCobrar && g.vid;
+    const vg = g.vid ? vinculos.find((x) => x.id === g.vid) : null, k = (ant ? "a-" : "h-") + g.k, dA = (n, v) => ({ ["data-" + n + (ant ? "-ant" : "")]: v }), ab = !!abertos[k], n = g.itens.length, rec = n - g.pend.length, feitos = g.pend.filter(feitoPl), venc = feitos.filter((x) => String(x.dateIso || "") <= hojeIso), alvo = venc.length ? venc : feitos, cob = g.tarde.length > 0 && onCobrar && g.vid;
     const jp = g.pend.length ? juntarPag(g.pend, { sempre: true }) : [], um = jp.length === 1 && jp[0].partes ? pagTxt(jp[0]).split(" · ").slice(1).join(" · ") : "", forte = g.tarde.filter((x) => !emCalma(x.dateIso, hojeIso)).length;
     const nT = g.tarde.length, dmT = nT ? fmtDatePt(g.tarde[0].dateIso).slice(0, 5) : "";
     // o que falta num pagamento só: "cai 31/12", "atrasado desde 20/12"; com datas misturadas, diz o que já passou do dia ("3 atrasados desde 20/12")
@@ -12722,7 +12746,11 @@ function FaturamentoTab({
                 </div>
                 {editKey === it.key && <div className="fz-ed pl-ed">{editor(it)}</div>}
               </React.Fragment>); })}
-            {g.vid && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar" data-apagar-pl={g.nome} onClick={() => onApagarPlantoes(g.vid)}><IconTrash size={14} />Apagar plantões de {g.nome}</button>}
+            {vg && editKey === "hosp-" + k && <div className="fz-ed pl-ed">{editaHosp(vg)}</div>}
+            <div className="pl-pe">
+              {vg && editKey !== "hosp-" + k && btHosp(vg, () => setEditKey("hosp-" + k))}
+              {g.vid && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar" data-apagar-pl={g.nome} onClick={() => onApagarPlantoes(g.vid)}><IconTrash size={14} />Apagar plantões</button>}
+            </div>
           </div>
         )}
       </React.Fragment>
@@ -12764,9 +12792,22 @@ function FaturamentoTab({
       {divL.length > 0 && secao("dv", "Dividendos", "", somaNet(divL), linhasDiv())}
     </div>
   );
-  // todos os lugares em que a pessoa trabalha e as receitas de todo mês, para editar (antes só apareciam aqui os que não tinham nada no mês)
-  const lugares = [...vinculos.map((v) => ({ k: "v-" + v.id, nome: v.nome, cor: v.cor, sub: (v.tipo === "mensal" ? "cargo fixo" : "local de plantão") + (vincNoMes.has(v.id) ? "" : " · sem lançamento neste mês"), ed: () => editorVinculo(v) })),
-    ...extraRecurringIncomes.map((e) => ({ k: "e-" + e.id, nome: e.description, cor: SLATE, sub: "receita de todo mês" + (extraNoMes.has(e.id) ? "" : " · sem lançamento neste mês"), ed: () => editorExtra(e) }))];
+  // o que não tem nada no mês (nem atrasado) fica no fim da lista, para também abrir com um toque; o que já foi encerrado não aparece
+  const naTela = new Set(todosItens.map((x) => x.it).flatMap((i) => [i.vinculoId, i.ref && i.ref.t === "extra" ? i.ref.id : ""]).filter(Boolean));
+  const semNada = [...vinculos.filter((v) => !v.semModelo).map((x) => ({ x, k: "v-" + x.id, nome: x.nome, sub: x.tipo === "mensal" ? "Cargo fixo" : "Plantão", av: <Av cor={x.cor} sigla={siglasPl[x.id]} nome={x.nome} />, ed: () => editorVinculo(x) })),
+    ...extraRecurringIncomes.map((x) => ({ x, k: "e-" + x.id, nome: x.description, sub: "Receita de todo mês", av: avIcone("ex"), ed: () => editorExtra(x) }))].filter((o) => !naTela.has(o.x.id) && ativoAte(o.x, monthKey));
+  const parteSemNada = semNada.length > 0 && (
+    <div className="rc-sec rc-sem" data-sec="sem">
+      <div className="rc-sec-h"><span>Sem nada em {MONTHS_PT[viewMonth].toLowerCase()}</span></div>
+      <div className="pl-lista">{semNada.map((o) => { const ab = editKey === o.k; return (
+        <React.Fragment key={o.k}>
+          <div className={"pl-it" + (ab ? " aberta" : "")} data-sem={o.nome}>{o.av}
+            <button type="button" className="pl-t" aria-expanded={ab} aria-label={"Editar " + o.nome} onClick={() => { setHospEd(""); setEditKey(ab ? null : o.k); }}><b>{o.nome}</b><small className="quebra">{o.sub}</small></button>
+            <IconChevronRight size={17} /></div>
+          {ab && <div className="fz-ed pl-ed"><div className="fz-tit">Editar {o.nome}</div>{o.ed()}</div>}
+        </React.Fragment>); })}</div>
+    </div>
+  );
   const pc = desk && !simples && !!quemDeve; // computador, modo Completo: a tabela é a tela
   const received = monthIncomeItems.filter((i) => i.recebido).reduce((a, i) => a + i.net, 0);
   const donutData = netByVinculo.map((h) => ({ nome: h.nome, value: h.value, cor: h.cor }));
@@ -12828,20 +12869,9 @@ function FaturamentoTab({
           <div className="fg-list">{listaTipos}</div>
         )}
         </>)}
-        <div className={"fz-add-wrap rc-pe" + (onAdd && lugares.length > 0 ? "" : " um")}>
+        {parteSemNada && <div className="fg-list rc-sem-l">{parteSemNada}</div>}
+        <div className="fz-add-wrap rc-pe um">
           {onAdd && <button type="button" className="fz-add fz-add-main" id="fz-adicionar" onClick={onAdd}><IconPlus size={15} /><span>Adicionar</span></button>}
-          {lugares.length > 0 && <button type="button" className="fz-add" id="rc-lugares" aria-expanded={addOpen === "outros"} onClick={() => setAddOpen(addOpen === "outros" ? null : "outros")}><span>Hospitais e cargos</span></button>}
-          {addOpen === "outros" && lugares.length > 0 && (
-            <div className="fz-ed">
-              {lugares.map((o) => (
-                <React.Fragment key={o.k}>
-                  <div className="fz-out"><span><span className="legend-dot" style={{ background: o.cor, marginRight: 8 }} /><b>{o.nome}</b><small>{o.sub}</small></span>
-                    <button type="button" className={`fz-pen ${editKey === o.k ? "on" : ""}`} aria-label={"Editar " + o.nome} aria-expanded={editKey === o.k} onClick={() => setEditKey(editKey === o.k ? null : o.k)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button></div>
-                  {editKey === o.k && <div className="fz-ed" style={{ marginTop: 0 }}>{o.ed()}</div>}
-                </React.Fragment>
-              ))}
-            </div>
-          )}
         </div>
       </div>
       </div>

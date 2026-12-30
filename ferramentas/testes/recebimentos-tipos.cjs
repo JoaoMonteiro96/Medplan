@@ -22,6 +22,7 @@ base.shifts = [
   ...[4, 8, 11, 15, 19].map((x) => pl('v4', ant + '-' + pad(x), 1800, mk + '-' + pad(ult), 0)),
 ];
 base.oneOffIncomes = [{ id: 'o1', description: 'Pix de um amigo', amount: 500, date: mk + '-01', recebido: true }];
+base.vinculos.push({ id: 'c7', nome: 'Clínica do Sono', cor: '#0EA5E9', tipo: 'mensal', forma: 'socio', valorMensal: 2500, diaRecebimento: 10, prazoMeses: 3, startMonth: mk, recebidoMonths: {} }, { id: 'c8', nome: 'Cargo Encerrado', cor: '#0EA5E9', tipo: 'mensal', forma: 'socio', valorMensal: 2500, diaRecebimento: 10, prazoMeses: 0, startMonth: '2020-01', endMonth: '2020-02', recebidoMonths: { '2020-01': true, '2020-02': true } });
 base.extraRecurringIncomes = []; base.cotacoes = {};
 base.investments = [{ id: 'i1', description: 'HGLG11', category: 'FII', date: ant + '-02', tipo: 'compra', qty: 170, price: 160, amount: 27200 }];
 let ruins = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA ') + m); if (!c) ruins++; };
@@ -74,11 +75,21 @@ let ruins = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA ') + m);
     // 7) cargo, receita extra e dividendo no mesmo formato
     const outras = await p.evaluate(() => ['cg', 'ex', 'dv'].map((k) => [...document.querySelectorAll(`#fat-plantoes [data-sec="${k}"] .pl-it`)].map((x) => x.innerText.replace(/\s+/g, ' ')).join(' / ')));
     ok(/Diarismo Clínica Sul dia 1 R\$\s14\.450,00 recebido/.test(outras[0]) && /Pix de um amigo \d\d\/\d\d R\$\s500,00 recebido/.test(outras[1]) && /Dividendos \d\d\/\d\d · HGLG11 R\$\s187,00 recebido/.test(outras[2]), `${L}: cargo, receita extra e dividendo em linhas iguais (${outras.join(' | ')})`);
-    // 8) pé: Adicionar e Hospitais e cargos (todos os lugares, para editar)
+    // 8) pé: só o Adicionar; tudo se edita tocando (30/12/2026)
     ok(await p.locator('#fz-adicionar').count() === 1 && /^Adicionar$/.test((await p.innerText('#fz-adicionar')).trim()), `${L}: botão Adicionar`);
-    await p.click('#rc-lugares'); await p.waitForTimeout(300);
-    const lug = await p.evaluate(() => [...document.querySelectorAll('.rc-pe .fz-out b')].map((x) => x.textContent)); ok(['Diarismo Clínica Sul', 'Hospital Central', 'Hospital São Lucas', 'UPA Norte'].every((x) => lug.includes(x)), `${L}: "Hospitais e cargos" lista todos (${lug.join(', ')})`);
-    await foto('3-lugares');
+ok(!(await p.locator('#rc-lugares').count()), `${L}: sem o botão "Hospitais e cargos"`);
+    const sem = await p.evaluate(() => [...document.querySelectorAll('[data-sec="sem"] .pl-it')].map((x) => x.innerText.replace(/\s+/g, ' '))); ok(sem.length === 1 && /Clínica do Sono Cargo fixo/.test(sem[0]), `${L}: o cargo sem nada no mês fica no fim, e o encerrado não aparece (${sem.join(' | ')})`);
+    if (FOTOS) await p.addStyleTag({ content: '.aviso{display:none!important}' });
+    // edita o hospital dentro da linha dele
+    if (!(await p.locator('[data-partes="Hospital Central"]').count())) await p.click('#fat-plantoes [data-abre-pl="Hospital Central"]'); await p.waitForTimeout(250); await p.locator('[data-ed-hosp="Hospital Central"]').scrollIntoViewIfNeeded(); await foto('3-hospital');
+    await p.click('[data-ed-hosp="Hospital Central"]'); await p.waitForTimeout(300); await p.fill('[data-partes="Hospital Central"] .mini-form input', 'Hospital Central Norte'); if (FOTOS) { await p.evaluate(() => { document.querySelector('#hosp-form').scrollIntoView(); scrollBy(0, -120); }); await p.screenshot({ path: path.join(DIR, `${W}-${tema}-4-editar.png`) }); }
+    await p.locator('[data-partes="Hospital Central"] .mini-form button', { hasText: 'Salvar' }).click(); dd = await dados();
+    ok(dd.vinculos.find((v) => v.id === 'v3').nome === 'Hospital Central Norte' && /Hospital Central Norte/.test(await linhaDe('Hospital Central Norte')), `${L}: muda o nome do hospital tocando nele`);
+    // o cargo: toca e edita, também o que não tem nada no mês
+    await p.click('[data-sem="Clínica do Sono"] .pl-t'); await p.waitForTimeout(300); await p.locator('#cargo-form').scrollIntoViewIfNeeded();
+    const s2 = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(await p.locator('[data-sec="sem"] #cargo-form').count() === 1 && s2 === 0, `${L}: o cargo sem nada no mês abre com um toque`);
+    if (FOTOS) await p.screenshot({ path: path.join(DIR, `${W}-${tema}-5-cargo.png`) });
+    await p.click('[data-sem="Clínica do Sono"] .pl-t'); await p.waitForTimeout(250); if (FOTOS) { await p.evaluate(() => { document.querySelector('#fz-adicionar').scrollIntoView({ block: 'end' }); scrollBy(0, 130); }); await p.screenshot({ path: path.join(DIR, `${W}-${tema}-6-fim.png`) }); }
     ok(!erros.length, `${L}: sem erro na página ${erros.slice(0, 2).join(' | ')}`);
     await ctx.close();
   }

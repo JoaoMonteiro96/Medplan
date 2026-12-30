@@ -345,7 +345,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
               {det && <td />}
               <td colSpan={3} className="rc-g-r">{cx.atr > 0 && <span className="rc-atr">{cx.atr} {cx.atr === 1 ? "atrasado" : "atrasados"}</span>}{cx.falta > 0.004 ? <span>falta <b>{fmtBRL(cx.falta)}</b></span> : <span className="rc-ok"><IconCheck size={13} color="currentColor" /> tudo recebido</span>}</td>
             </tr>}
-            {!fe && cx.l.map((x) => { const it = x.it, ab = !it.partes && editKey === it.key, ed = ab ? editor(it) : null; return (
+            {!fe && cx.l.map((x) => { const it = x.it, ab = editKey === it.key, ed = ab ? editor(it) : null; return (
               <React.Fragment key={x.k}>
                 <tr className={`rc-l${x.est === 0 && !x.calma ? " atr" : x.est === 2 ? " ok" : ""}${ab ? " aberta" : ""}`} data-grupo={x.nome}>
                   <td className="rc-c-dia">{it.partes ? (x.dia === x.diaFim ? diaSem(x.dia) : `${diaCurto(x.dia)} a ${diaCurto(x.diaFim)}`) : x.temDia ? diaSem(x.dia) : <span className="rc-fraco">mês todo</span>}</td>
@@ -365,7 +365,7 @@ function RecebimentosPc({ itens = [], anteriores = [], shifts = [], mes, ano, ho
                         {x.feito ? <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>}
                       </>}
                   </td>
-                  <td className="rc-c-ed">{it.tipo !== "provento" && !it.partes && <button type="button" className={`fz-pen ${ab ? "on" : ""}`} aria-label={"Editar " + it.nome} aria-expanded={ab} onClick={() => setEditKey(ab ? null : it.key)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}</td>
+                  <td className="rc-c-ed">{it.tipo !== "provento" && <button type="button" className={`fz-pen ${ab ? "on" : ""}`} aria-label={"Editar " + it.nome} aria-expanded={ab} onClick={() => setEditKey(ab ? null : it.key)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button>}</td>
                 </tr>
                 {ab && ed && <tr className="rc-ed"><td colSpan={COLS.length + 1}><div className="fz-ed pl-ed">{ed}</div></td></tr>}
               </React.Fragment>

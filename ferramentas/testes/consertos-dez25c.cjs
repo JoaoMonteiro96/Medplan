@@ -184,10 +184,12 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   }
   {
     const A = await abrir({ dados: comRecebi() }); await aba(A.p, 'calendario'); await toque(A.p, /^Recebimentos/); await A.p.waitForTimeout(600);
-    const gav = await A.p.evaluate(() => { const b = [...document.querySelectorAll('button.fz-add')].find((x) => /Hospitais e cargos/.test(x.textContent)); if (b) { b.scrollIntoView(); b.click(); return true; } return false; }); await A.p.waitForTimeout(500);
+    const abreFicha = async (pg, nome) => { const cl = (s) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.offsetParent); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); return true; } return false; }, s);
+  // 30/12/2026: a ficha do hospital abre tocando nele (o botão "Hospitais e cargos" saiu)
+  if (await cl(`[data-sem="${nome}"] .pl-t`)) return true; if (!(await cl(`[data-abre-pl="${nome}"]`)) && !(await cl(`[data-abre-pl-ant="${nome}"]`)) && !(await cl(`.pl-it[data-grupo="${nome}"] .pl-t, .pl-it[data-ant="${nome}"] .pl-t`))) return false;
+  await pg.waitForTimeout(400); return cl(`[data-ed-hosp="${nome}"]`); }, gav = await abreFicha(A.p, 'Hospital São Lucas'); await A.p.waitForTimeout(500);
     if (!gav) ok(false, 'Ficha do hospital: não achei "Hospitais e cargos"');
     else {
-      await A.p.click('button[aria-label="Editar Hospital São Lucas"]'); await A.p.waitForTimeout(500);
       await prazo(A.p, 60, '.fz-ed'); await A.p.waitForTimeout(300);
       await A.p.evaluate(() => { const b = [...document.querySelectorAll('.fz-ed button')].find((x) => /Salvar alterações/.test(x.textContent)); if (b) b.click(); }); await A.p.waitForTimeout(600);
       const d = await guardado(A.p), h2 = d.vinculos.find((v) => v.id === 'h2');
