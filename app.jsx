@@ -11692,11 +11692,11 @@ button.sd-ev{cursor:pointer}
 .cal-pe{display:flex;gap:8px;margin:12px 4px 0}
 :root:root .app .cal-pe .cal-fer-btn{flex:1;justify-content:center;height:40px;border-radius:12px;border:1px solid var(--hair,var(--border));background:var(--surface);box-shadow:none;font-size:13px;font-weight:600;color:var(--text)}
 @media (max-width:1099px){
-:root:root .app .cal-cx .cal-cell.pas .cal-day-num{color:var(--text-dim);font-weight:500;opacity:.8}
-:root:root .app .cal-cx .cal-cell.pas .cal-tag{opacity:.62}
+:root:root .app .cal-cx .cal-cell.pas .cal-day-num{color:var(--text);font-weight:600}
 :root:root .app .cal-cx .cal-cell.fut .cal-day-num{color:var(--text);font-weight:700}
 :root:root .app .cal-cx .cal-cell.today .cal-day-num{font-weight:700}
-:root:root .app .cal-cx .cal-tag{background:color-mix(in srgb,var(--c) 13%,var(--surface));color:color-mix(in srgb,var(--c) 80%,var(--text))}
+:root:root .app .cal-cx .cal-tag{background:color-mix(in srgb,var(--c) 22%,var(--surface));color:color-mix(in srgb,var(--c) 78%,#000)}
+:root[data-theme="dark"]:root .app .cal-cx .cal-tag{background:color-mix(in srgb,var(--c) 34%,transparent);color:color-mix(in srgb,var(--c) 40%,#fff)}
 :root:root .app .cal-cx .cal-m-a .cal-cell[class*="fx-"]::after{left:50%;right:auto;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%}
 :root:root .app .cal-cx .cal-m-a .cal-cell.fut[class*="fx-in"]::after{box-shadow:inset 0 0 0 1.2px rgba(22,163,74,.7)}
 :root:root .app .cal-cx .cal-m-a .cal-cell.fut[class*="fx-out"]::after{box-shadow:inset 0 0 0 1.2px rgba(220,38,38,.65)}

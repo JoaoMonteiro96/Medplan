@@ -1,2 +1,3 @@
 0 74s letra-grande.cjs :: Tudo certo: letra maior sem nada cortado ou encostado
 0 63s iphone.cjs :: Tudo certo
+0 96s iphone-telas-novas.cjs :: Tudo certo, com 12 aviso(s) de letra

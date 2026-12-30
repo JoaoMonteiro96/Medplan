@@ -8,3 +8,4 @@
 0 7s fatura.cjs :: Tudo certo
 0 0s fechamento-mes.cjs :: Tudo certo
 0 11s folga.cjs :: Tudo certo
+0 86s fundos-print.cjs :: Tudo certo: fundos de investimento e a tela de um título só são lidos do print, sem duplicar.

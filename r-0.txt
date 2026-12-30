@@ -4,3 +4,7 @@
 0 20s avisos-arrastar.cjs :: Tudo certo
 0 17s avisos-carteira.cjs :: Tudo certo
 0 32s avisos-todos.cjs :: Tudo certo
+0 27s backup-confirma.cjs :: Tudo certo
+0 14s backup-ida-volta.cjs :: Tudo certo
+0 6s barra-iphone.cjs :: Tudo certo
+0 23s busca-papel.cjs :: Tudo certo
