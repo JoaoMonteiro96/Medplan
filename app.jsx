@@ -2616,14 +2616,20 @@ function ViaCobranca({ id, via, onMuda }) {
     </div>
   );
 }
+// 30/12/2026 (print do João): quem recebe como sócio cobra o que cai no Pix (o mesmo valor da Hoje), não o valor antes do imposto; na nota, cobra o valor da nota
+const valorCobrar = (i) => (i.forma === "socio" ? Number(i.net) || 0 : Number(i.gross) || Number(i.net) || 0);
+// mês do salário ("novembro"; com o ano, se for de outro ano)
+const mesSalario = (i) => { const m = i.marca && i.marca.t === "mensal" && /^(\d{4})-(\d{2})$/.exec(String(i.marca.ck || "")); return m ? MONTHS_PT[Number(m[2]) - 1].toLowerCase() + (m[1] !== todayStr().slice(0, 4) ? " de " + m[1] : "") : ""; };
 function mensagemCobranca(itens, tom = "cordial") {
   const dm = (it) => { const m = String(it.dateLabel || "").match(/(\d{2})\/(\d{2})/); return m ? `${m[1]}/${m[2]}` : fmtDatePt(it.dateIso).slice(0, 5); };
-  const tot = itens.reduce((a, i) => a + (Number(i.gross) || Number(i.net) || 0), 0);
+  const tot = itens.reduce((a, i) => a + valorCobrar(i), 0);
   const pl = itens.filter((i) => i.tipo === "plantao"), outros = itens.filter((i) => i.tipo !== "plantao");
   const partes = [];
   if (pl.length === 1) partes.push(`do plantão de ${dm(pl[0])}`);
   else if (pl.length > 1) { const ds = pl.map(dm); partes.push(`dos plantões de ${ds.slice(0, -1).join(", ")} e ${ds[ds.length - 1]}`); }
-  if (outros.length) partes.push(outros.length === 1 ? `de ${String(outros[0].dateLabel || "").replace(/^dia \d+ · /, "")}` : `de ${outros.length} pagamentos do mês`);
+  const ms = outros.map(mesSalario);
+  if (outros.length && ms.every(Boolean)) partes.push(`referente${itens.length > 1 ? "s" : ""} a ${outros[0].nome}, ${ms.length === 1 ? "mês de " + ms[0] : "meses de " + ms.slice(0, -1).join(", ") + " e " + ms[ms.length - 1]}`);
+  else if (outros.length) partes.push(outros.length === 1 ? `de ${String(outros[0].dateLabel || "").replace(/^dia \d+ · /, "")}` : `de ${outros.length} pagamentos do mês`);
   const um = itens.length === 1;
   // tom da mensagem (14/12/2026): cordial (o de sempre), direto ou firme; o texto continua editável
   const venc = itens.map((i) => i.dateIso).filter(Boolean).sort()[0], dias = venc ? Math.max(0, Math.round((new Date(todayStr() + "T12:00") - new Date(venc + "T12:00")) / 864e5)) : 0;
@@ -2707,7 +2713,7 @@ function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onSalvarContato, onC
       <div className="sheet cob" role="dialog" aria-modal="true" aria-label={"Cobrar " + vinculo.nome} id="cobrar-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="sheet-handle" />
         <div className="cob-h"><span className="legend-dot" style={{ background: vinculo.cor }} /><div className="sheet-title" style={{ margin: 0 }}>Cobrar {vinculo.nome}</div></div>
-        <div className="cob-lista">{itens.map((it) => <div key={it.key}><span>{it.tipo === "plantao" ? "Plantão " + (String(it.dateLabel || "").match(/\d{2}\/\d{2}/) || [""])[0] : it.dateLabel}<small>devia ter caído em {fmtDatePt(it.dateIso).slice(0, 5)}</small></span><b className="mono">{fmtBRL(Number(it.gross) || Number(it.net) || 0)}</b></div>)}</div>
+        <div className="cob-lista">{itens.map((it) => <div key={it.key}><span>{it.tipo === "plantao" ? "Plantão " + (String(it.dateLabel || "").match(/\d{2}\/\d{2}/) || [""])[0] : mesSalario(it) ? "Salário de " + mesSalario(it) : it.dateLabel}<small>devia ter caído em {fmtDatePt(it.dateIso).slice(0, 5)}</small></span><b className="mono">{fmtBRL(valorCobrar(it))}</b></div>)}</div>
         <ViaCobranca id="cob-via" via={via} onMuda={trocarVia} />
         {mail ? <div className="field"><label htmlFor="cob-mail">E-mail do financeiro</label><FoneCobranca key="e" tipo="email" id="cob-mail" salvo={vinculo.cobrarEmail || ""} nome={vinculo.nome} onSalvar={(d) => onSalvarContato && onSalvarContato(vinculo.id, { cobrarEmail: d })} onMuda={setEmail} />
           {!vinculo.cobrarEmail && <div className="field-hint">Sem e-mail, você escolhe para quem mandar no seu app de e-mail.</div>}</div>
@@ -8679,7 +8685,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .dv-orig-l.on { background: var(--surface-3, #EEF3EE); }
         .dv-orig-l > i { width: 10px; height: 10px; border-radius: 3px; } .dv-orig-l span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .dv-orig-l b { font: 700 14px Manrope, Inter, sans-serif; white-space: nowrap; } .dv-orig-l em { font: 700 14px Manrope, Inter, sans-serif; font-style: normal; text-align: right; color: var(--text-dim); }
-        .dv-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+        .dv-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; margin: 12px 0; padding: 12px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
         .dv-kpis small { display: block; font-size: 12px; color: var(--text-dim); line-height: 1.25; } .dv-kpis b { display: block; font: 700 clamp(13px, 3.6vw, 15.5px) Manrope, Inter, sans-serif; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .dv-rec { color: #0E5640; } :root[data-theme="dark"] .dv-rec { color: #86EFAC; }
         .dv-sw { display: flex; align-items: center; gap: 12px; cursor: pointer; font-size: 14px; font-weight: 600; } .dv-sw > span { flex: 1; } .dv-sw small { display: block; font-weight: 400; font-size: 12px; color: var(--text-dim); margin-top: 2px; }
@@ -11889,6 +11895,7 @@ span.pl-pt{cursor:default}
 .ve-cor{display:block;width:20px;height:20px;border-radius:50%}
 .ve-c{display:flex;flex-direction:column;gap:14px;padding:4px 14px 16px}
 .ve-c .fm2-campo>.plf-l{display:none}
+.dv-mes-s{display:flex;flex-wrap:wrap;gap:2px 14px;margin:-4px 0 14px;font-size:13px;color:var(--text-dim)}.dv-mes-s b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
 /* ===== D-FIM ===== */
 `}</style>
 
