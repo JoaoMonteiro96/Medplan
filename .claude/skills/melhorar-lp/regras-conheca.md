@@ -48,5 +48,6 @@ Resumo para os comandos `/lp-*` e `/melhorar-lp`. Se algo aqui for diferente do 
 ## Aprovado em 26/12/2026 (4ª rodada, no ar)
 
 - Abertura que responde ao toque (dois hospitais pagaram, um boleto; o caixa muda).
+- Fotos com o visual novo do app (30/12/2026): na abertura a Hoje aparece um pouco rolada, com o saldo logo abaixo da barra, para o botão "Caiu na conta" caber na primeira tela do iPhone. Refazer as fotos sempre que o app mudar de cara.
 - Teste com Lançar, Cobrar e Investir; os mesmos hospitais e valores na página inteira.
 - Cadastro só com nome, e-mail e senha, além do Google.

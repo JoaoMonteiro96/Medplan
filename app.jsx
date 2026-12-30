@@ -11770,6 +11770,8 @@ button.sd-ev{cursor:pointer}
 .sb-leg .sb-sem{font:700 12px/1 Inter,sans-serif}
 .sb-leg .in.fp::before{background:rgba(46,148,86,.3)}.sb-leg .out.fp::before{background:rgba(239,100,97,.3)}
 @media (max-width:360px){.sb-leg.lido{gap:10px;row-gap:6px}}
+/* --- 30/12/2026: com a tela rolada, a barra troca "Sallos" pelo nome da tela; de 390 a 460 px o mês inteiro ("Dezembro") cortava nome comprido ("Investim..."). Rolou, o mês fica curto ("Dez") --- */
+@media (min-width:390px) and (max-width:460px){:root:root .app.app .topwrap.rolou .month-pill .mp-m{display:none!important}:root:root .app.app .topwrap.rolou .month-pill .mp-c{display:inline!important}}
 /* ===== D-FIM ===== */
 `}</style>
 

@@ -33,9 +33,9 @@ DONOS = [
 
 # Abertura (26/12/2026): três toques na Hoje, os dois hospitais que pagaram e o boleto. A pessoa só marca; o app faz a conta.
 ABERTURA = ([
- ('O Hospital Central pagou?', 'Toque em Sim.'),
- ('E a UPA Norte?', 'Toque em Sim.'),
- ('E o boleto da escola?', 'Toque em Sim.'),
+ ('O Hospital Central pagou?', 'Toque em Caiu na conta.'),
+ ('E a UPA Norte?', 'Toque em Caiu na conta.'),
+ ('E o boleto da escola?', 'Toque em Paguei.'),
 ], ('O Sallos fez a conta.', 'Entrou R$ 5.440.<br>Saiu R$ 2.900.<br>Você só marcou.', 'E quem não pagou?'))
 
 # "Teste agora": três etapas que continuam a história da abertura (lançar, cobrar quem não pagou, investir), em telas do app de verdade.
@@ -59,7 +59,7 @@ ETAPAS = [
  ('Investir', 'Veja para onde foi a sobra', [
   ('Investiu este mês?', 'Toque em Mais.'),
   ('Investimentos', 'Toque para abrir.'),
-  ('Sua carteira', 'Toque em Novo investimento.'),
+  ('Sua carteira', 'Toque em Novo.'),
   ('Quanto foi?', 'Toque para colocar R$ 4.000.'),
   ('Confira e salve', 'Toque em Salvar compra.'),
   ('Entrou na carteira', 'Volte para Hoje e veja o caixa.'),

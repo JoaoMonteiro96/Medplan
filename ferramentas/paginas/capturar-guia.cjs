@@ -19,9 +19,10 @@ const LIMPA = '#splash,.aviso{display:none!important}*,*::before,*::after{animat
   const telas = [], grupos = []; let g;
   // o número do caixa (Hoje e Contas) e do patrimônio de cada tela: a página faz ele contar por cima da foto
   const foto = async () => { await p.waitForTimeout(900); const i = telas.length; await p.screenshot({ path: path.join(OUT, `g-${String(i).padStart(2, '0')}.png`) });
-    telas.push(await p.evaluate(() => { for (const [k, q] of [['hoje', '#hoje-saldo b'], ['contas', '[data-cx="livre"] .mono, [data-cx="livre"] b'], ['invest', '.pat-v']]) { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length && /R\$/.test(x.innerText)); if (!e || document.querySelector('.dk-sheet, .sheet-backdrop')) continue;
-      const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(), c = getComputedStyle(e); if (r.top < 60 || r.bottom > 760) continue;
-      return { k, r: [r.x, r.y, r.width, r.height].map((x) => Math.round(x * 10) / 10), v: Number(e.innerText.replace(/,\d\d/, '').replace(/[^0-9−-]/g, '').replace('−', '-')), txt: e.innerText, s: parseFloat(c.fontSize), p: c.fontWeight, c: c.color, l: c.letterSpacing, f: c.fontFamily.slice(0, 20) }; } return null; })); return i; };
+    telas.push(await p.evaluate(() => { for (const [k, q] of [['hoje', '#hoje-saldo b'], ['contas', '[data-cx="livre"] .mono, [data-cx="livre"] b'], ['invest', '.pat-v'], ['invest', '.cl-tot > b']]) { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length && /R\$/.test(x.innerText)); if (!e || document.querySelector('.dk-sheet, .sheet-backdrop')) continue;
+      const g = document.createRange(); g.selectNodeContents(e); const rs = e.querySelector('.rs'); // o "R$" pequeno fica na foto: o número que conta começa depois dele
+        if (rs) { const t = rs.nextSibling; if (t && t.nodeType === 3) g.setStart(t, /^\s/.test(t.data) ? 1 : 0); else g.setStartAfter(rs); } const r = g.getBoundingClientRect(), c = getComputedStyle(e); if (r.top < 60 || r.bottom > 760) continue;
+      return { k, r: [r.x, r.y, r.width, r.height].map((x) => Math.round(x * 10) / 10), v: Number(e.innerText.replace(/,\d\d/, '').replace(/[^0-9−-]/g, '').replace('−', '-')), txt: e.innerText, m: rs ? 1 : 0, s: parseFloat(c.fontSize), p: c.fontWeight, c: c.color, l: c.letterSpacing, f: c.fontFamily.slice(0, 20) }; } return null; })); return i; };
   let mesma = false; // a etapa começa na mesma tela em que a outra terminou
   const grupo = async (nome, igual) => { mesma = !!igual; g = { nome, telas: [], pts: [] }; grupos.push(g); };
   const passo = async (sel, antes) => { if (mesma) { g.telas.push(telas.length - 1); mesma = false; } else g.telas.push(await foto()); if (!sel) return;
@@ -32,8 +33,11 @@ const LIMPA = '#splash,.aviso{display:none!important}*,*::before,*::after{animat
     await grupo('lancar'); await irPara(p, 'calendario'); await p.waitForTimeout(700);
     await passo('.dk-novo'); await passo('[data-add="plantao"]'); await p.waitForSelector('#lancar-sheet'); await passo('#lancar-sheet [data-local="UPA Norte"]'); await passo('[data-turno="SN"]');
     await passo('.lz-dias [data-dia="2026-12-26"]'); await passo('.lz-dias [data-dia="2026-12-27"]'); await passo('#lz-ir'); await passo(null);
-    await abre(D); await grupo('abertura'); await irPara(p, 'inicio'); await p.evaluate(() => scrollTo(0, 0));
-    for (let i = 0; i < 3; i++) await passo('.hj-perg .hj-bt.v'); await passo(null);
+    await abre(D); await grupo('abertura'); await irPara(p, 'inicio');
+    // a Hoje um pouco rolada (30/12/2026): no visual novo o botão "Caiu na conta" fica mais embaixo, e com a tela no começo o lugar do toque
+    // ficava fora da primeira tela da página no iPhone (390 x 664). Rolada, o saldo fica logo abaixo da barra e o botão no meio do celular.
+    const sobe = async () => { await p.evaluate(() => scrollTo(0, 104)); await p.waitForTimeout(350); };
+    for (let i = 0; i < 3; i++) { await sobe(); await passo('.hj-perg .hj-bt.v'); } await sobe(); await passo(null);
     await abre(D2); await grupo('cobrar'); await irPara(p, 'calendario'); await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim() === 'Recebimentos').click()); await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 0));
     await passo('.pl-cob', async () => { await p.evaluate(() => [...document.querySelectorAll('.pl-cob')].find((x) => x.getClientRects().length).click()); await p.waitForTimeout(700); await p.evaluate(() => document.activeElement && document.activeElement.blur()); });
     await passo('#cob-enviar', async () => {}); { const [x, y, w, h] = g.pts[1], t = await p.evaluate(() => Math.round(document.querySelector('#cob-txt').getBoundingClientRect().y)); g.pts[1] = [x, t, w, y + h - t]; } // a mensagem fica acesa junto com o botão
