@@ -2405,7 +2405,7 @@ const AJUDA = [
   { t: 1, q: "Como lanço um plantão?", r: "Toque no + e em Plantão, escolha o hospital, o turno e os dias e toque em Lançar. No hospital novo, o botão é Continuar: escreva quanto ele paga e em que dia, e aí sim Lançar. Se o plantão se repete, marque em Repete.", ir: "calendario", k: "apagar modelo segurar escala semanal quinzenal hospital novo" },
   { t: 1, q: "Como instalo no celular?", r: "São 3 passos, sem loja de aplicativos. Escolha Safari ou Google, o que você usa no seu aparelho.", instalar: true, k: "iphone android ícone tela de início aplicativo baixar safari google" },
   { t: 1, q: "Como mudo ou apago um plantão?", r: "Na Agenda, toque no dia e no nome do hospital para mudar. Para apagar, arraste o plantão para a esquerda (no computador, clique nele e em Apagar este plantão).", ir: "calendario", k: "excluir tirar cor sigla turno" },
-  { t: 1, q: "O dinheiro caiu. Onde marco?", r: "Na Hoje, toque em Sim em Caiu na conta?, ou em Recebi, nos Recebimentos. Caiu um valor diferente? Toque em Outro valor? no aviso.", ir: "faturamento", k: "recebido pagou menos" },
+  { t: 1, q: "O dinheiro caiu. Onde marco?", r: "Na Hoje, toque em Sim em Caiu na conta?, ou em Recebi, nos Recebimentos: o Recebi do hospital marca o total; toque no nome dele para marcar um plantão só. Caiu um valor diferente? Toque em Outro valor? no aviso.", ir: "faturamento", k: "recebido pagou menos" },
   { t: 1, q: "Como cobro um hospital que atrasou?", r: "Toque em Cobrar, no recebimento atrasado. A mensagem abre pronta no WhatsApp ou no e-mail.", ir: "deve", k: "quem me deve atraso financeiro contato" },
   { t: 1, q: "Como lanço uma conta ou um gasto?", r: "Toque no + e em Despesa. Se é uma conta fixa, marque Todo mês e ela volta sozinha.", ir: "despesas", k: "despesa aluguel recibo nota" },
   { t: 1, q: "Dá para lançar falando?", r: "Dá. Segure o botão + e diga, por exemplo: peguei um plantão sexta na UPA Norte. Você confere antes de salvar.", k: "voz voice microfone perguntar" },
@@ -11788,6 +11788,44 @@ button.sd-ev{cursor:pointer}
 :root .app #dia-rapido .dia-rap-b.outro b{display:block;white-space:nowrap;text-overflow:ellipsis}
 :root .app #dia-rapido .dia-rap-b.outro>svg{color:var(--verde-t)}
 :root .app #dia-rapido .dia-rap-b.outro:hover{background:color-mix(in srgb,#15803D 8%,var(--surface-2))}
+/* --- 30/12/2026: Recebimentos numa lista só, separada por tipo (pedido do João): cabeçalho de cada tipo com o total, todas as linhas iguais, o hospital abre e mostra cada plantão, e dois botões no pé --- */
+.rc-sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:20px 0 8px;border-bottom:1px solid var(--hair);font-size:13px;font-weight:600;color:var(--text-dim)}
+.rc-sec:first-child .rc-sec-h{padding-top:2px}
+.rc-sec-h em{font-style:normal;font-weight:500}
+.rc-sec-h b{font:600 14px/1 Manrope,Inter,sans-serif;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+:root .app .av-h.rc-ic{background:var(--surface-2);color:var(--text-dim);box-shadow:inset 0 0 0 1px var(--border)}
+:root .app .av-h.rc-ic.dv{background:color-mix(in srgb,#15803D 11%,var(--surface));color:var(--verde-t);box-shadow:none}
+:root .app .av-h.rc-ic svg{color:inherit}
+:root .app .pl-grp .pl-t b svg{display:inline-block;vertical-align:-2px;margin-left:1px;color:var(--text-dim);transition:transform .18s}
+:root .app .pl-grp.aberta .pl-t b svg{transform:rotate(180deg)}
+:root .app span.pl-t{cursor:default}
+:root .app .pl-ok.fixo{cursor:default}
+.pl-partes{margin:0 0 10px;padding:2px 12px 4px;border-radius:14px;background:var(--surface-2)}
+.pl-parte{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:12px;min-height:48px;padding:4px 0;border-top:1px solid var(--hair)}
+.pl-partes>.pl-parte:first-child{border-top:0}
+.pl-pt{background:none;border:0;padding:0;margin:0;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0}
+span.pl-pt{cursor:default}
+.pl-pt b{display:block;font-size:13px;font-weight:600;line-height:1.3}
+.pl-t small .pl-l{display:block;white-space:nowrap}
+@media (min-width:721px){.pl-t small .pl-l{display:inline}.pl-t small .pl-l + .pl-l::before{content:" · "}}
+.pl-pt small{display:block;font-size:12px;line-height:1.3;color:var(--text-dim)}.pl-pt small em{font-style:normal}
+.pl-parte>b{font-size:13px;font-weight:600;white-space:nowrap}
+:root .app .pl-parte .pl-rb,:root .app .pl-parte .pl-ok{grid-column:auto;grid-row:auto;min-width:0;min-height:40px;font-size:12px}
+:root .app .pl-parte .pl-rb{padding:0 12px;min-height:32px;margin:4px 0}
+:root .app .pl-parte .pl-ok{padding:0}
+:root .app .pl-parte .pl-prev{grid-column:auto;grid-row:auto}
+:root .app .pl-partes .pl-ed{margin:4px 0 10px}
+:root .app .pl-partes .pl-apagar{margin:6px 0 4px;text-align:left}
+:root .app .fz-add-wrap.rc-pe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-left:0;margin-right:0;padding:16px 0 4px;border-top:0}
+:root .app .fz-add-wrap.rc-pe.um{grid-template-columns:minmax(0,1fr)}
+:root .app .rc-pe>.fz-add{justify-content:center;gap:7px;width:auto;min-height:46px;padding:0 12px;border:0;border-radius:14px;background:var(--surface-2);color:var(--text);font-size:14px;font-weight:600;text-align:center}
+:root .app .rc-pe>.fz-add span{flex:none}
+:root .app .rc-pe>.fz-add.fz-add-main{background:#15803D;color:#fff}
+:root .app .rc-pe>.fz-add.fz-add-main svg{color:#fff}
+:root .app .rc-pe>.fz-add[aria-expanded="true"]{box-shadow:inset 0 0 0 1.5px var(--verde-t)}
+:root .app .rc-pe>.fz-ed{grid-column:1 / -1;margin:0}
+@media (min-width:721px){:root .app .fz-add-wrap.rc-pe{grid-template-columns:repeat(2,minmax(0,220px))}}
+:root .app .rc-card .fz-add-wrap.rc-pe{padding:16px 13px 6px}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -12519,7 +12557,7 @@ function FaturamentoTab({
   const gv = useGv();
   const siglasPl = useMemo(() => siglasDe(vinculos), [vinculos]);
   const [editKey, setEditKey] = useState(null);
-  const [addOpen, setAddOpen] = useState(vinculos.length === 0 ? "vinculo" : null);
+  const [addOpen, setAddOpen] = useState(null);
   const fechar = () => setEditKey(null);
   const encerraV = (x) => x.startMonth && monthKey > x.startMonth;
   const confirmaVinculo = (v) => { if (window.confirm(v.tipo === "mensal" && encerraV(v) ? `Encerrar "${v.nome}" a partir de ${mesRotulo(monthKey)}? Os meses anteriores continuam como estão.` : `Excluir "${v.nome}"? Os plantões dele também serão apagados, inclusive os já recebidos.`)) { removeVinculo(v.id, monthKey); fechar(); } };
@@ -12536,10 +12574,6 @@ function FaturamentoTab({
   };
   const vincNoMes = new Set(monthIncomeItems.map((i) => i.vinculoId).filter(Boolean));
   const extraNoMes = new Set(monthIncomeItems.filter((i) => i.ref && i.ref.t === "extra").map((i) => i.ref.id));
-  const outros = [...vinculos.filter((v) => !vincNoMes.has(v.id)).map((v) => ({ k: "v-" + v.id, nome: v.nome, cor: v.cor, sub: v.tipo === "mensal" ? "cargo fixo" : "local de plantão", ed: () => editorVinculo(v) })),
-    ...extraRecurringIncomes.filter((e) => !extraNoMes.has(e.id)).map((e) => ({ k: "e-" + e.id, nome: e.description, cor: SLATE, sub: "receita recorrente", ed: () => editorExtra(e) }))];
-  const gavetas = outros.length ? [["outros", `Outros hospitais e receitas (${outros.length})`]] : [];
-  const sorted = [...monthIncomeItems].sort((a, b) => a.tipo === b.tipo ? 0 : (a.tipo === "plantao" ? -1 : 1));
   // "05/11 · qui" (e "paga em 05/12" quando o pagamento é depois)
   const rotuloPlantao = (it) => {
     const m = String(it.dateLabel || "").match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?/); if (!m) return it.dateLabel;
@@ -12549,131 +12583,131 @@ function FaturamentoTab({
     const paga = String(it.dateLabel).match(/paga em (\d{2}\/\d{2})/);
     return `${m[1]}/${m[2]} · ${sem}${paga ? " · paga em " + paga[1] : ""}`;
   };
-  // lançamentos separados por hospital / vínculo, cada um numa caixa que abre e fecha
   const [abertos, setAbertos] = useState({});
-  const grupos = (() => {
-    const m = new Map();
-    sorted.forEach((it) => {
-      const k = it.vinculoId ? "v-" + it.vinculoId : it.ref && it.ref.t === "extra" ? "e-" + it.ref.id : it.ref && it.ref.t === "avulsa" ? "avulsas" : "o-" + it.nome;
-      const v = it.vinculoId ? vinculos.find((x) => x.id === it.vinculoId) : null;
-      const nome = v ? v.nome : k === "avulsas" ? "Receitas extras" : String(it.nome || "").split(" · ")[0];
-      if (!m.has(k)) m.set(k, { key: k, nome, cor: it.cor, itens: [], net: 0, plantoes: 0 });
-      const g = m.get(k); g.itens.push(it); g.net += it.net; if (it.tipo === "plantao") g.plantoes += 1;
-    });
-    const arr = [...m.values()];
-    arr.forEach((g) => g.itens.sort((a, b) => String(a.dateIso || "").localeCompare(String(b.dateIso || ""))));
-    return arr.sort((a, b) => b.plantoes - a.plantoes || b.net - a.net);
-  })();
-  // o que já devia ter caído e ainda não foi marcado: um toque para confirmar
-  const [verTodosConf, setVerTodosConf] = useState(false);
   const hojeIso = todayStr();
-  const aConfirmar = (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).concat(monthIncomeItems.filter((i) => !i.recebido)).sort((a, b) => String(a.dateIso || "").localeCompare(String(b.dateIso || "")));
-  const confirmar = aConfirmar.length > 0 && (
-    <div className="card conf-card" id="fat-confirmar">
-      <div className="conf-head"><div><h3 className="card-title">Caiu na conta?</h3><span className="card-note">{(() => { const at = aConfirmar.filter((i) => String(i.dateIso || "") < hojeIso).length; const tot = aConfirmar.length === 1 ? "1 a receber" : aConfirmar.length + " a receber"; return at ? `${tot}, ${at} com a data já passada` : `${tot} em ${MONTHS_PT[viewMonth].toLowerCase()}`; })()}</span></div>
-        {aConfirmar.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos" onClick={() => { const lista = [...aConfirmar]; lista.forEach((x) => x.toggle(true)); registrarUso("_a:recebi"); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Recebi todos</button>}</div>
-      <div className="conf-list">
-        {(verTodosConf ? aConfirmar : aConfirmar.slice(0, 5)).map((it) => (
-          <div key={it.key} className={`conf-it ${onCobrar && it.vinculoId && String(it.dateIso || "") < hojeIso ? "tem-cob" : ""}`}>
-            <span className="legend-dot" style={{ background: it.cor }} />
-            <span className="conf-t"><b>{String(it.nome || "").split(" · ")[0]}</b><small>{it.tipo === "plantao" ? rotuloPlantao(it) : it.dateLabel}{String(it.dateIso || "") < hojeIso ? (emCalma(it.dateIso, hojeIso) ? " · era para cair " + fmtDatePt(it.dateIso).slice(0, 5) : <em className="conf-atr"> · atrasado</em>) : null}</small></span>
-            <b className="mono conf-v">{fmtBRL(it.net)}</b>
-            <span className="conf-bts">
-              {onCobrar && it.vinculoId && String(it.dateIso || "") < hojeIso && <button type="button" className="conf-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
-              <button type="button" className="conf-ok" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}><IconCheck size={15} color="#fff" /> Recebi</button>
-            </span>
-          </div>
-        ))}
-      </div>
-      {aConfirmar.length > 5 && <button type="button" className="link-btn conf-mais" onClick={() => setVerTodosConf(!verTodosConf)}>{verTodosConf ? "Mostrar menos" : `Ver mais ${aConfirmar.length - 5}`}</button>}
-    </div>
-  );
-  // lançamentos de todo mês (cargo fixo e receitas que se repetem) ficam juntos numa gaveta que abre e fecha
-  const ehFixo = (g) => g.plantoes === 0 && (g.key.startsWith("v-") || g.key.startsWith("e-"));
-  const fixos = grupos.filter(ehFixo), semFixos = grupos.filter((g) => !ehFixo(g));
   const rotuloCurto = (it) => { const p = String(it.dateLabel || "").split(" · "); return p.filter((x, i) => i === 0 || /^ref\./.test(x)).join(" · ") || it.nome; };
-  const caixaGrupo = (g) => {
-              const aberto = !!abertos[g.key], pend = g.itens.filter((x) => !x.recebido);
-              return (
-                <div key={g.key} className={`fg ${aberto ? "open" : ""}`} data-grupo={g.nome}>
-                  <button type="button" className="fg-h" aria-expanded={aberto} onClick={() => setAbertos((o) => ({ ...o, [g.key]: !o[g.key] }))}>
-                    <span className="legend-dot" style={{ background: g.cor }} />
-                    <span className="fg-t"><b>{g.nome}</b><small>{g.plantoes ? `${g.plantoes} ${g.plantoes === 1 ? "plantão" : "plantões"}` : g.itens.length === 1 ? (g.itens[0].tipo === "avulsa" ? g.itens[0].dateLabel || "" : rotuloCurto(g.itens[0]) + (FORMA_CURTA[g.itens[0].forma] ? " · " + FORMA_CURTA[g.itens[0].forma] : "")) : `${g.itens.length} lançamentos`}</small></span>
-                    <span className="fg-vc"><span className="fg-v"><b className="mono">{fmtBRL(g.net)}</b><small className={pend.length ? "pend" : "ok"}>{pend.length ? `${pend.length} a receber` : "tudo recebido"}</small></span><IconChevronDown size={18} color="#8FA3A0" /></span>
-                  </button>
-                  {aberto && (
-                    <div className="fg-body">
-                      {pend.length > 1 && <button type="button" className="link-btn fg-todos" onClick={() => { const lista = [...pend]; lista.forEach((x) => x.toggle(true)); registrarUso("_a:recebi"); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>Marcar os {pend.length} como recebidos</button>}
-                      <table className="tbl tbl-fat">
-                        <thead><tr><th>Data</th><th className="hide-sm">Detalhe</th><th className="num hide-sm">Bruto</th><th className="num">Líquido</th><th>Status</th><th /></tr></thead>
-                        <tbody>
-                          {g.itens.map((it) => (
-                  <React.Fragment key={it.key}>
-                  <tr className={editKey === it.key ? "fz-aberta" : ""}>
-                    <td className="grow"><span className="fg-item"><b>{it.tipo === "plantao" ? rotuloPlantao(it) : it.tipo === "avulsa" ? it.dateLabel || it.nome : rotuloCurto(it)}</b></span></td>
-                    <td className="hide-sm">{it.dateLabel}{it.tipo !== "plantao" && !/ref\./.test(it.dateLabel) ? (it.tipo === "mensal" ? "" : "") : ""}</td>
-                    <td className="num mono hide-sm">{fmtBRL(it.gross)}</td>
-                    <td className="num mono">{fmtBRL(it.net)}{it.gross - it.net > 0.5 && <small className="show-sm fat-bruto">bruto {fmtBRL(it.gross)}</small>}</td>
-                    <td><button className={`badge ${it.recebido ? "badge-paid" : "badge-pending"}`} onClick={it.toggle}>{it.recebido ? "Recebido" : "Pendente"}</button></td>
-                    <td className="num"><button type="button" className={`fz-pen ${editKey === it.key ? "on" : ""}`} aria-label={"Editar " + it.nome} aria-expanded={editKey === it.key} onClick={() => setEditKey(editKey === it.key ? null : it.key)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button></td>
-                  </tr>
-                  {editKey === it.key && <tr className="fz-row"><td colSpan={6}><div className="fz-ed">{editor(it)}</div></td></tr>}
-                  </React.Fragment>
-                          ))}
-                        </tbody>
-                      </table>
-                      {g.plantoes > 0 && g.key.startsWith("v-") && onApagarPlantoes && <button type="button" className="link-btn fg-apagar" data-apagar-pl={g.nome} onClick={() => onApagarPlantoes(g.key.slice(2))}><IconTrash size={14} />Apagar plantões de {g.nome}</button>}
-                    </div>
-                  )}
-                </div>
-              );
-  };
-  // plantões um por linha, em ordem de data, com filtro por hospital (12/12/2026); o resto continua em gavetas
-  const [filtroPl, setFiltroPl] = useState(""), [verPl, setVerPl] = useState(false);
-  const ehTrab = (g) => g.plantoes > 0 || g.key.startsWith("v-");
-  const gruposPl = grupos.filter(ehTrab), gruposOutros = semFixos.filter((g) => !ehTrab(g)), fixosOutros = fixos.filter((g) => !ehTrab(g));
-  const soPl = gruposPl.every((g) => g.plantoes > 0), soCargo = gruposPl.every((g) => g.plantoes === 0);
-  const diaPl = (it) => { const m = String(it.dateLabel || "").match(/(\d{2})\/(\d{2})(?:\/(\d{4}))?/); return m ? `${m[3] || String(it.dateIso || "").slice(0, 4)}-${m[2]}-${m[1]}` : String(it.dateIso || ""); };
-  const grupoPlSel = gruposPl.find((g) => g.key === filtroPl) || null;
-  // uma lista só (12/12/2026): o que falta receber vem primeiro (atrasados de meses anteriores no topo), depois os recebidos; "Caiu na conta?" ficou só na Hoje
-  const antPl = grupoPlSel ? [] : (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).map((it) => ({ it, g: { nome: String(it.nome || "").split(" · ")[0], cor: it.cor }, ant: true }));
-  // 26/12/2026: uma linha por pagamento do hospital, com a soma e quantos plantões; para mexer num plantão, a Agenda
-  const feitoPl = (it) => jaTrabalhado(it, hojeIso); // pagamento com plantão que ainda vai acontecer não tem Recebi na linha
-  const linhasPl = (() => { const junta = (l) => { const de = new Map(l.map((x) => [x.it.key, x])); return juntarPag(l.map((x) => x.it)).map((it) => ({ ...de.get(it.partes ? it.partes[0].key : it.key), it })); };
-    return junta(antPl).concat(junta((grupoPlSel ? [grupoPlSel] : gruposPl).flatMap((g) => g.itens.map((it) => ({ it, g }))))); })().sort((a, b) => (a.it.recebido ? 1 : 0) - (b.it.recebido ? 1 : 0) || (a.it.recebido ? diaPl(a.it).localeCompare(diaPl(b.it)) : String(a.it.dateIso || "").localeCompare(String(b.it.dateIso || ""))));
-  const pendPl = linhasPl.filter((x) => !x.it.recebido);
-  const pendHoje = pendPl.filter((x) => !x.it.dateIso || x.it.dateIso <= todayStr()); // só o que já era para ter caído
+  // 30/12/2026 (pedido do João: "receitas extras, dividendos, os locais em que você dá plantão... fica confuso"): uma lista só, separada por tipo
+  // (Plantões, Cargos fixos, Receitas extras, Dividendos), com todas as linhas no mesmo formato. Cada hospital é uma linha com o total do mês e o
+  // "Recebi" do total; tocar no nome abre os plantões, cada um com o seu Recebi ("por plantão ou total; habitualmente é o total").
+  // Vale sobre o "não abre mais a lista de plantões" de 26/12 e sobre as gavetas de "Outros recebimentos".
+  const feitoPl = (it) => jaTrabalhado(it, hojeIso); // plantão que ainda vai acontecer não tem Recebi na linha
   const atrasadoPl = (it) => !it.recebido && String(it.dateIso || "") < hojeIso;
-  const listaPlantoes = gruposPl.length > 0 && (
-    <div className="pl-bloco" id="fat-plantoes">
-      {gruposPl.length > 1 && (
-        <div className="pl-chips" role="group" aria-label="Filtrar por hospital">
-          <button type="button" className={`chip sm ${!grupoPlSel ? "active" : ""}`} aria-pressed={!grupoPlSel} onClick={() => { setFiltroPl(""); setVerPl(false); }}>Todos</button>
-          {gruposPl.map((g) => <button key={g.key} type="button" data-pl-filtro={g.nome} className={`chip sm ${grupoPlSel === g ? "active" : ""}`} aria-pressed={grupoPlSel === g} onClick={() => { setFiltroPl(grupoPlSel === g ? "" : g.key); setVerPl(false); }}><span className="legend-dot" style={{ background: g.cor }} />{g.nome} {g.itens.length > 0 && g.itens.every((i) => i.recebido) ? <IconCheck size={13} color="var(--verde-t)" aria-label="tudo recebido" /> : <em>{g.itens.length}</em>}</button>)}
-        </div>
-      )}
-      {grupoPlSel && pendPl.length === 0 && linhasPl.length > 0 && <div className="pl-emdia" id="pl-em-dia"><IconCheck size={16} color="var(--verde-t)" /><span><b>{grupoPlSel.nome}</b>: tudo recebido</span></div>}
-      <div className="pl-lista">
-        {(verPl ? linhasPl : linhasPl.slice(0, Math.max(8, pendPl.length))).map(({ it, g, ant }) => (
-          <React.Fragment key={(ant ? "ant-" : "") + it.key}>
-            <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""} ${atrasadoPl(it) && onCobrar && it.vinculoId ? "tem-cob" : ""}`} data-grupo={g.nome}>
-              <Av cor={it.cor} sigla={it.vinculoId ? siglasPl[it.vinculoId] : ""} nome={g.nome} />
-              {((tx0) => (it.partes ? <span className="pl-t">{tx0}</span> : <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}>{tx0}</button>))((() => { const atr = !atrasadoPl(it) ? null : emCalma(it.dateIso, hojeIso) ? " · era para cair " + fmtDatePt(it.dateIso).slice(0, 5) : <em className="conf-atr"> · atrasado</em>; if (it.tipo !== "plantao") return <><b>{g.nome}</b><small>{ant ? it.dateLabel : rotuloCurto(it)}{atr}</small></>; const tx = pagTxt(it), i = tx.indexOf(" · atrasado desde"); return <><b>{g.nome}</b><small className="quebra">{i > 0 ? tx.slice(0, i) : tx}{i > 0 ? <em className="conf-atr">{tx.slice(i)}</em> : null}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}</small></>; })())}
-              {onCobrar && it.vinculoId && atrasadoPl(it) && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
-              <b className="mono pl-v">{fmtBRL(it.net)}</b>
-              {it.recebido
-                ? <button type="button" className="pl-ok" onClick={it.toggle} aria-label={"Desmarcar " + it.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>
-                : feitoPl(it) ? <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>}
-            </div>
-            {!it.partes && editKey === it.key && <div className="fz-ed pl-ed">{editor(it)}</div>}
-          </React.Fragment>
-        ))}
+  const todosItens = (atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key)).map((it) => ({ it, ant: true })).concat(monthIncomeItems.map((it) => ({ it, ant: false })));
+  const tipoDe = (it) => (it.tipo === "plantao" ? "pl" : it.vinculoId ? "cg" : it.tipo === "provento" ? "dv" : "ex");
+  const ordemPend = (a, b) => (a.it.recebido ? 1 : 0) - (b.it.recebido ? 1 : 0) || String(a.it.dateIso || "").localeCompare(String(b.it.dateIso || ""));
+  const doTipo = (t) => todosItens.filter((x) => tipoDe(x.it) === t).sort(ordemPend);
+  const somaNet = (l) => l.reduce((a, x) => a + (Number(x.net) || 0), 0);
+  const hospitais = (() => {
+    const m = new Map();
+    doTipo("pl").forEach(({ it }) => { const k = it.vinculoId || "n-" + it.nome; if (!m.has(k)) m.set(k, { k, vid: it.vinculoId || "", nome: String(it.nome || "").split(" · ")[0], cor: it.cor, itens: [] }); m.get(k).itens.push(it); });
+    return [...m.values()].map((g) => { const itens = [...g.itens].sort((x, y) => String(x.trab || x.dateIso || "").localeCompare(String(y.trab || y.dateIso || ""))), pend = itens.filter((x) => !x.recebido).sort((x, y) => String(x.dateIso || "").localeCompare(String(y.dateIso || ""))); return { ...g, itens, pend, tarde: pend.filter(atrasadoPl), net: somaNet(itens) }; })
+      .sort((x, y) => (y.tarde.length ? 1 : 0) - (x.tarde.length ? 1 : 0) || (y.pend.length ? 1 : 0) - (x.pend.length ? 1 : 0) || (x.pend.length ? String(x.pend[0].dateIso || "").localeCompare(String(y.pend[0].dateIso || "")) : 0) || y.net - x.net);
+  })();
+  const cargosL = doTipo("cg"), extrasL = doTipo("ex"), divL = doTipo("dv").map((x) => x.it).sort((x, y) => String(x.dateIso || "").localeCompare(String(y.dateIso || "")));
+  // o que falta receber, contado como a pessoa vê: um pagamento por hospital
+  const pendItens = todosItens.map((x) => x.it).filter((it) => !it.recebido), nPend = juntarPag(pendItens).length;
+  const pendHoje = pendItens.filter((it) => feitoPl(it) && (!it.dateIso || it.dateIso <= hojeIso)), nPendHoje = juntarPag(pendHoje).length; // só o que já era para ter caído
+  // "Recebi" de vários plantões de uma vez: quando são um pagamento só (mesmo hospital, mesmo mês), vale o aviso com "Outro valor?" e Desfazer
+  const marcarJuntos = (l, nome) => {
+    const j = juntarPag(l, { sempre: l.length > 1 });
+    if (j.length === 1) { j[0].toggle(); return; }
+    const era = !!l[0].recebido; l.forEach((x) => x.toggle(true)); if (!era) registrarUso("_a:recebi"); vibrar([8, 40, 12]);
+    avisar(`${nome}: ${l.length} plantões ${era ? "desmarcados" : "recebidos"}`, () => l.forEach((x) => x.toggle(true)));
+  };
+  const SEM_C = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const quandoCai = (it) => { const a = String(it.dateIso || ""), dm = fmtDatePt(a).slice(0, 5); return a === hojeIso ? "cai hoje" : a < hojeIso ? (emCalma(a, hojeIso) ? "era para cair " + dm : "atrasado desde " + dm) : "cai " + dm; };
+  const comAtraso = (base, fim) => <>{base}{fim ? (/atrasad/.test(fim) ? <em className="conf-atr"> · {fim}</em> : " · " + fim) : null}</>;
+  const estado = (it) => (it.tipo === "provento" ? <span className="pl-ok fixo"><IconCheck size={13} color="currentColor" /> recebido</span>
+    : it.recebido ? <button type="button" className="pl-ok" onClick={it.toggle} aria-label={"Desmarcar " + it.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>
+    : feitoPl(it) ? <button type="button" className="pl-rb" onClick={it.toggle} aria-label={"Marcar " + it.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>);
+  const avHosp = (it, nome) => <Av cor={it.cor} sigla={it.vinculoId ? siglasPl[it.vinculoId] : ""} nome={nome} />;
+  const avIcone = (tipo) => <span className={"av-h rc-ic " + tipo} aria-hidden="true">{tipo === "dv" ? <IconTrending size={18} /> : <IconArrowIn size={18} />}</span>;
+  // uma linha: selo, nome, quando, valor e Recebi; tocar no nome abre a edição
+  const linha = (it, { nome, sub, av, ant, fixo }) => (
+    <React.Fragment key={(ant ? "ant-" : "") + it.key}>
+      <div className={`pl-it ${editKey === it.key ? "aberta" : ""} ${atrasadoPl(it) ? "atr" : ""} ${atrasadoPl(it) && onCobrar && it.vinculoId ? "tem-cob" : ""}`} data-grupo={nome}>
+        {av}
+        {fixo ? <span className="pl-t"><b>{nome}</b><small className="quebra">{sub}</small></span>
+          : <button type="button" className="pl-t" aria-expanded={editKey === it.key} aria-label={"Editar " + it.nome} onClick={() => setEditKey(editKey === it.key ? null : it.key)}><b>{nome}</b><small className="quebra">{sub}</small></button>}
+        {onCobrar && it.vinculoId && atrasadoPl(it) && <button type="button" className="pl-cob" onClick={() => onCobrar(it.vinculoId)} aria-label={"Cobrar " + it.nome}>Cobrar</button>}
+        <b className="mono pl-v">{fmtBRL(it.net)}</b>
+        {estado(it)}
       </div>
-      {linhasPl.length > Math.max(8, pendPl.length) && <button type="button" className="link-btn pl-mais" onClick={() => setVerPl(!verPl)}>{verPl ? "Mostrar menos" : `Ver mais ${linhasPl.length - Math.max(8, pendPl.length)}`}</button>}
-      {grupoPlSel && grupoPlSel.plantoes > 0 && grupoPlSel.key.startsWith("v-") && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar" data-apagar-pl={grupoPlSel.nome} onClick={() => onApagarPlantoes(grupoPlSel.key.slice(2))}><IconTrash size={14} />Apagar plantões de {grupoPlSel.nome}</button>}
-      {(gruposOutros.length > 0 || fixosOutros.length > 0) && <div className="pl-sub">Outros recebimentos</div>}
+      {!fixo && editKey === it.key && <div className="fz-ed pl-ed">{editor(it)}</div>}
+    </React.Fragment>
+  );
+  const subPlantao = (it) => { const tx = pagTxt(it), i = tx.indexOf(" · atrasado desde"); return <>{i > 0 ? tx.slice(0, i) : tx}{i > 0 ? <em className="conf-atr">{tx.slice(i)}</em> : null}{it.passado ? <em className="pl-vista"> · passado à vista</em> : null}</>; };
+  const abre = (k) => setAbertos((o) => ({ ...o, [k]: !o[k] }));
+  // o hospital: uma linha com o total; aberta, cada plantão com o seu Recebi
+  const linhaHosp = (g) => {
+    if (g.itens.length === 1) return linha(g.itens[0], { nome: g.nome, sub: subPlantao(g.itens[0]), av: avHosp(g.itens[0], g.nome) });
+    const k = "h-" + g.k, ab = !!abertos[k], n = g.itens.length, rec = n - g.pend.length, feitos = g.pend.filter(feitoPl), venc = feitos.filter((x) => String(x.dateIso || "") <= hojeIso), alvo = venc.length ? venc : feitos, cob = g.tarde.length > 0 && onCobrar && g.vid;
+    const jp = g.pend.length ? juntarPag(g.pend, { sempre: true }) : [], um = jp.length === 1 && jp[0].partes ? pagTxt(jp[0]).split(" · ").slice(1).join(" · ") : "", forte = g.tarde.filter((x) => !emCalma(x.dateIso, hojeIso)).length;
+    const nT = g.tarde.length, dmT = nT ? fmtDatePt(g.tarde[0].dateIso).slice(0, 5) : "";
+    // o que falta num pagamento só: "cai 31/12", "atrasado desde 20/12"; com datas misturadas, diz o que já passou do dia ("3 atrasados desde 20/12")
+    const fim = !g.pend.length ? "" : um || (!nT ? "" : forte ? `${nT} ${nT === 1 ? "atrasado" : "atrasados"} desde ${dmT}` : `${nT} ${nT === 1 ? "era" : "eram"} para cair ${dmT}`);
+    const parcial = rec > 0 && g.pend.length > 0;
+    // parte recebida, uma informação por linha no celular: "5 de 8 recebidos", "falta R$ 4.080", "atrasado desde 20/12" (na tela larga, tudo numa linha)
+    const sub = parcial ? <><span className="pl-l">{rec} de {n} recebidos</span><span className="pl-l">falta {fmtRedondo(somaNet(g.pend))}</span>{fim ? (/atrasad/.test(fim) ? <em className="conf-atr pl-l">{fim}</em> : <span className="pl-l">{fim}</span>) : null}</> : comAtraso(`${n} plantões`, fim);
+    return (
+      <React.Fragment key={k}>
+        <div className={`pl-it pl-grp ${ab ? "aberta" : ""} ${g.tarde.length ? "atr" : ""} ${cob ? "tem-cob" : ""}`} data-grupo={g.nome}>
+          {avHosp(g.itens[0], g.nome)}
+          <button type="button" className="pl-t" data-abre-pl={g.nome} aria-expanded={ab} aria-label={(ab ? "Fechar" : "Ver") + " os plantões de " + g.nome} onClick={() => abre(k)}><b>{g.nome}{"\u00a0"}<IconChevronDown size={15} /></b><small className="quebra">{sub}</small></button>
+          {cob && <button type="button" className="pl-cob" onClick={() => onCobrar(g.vid)} aria-label={"Cobrar " + g.nome}>Cobrar</button>}
+          <b className="mono pl-v">{fmtBRL(g.net)}</b>
+          {!g.pend.length ? <button type="button" className="pl-ok" onClick={() => marcarJuntos(g.itens, g.nome)} aria-label={"Desmarcar " + g.nome + " como recebido"}><IconCheck size={13} color="currentColor" /> recebido</button>
+            : alvo.length ? <button type="button" className="pl-rb" onClick={() => marcarJuntos(alvo, g.nome)} aria-label={"Marcar " + g.nome + " como recebido"}>Recebi</button> : <span className="pl-prev">previsto</span>}
+        </div>
+        {ab && (
+          <div className="pl-partes" data-partes={g.nome}>
+            {g.itens.map((it) => { const d = String(it.trab || it.dateIso || ""), s = it.ref && it.ref.t === "shift" ? shifts.find((x) => x.id === it.ref.id) : null, per = s && s.periodo ? s.periodo : "", q = it.passado ? "passado à vista" : it.recebido ? "" : !atrasadoPl(it) ? quandoCai(it) : emCalma(it.dateIso, hojeIso) ? "era dia " + fmtDatePt(it.dateIso).slice(0, 5) : "atrasado"; return (
+              <React.Fragment key={it.key}>
+                <div className={"pl-parte" + (atrasadoPl(it) ? " atr" : "")} data-parte={d}>
+                  <button type="button" className="pl-pt" aria-expanded={editKey === it.key} aria-label={"Editar o plantão de " + fmtDatePt(d).slice(0, 5)} onClick={() => setEditKey(editKey === it.key ? null : it.key)}><b>{fmtDatePt(d).slice(0, 5)} · {SEM_C[new Date(d + "T12:00:00").getDay()]}</b>{per || q ? <small>{per}{per && q ? " · " : ""}{/atrasado/.test(q) ? <em className="conf-atr">{q}</em> : q}</small> : null}</button>
+                  <b className="mono">{fmtBRL(it.net)}</b>
+                  {estado(it)}
+                </div>
+                {editKey === it.key && <div className="fz-ed pl-ed">{editor(it)}</div>}
+              </React.Fragment>); })}
+            {g.vid && onApagarPlantoes && <button type="button" className="link-btn fg-apagar pl-apagar" data-apagar-pl={g.nome} onClick={() => onApagarPlantoes(g.vid)}><IconTrash size={14} />Apagar plantões de {g.nome}</button>}
+          </div>
+        )}
+      </React.Fragment>
+    );
+  };
+  const rotDiv = (it) => String(it.dateLabel || "").replace(/^(\d{2}\/\d{2})\/\d{4}/, "$1");
+  const linhasDiv = () => {
+    if (divL.length === 1) return linha(divL[0], { nome: "Dividendos", sub: rotDiv(divL[0]), av: avIcone("dv"), fixo: true });
+    const ab = !!abertos["dv"];
+    return (<>
+      <div className={`pl-it pl-grp ${ab ? "aberta" : ""}`} data-grupo="Dividendos">
+        {avIcone("dv")}
+        <button type="button" className="pl-t" data-abre-pl="Dividendos" aria-expanded={ab} aria-label={(ab ? "Fechar" : "Ver") + " os dividendos"} onClick={() => abre("dv")}><b>Dividendos{"\u00a0"}<IconChevronDown size={15} /></b><small className="quebra">{divL.length} pagamentos</small></button>
+        <b className="mono pl-v">{fmtBRL(somaNet(divL))}</b>
+        <span className="pl-ok fixo"><IconCheck size={13} color="currentColor" /> recebido</span>
+      </div>
+      {ab && <div className="pl-partes" data-partes="Dividendos">{divL.map((it) => <div className="pl-parte" key={it.key}><span className="pl-pt"><b>{rotDiv(it)}</b></span><b className="mono">{fmtBRL(it.net)}</b></div>)}</div>}
+    </>);
+  };
+  const secao = (id, nome, extra, total, corpo) => (
+    <div className="rc-sec" data-sec={id} key={id}>
+      <div className="rc-sec-h"><span>{nome}{extra ? <em> · {extra}</em> : null}</span><b className="mono">{fmtRedondo(total)}</b></div>
+      <div className="pl-lista">{corpo}</div>
     </div>
   );
+  const nomeDe = (it) => String(it.nome || "").split(" · ")[0];
+  const listaTipos = todosItens.length > 0 && (
+    <div className="pl-bloco" id="fat-plantoes">
+      {hospitais.length > 0 && secao("pl", "Plantões", String(hospitais.reduce((a, g) => a + g.itens.length, 0)), hospitais.reduce((a, g) => a + g.net, 0), hospitais.map(linhaHosp))}
+      {cargosL.length > 0 && secao("cg", new Set(cargosL.map((x) => x.it.vinculoId)).size === 1 ? "Cargo fixo" : "Cargos fixos", "", somaNet(cargosL.map((x) => x.it)), cargosL.map(({ it, ant }) => linha(it, { nome: nomeDe(it), sub: <>{ant ? it.dateLabel : rotuloCurto(it)}{!atrasadoPl(it) ? null : emCalma(it.dateIso, hojeIso) ? " · era para cair " + fmtDatePt(it.dateIso).slice(0, 5) : <em className="conf-atr"> · atrasado</em>}</>, av: avHosp(it, nomeDe(it)), ant })))}
+      {extrasL.length > 0 && secao("ex", extrasL.length === 1 ? "Receita extra" : "Receitas extras", "", somaNet(extrasL.map((x) => x.it)), extrasL.map(({ it, ant }) => linha(it, { nome: it.nome, sub: <>{it.tipo === "avulsa" ? fmtDatePt(it.dateIso).slice(0, 5) : (ant ? it.dateLabel : rotuloCurto(it)) + " · todo mês"}{atrasadoPl(it) && !emCalma(it.dateIso, hojeIso) ? <em className="conf-atr"> · atrasado</em> : null}</>, av: avIcone("ex"), ant })))}
+      {divL.length > 0 && secao("dv", "Dividendos", "", somaNet(divL), linhasDiv())}
+    </div>
+  );
+  // todos os lugares em que a pessoa trabalha e as receitas de todo mês, para editar (antes só apareciam aqui os que não tinham nada no mês)
+  const lugares = [...vinculos.map((v) => ({ k: "v-" + v.id, nome: v.nome, cor: v.cor, sub: (v.tipo === "mensal" ? "cargo fixo" : "local de plantão") + (vincNoMes.has(v.id) ? "" : " · sem lançamento neste mês"), ed: () => editorVinculo(v) })),
+    ...extraRecurringIncomes.map((e) => ({ k: "e-" + e.id, nome: e.description, cor: SLATE, sub: "receita de todo mês" + (extraNoMes.has(e.id) ? "" : " · sem lançamento neste mês"), ed: () => editorExtra(e) }))];
   const pc = desk && !simples && !!quemDeve; // computador, modo Completo: a tabela é a tela
   const received = monthIncomeItems.filter((i) => i.recebido).reduce((a, i) => a + i.net, 0);
   const donutData = netByVinculo.map((h) => ({ nome: h.nome, value: h.value, cor: h.cor }));
@@ -12723,52 +12757,28 @@ function FaturamentoTab({
       })()}
 
 
-      {gruposPl.length === 0 && confirmar}
       <div className={desk && !pc ? "dgrid dgrid-eq" : ""} style={desk && !pc ? { gridTemplateColumns: "1fr" } : null}>
       <div className={`card flush${pc ? " rc-card" : ""}`}>
         {pc ? <RecebimentosPc siglas={siglasPl} itens={monthIncomeItems} anteriores={(atrasadosAnt || []).filter((i) => !monthIncomeItems.some((m) => m.key === i.key))} shifts={shifts} mes={MONTHS_PT[viewMonth]} ano={Number(String(monthKey || "").slice(0, 4)) || 0} hojeIso={hojeIso} editKey={editKey} setEditKey={setEditKey} editor={editor} onCobrar={onCobrar} onApagarPlantoes={onApagarPlantoes} /> : (<>
-        <div className="card-head pad pl-cab"><div><h3 className="card-title">{gruposPl.length === 0 ? "Lançamentos de " + MONTHS_PT[viewMonth] : (soPl ? "Plantões" : soCargo ? "Cargos fixos" : "Plantões e cargos")}<span className="pl-cab-mes">{" de " + MONTHS_PT[viewMonth].toLowerCase()}</span></h3>{gruposPl.length > 0 && <span className="card-note"><span className="pl-cab-mes2">{MONTHS_PT[viewMonth]} · </span>{pendPl.length ? pendPl.length + " a receber" : "tudo recebido"}</span>}</div>{gruposPl.length > 0 && pendHoje.length > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = pendHoje.map((x) => x.it); lista.forEach((x) => x.toggle(true)); vibrar([8, 40, 12]); avisar(`${lista.length} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>{pendHoje.length === pendPl.length ? "Recebi todos" : `Recebi os ${pendHoje.length} até hoje`}</button>}</div>
-        {sorted.length === 0 ? (prox ? <div className="empty-state" id="pl-prox">Nada cai neste mês.<br /><b>A receber {fmtBRL(prox.total)}</b> · {prox.quem}, {prox.quando}<br /><button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={onVerProx}>Ver {prox.mes}</button></div> : <div className="empty-state">Nenhuma receita neste mês ainda.</div>) : (
-          <div className="fg-list">
-            {listaPlantoes}
-            {gruposOutros.map(caixaGrupo)}
-            {fixosOutros.length > 0 && (() => {
-              const aberto = !!abertos["__todo-mes"], itensF = fixosOutros.flatMap((g) => g.itens), pendF = itensF.filter((x) => !x.recebido), totF = fixosOutros.reduce((a, g) => a + g.net, 0);
-              return (
-                <div className={`fg fg-todo ${aberto ? "open" : ""}`} id="gaveta-todo-mes">
-                  <button type="button" className="fg-h" aria-expanded={aberto} onClick={() => setAbertos((o) => ({ ...o, "__todo-mes": !o["__todo-mes"] }))}>
-                    <span className="fg-todo-ic" aria-hidden="true"><IconCalendar size={15} /></span>
-                    <span className="fg-t"><b>Recebimentos de todo mês</b><small>{fixosOutros.length === 1 ? fixosOutros[0].nome : `${fixosOutros.length} lançamentos`}</small></span>
-                    <span className="fg-vc"><span className="fg-v"><b className="mono">{fmtBRL(totF)}</b><small className={pendF.length ? "pend" : "ok"}>{pendF.length ? `${pendF.length} a receber` : "tudo recebido"}</small></span><IconChevronDown size={18} color="#8FA3A0" /></span>
-                  </button>
-                  {aberto && <div className="fg-todo-in">{fixosOutros.map(caixaGrupo)}</div>}
-                </div>
-              );
-            })()}
-          </div>
+        <div className="card-head pad pl-cab"><div><h3 className="card-title">Recebimentos<span className="pl-cab-mes">{" de " + MONTHS_PT[viewMonth].toLowerCase()}</span></h3>{todosItens.length > 0 && <span className="card-note"><span className="pl-cab-mes2">{MONTHS_PT[viewMonth]} · </span>{nPend ? nPend + " a receber" : "tudo recebido"}</span>}</div>{nPendHoje > 1 && <button type="button" className="btn btn-ghost btn-sm conf-todos pl-todos-bt" onClick={() => { const lista = [...pendHoje]; lista.forEach((x) => x.toggle(true)); registrarUso("_a:recebi"); vibrar([8, 40, 12]); avisar(`${nPendHoje} recebimentos confirmados`, () => lista.forEach((x) => x.toggle(true))); }}>{nPendHoje === nPend ? "Recebi todos" : `Recebi os ${nPendHoje} até hoje`}</button>}</div>
+        {todosItens.length === 0 ? (prox ? <div className="empty-state" id="pl-prox">Nada cai neste mês.<br /><b>A receber {fmtBRL(prox.total)}</b> · {prox.quem}, {prox.quando}<br /><button type="button" className="btn btn-ghost btn-sm" style={{ marginTop: 10 }} onClick={onVerProx}>Ver {prox.mes}</button></div> : <div className="empty-state">Nenhuma receita neste mês ainda.</div>) : (
+          <div className="fg-list">{listaTipos}</div>
         )}
         </>)}
-        <div className="fz-add-wrap">
-          {onAdd && <button type="button" className="fz-add fz-add-main" id="fz-adicionar" onClick={onAdd}><i aria-hidden="true">+</i><span>Adicionar plantão, cargo ou receita</span></button>}
-          {gavetas.map(([k, l]) => (
-            <React.Fragment key={k}>
-              <button type="button" className="fz-add" aria-expanded={addOpen === k} onClick={() => setAddOpen(addOpen === k ? null : k)}><i aria-hidden="true">{k === "outros" ? "≡" : addOpen === k ? "−" : "+"}</i><span>{l}</span><em aria-hidden="true">›</em></button>
-              {addOpen === k && (
-                <div className="fz-ed">
-                  {k === "vinculo" && <VinculoForm onSubmit={(d) => { addVinculo(d); setAddOpen(null); }} defaultStartMonth={monthKey} />}
-                  {k === "extra" && <ExtraIncomeForm onSubmit={(d) => { addExtraRecurringIncome({ ...d, startMonth: monthKey }); setAddOpen(null); }} />}
-                  {k === "avulsa" && <OneOffEditForm novo defaultDate={todayStr().slice(0, 7) === monthKey ? todayStr() : monthKey + "-05"} onSubmit={(d) => { addOneOff(d); setAddOpen(null); }} onCancel={() => setAddOpen(null)} />}
-                  {k === "outros" && outros.map((o) => (
-                    <React.Fragment key={o.k}>
-                      <div className="fz-out"><span><span className="legend-dot" style={{ background: o.cor, marginRight: 8 }} /><b>{o.nome}</b><small>{o.sub} · sem lançamento neste mês</small></span>
-                        <button type="button" className={`fz-pen ${editKey === o.k ? "on" : ""}`} aria-label={"Editar " + o.nome} aria-expanded={editKey === o.k} onClick={() => setEditKey(editKey === o.k ? null : o.k)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button></div>
-                      {editKey === o.k && <div className="fz-ed" style={{ marginTop: 0 }}>{o.ed()}</div>}
-                    </React.Fragment>
-                  ))}
-                </div>
-              )}
-            </React.Fragment>
-          ))}
+        <div className={"fz-add-wrap rc-pe" + (onAdd && lugares.length > 0 ? "" : " um")}>
+          {onAdd && <button type="button" className="fz-add fz-add-main" id="fz-adicionar" onClick={onAdd}><IconPlus size={15} /><span>Adicionar</span></button>}
+          {lugares.length > 0 && <button type="button" className="fz-add" id="rc-lugares" aria-expanded={addOpen === "outros"} onClick={() => setAddOpen(addOpen === "outros" ? null : "outros")}><span>Hospitais e cargos</span></button>}
+          {addOpen === "outros" && lugares.length > 0 && (
+            <div className="fz-ed">
+              {lugares.map((o) => (
+                <React.Fragment key={o.k}>
+                  <div className="fz-out"><span><span className="legend-dot" style={{ background: o.cor, marginRight: 8 }} /><b>{o.nome}</b><small>{o.sub}</small></span>
+                    <button type="button" className={`fz-pen ${editKey === o.k ? "on" : ""}`} aria-label={"Editar " + o.nome} aria-expanded={editKey === o.k} onClick={() => setEditKey(editKey === o.k ? null : o.k)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button></div>
+                  {editKey === o.k && <div className="fz-ed" style={{ marginTop: 0 }}>{o.ed()}</div>}
+                </React.Fragment>
+              ))}
+            </div>
+          )}
         </div>
       </div>
       </div>

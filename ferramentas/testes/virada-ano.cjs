@@ -94,7 +94,12 @@ function dados() {
     const linha = await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-it, #fat-tabela tbody tr')].map((x) => x.innerText.replace(/\s+/g, ' ')));
     const so = linha.find((x) => /São Lucas/.test(x)) || '', grupo = linha.find((x) => /UPA Norte/.test(x) && /4 plantões/.test(x)) || '';
     ok(/22\/12 ?(· )?ter/.test(so) && !/22\/12 ?(· )?qua/.test(so), q + ': Recebimentos de janeiro mostra o plantão de 22/12 como terça (' + so + ')');
-    ok(/R\$\s5\.100,00/.test(grupo), q + ': os 4 plantões de dezembro da UPA Norte (inclui 22/12) num pagamento só (' + grupo + ')');
+    if (w >= 1100) ok(/R\$\s5\.100,00/.test(grupo), q + ': os 4 plantões de dezembro da UPA Norte (inclui 22/12) num pagamento só (' + grupo + ')');
+    else { // 30/12/2026: no celular o hospital é uma linha só, com o total do mês; os plantões aparecem ao abrir
+      await p.click('#fat-plantoes [data-abre-pl="UPA Norte"]'); await p.waitForTimeout(300);
+      const partes = await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes [data-partes="UPA Norte"] .pl-parte')].map((x) => x.innerText.replace(/\s+/g, ' ')));
+      ok(partes.filter((x) => /^\d\d\/12/.test(x)).length >= 4 && partes.some((x) => /^22\/12 · ter/.test(x)), q + ': UPA Norte abre e mostra os plantões de dezembro, com 22/12 na terça (' + partes.join(' | ') + ')');
+    }
     console.log('     linhas: ' + linha.join(' | '));
     await limpo(p, q + ' Recebimentos'); await foto(p, w + '-3-recebimentos');
     await aba(p, 'despesas');
