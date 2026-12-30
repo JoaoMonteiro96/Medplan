@@ -1,5 +1,0 @@
-0 16s pagamento-dia-fixo.cjs :: Tudo certo
-0 32s pagamento-unico.cjs ::  Tudo certo
-0 12s passos-lancar.cjs :: Tudo certo
-0 21s patrimonio-barras.cjs :: Tudo certo: gráfico do patrimônio
-0 160s pequenos-dez26.cjs :: Tudo certo
