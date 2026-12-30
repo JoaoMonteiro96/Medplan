@@ -445,13 +445,8 @@ def pagina_lancar(c, lz, W, H, M):
     if quedas and abriu >= 5:
         maior = max(q[0] for q in quedas); onde = [n for q, n in quedas if q == maior]
         txt = f"Onde mais gente para: antes de \u201c{onde[0]}\u201d ({num(maior)} de {num(abriu)})."
-        if len(onde) > 1:
-            txt = f"Os pontos em que mais gente para: antes de {' e '.join(chr(8220) + n + chr(8221) for n in onde[:2])}."
-        ls = simpleSplit(txt, "Forte", 11, W - 2 * M - 28); alt = 20 + 14 * len(ls)  # quebra a linha para não sair da caixa
-        c.setFillColor(VERDE_FUNDO); c.roundRect(M, y + 12 - alt, W - 2 * M, alt, 8, fill=1, stroke=0)
-        c.setFillColor(TINTA); c.setFont("Forte", 11)
-        for k, l in enumerate(ls):
-            c.drawString(M + 14, y - 9 - 14 * k, l)
+        c.setFillColor(VERDE_FUNDO); c.roundRect(M, y - 22, W - 2 * M, 34, 8, fill=1, stroke=0)
+        c.setFillColor(TINTA); c.setFont("Forte", 11); c.drawString(M + 14, y - 9, txt if len(onde) == 1 else f"Os pontos em que mais gente para: antes de {' e '.join(chr(8220) + n + chr(8221) for n in onde[:2])}.")
     elif abriu < 5:
         c.setFillColor(CINZA); c.setFont("Texto", 10); c.drawString(M, y - 6, "Ainda é pouca gente para tirar conclusão.")
 

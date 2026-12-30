@@ -4598,26 +4598,19 @@ function App() {
     let cache = null; try { cache = JSON.parse(localStorage.getItem("mediplan-prov") || "null"); } catch (e) {}
     const fresco = cache && cache.tks === provTks && Date.now() - (cache.em || 0) < 12 * 3600e3;
     if (fresco || typeof navigator !== "undefined" && navigator.onLine === false) return;
-    const tks = provTks.split(","), novo = {}, velhos = new Set();
-    // 30/12/2026: "velho" = o servidor respondeu com o que tinha e foi buscar o novo por trás; o app pergunta de novo dali a pouco (antes, um JCP recém-anunciado só aparecia 12 h depois)
-    const pegar = async (lista) => {
-      for (let k = 0; k < lista.length; k += 4) {
-        await Promise.all(lista.slice(k, k + 4).map((t) => fetch(PROV_URL + encodeURIComponent(t)).then((r) => { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then((j) => {
-          const veio = j && Array.isArray(j.proventos) && !j.falhou && !j.aviso;
-          if (veio && !j.velho) velhos.delete(t); else velhos.add(t);
-          // resposta sem a lista (erro ou "tente de novo") não apaga o que já se sabia desse ativo
-          if (veio && (j.proventos.length || !(cache && cache.dados && cache.dados[t] && cache.dados[t].length))) novo[t] = j.proventos;
-          else if (!novo[t] && cache && cache.dados && cache.dados[t]) novo[t] = cache.dados[t];
-        }).catch(() => { if (!novo[t] && cache && cache.dados && cache.dados[t]) novo[t] = cache.dados[t]; })));
-      }
-      if (!vivo || !Object.keys(novo).length) return false;
-      setProvDados((ant) => ({ ...ant, ...novo }));
-      return true;
-    };
+    const tks = provTks.split(","), novo = {};
     (async () => {
-      let ok = await pegar(tks);
-      if (ok && velhos.size) { await new Promise((r) => setTimeout(r, window.__provEspera || 12000)); if (!vivo) return; ok = await pegar([...velhos]); }
-      if (!ok || velhos.size || tks.some((t) => !novo[t])) return; // alguma busca falhou ou ainda veio velha: tenta de novo na próxima vez que abrir, sem guardar por 12 h
+      for (let k = 0; k < tks.length; k += 4) {
+        await Promise.all(tks.slice(k, k + 4).map((t) => fetch(PROV_URL + encodeURIComponent(t)).then((r) => { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then((j) => {
+          // resposta sem a lista (erro ou "tente de novo") não apaga o que já se sabia desse ativo
+          if (j && Array.isArray(j.proventos) && (j.proventos.length || !(cache && cache.dados && cache.dados[t] && cache.dados[t].length))) novo[t] = j.proventos;
+          else if (cache && cache.dados && cache.dados[t]) novo[t] = cache.dados[t];
+        }).catch(() => { if (cache && cache.dados && cache.dados[t]) novo[t] = cache.dados[t]; })));
+      }
+      if (!vivo || !Object.keys(novo).length) return;
+      const falhou = tks.some((t) => !novo[t]);
+      setProvDados((ant) => ({ ...ant, ...novo }));
+      if (falhou) return; // alguma busca falhou: tenta de novo na próxima vez que abrir, sem guardar por 12 h
       try { localStorage.setItem("mediplan-prov", JSON.stringify({ em: Date.now(), tks: provTks, dados: novo })); } catch (e) {}
     })();
     return () => { vivo = false; };
@@ -11878,6 +11871,17 @@ span.pl-pt{cursor:default}
 @media (min-width:721px){:root .app .fz-add-wrap.rc-pe.um{grid-template-columns:minmax(0,220px)}:root .app .rc-card .fz-add-wrap.rc-pe{padding-left:22px;padding-right:22px}}
 .app .rc-sem .pl-it.pl-it{display:flex}.rc-sem .pl-it>.pl-t{flex:1}
 .rc-sem .pl-it>svg{flex:none;margin-left:auto;color:var(--text-dim)}
+.ve-l{border:1px solid var(--hair);border-radius:16px;background:var(--surface);overflow:hidden}
+.ve-i+.ve-i{border-top:1px solid var(--hair)}
+.ve-b{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:9px 14px;border:0;background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.ve-b>span{flex:none;font-size:14px;color:var(--text-dim)}
+.ve-b>em{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-style:normal;text-align:right;overflow-wrap:anywhere}
+.ve-b b{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}.ve-b small{font-size:12px;color:var(--text-dim)}
+.ve-b svg{flex:none;color:var(--text-dim);transition:transform .2s}.ve-i.on .ve-b svg{transform:rotate(180deg)}
+.app .ve .ve-bts{margin-top:0}
+.ve-cor{display:block;width:20px;height:20px;border-radius:50%}
+.ve-c{display:flex;flex-direction:column;gap:14px;padding:4px 14px 16px}
+.ve-c .fm2-campo>.plf-l{display:none}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -12510,17 +12514,67 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
 
   const [erroV, setErroV] = useState("");
   const submit = () => {
-    if (!String(nome).trim()) { setErroV("Dê um nome para o hospital."); return; }
-    if (tipo === "mensal" && !(Number(valorMensal) > 0)) { setErroV("Informe o valor que você recebe por mês."); return; }
+    if (!String(nome).trim()) { setErroV("Dê um nome para o hospital."); setLinV("nome"); return; }
+    if (tipo === "mensal" && !(Number(valorMensal) > 0)) { setErroV("Informe o valor que você recebe por mês."); setLinV("valor"); return; }
     const tx = Number(String(taxOverride).replace(",", "."));
     const txS = Number(String(taxSocio).replace(",", ".")) || 0;
-    if (forma === "socio" && (txS < 0 || txS >= 100)) { setErroV("O imposto pago pela empresa precisa ficar entre 0 e 99%."); return; }
+    if (forma === "socio" && (txS < 0 || txS >= 100)) { setErroV("O imposto pago pela empresa precisa ficar entre 0 e 99%."); setLinV("forma"); return; }
     setErroV("");
     onSubmit({ nome, cor, tipo, taxOverride: forma === "pj" ? tx : 0, taxSocio: forma === "socio" ? txS : 0, valorMensal, valorDesde: tipo === "mensal" ? desdeParaSalvar(inicial, "valorMensal", valorMensal, mesRef, valorDesde) : undefined, diaRecebimento, prazoPadrao, prazoMeses, escala, semHorario: tipo === "mensal" && semHorario, forma, clt13: forma === "clt" && tipo === "mensal" ? clt13 : false, feriasMes: forma === "clt" && tipo === "mensal" && feriasMes !== "" ? Number(feriasMes) : null, startMonth: defaultStartMonth });
     if (!inicial) { setNome(""); setValorMensal(""); setPrazoPadrao(0); setPrazoMeses(0); setEscala([]); }
   };
 
   const [maisOpV, setMaisOpV] = useState(false);
+  // 30/12/2026 (print do João: "acho ainda muita informação"): o que já existe se edita numa lista curta, com o que está valendo; só abre a linha tocada
+  const agoraV = JSON.stringify([nome, cor, String(taxOverride), String(taxSocio), Number(valorMensal) || 0, String(diaRecebimento), prazoPadrao, prazoMeses, escala, semHorario, forma, clt13, feriasMes]);
+  const comecoV = useRef(agoraV), mudouV = comecoV.current !== agoraV;
+  const [linV, setLinV] = useState(""), topoV = useRef(null);
+  // abrir uma linha fecha a outra: a que foi tocada continua no mesmo lugar da tela
+  useLayoutEffect(() => { const g = topoV.current; topoV.current = null; if (!g || !g.b.isConnected) return; const dif = g.b.getBoundingClientRect().top - g.y; if (Math.abs(dif) < 2) return;
+    let e = g.b.parentElement; while (e && e !== document.body && !(/auto|scroll/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1)) e = e.parentElement;
+    (e && e !== document.body ? e : window).scrollBy(0, dif); }, [linV]);
+  if (inicial) {
+    const pc = (x) => String(x).replace(".", ","), mensal = tipo === "mensal", bruto = Number(valorMensal) || 0;
+    const txN = forma === "pj" ? Number(String(taxOverride).replace(",", ".")) || 0 : forma === "socio" ? Number(String(taxSocio).replace(",", ".")) || 0 : 0, liq = bruto * (1 - txN / 100);
+    const campoNome = <input className="plf-in" style={{ marginTop: 0 }} aria-label="Nome" value={nome} onChange={(e) => { setNome(e.target.value); setErroV(""); }} autoComplete="off" />;
+    const escAt = escala.filter((s) => diasAtivos(s).length);
+    const linhas = [
+      ["nome", "Nome", nome || "Sem nome", null, campoNome],
+      mensal && ["valor", "Salário", bruto > 0 ? fmtBRL(bruto) : "Informar", forma !== "clt" && liq > 0 && liq < bruto ? fmtBRL(liq) + " com você" : null, <>
+        <label className="plf-campo"><span className="plf-l">{forma === "clt" ? "Quanto cai por mês" : forma === "socio" ? (txN > 0 ? "Valor antes do imposto, por mês" : "Quanto cai no Pix por mês") : "Valor por mês (da nota)"}</span><MoneyInput value={valorMensal} onChange={(v) => { setValorMensal(v); setErroV(""); }} /></label>
+        <ValorDesde ini={ini} campo="valorMensal" valor={valorMensal} mesRef={mesRef} desde={valorDesde} setDesde={setValorDesde} /></>],
+      ["cai", "Quando cai", mensal ? "Todo dia " + (diaRecebimento || "?") : prazoText("dias", prazoPadrao), mensal ? prazoText("meses", Number(prazoMeses) || 0).toLowerCase() : null, mensal ? <>
+        <label className="plf-campo"><span className="plf-l">Cai todo dia</span><input type="number" inputMode="numeric" min="1" max="31" value={diaRecebimento} onChange={(e) => setDiaRecebimento(e.target.value)} /></label>
+        <div><div className="plf-l">O mês trabalhado cai quando?</div><PrazoPicker key="m" unit="meses" value={prazoMeses} onChange={setPrazoMeses} /></div></> : <PrazoPicker key="p" unit="dias" value={prazoPadrao} onChange={setPrazoPadrao} />],
+      ["forma", "Como recebe", forma === "pj" ? "Nota fiscal" : FORMAS_BREVE[forma][0], txN > 0 ? "imposto " + pc(txN) + "%" : null, <>
+        <FormaPicker value={forma} onChange={(f) => { setForma(f); setErroV(""); }} />
+        {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="Ex.: 15,5" /></label>}
+        {forma === "socio" && <SocioImposto value={taxSocio} onChange={(v) => { setTaxSocio(v); setErroV(""); }} />}</>],
+      mensal && forma === "clt" && ["clt", "13º e férias", clt13 ? "Com 13º" : "Sem 13º", feriasMes !== "" ? "férias em " + MONTHS_PT[Number(feriasMes)].toLowerCase() : null, <>
+        <label className="ct-check" style={{ marginTop: 0 }}><input type="checkbox" checked={clt13} onChange={(e) => setClt13(e.target.checked)} /><span>Recebo 13º salário</span></label>
+        <label className="plf-campo"><span className="plf-l">Mês das férias (recebe +1/3)</span><select value={feriasMes} onChange={(e) => setFeriasMes(e.target.value)}><option value="">Não informar</option>{MONTHS_PT.map((m, i) => <option key={i} value={i}>{m}</option>)}</select></label></>],
+      mensal && ["escala", "Dias e horas", semHorario ? "Só o salário" : escAt.length ? diasTxt(diasAtivos(escAt[0])) : "Sem escala", !semHorario && escAt.length > 1 ? escAt.slice(1).map((s) => diasTxt(diasAtivos(s))).join(" · ") : null, <>
+        <label className="ct-check" style={{ marginTop: 0 }}><input type="checkbox" id="cargo-sem-horario" checked={semHorario} onChange={(e) => setSemHorario(e.target.checked)} /><span>Só o salário, sem dias e horas</span></label>
+        {!semHorario && <EscalaEditor value={escala} onChange={setEscala} />}</>],
+      ["cor", "Cor", <i key="c" className="ve-cor" style={{ background: cor }} />, null, <div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={cor === c} onClick={() => setCor(c)} />)}</div>],
+    ].filter(Boolean);
+    return (
+      <div className="mini-form plf vf ve" id={mensal ? "cargo-form" : "hosp-form"}>
+        <div className="ve-l">{linhas.map(([k, rot, val, sub, corpo]) => { const ab = linV === k; return (
+          <div key={k} className={"ve-i" + (ab ? " on" : "")}>
+            <button type="button" className="ve-b" data-ve={k} aria-expanded={ab} onClick={(e) => { topoV.current = { b: e.currentTarget, y: e.currentTarget.getBoundingClientRect().top }; setLinV(ab ? "" : k); }}>
+              <span>{rot}</span><em><b>{val}</b>{sub && <small>{sub}</small>}</em><IconChevronDown size={16} /></button>
+            {ab && <div className="ve-c">{corpo}</div>}
+          </div>); })}</div>
+        {erroV && <div className="note-bad">{erroV}</div>}
+        <div className="fz-btns ve-bts">
+          {mudouV && <button type="button" className="btn btn-primary" onClick={submit}>Salvar alterações</button>}
+          <button type="button" className="btn btn-ghost" onClick={onCancel}>{mudouV ? "Cancelar" : "Fechar"}</button>
+          {onDelete && !mudouV && <button type="button" className="btn btn-ghost fz-del" onClick={onDelete}><IconTrash size={14} /> Excluir</button>}
+        </div>
+      </div>
+    );
+  }
   if (tipo === "mensal") {
     const txN = Number(String(taxOverride).replace(",", ".")) || 0, txSN = Number(String(taxSocio).replace(",", ".")) || 0;
     const liq = (Number(valorMensal) || 0) * (forma === "pj" ? 1 - txN / 100 : forma === "socio" ? 1 - txSN / 100 : 1);
@@ -12534,7 +12588,6 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
 
         </div>
         {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="Ex.: 15,5" />{taxaPadrao ? <small className="imp-sug">Sugerido: {String(taxaPadrao).replace(".", ",")}%</small> : null}</label>}
-        {inicial && <ValorDesde ini={ini} campo="valorMensal" valor={valorMensal} mesRef={mesRef} desde={valorDesde} setDesde={setValorDesde} />}
         {Number(valorMensal) > 0 && forma !== "clt" && liq > 0 && liq < Number(valorMensal) && <div className="vf-liq"><span>Fica com você</span><b className="mono">{fmtBRL(liq)}<small> por mês</small></b></div>}
         <button type="button" className={`plf-mais ${maisOpV ? "on" : ""}`} aria-expanded={maisOpV} onClick={() => setMaisOpV(!maisOpV)}>
           <span><b>Mais opções</b><small>{prazoText("meses", Number(prazoMeses) || 0).toLowerCase()} · {semHorario ? "só o salário" : escala.length ? escala.length + (escala.length === 1 ? " período de escala" : " períodos de escala") : "sem escala"}{forma === "clt" ? (clt13 ? " · com 13º" : "") : ""}</small></span><IconChevronDown size={17} /></button>
@@ -12552,25 +12605,10 @@ function VinculoForm({ onSubmit, defaultStartMonth, fixo, defaultNome, inicial, 
           </div>
         )}
         {erroV && <div className="note-bad">{erroV}</div>}
-        {inicial
-          ? <FormBtns label="Salvar alterações" onSubmit={submit} onCancel={onCancel} onDelete={onDelete} />
-          : <button className="btn btn-primary plf-salvar" onClick={submit}>Salvar cargo fixo</button>}
+        <button className="btn btn-primary plf-salvar" onClick={submit}>Salvar cargo fixo</button>
       </div>
     );
   }
-  // hospital que já existe: o mesmo desenho do cargo, com o nome na linha inteira (30/12/2026)
-  if (inicial) return (
-    <div className="mini-form plf vf" id="hosp-form">
-      <div className="plf-sec"><div className="plf-l">Nome</div><input className="plf-in" style={{ marginTop: 0 }} value={nome} onChange={(e) => { setNome(e.target.value); setErroV(""); }} autoComplete="off" /></div>
-      <div className="plf-sec"><FormaPicker value={forma} onChange={(f) => { setForma(f); setErroV(""); }} /></div>
-      {forma === "pj" && <label className="plf-campo imp-campo"><span className="plf-l">Imposto da sua empresa (%)</span><input type="text" inputMode="decimal" value={taxOverride} onChange={(e) => { setTaxOverride(e.target.value.replace(/[^0-9,.]/g, "")); setErroV(""); }} placeholder="Ex.: 15,5" /></label>}
-      {forma === "socio" && <SocioImposto value={taxSocio} onChange={(v) => { setTaxSocio(v); setErroV(""); }} />}
-      <div className="plf-sec"><PrazoPicker key="p" unit="dias" value={prazoPadrao} onChange={setPrazoPadrao} /></div>
-      <div className="plf-sec"><div className="plf-l">Cor no calendário</div><div className="pl-cores">{PALETTE.concat(["#0EA5E9", "#DB2777", "#111827"]).map((c) => <button key={c} type="button" className={cor === c ? "on" : ""} style={{ background: c }} aria-label="Usar esta cor" aria-pressed={cor === c} onClick={() => setCor(c)} />)}</div></div>
-      {erroV && <div className="note-bad">{erroV}</div>}
-      <FormBtns label="Salvar alterações" onSubmit={submit} onCancel={onCancel} onDelete={onDelete} />
-    </div>
-  );
   return (
     <div className="mini-form">
       <div className="form-grid">
@@ -14090,20 +14128,20 @@ function escalaDiasTxt(dias) {
 const escalaResumo = (v) => (v.escala || []).filter((s) => !(s.dias || []).length || diasAtivos(s).length).map((s) => `${escalaDiasTxt(diasAtivos(s))} · ${(TURNOS[s.turno] || "").toLowerCase()} · ${fmtHoras(s.horas)}${slotMensal(s) ? ` · mensal (${ORD_TXT[Number(s.ordem) || 1]} ${slotFds(s) ? "fim de semana" : "semana"})` : slotCada(s) > 1 ? ` · ${repTxt(slotCada(s), slotFds(s))}` : ""}`).join("  |  ");
 const escalaHorasSemana = (escala) => (escala || []).reduce((a, s) => a + (diasAtivos(s).length * (Number(s.horas) || 0)) / (slotMensal(s) ? 4.35 : slotCada(s)), 0);
 
+const diasTxt = (d = []) => {
+  const o = ORDEM_SEM.filter((x) => d.includes(x));
+  if (!o.length) return "Sem dias";
+  if (o.length === 5 && [1, 2, 3, 4, 5].every((x) => o.includes(x))) return "Seg a Sex";
+  if (o.length === 7) return "Todos os dias";
+  if (o.length === 2 && o.includes(6) && o.includes(0)) return "Sáb e Dom";
+  return o.map((x) => DIAS_SEM[x]).join(", ");
+};
 function EscalaEditor({ value, onChange }) {
   const list = value || [];
   const [edit, setEdit] = useState(null);
   const upd = (id, patch) => onChange(list.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   const add = () => { const id = uid(); onChange([...list, { id, dias: [1, 2, 3, 4, 5], turno: "manha", horas: 6 }]); setEdit(id); };
   const remover = (id) => { onChange(list.filter((x) => x.id !== id)); if (edit === id) setEdit(null); };
-  const diasTxt = (d = []) => {
-    const o = ORDEM_SEM.filter((x) => d.includes(x));
-    if (!o.length) return "Sem dias";
-    if (o.length === 5 && [1, 2, 3, 4, 5].every((x) => o.includes(x))) return "Seg a Sex";
-    if (o.length === 7) return "Todos os dias";
-    if (o.length === 2 && o.includes(6) && o.includes(0)) return "Sáb e Dom";
-    return o.map((x) => DIAS_SEM[x]).join(", ");
-  };
   const freqTxt = (s) => slotMensal(s) ? `mensal, ${ORD_TXT[Number(s.ordem) || 1]} ${slotFds(s) ? "fim de semana" : "semana"}` : repTxt(slotCada(s), slotFds(s), false);
   const freqVal = (s) => (slotMensal(s) ? "mes" : String(slotCada(s)));
   const setFreq = (s, v) => {

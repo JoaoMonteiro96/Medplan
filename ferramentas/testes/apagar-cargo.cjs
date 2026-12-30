@@ -50,7 +50,7 @@ let ruins = 0; const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALHA ') + m);
     await desfazer(); dd = await dados(); ok(!!cg(dd, 'c8'), `${L}: Desfazer traz o cargo de volta`);
     // mudar o prazo diz em que mês cai
     await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => x.innerText.includes('Diarismo Clínica Sul')).querySelector('.pl-t').click()); await p.waitForTimeout(400);
-    await p.evaluate(() => document.querySelector('#fat-plantoes .plf-mais').click()); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('#fat-plantoes [data-ve="cai"]').click()); await p.waitForTimeout(300);
     await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pz-b')].find((b) => /\+3/.test(b.textContent)).click()); await p.waitForTimeout(200);
     await p.evaluate(() => [...document.querySelectorAll('#fat-plantoes button')].find((b) => /Salvar alterações/.test(b.textContent)).click()); await p.waitForTimeout(500);
     const av = await p.evaluate(() => (document.querySelector('.aviso') || {}).innerText || ''); ok(/Dezembro cai em março/.test(av) && /Desfazer/.test(av) && await p.evaluate(() => [...document.querySelectorAll('.aviso *')].every((x) => x.scrollHeight <= x.clientHeight + 2 || !x.clientHeight)), `${L}: o aviso diz em que mês cai (${av.replace(/\s+/g, ' ')})`);
