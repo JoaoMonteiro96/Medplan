@@ -181,7 +181,7 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
       else ok(av && /desde 22\/12|atrasad/i.test(t), `8: ${dias} dias depois: o atraso aparece ("${(t.match(/[^.]*desde 22\/12[^.]*/) || [''])[0].slice(0, 80)}")`);
       await A.foto('08-hoje-dia' + dias);
       await recebimentos(A.p, 412);
-      const lin = await A.p.evaluate(() => { const e = [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => /UPA Norte/.test(x.innerText) && !/recebido/.test(x.innerText)); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
+      const lin = await A.p.evaluate(() => { const e = [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => /UPA Norte/.test(x.innerText) && x.querySelector('.pl-rb')); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
       if (dias <= 3) ok(/era para cair/.test(lin) && !/atrasado/.test(lin), `8: Recebimentos, ${dias} dia(s): "${lin}"`); else ok(/atrasado desde/.test(lin), `8: Recebimentos, ${dias} dias: "${lin}"`);
       await A.foto('08-receb-dia' + dias); await A.c.close();
     }
@@ -267,8 +267,9 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
     // 18) acertos pequenos: botões do aviso com 40px, "Ver mais N", total com centavos menores
     const muitos = base({ vinculos: Array.from({ length: 11 }, (_, i) => ({ ...H, id: 'm' + i, nome: 'Hospital ' + (i + 1) })), shifts: Array.from({ length: 11 }, (_, i) => pl('m' + i, mais('2026-11-10', i), { vinculoId: 'm' + i, payDate: '2026-12-' + String(10 + i).padStart(2, '0'), ...(i < 9 ? { recebido: true, recebidoEm: '2026-12-' + String(10 + i).padStart(2, '0') } : {}) })) });
     let A = await abrir({ dados: muitos }); await recebimentos(A.p, 412);
-    const maisTxt = await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-mais'); return b ? b.textContent.trim() : ''; });
-    ok(/^Ver mais \d+/.test(maisTxt), `18: o botão diz "Ver mais N" ("${maisTxt}")`);
+    // 30/12/2026: a lista é por tipo, um hospital por linha, sem "Ver mais": os 11 aparecem
+    const nHosp = await A.p.evaluate(() => document.querySelectorAll('#fat-plantoes [data-sec="pl"] .pl-it').length);
+    ok(nHosp === 11, `18: os 11 hospitais aparecem, um por linha (${nHosp})`);
     await A.p.evaluate(() => { const b = [...document.querySelectorAll('#fat-plantoes .pl-rb')].find((x) => x.offsetParent); if (b) b.click(); }); await A.p.waitForTimeout(700);
     const bt = await A.p.evaluate(() => [...document.querySelectorAll('.aviso button:not(.aviso-fechar)')].filter((b) => b.offsetParent).map((b) => ({ t: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })));
     ok(bt.length > 0 && bt.every((b) => b.h >= 40), `18: os botões do aviso têm 40px ou mais (${bt.map((b) => b.t + ' ' + b.h).join(', ')})`);

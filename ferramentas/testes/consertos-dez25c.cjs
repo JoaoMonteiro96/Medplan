@@ -83,8 +83,10 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   // ---------- 2. dia da semana em Recebimentos (plantão de terça 22/12, pago em janeiro) ----------
   {
     const A = await abrir({ dados: comRecebi(), quando: '2027-01-05T10:00:00' }); await aba(A.p, 'calendario'); await toque(A.p, /^Recebimentos/); await A.p.waitForTimeout(600);
-    const linhas = await A.p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-it .pl-t')].map((l) => l.innerText.replace(/\s+/g, ' ')));
-    ok(linhas.some((l) => /22\/12 ter/.test(l)) && !linhas.some((l) => /22\/12 qua/.test(l)), 'Recebimentos de janeiro: o plantão de terça aparece "22/12 · ter" (' + linhas.join(' | ') + ')');
+    // 30/12/2026: o hospital é uma linha com o total; o dia de cada plantão aparece ao abrir a linha
+    await A.p.evaluate(() => document.querySelectorAll('#fat-plantoes [data-abre-pl]').forEach((b) => b.click())); await A.p.waitForTimeout(400);
+    const linhas = await A.p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-it .pl-t, #fat-plantoes .pl-parte .pl-pt')].map((l) => l.innerText.replace(/\s+/g, ' ')));
+    ok(linhas.some((l) => /22\/12 (· )?ter/.test(l)) && !linhas.some((l) => /22\/12 (· )?qua/.test(l)), 'Recebimentos de janeiro: o plantão de terça aparece "22/12 · ter" (' + linhas.join(' | ') + ')');
     await foto(A.p, 'semana-412', '#fat-plantoes');
     if (FOTOS) { const r = await A.p.evaluate(() => { const l = [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => /22\/12/.test(x.innerText)); if (!l) return null; l.scrollIntoView({ block: 'center' }); const b = l.getBoundingClientRect(); return { y: b.top, h: b.height }; });
       if (r) await A.p.screenshot({ path: path.join(DIR, 'semana-linha-412.png'), clip: { x: 0, y: Math.max(0, r.y - 12), width: 412, height: r.h + 24 } }); }
@@ -182,8 +184,8 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   }
   {
     const A = await abrir({ dados: comRecebi() }); await aba(A.p, 'calendario'); await toque(A.p, /^Recebimentos/); await A.p.waitForTimeout(600);
-    const gav = await A.p.evaluate(() => { const b = [...document.querySelectorAll('button.fz-add')].find((x) => /Outros hospitais/.test(x.textContent)); if (b) { b.scrollIntoView(); b.click(); return true; } return false; }); await A.p.waitForTimeout(500);
-    if (!gav) ok(false, 'Ficha do hospital: não achei a gaveta "Outros hospitais"');
+    const gav = await A.p.evaluate(() => { const b = [...document.querySelectorAll('button.fz-add')].find((x) => /Hospitais e cargos/.test(x.textContent)); if (b) { b.scrollIntoView(); b.click(); return true; } return false; }); await A.p.waitForTimeout(500);
+    if (!gav) ok(false, 'Ficha do hospital: não achei "Hospitais e cargos"');
     else {
       await A.p.click('button[aria-label="Editar Hospital São Lucas"]'); await A.p.waitForTimeout(500);
       await prazo(A.p, 60, '.fz-ed'); await A.p.waitForTimeout(300);
@@ -199,12 +201,13 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     // (d) Desfazer do Recebi devolve o dia e o "Outro valor"; "Valor guardado" tem Desfazer
     const A = await abrir({ dados: comRecebi() }); await aba(A.p, 'calendario'); await toque(A.p, /^Recebimentos/); await A.p.waitForTimeout(600);
     const um = (d, id) => { const x = d.shifts.find((z) => z.id === id); return [!!x.recebido, x.recebidoEm || '', x.recebidoValor || 0].join(' '); };
-    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-mais'); if (b) b.click(); }); await A.p.waitForTimeout(300);
-    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-ok'); if (b) b.click(); }); await A.p.waitForTimeout(500);
+    // 30/12/2026: o hospital é uma linha com o total; para mexer num plantão só, abre a linha
+    await A.p.evaluate(() => document.querySelectorAll('#fat-plantoes [data-abre-pl]').forEach((b) => { if (b.getAttribute('aria-expanded') !== 'true') b.click(); })); await A.p.waitForTimeout(400);
+    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-parte .pl-ok'); if (b) b.click(); }); await A.p.waitForTimeout(500);
     let d = await guardado(A.p); ok(um(d, 'a') === 'false  0', 'Recebido desmarcado (' + um(d, 'a') + ')');
     ok(await desfazer(A.p), 'Desmarcar recebido: tem Desfazer'); d = await guardado(A.p);
     ok(um(d, 'a') === 'true 2026-12-12 1000', 'Desfazer devolve o dia em que caiu e o "Outro valor" (' + um(d, 'a') + ')');
-    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-rb'); if (b) b.click(); }); await A.p.waitForTimeout(500);
+    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-parte .pl-rb'); if (b) b.click(); }); await A.p.waitForTimeout(500);
     await A.p.click('#aviso-outro'); await A.p.waitForTimeout(500); await A.p.click('#valor-caiu-v'); await A.p.keyboard.press('Control+A'); await A.p.keyboard.press('Delete'); await A.p.keyboard.type('90000'); await A.p.click('#valor-caiu-ok'); await A.p.waitForTimeout(500);
     const av = await aviso(A.p); d = await guardado(A.p); await foto(A.p, 'valor-guardado');
     ok(/Valor guardado: R\$\s?900,00/.test(av) && /Desfazer/.test(av) && um(d, 'b') === 'true 2026-12-25 900', '"Outro valor": guardou R$ 900 e o aviso tem Desfazer ("' + av + '")');

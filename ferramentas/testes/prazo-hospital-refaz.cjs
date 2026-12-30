@@ -22,7 +22,7 @@ const prazoEsc = async (p, g, v) => (g === 'mes' ? p.selectOption('[data-prazo-m
   const abriu = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /Recebimentos/.test(x.textContent) && x.offsetParent); if (b) { b.click(); return true; } return false; });
   await p.waitForTimeout(700);
   await p.evaluate(() => { const b = document.querySelector('#fz-adicionar'); });
-  const gav = await p.evaluate(() => { const b = [...document.querySelectorAll('button.fz-add')].find((x) => /Outros hospitais/.test(x.textContent)); if (b) { b.scrollIntoView(); b.click(); return true; } return false; });
+  const gav = await p.evaluate(() => { const b = [...document.querySelectorAll('button.fz-add')].find((x) => /Hospitais e cargos/.test(x.textContent)); if (b) { b.scrollIntoView(); b.click(); return true; } return false; });
   await p.waitForTimeout(500);
   if (!gav) { console.log('NÃO VERIFICADO: não achei a gaveta "Outros hospitais" (tela mudou?)', abriu); await nav.close(); s.fechar(); process.exit(2); }
   await p.click('button[aria-label="Editar Hospital Fecha"]'); await p.waitForTimeout(500);
