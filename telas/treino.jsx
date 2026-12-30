@@ -79,7 +79,7 @@ export default function Treino({ dias, lancou, onFim }) {
         </div>
       </>}
       {fim && lancou && (
-        <div className="tr-bal fim" style={{ left: (W - L) / 2, top: 76 }} onClick={(e) => e.stopPropagation()}>
+        <div className="tr-bal fim" style={{ left: (W - L) / 2, top: W < 1100 ? 52 : 76 }} onClick={(e) => e.stopPropagation()}>
           <b>Pronto, está na agenda</b>Foi só um treino: nada ficou salvo.
           <div className="tr-fim"><button type="button" id="tr-meu" onClick={() => onFim("lancar")}>Lançar o meu agora</button><button type="button" id="tr-fechar" onClick={() => onFim()}>Fechar</button></div>
         </div>

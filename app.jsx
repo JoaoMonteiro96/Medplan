@@ -2338,7 +2338,7 @@ function GrupoSeg({ itens, ativo, onPick }) {
 // ---- modo Simples x Completo: os dados são os mesmos, o Simples só esconde as seções avançadas ----
 const OCULTAS_SIMPLES = ["investimentos", "visao", "contabilidade", "importar", "metas"]; // 19/12/2026: Metas saiu do Simples; no lugar, "Quem me deve"
 const MODOS_APP = [
-  ["simples", "Simples", "Para organizar o dia a dia", ["Plantões, recebimentos e contas", "Calendário, férias e quem está te devendo", "Quanto separar para o imposto"], "Bom para quem quer saber o que entra, o que sai e o que sobra no mês."],
+  ["simples", "Simples", "Para organizar o dia a dia", ["Plantões, recebimentos e contas", "Calendário, férias e quem está te devendo", "Cobrança pronta quando o hospital atrasa"], "Bom para quem quer saber o que entra, o que sai e o que sobra no mês."],
   ["completo", "Completo", "Para quem também investe ou tem empresa", ["Tudo do Simples", "Investimentos com cotação automática", "Guias, imposto de renda e importação"], "Bom para quem investe, emite nota como PJ ou gosta de acompanhar tudo em gráficos."],
 ];
 function ModoEscolha({ valor, onEscolher }) {
@@ -2375,7 +2375,7 @@ const AJUDA = [
   { t: 1, q: "Como lanço um plantão?", r: "Toque no + e em Plantão, escolha o hospital, o turno e os dias e toque em Lançar. No hospital novo, o botão é Continuar: escreva quanto ele paga e em que dia, e aí sim Lançar. Se o plantão se repete, marque em Repete.", ir: "calendario", k: "apagar modelo segurar escala semanal quinzenal hospital novo" },
   { t: 1, q: "Como instalo no celular?", r: "São 3 passos, sem loja de aplicativos. Escolha Safari ou Google, o que você usa no seu aparelho.", instalar: true, k: "iphone android ícone tela de início aplicativo baixar safari google" },
   { t: 1, q: "Como mudo ou apago um plantão?", r: "Na Agenda, toque no dia e no nome do hospital para mudar. Para apagar, arraste o plantão para a esquerda (no computador, clique nele e em Apagar este plantão).", ir: "calendario", k: "excluir tirar cor sigla turno" },
-  { t: 1, q: "O dinheiro caiu. Onde marco?", r: "Na Hoje, toque em Sim em Caiu na conta?, ou em Recebi, nos Recebimentos: o Recebi do hospital marca o total; toque no nome dele para marcar um plantão só. Caiu um valor diferente? Toque em Outro valor? no aviso.", ir: "faturamento", k: "recebido pagou menos" },
+  { t: 1, q: "O dinheiro caiu. Onde marco?", r: "Na Hoje, em Seu dia, toque em Caiu na conta. Ou em Recebi, nos Recebimentos: o Recebi do hospital marca o total; toque no nome dele para marcar um plantão só. Caiu um valor diferente? Toque em Outro valor? no aviso.", ir: "faturamento", k: "recebido pagou menos" },
   { t: 1, q: "Como cobro um hospital que atrasou?", r: "Toque em Cobrar, no recebimento atrasado. A mensagem abre pronta no WhatsApp ou no e-mail.", ir: "deve", k: "quem me deve atraso financeiro contato" },
   { t: 1, q: "Como lanço uma conta ou um gasto?", r: "Toque no + e em Despesa. Se é uma conta fixa, marque Todo mês e ela volta sozinha.", ir: "despesas", k: "despesa aluguel recibo nota" },
   { t: 1, q: "Dá para lançar falando?", r: "Dá. Segure o botão + e diga, por exemplo: peguei um plantão sexta na UPA Norte. Você confere antes de salvar.", k: "voz voice microfone perguntar" },
@@ -2388,7 +2388,7 @@ const AJUDA = [
   { q: "Como paro uma conta de todo mês?", r: "Vá ao primeiro mês em que ela não deve mais aparecer, arraste a conta para a esquerda e toque em Apagar (no computador, lápis e Excluir). Os meses anteriores ficam.", ir: "despesas", k: "apagar excluir conta fixa" },
   { q: "Como coloco a fatura do cartão?", r: "Em Contas, toque em Nova despesa e em Importar fatura. Envie o PDF, o CSV ou o OFX do banco.", ir: "despesas", k: "importar crédito" },
   { q: "Por que o saldo em caixa é maior que o que recebi no mês?", r: "Ele soma tudo desde que você começou a usar o app, menos o que pagou e investiu. Toque em De onde vem? para ver a conta.", ir: "inicio", k: "sobra diferente" },
-  { q: "Quanto separo para o imposto?", r: "O app usa a porcentagem de cada hospital e mostra na Hoje (Simples) ou em Impostos (Completo). É uma estimativa: o valor certo é com o seu contador.", ir: "contabilidade", k: "guia contador IR renda nota" },
+  { q: "Quanto separo para o imposto?", r: "O app usa a porcentagem de cada hospital e mostra em Impostos, no modo Completo. No Simples, cada plantão já aparece sem o imposto. É uma estimativa: o valor certo é com o seu contador.", ir: "contabilidade", k: "guia contador IR renda nota" },
   { q: "Como recebo avisos no celular?", r: "Na engrenagem, abra Lembretes no celular e toque em Ativar lembretes. De manhã chegam o plantão e as contas do dia. No iPhone, só com o Sallos instalado.", ir: "backup", k: "notificação resumo não chegou dividendos notícias" },
   { q: "Funciona sem internet?", r: "Sim, você lança e marca normalmente. Com conta, vai para a nuvem quando a internet voltar; sem conta, fica só neste aparelho.", k: "offline" },
   { q: "Como uso em outro celular ou no computador?", r: "Crie a conta na engrenagem, em Nuvem e conta. No outro aparelho, abra sallos.com.br e entre com a mesma conta.", ir: "backup", k: "sincronizar nuvem" },
@@ -2399,7 +2399,7 @@ const AJUDA = [
   { q: "Meus dados estão seguros?", r: "Ficam no seu aparelho e, se você criar conta, numa área só sua na nuvem. Quem cuida do sistema só acessa para atender você, corrigir um problema ou cumprir a lei. O app não pede senha de banco.", k: "privacidade trava código digital esconder valores olho" },
   { q: "O que vai para a inteligência artificial?", r: "No Voice, a sua frase ou gravação, os nomes dos seus hospitais e os dias dos plantões próximos. Em Sua semana, só números e o nome da categoria em que você mais gastou. Nada entra no app sem você confirmar.", k: "IA sua semana" },
   { q: "Como baixo uma cópia ou apago meus dados?", r: "Na engrenagem, em Seus dados, você baixa a cópia ou apaga por partes. Para excluir a conta inteira, abra Nuvem e conta.", ir: "backup", k: "backup excluir conta sair" },
-  { q: "Como lanço um investimento?", r: "Em Investimentos, toque em Novo investimento. Ou envie a nota da corretora em Importar.", m: "completo", ir: "investimentos", k: "nota corretagem ação FII ETF cripto exterior renda fixa venda" },
+  { q: "Como lanço um investimento?", r: "Em Investimentos, toque em Novo (no computador, Novo investimento). Ou envie a nota da corretora em Importar.", m: "completo", ir: "investimentos", k: "nota corretagem ação FII ETF cripto exterior renda fixa venda" },
   { q: "A quantidade ou o preço médio está errado.", r: "Em Investimentos › Ativos, toque no papel e escreva o número certo. Não conta como compra nem venda.", m: "completo", ir: "investimentos", k: "corrigir remover ativo" },
   { q: "A cotação está parada.", r: "Entre na sua conta e toque em Atualizar cotações, em Investimentos › Ativos. Renda fixa e fundos não mudam sozinhos: informe o Saldo hoje no título.", m: "completo", ir: "investimentos", k: "preço rendimento CDB CDI estimar" },
   { q: "Apareceu um dividendo que não é meu.", r: "Em Investimentos › Dividendos, arraste para a esquerda e toque em Apagar.", m: "completo", ir: "investimentos", k: "provento JCP" },
@@ -9149,12 +9149,12 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         @media (min-width: 700px) { .gb-modo .modo-esc { grid-template-columns: 1fr 1fr; } .gb-corpo h2 { font-size: 32px; } .gb-palco { padding: 22px; } }
         /* desenhos */
         .gbi { position: relative; width: 100%; max-width: 360px; display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
-        .gbi-card { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 40px -22px rgba(15,23,42,.35); animation: gbEntra .5s calc(var(--d, 0) * .12s + .05s) var(--ease) both; }
+        .gbi-card { background: var(--surface, #fff); border: 1px solid var(--border); border-radius: 22px; padding: 14px 16px; box-shadow: 0 14px 34px -22px rgba(15,23,42,.30); animation: gbEntra .5s calc(var(--d, 0) * .12s + .05s) var(--ease) both; }
         :root[data-theme="dark"] .gbi-card { background: var(--surface-2); box-shadow: none; }
-        .gb-palco.volta .gbi-card, .gb-palco.volta .gbi-zap, .gb-palco.volta .gbi-fala { animation-name: gbVolta; }
+        .gb-palco.volta .gbi-card, .gb-palco.volta .gbi-zap { animation-name: gbVolta; }
         .gb-corpo.volta { animation-name: gbTxtV; }
         .gbi-flut { margin-left: 22px; margin-right: -6px; transform-origin: center; }
-        .gbi-rot { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); margin-bottom: 8px; }
+        .gbi-rot { display: block; font-size: 13px; font-weight: 600; color: var(--text-dim); margin-bottom: 8px; }
         .gbi-lin { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 5px 0; }
         .gbi-lin > span { display: flex; flex-direction: column; min-width: 0; }
         .gbi-lin b { font-size: 15px; font-weight: 700; } .gbi-lin small { font-size: 13px; color: var(--text-dim); }
@@ -9164,86 +9164,55 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .gbi-bts { display: flex; gap: 8px; margin-top: 10px; }
         .gbi-bts em { flex: 1; font-style: normal; text-align: center; font-size: 14px; font-weight: 700; padding: 9px 0; border-radius: 12px; border: 1px solid var(--border); color: var(--text-dim); display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
         .gbi-bts em.sim { background: #15803D; border-color: #15803D; color: #fff; }
-        .gbi-cob { font-style: normal; font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 999px; background: #FDE047; color: #713F12; white-space: nowrap; }
+        .gbi-cob { font-style: normal; font-size: 13px; font-weight: 700; padding: 7px 13px; border-radius: 999px; background: #FFFBEB; color: #92400E; box-shadow: inset 0 0 0 1px #FDE68A; white-space: nowrap; }
+        :root[data-theme="dark"] .gbi-cob { background: rgba(253,224,71,.14); color: #FDE047; box-shadow: inset 0 0 0 1px rgba(253,224,71,.35); }
         .gbi-cob.ok { background: #DCFCE7; color: #15803D; }
         .gbi-zap { display: flex; gap: 8px; align-items: flex-start; align-self: flex-end; max-width: 85%; background: #DCF8C6; color: #14532D; font-size: 14px; line-height: 1.4; padding: 10px 12px; border-radius: 16px 16px 4px 16px; box-shadow: 0 10px 24px -16px rgba(15,23,42,.4); animation: gbEntra .5s calc(var(--d, 0) * .12s + .05s) var(--ease) both; }
         .gbi-zap svg { color: #16A34A; flex-shrink: 0; margin-top: 1px; }
         :root[data-theme="dark"] .gbi-zap { background: #14532D; color: #DCFCE7; } :root[data-theme="dark"] .gbi-zap svg { color: #86EFAC; }
-        .gbi-cal-top { margin-bottom: 8px; } .gbi-cal-top b { font-size: 16px; font-weight: 700; }
+        .gbi-cal-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; } .gbi-cal-top b { font-size: 16px; font-weight: 700; } .gbi-cal-top span { display: flex; gap: 6px; } .gbi-cal-top i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--text-dim); box-shadow: inset 0 0 0 1px var(--border); }
         .gbi-cal { padding: 12px 12px 10px; }
         .gbi-cal-g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
         .gbi-cal-g .w { text-align: center; font-size: 11px; color: var(--text-dim); font-weight: 700; padding-bottom: 2px; }
-        .gbi-cal-g .c { position: relative; height: 46px; border-radius: 9px; background: var(--surface-2, #F2F4F3); padding: 4px 5px; display: flex; flex-direction: column; gap: 2px; overflow: hidden; }
-        :root:not([data-theme="dark"]) .gbi-cal-g .c { background: #fff; box-shadow: inset 0 0 0 1px #E5E9E7; }
-        :root[data-theme="dark"] .gbi-cal-g .c { background: rgba(255,255,255,.05); }
-        .gbi-cal-g .c b { font-size: 12px; font-weight: 700; line-height: 1.1; align-self: flex-start; }
-        .gbi-cal-g .c.hj b { background: #0B3D2E; color: #fff; border-radius: 999px; padding: 1px 5px; }
+        .gbi-cal-g .c { height: 40px; display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
+        .gbi-cal-g .c b { font-size: 12px; font-weight: 600; line-height: 18px; height: 18px; min-width: 18px; align-self: center; text-align: center; }
+        .gbi-cal-g .c.hj b { background: #0B3D2E; color: #fff; border-radius: 999px; padding: 0 5px; }
         :root[data-theme="dark"] .gbi-cal-g .c.hj b { background: #34D399; color: #052E16; }
-        .gbi-cal-g .c small { font-size: 11px; font-weight: 600; color: var(--text-dim); line-height: 1; }
-        .gbi-pt { width: 6px; height: 6px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
-        .gbi-tg { --c: #64748B; display: flex; align-items: center; justify-content: space-between; gap: 2px; height: 14px; padding: 0 3px; border-radius: 4px; font-family: "Inter", sans-serif; font-style: normal; font-size: 9px; font-weight: 700; line-height: 14px; letter-spacing: -0.2px; white-space: nowrap; background: color-mix(in srgb, var(--c) 14%, #fff); color: color-mix(in srgb, var(--c) 72%, #000); }
+        .gbi-tg { --c: #64748B; display: flex; align-items: center; justify-content: center; gap: 2px; height: 15px; padding: 0 3px; border-radius: 5px; font-family: "Inter", sans-serif; font-style: normal; font-size: 9px; font-weight: 700; line-height: 15px; letter-spacing: -0.2px; white-space: nowrap; background: color-mix(in srgb, var(--c) 22%, #fff); color: color-mix(in srgb, var(--c) 78%, #000); }
         .gbi-tg.h1 { --c: #F59E0B; } .gbi-tg.h2 { --c: #0EA5E9; } .gbi-tg.h3 { --c: #7C3AED; }
         .gbi-tg u { text-decoration: none; font-size: 8px; } .gbi-tg svg { flex: none; }
-        .gbi-l1 .gbi-tg { display: inline-flex; height: 18px; padding: 0 6px; font-size: 11px; line-height: 18px; border-radius: 5px; }
         :root[data-theme="dark"] .gbi-tg { background: color-mix(in srgb, var(--c) 30%, transparent); color: color-mix(in srgb, var(--c) 45%, #fff); }
-        .gbi-pt.h1 { background: #F59E0B; } .gbi-pt.h2 { background: #0EA5E9; } .gbi-pt.h3 { background: #7C3AED; }
-        .gbi-cal-g .c em, .gbi-leg em { position: absolute; left: 5px; right: 5px; bottom: 4px; height: 4px; border-radius: 4px; }
-        .gbi-cal-g em.in, .gbi-leg em.in { background: #16A34A; } .gbi-cal-g em.out, .gbi-leg em.out { background: #EF4444; }
-        .gbi-cal-g em.prev, .gbi-leg em.prev { background: none; box-shadow: inset 0 0 0 1.5px #4ADE80; } .gbi-cal-g em.outp { background: none; box-shadow: inset 0 0 0 1.5px #F87171; }
-        .gbi-leg { display: flex; gap: 12px; margin-top: 8px; font-size: 11px; color: var(--text-dim); } .gbi-leg span { display: inline-flex; align-items: center; gap: 5px; } .gbi-leg em { position: static; width: 14px; display: inline-block; }
-        .gbi-dia { margin-top: -12px; position: relative; padding: 10px 14px; } .gbi-dia .gbi-lin { padding: 3px 0; } .gbi-dia .gbi-lin b { font-size: 14px; }
-        .gbi-l1 { flex-direction: row !important; align-items: center; gap: 6px; }
-        .gbi-mais { color: var(--gb-v); } .gbi-menos { color: #DC2626; } :root[data-theme="dark"] .gbi-menos { color: #F87171; }
-        .gbi-sub { font-size: 13px; color: var(--text-dim); }
-        .gbi-inv { padding: 14px 14px 8px; }
         .gbi-inv-top .gbi-rot { margin-bottom: 2px; }
-        .gbi-pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #DCFCE7; color: #15803D; vertical-align: middle; }
-        .gbi-pill.neg { background: #FEE2E2; color: #B91C1C; }
-        :root[data-theme="dark"] .gbi-pill { background: rgba(52,211,153,.16); color: #6EE7B7; } :root[data-theme="dark"] .gbi-pill.neg { background: rgba(248,113,113,.16); color: #FCA5A5; }
-        .gbi-vivo { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-dim); margin: 4px 0 8px; }
-        .gbi-vivo i { width: 7px; height: 7px; border-radius: 50%; background: #16A34A; box-shadow: 0 0 0 0 rgba(22,163,74,.5); animation: gbVivo 1.6s ease-out 3; }
-        .gbi-papel { display: grid; grid-template-columns: 30px auto 1fr auto; align-items: center; gap: 9px; padding: 7px 0; border-top: 1px solid var(--border); }
-        .gbi-papel > b { font-size: 14px; font-weight: 700; }
-        .gbi-papel svg { width: 100%; max-width: 84px; height: 20px; justify-self: end; }
-        .gbi-pv { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; } .gbi-pv b { font-size: 13px; }
-        .gbi-tk { position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--surface-2, #EEF2F0); display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--text-dim); overflow: hidden; }
-        .gbi-tk img { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; background: #fff; }
-        .gbi-mini2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 14px; }
-        .gbi-mini2 span { display: flex; flex-direction: column; } .gbi-mini2 small { font-size: 12px; color: var(--text-dim); } .gbi-mini2 b { font-size: 16px; font-weight: 700; }
         @keyframes gbVivo { 70% { box-shadow: 0 0 0 7px rgba(22,163,74,0); } 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); } }
-        .gbi-plt { display: flex; align-items: center; gap: 10px; margin-top: -26px; position: relative; }
-        .gbi-plt > span:not(.gbi-dot) { display: flex; flex-direction: column; flex: 1; min-width: 0; } .gbi-plt b { font-size: 14px; } .gbi-plt small { font-size: 12px; color: var(--text-dim); }
-        .gbi-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-        .gbi-aviso { display: flex; align-items: center; gap: 11px; }
-        .gbi-aviso > span:not(.gbi-logo) { flex: 1; display: flex; flex-direction: column; min-width: 0; } .gbi-aviso b { font-size: 14px; } .gbi-aviso small { font-size: 13px; color: var(--text-dim); }
-        .gbi-aviso .gbi-hora { align-self: flex-start; font-size: 11px; }
-        .gbi-logo { width: 36px; height: 36px; border-radius: 11px; background: #34D399; color: #fff; display: grid; place-items: center; flex-shrink: 0; }
-        .gbi-lin.conta { justify-content: flex-start; padding: 7px 0; border-top: 1px solid var(--border); } .gbi-lin.conta:first-of-type { border-top: 0; }
-        .gbi-circ { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); flex-shrink: 0; display: grid; place-items: center; color: #fff; }
-        .gbi-circ.ok { background: #16A34A; border-color: #16A34A; }
-        .gbi-lin b.feito { color: var(--text-dim); text-decoration: line-through; }
-        .gbi-grande { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 6px; }
-        .gbi-aneis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-        .gbi-anel { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--text); }
-        .gbi-anel small { font-size: 12px; color: var(--text-dim); margin-top: 4px; } .gbi-anel b { font-size: 13px; font-weight: 700; }
-        .gbi-anel-v { animation: gbAnel .9s .2s var(--ease) both; }
-        .gbi-mini { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-dim); } .gbi-mini svg { color: var(--gb-v); } .gbi-mini b { color: var(--text); }
-        .gbi-fala { display: flex; align-items: center; gap: 10px; align-self: flex-start; max-width: 92%; background: #15803D; color: #fff; padding: 12px 16px 12px 12px; border-radius: 22px 22px 22px 6px; font-size: 16px; font-weight: 600; line-height: 1.35; box-shadow: 0 16px 30px -18px rgba(21,128,61,.8); animation: gbEntra .5s .05s var(--ease) both; }
-        .gbi-fala i { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.18); display: grid; place-items: center; flex-shrink: 0; }
-        .gbi-med { font-size: 22px !important; } .gbi-sobe { font-size: 14px; font-weight: 700; color: var(--gb-v); }
-        .gbi-graf { width: 100%; height: 40px; display: block; margin-top: 6px; }
+        .gbi-grande { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; } .gbi-grande i { font-style: normal; font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--text-dim); margin-right: 5px; }
+        .gbn-saldo { display: flex; flex-direction: column; align-items: flex-start; gap: 7px; }
+        .gbn-selo { font-style: normal; font-size: 12px; font-weight: 700; color: #15803D; background: #DCFCE7; border-radius: 999px; padding: 3px 9px; }
+        :root[data-theme="dark"] .gbn-selo { color: #86EFAC; background: rgba(34,197,94,.18); }
+        .gbn-aneis { display: flex; align-items: center; gap: 14px; margin-top: 12px; } .gbn-aneis-s { flex: none; }
+        .gbn-aneis ul { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+        .gbn-aneis li { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-dim); } .gbn-aneis li i { width: 8px; height: 8px; border-radius: 50%; flex: none; } .gbn-aneis li span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .gbn-aneis li b { font-size: 13px; font-weight: 700; color: var(--text); white-space: nowrap; }
+        .gbn-anel-v { animation: gbnAnel .9s .2s var(--ease) both; }
+        @keyframes gbnAnel { from { stroke-dashoffset: 100; } }
+        .gbn-av { --c: #64748B; flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: "Inter", sans-serif; font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: -0.2px; background: color-mix(in srgb, var(--c) 18%, #fff); color: color-mix(in srgb, var(--c) 78%, #000); }
+        .gbn-av.h1 { --c: #F59E0B; } .gbn-av.h2 { --c: #0EA5E9; } .gbn-av.h3 { --c: #7C3AED; }
+        :root[data-theme="dark"] .gbn-av { background: color-mix(in srgb, var(--c) 30%, transparent); color: color-mix(in srgb, var(--c) 45%, #fff); }
+        .gbi-lin > .gbn-av + span { flex: 1; }
+        .gbn-res { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px 10px 12px; }
+        .gbn-res > span:not(.gbn-roda) { display: flex; flex-direction: column; min-width: 0; } .gbn-res > span > b { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; } .gbn-res > span > small { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+        .gbn-roda { position: relative; flex: none; width: 58px; height: 58px; display: grid; place-items: center; } .gbn-roda svg { position: absolute; inset: 0; }
+        .gbn-roda circle { stroke: color-mix(in srgb, #16A34A 20%, transparent); } .gbn-roda circle.on { stroke: #16A34A; }
+        .gbn-roda b { position: relative; font-size: 14px; font-weight: 700; } .gbn-roda b small { font-size: 10px; font-weight: 600; color: var(--text-dim); }
         @keyframes gbEntra { from { opacity: 0; transform: translateY(18px) scale(.97); } to { opacity: 1; transform: none; } }
         @keyframes gbVolta { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
         @keyframes gbTxt { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
         @keyframes gbTxtV { from { opacity: 0; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
         @keyframes gbMarca { to { background-size: 100% 100%; } }
         @keyframes gbEnche { from { transform: scaleX(0); } }
-        @keyframes gbAnel { from { stroke-dashoffset: 138.2; } }
         @media (max-height: 700px) { .gb-corpo h2 { font-size: 24px; } .gb-corpo p { font-size: 15px; } .gbi { zoom: .88; } .gb-corpo { padding: 10px 2px 12px; } .gb-palco { margin-top: 10px; overflow: hidden; place-items: start center; } }
         @media (max-height: 600px) { .gbi { zoom: .76; } }
-        @media (max-height: 820px) { .gb-palco { padding: 8px 6px; margin-top: 10px; } .gbi-cal-g .c { height: 45px; gap: 1px; padding-top: 3px; } .gbi-leg { display: none; } .gbi-cal-g { gap: 4px; } .gbi-cal { padding-bottom: 8px; } .gbi-dia { margin-top: -22px; } .gbi-dia .gbi-lin { padding-top: 3px; padding-bottom: 3px; } }
+        @media (max-height: 820px) { .gb-palco { padding: 8px 6px; margin-top: 10px; } .gbi-cal-g .c { height: 38px; gap: 2px; } .gbi-cal { padding-bottom: 8px; } .gbi { gap: 10px; } }
         @media (max-width: 359px) { .gb { padding-left: 16px; padding-right: 16px; } .gb-corpo h2 { font-size: 24px; } .gbi-flut { margin-left: 12px; margin-right: 0; } }
-        @media (prefers-reduced-motion: reduce) { .gb, .gb-corpo, .gbi-card, .gbi-zap, .gbi-fala, .gbi-anel-v, .gbi-vivo i { animation: none !important; } .gb-marca-txt { animation: none; background-size: 100% 100%; } .gb-regua-b i.on::after { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .gb, .gb-corpo, .gbi-card, .gbi-zap, .gbn-anel-v { animation: none !important; } .gb-marca-txt { animation: none; background-size: 100% 100%; } .gb-regua-b i.on::after { animation: none; } }
         .guia { margin-bottom: 16px; border: 1.5px solid color-mix(in srgb, #16A34A 30%, var(--border)); }
         .guia-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
         .guia-top h3 { margin: 0; font-family: "Manrope", "Inter", sans-serif; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; } .guia-top span { font-size: 13px; color: var(--text-dim); }
