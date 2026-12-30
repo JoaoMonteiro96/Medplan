@@ -11588,6 +11588,66 @@ button.sd-ev{cursor:pointer}
 :root:root .app.app .page>.pg-zona[data-t="contabilidade"]{--zh:232px}
 }
 @media (max-width:380px){:root:root .app.app .inv-novo-cel{width:46px;padding:0;justify-content:center}:root:root .app.app .inv-novo-cel span{display:none}}
+/* --- Computador: Início com saldo, anéis, caminho do dinheiro, semana a semana + quem te deve, seu dia + próximos --- */
+@media (min-width:1100px){
+:root:root .app.app .dhero.dh2{display:grid;grid-template-columns:minmax(300px,.8fr) minmax(0,1.6fr);gap:0;padding:0;align-items:stretch}
+:root:root .app.app .dh2>.dhero-s{grid-column:1;padding:24px 26px;border-right:1px solid var(--hair);align-content:start}
+:root:root .app.app .dh2>.dh2-b{grid-column:2;padding:22px 28px;min-width:0}
+:root:root .app.app .dh2>.dh2-c{grid-column:1 / -1;padding:20px 26px 22px;border-top:1px solid var(--hair);min-width:0}
+:root:root .app.app .dh2:has(.hj-conta){grid-template-columns:1fr}
+:root:root .app.app .dh2:has(.hj-conta)>.dhero-s{border-right:0;grid-column:1}
+:root:root .app.app .dh2:has(.hj-conta)>.dh2-b{grid-column:1;border-top:1px solid var(--hair)}
+.dh2-t{display:flex;justify-content:space-between;gap:12px;font:600 13px/1.2 Inter,sans-serif;color:var(--text-dim);margin-bottom:6px}
+:root:root .app.app .dh2 .hj-aneis{background:none;border:0;box-shadow:none;border-radius:0;padding:0;margin:0;color:var(--text);overflow:visible}
+:root:root .app.app .dh2 .hj-aneis::before,:root:root .app.app .dh2 .hj-aneis::after{display:none}
+:root:root .app.app .dh2 .hj-aneis-c{gap:36px;align-items:center;max-width:none}
+:root:root .app.app .dh2 .hj-aneis-svg{width:136px;height:136px}
+:root:root .app.app .dh2 .hj-aneis-leg{gap:0}
+:root:root .app.app .dh2 .hj-aneis-leg>button{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;border:0;border-top:1px solid var(--hair);background:transparent;padding:11px 0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-width:0}
+:root:root .app.app .dh2 .hj-aneis-leg>button:first-child{border-top:0}
+:root:root .app.app .dh2 .hj-aneis-leg>button>span{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:var(--text);min-width:0}
+:root:root .app.app .dh2 .hj-aneis-leg>button>span>i{margin-top:6px}
+:root:root .app.app .dh2 .hj-leg-n{display:flex;flex-direction:column;min-width:0}
+:root:root .app.app .dh2 .hj-leg-n small{font-size:12px;color:var(--text-dim);margin-top:1px}
+:root:root .app.app .dh2 .hj-aneis-leg b{font:700 18px/1.2 Manrope,sans-serif;letter-spacing:-.02em;color:var(--text)}
+:root:root .app.app .dh2 .hj-aneis-leg em{grid-column:1 / -1;font-style:normal;font-size:12px;color:var(--text-dim)}
+:root:root .app.app .dh2-g{gap:16px}
+:root:root .app.app .dh2-g>.sb{margin:0;padding:22px 24px}
+:root:root .app.app .dh2-g .sb-g{height:200px}
+:root:root .app.app .dh2-dir{padding:22px 24px}
+:root:root .app.app .dh2-dir>.sd{background:none;border:0;box-shadow:none;border-radius:0;padding:0;margin:0 0 18px;padding-bottom:18px;border-bottom:1px solid var(--hair)}
+.qd-ls{margin-top:20px;padding-top:18px;border-top:1px solid var(--hair)}
+.sb>.qd-ls:first-child{margin-top:0;padding-top:0;border-top:0}
+.qd-l{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;align-items:center;column-gap:12px;padding:11px 0;border-top:1px solid var(--hair)}
+.sd-cab+.qd-l{border-top:0}
+.qd-l-t{min-width:0}.qd-l-t b{display:block;font:600 14px/1.3 Inter,sans-serif;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qd-l-t small{display:block;font-size:12px;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qd-l-v{font:700 15px/1 Manrope,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.qd-l .hj-bt{min-width:64px}
+}
+/* --- Computador: Plantões num cartão só (números do mês + calendário) e a tabela por hospital com selo e barra --- */
+@media (min-width:1100px){
+:root:root .app .cal-cx{background:var(--surface);border:1px solid var(--hair);border-radius:var(--raio);box-shadow:var(--sombra);padding:8px 22px 20px;margin-bottom:16px}
+:root:root .app .cal-cx>.kpi-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:0 0 6px;border-bottom:1px solid var(--hair)}
+:root:root .app .cal-cx>.kpi-row>.kpi-box,:root:root .app .cal-cx>.kpi-row>.kpi{background:none;border:0;box-shadow:none;border-radius:0;padding:16px 20px 18px;margin:0}
+:root:root .app .cal-cx>.kpi-row>*+*{border-left:1px solid var(--hair)}
+:root:root .app .cal-cx>.kpi-row>*:first-child{padding-left:0}
+.cal-cab.pc{padding:14px 0 12px;gap:14px}
+.cal-cab.pc h3{font-size:18px;flex:none}
+.cal-cab.pc .cal-fer-txt{flex:1;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text-dim)}
+.cal-cab.pc .cal-bts{margin-left:auto}
+:root:root .app .cal-cx .calendar-grid.cal-desk{gap:6px}
+:root:root .app .cal-cx .cal-desk .cal-cell:not(.empty){background:var(--surface-2);border:1px solid transparent;box-shadow:none;border-radius:12px}
+:root:root .app .cal-cx .cal-desk .cal-cell:not(.empty):hover{border-color:var(--hair)}
+:root:root .app .cal-cx .cal-desk .cal-cell.selected{border-color:#0B3D2E}
+:root:root .app .cal-cx .cal-leg{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--hair)}
+:root:root .app .cal-cx .cal-leg:empty{display:none}
+.pr-nome{display:flex;align-items:center;gap:10px}
+.pr-bar-h{min-width:150px;text-align:left;padding-left:18px!important}
+.pr-bar-c{padding-left:18px!important;width:17%}
+.pr-bar-c .ph-bar{display:block;height:7px;border-radius:4px;overflow:hidden;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 45%,var(--surface)) 0 4px,color-mix(in srgb,var(--c) 16%,var(--surface)) 4px 8px)}
+.pr-bar-c .ph-bar i{display:block;height:100%;background:var(--c)}
+}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -14201,6 +14261,23 @@ function deveGrupos(itens = [], hoje = todayStr()) {
   });
   return [...m.values()].sort((a, b) => b.atr - a.atr || b.tot - a.tot);
 }
+function QuemTeDeveLista({ grupos = [], siglas = {}, onCobrar, onVer }) {
+  if (!grupos.length) return null;
+  const total = grupos.reduce((a, o) => a + o.tot, 0), atr = grupos.reduce((a, o) => a + o.atr, 0);
+  return (
+    <div className="qd-ls" id="hoje-deve">
+      <div className="sd-cab"><h3>Quem te deve</h3><button type="button" className="link-btn" onClick={onVer}><span className="mono">{fmtRedondo(total)}</span>{atr > 0.004 && <> · atrasado <span className="mono">{fmtRedondo(atr)}</span></>}</button></div>
+      {grupos.slice(0, 4).map((o) => (
+        <div className="qd-l" key={o.k}>
+          <Av cor={o.cor} sigla={siglas[o.k]} nome={o.nome} p />
+          <span className="qd-l-t"><b>{o.nome}</b><small>{o.n} {o.np === o.n ? (o.n === 1 ? "plantão" : "plantões") : "a receber"} · {o.pior > 0 ? `atrasado há ${o.pior} ${o.pior === 1 ? "dia" : "dias"}` : o.prox ? (o.prox === todayStr() ? "cai hoje" : "cai dia " + fmtDatePt(o.prox).slice(0, 5)) : "no prazo"}</small></span>
+          <b className="mono qd-l-v">{fmtRedondo(o.tot)}</b>
+          {o.atr > 0.004 && onCobrar ? <button type="button" className="hj-bt c sm" onClick={() => onCobrar(o.k)}>Cobrar</button> : <button type="button" className="hj-bt n sm" onClick={onVer}>Ver</button>}
+        </div>
+      ))}
+    </div>
+  );
+}
 function QuemTeDeve({ grupos = [], siglas = {}, onCobrar, onVer }) {
   if (!grupos.length) return null;
   const total = grupos.reduce((a, o) => a + o.tot, 0);
@@ -14227,17 +14304,17 @@ function semanasDoMes(fluxoDia = {}, y, m) {
   for (let ini = 1; ini <= dias; ini += 7) { const fim = Math.min(dias, ini + 6); let entra = 0, sai = 0; for (let d = ini; d <= fim; d++) { const f = fluxoDia[d]; if (f) { entra += f.entra; sai += f.sai; } } l.push({ ini, fim, entra, sai }); }
   return l;
 }
-function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth }) {
+function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth, titulo = "", children = null }) {
   const [ab, setAb] = useState(false);
   const sem = semanasDoMes(fluxoDia, viewYear, viewMonth);
   const maior = Math.max(...sem.map((w) => Math.max(w.entra, w.sai)), 0);
-  if (!(maior > 0)) return null;
+  if (!(maior > 0)) return children ? <section className="card sb" id="hoje-semanas">{children}</section> : null;
   const pot = Math.pow(10, Math.floor(Math.log10(maior / 3))), passo = [1, 2, 2.5, 5, 10].map((k) => k * pot).find((s) => s * 3 >= maior) || pot * 10, topo = passo * 3;
   const hoje = new Date(), atual = hoje.getFullYear() === viewYear && hoje.getMonth() === viewMonth ? sem.findIndex((w) => hoje.getDate() >= w.ini && hoje.getDate() <= w.fim) : -1;
   const rot = (v) => (DISCRETO ? "••" : v >= 1000 ? String(Math.round(v / 100) / 10).replace(".", ",") + " mil" : String(Math.round(v)));
   return (
     <section className="card sb" id="hoje-semanas">
-      <div className="sb-cab"><h3>{MONTHS_PT[viewMonth]}, semana a semana</h3><button type="button" className="link-btn" aria-expanded={ab} onClick={() => setAb(!ab)}>{ab ? "Fechar" : "Abrir"}<IconChevronRight size={14} /></button></div>
+      <div className="sb-cab"><h3>{titulo || MONTHS_PT[viewMonth] + ", semana a semana"}</h3><button type="button" className="link-btn" aria-expanded={ab} onClick={() => setAb(!ab)}>{ab ? "Fechar" : "Abrir"}<IconChevronRight size={14} /></button></div>
       <div className="sb-leg"><span className="in">Entrou</span><span className="out">Saiu</span></div>
       <div className="sb-g" role="img" aria-label={"Entrou e saiu em cada semana de " + MONTHS_PT[viewMonth].toLowerCase()}>
         <div className="sb-y" aria-hidden="true">{[3, 2, 1, 0].map((k) => <span key={k} style={{ bottom: (k / 3) * 100 + "%" }}><i />{k ? rot(passo * k) : "0"}</span>)}</div>
@@ -14251,6 +14328,7 @@ function SemanaBarras({ fluxoDia = {}, viewYear, viewMonth }) {
         </div>
       </div>
       {ab && <div className="sb-tab"><DFluxo fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} /></div>}
+      {children}
     </section>
   );
 }
@@ -14708,15 +14786,16 @@ function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = nu
       <div className="desk">
         <div className="greet"><h2>{hello}!</h2></div>
         {guia}
-        <div className="dhero">
+        <div className="dhero dh2" id="pc-hero">
           <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp chave="pc-saldo" value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
-          <FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} ant={{ receita: prevStats.net, despesas: prevStats.expTotal, nome: prevNome.slice(0, 3) }} />
+          <div className="dh2-b"><div className="dh2-t"><span>{MONTHS_PT[viewMonth]}{ehMesAtual ? " até hoje" : " de " + viewYear}</span></div><HojeAneis a={aneisMes} simples={false} /></div>
+          <div className="dh2-c"><FluxoSobra receita={curStats.net} despesas={curStats.expTotal} investido={curStats.invested || 0} ant={{ receita: prevStats.net, despesas: prevStats.expTotal, nome: prevNome.slice(0, 3) }} /></div>
         </div>
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
         {extrasDesk}
-        <div className="dgrid" style={{ gridTemplateColumns: "1.9fr 1fr", alignItems: "start" }}>
-          <div className="card"><div className="card-head"><h3 className="card-title">O dinheiro do mês, semana a semana</h3></div><DFluxo fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} /></div>
-          <div className="card"><div className="card-head"><h3 className="card-title">Próximos lançamentos</h3></div><DProximos incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} max={7} onVer={() => setActiveTab("despesas")} /></div>
+        <div className="dgrid dh2-g" style={{ gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", alignItems: "start" }}>
+          <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} titulo="O dinheiro do mês, semana a semana">{ehMesAtual && <QuemTeDeveLista grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} />}</SemanaBarras>
+          <div className="card dh2-dir">{confirmarHj}<div className="dh2-px"><div className="sd-cab"><h3>Próximos lançamentos</h3><button type="button" className="link-btn" onClick={() => setActiveTab("despesas")}>Ver o mês<IconChevronRight size={14} /></button></div><DProximos incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} max={confirmarHj ? 4 : 7} onVer={() => setActiveTab("despesas")} /></div></div>
         </div>
         <DGrid>
           <DGv id="ini-12m" open icon={<IconTrending size={18} />} title="Receitas x despesas" sub={`últimos ${chartMonths} meses`} val={"sobra média " + fmtBRL(history12.length ? history12.reduce((a, h) => a + h.value - h.expenses, 0) / history12.length : 0)}>
@@ -15085,22 +15164,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
 
   return (
     <>
-      {desk ? (<>
-      <div className={`kpi-row ${desk ? "" : "three"}`}>
-        <Kpi label="Plantões" value={nPlantoes} sub={mesAtualAg && nPlantoes ? `${nFeitos} ${nFeitos === 1 ? "feito" : "feitos"}` : null} />
-        <Kpi label="Horas" value={totHoras.toFixed(0) + "h"} sub={mesAtualAg && totHoras ? `${hFeitas.toFixed(0)}h feitas` : null} />
-        <Kpi label="Dias" value={Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length} />
-        {desk && (calMostra === "plantoes"
-          ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoPlantao(vinculoMap[e.vinculoId], e, netOf), 0))} sub="o que você recebe, já sem o imposto" />
-          : <Kpi label="Sobra do mês" value={fmtBRL(Object.values(fluxoDia).reduce((a, f) => a + f.entra - f.sai, 0))} sub="o que entra menos as contas" />)}
-      </div>
-      {onFerias && (
-        <div className="cal-acoes">
-          <span className="cal-fer-txt">{feriasMes.length > 0 && <><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</>}</span>
-          <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>
-        </div>
-      )}
-      </>) : (() => {
+      {desk ? null : (() => {
         // celular (30/12/2026, folhas aprovadas): um cartão só com o mês: quantos plantões já foram feitos, horas, dias, ganho por hora e o previsto
         const liqMes = (resumoPc || []).reduce((a, o) => a + o.liq, 0), hMes = (resumoPc || []).reduce((a, o) => a + o.horas, 0), nDias = Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length;
         const pc = nPlantoes > 0 && mesAtualAg ? (nFeitos / nPlantoes) * 100 : nPlantoes > 0 ? (dateStr(viewYear, viewMonth, 1) < hojeAg ? 100 : 0) : 0;
@@ -15119,6 +15183,17 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
         );
       })()}
       <div className="cal-cx">
+      {desk && <>
+      <div className={`kpi-row ${desk ? "" : "three"}`}>
+        <Kpi label="Plantões" value={nPlantoes} sub={mesAtualAg && nPlantoes ? `${nFeitos} ${nFeitos === 1 ? "feito" : "feitos"}` : null} />
+        <Kpi label="Horas" value={totHoras.toFixed(0) + "h"} sub={mesAtualAg && totHoras ? `${hFeitas.toFixed(0)}h feitas` : null} />
+        <Kpi label="Dias" value={Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length} />
+        {desk && (calMostra === "plantoes"
+          ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoPlantao(vinculoMap[e.vinculoId], e, netOf), 0))} sub="o que você recebe, já sem o imposto" />
+          : <Kpi label="Sobra do mês" value={fmtBRL(Object.values(fluxoDia).reduce((a, f) => a + f.entra - f.sai, 0))} sub="o que entra menos as contas" />)}
+      </div>
+      <div className="cal-cab pc"><h3>{MONTHS_PT[viewMonth]} de {viewYear}</h3>{feriasMes.length > 0 && <span className="cal-fer-txt"><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</span>}{onFerias && <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>}</div>
+      </>}
       {!desk && <div className="cal-cab"><h3>{MONTHS_PT[viewMonth]} de {viewYear}</h3>{onFerias && <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>}</div>}
       {!desk && feriasMes.length > 0 && <div className="cal-fer-txt na-cx"><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</div>}
       <div className={`calendar-grid cal-m-a ${desk ? "cal-desk" : ""} ${semanaSeg ? "sem-seg" : "sem-dom"} ${desliza ? "cal-" + desliza : ""}`} onTouchStart={onTS} onTouchEnd={onTE}>
@@ -15161,7 +15236,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
         <div className="legend inline cal-nomes" style={{ marginTop: 10 }}>{usedVinc.map((v) => <span key={v.id}><i style={{ background: v.cor }} />{!desk && siglas[v.id] !== String(v.nome || "").toUpperCase() && <b>{siglas[v.id]}</b>}{v.nome}</span>)}</div>
       )}
       </div>
-      {desk && resumoPc && resumoPc.length > 0 && <PlantoesResumoPc linhas={resumoPc} mes={MONTHS_PT[viewMonth] + " de " + viewYear} />}
+      {desk && resumoPc && resumoPc.length > 0 && <PlantoesResumoPc linhas={resumoPc} siglas={siglas} titulo="Plantões por hospital" mes={MONTHS_PT[viewMonth] + " de " + viewYear} />}
       {!desk && mesAtualAg && proximos.length > 0 && (
         <section className="card pp" id="pl-proximos">
           <div className="sd-cab"><h3>Próximos plantões</h3></div>
