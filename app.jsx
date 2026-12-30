@@ -2620,7 +2620,7 @@ function ViaCobranca({ id, via, onMuda }) {
 const valorCobrar = (i) => (i.forma === "socio" ? Number(i.net) || 0 : Number(i.gross) || Number(i.net) || 0);
 // mês do salário ("novembro"; com o ano, se for de outro ano)
 const mesSalario = (i) => { const m = i.marca && i.marca.t === "mensal" && /^(\d{4})-(\d{2})$/.exec(String(i.marca.ck || "")); return m ? MONTHS_PT[Number(m[2]) - 1].toLowerCase() + (m[1] !== todayStr().slice(0, 4) ? " de " + m[1] : "") : ""; };
-function mensagemCobranca(itens, tom = "cordial") {
+function mensagemCobranca(itens, tom = "cordial", pecas = null) {
   const dm = (it) => { const m = String(it.dateLabel || "").match(/(\d{2})\/(\d{2})/); return m ? `${m[1]}/${m[2]}` : fmtDatePt(it.dateIso).slice(0, 5); };
   const tot = itens.reduce((a, i) => a + valorCobrar(i), 0);
   const pl = itens.filter((i) => i.tipo === "plantao"), outros = itens.filter((i) => i.tipo !== "plantao");
@@ -2634,10 +2634,25 @@ function mensagemCobranca(itens, tom = "cordial") {
   // tom da mensagem (14/12/2026): cordial (o de sempre), direto ou firme; o texto continua editável
   const venc = itens.map((i) => i.dateIso).filter(Boolean).sort()[0], dias = venc ? Math.max(0, Math.round((new Date(todayStr() + "T12:00") - new Date(venc + "T12:00")) / 864e5)) : 0;
   const oQue = `${um ? "O pagamento" : "Os pagamentos"} ${partes.join(" e ")} (${um ? "" : "total de "}${fmtBRL(tot)})`;
+  if (pecas) return { oQue, partes: partes.join(" e "), valor: fmtBRL(tot), venc: venc ? fmtDatePt(venc).slice(0, 5) : "", dias: dias > 0 ? dias + (dias === 1 ? " dia" : " dias") : "", nome: (itens[0] || {}).nome || "", um };
   if (tom === "direto") return `Olá! ${oQue} ${um ? "venceu" : "venceram"}${venc ? " em " + fmtDatePt(venc).slice(0, 5) : ""} e ainda não ${um ? "caiu" : "caíram"}. Pode me confirmar a data do depósito?`;
   if (tom === "firme") return `Olá. ${oQue} ${um ? "está" : "estão"} em atraso${dias > 0 ? " há " + dias + (dias === 1 ? " dia" : " dias") : ""}${venc ? ", com vencimento em " + fmtDatePt(venc).slice(0, 5) : ""}. Peço que me informem até amanhã a data do depósito. Obrigado.`;
   return `Olá, tudo bem? ${oQue} ainda não ${um ? "caiu" : "caíram"} na minha conta. Consegue verificar, por favor? Obrigado!`;
 }
+// "Minha mensagem" (30/12/2026, pedido do João): a pessoa escreve a dela e o app guarda (contab.cobrarMsg). O que muda de uma cobrança para a outra
+// (qual pagamento, valor, vencimento, dias, hospital) vira um espaço entre chaves ao guardar e é preenchido de novo na próxima
+const MSG_VERBOS = [["{caiu}", "caiu", "caíram"], ["{venceu}", "venceu", "venceram"], ["{esta}", "está em atraso", "estão em atraso"]];
+const msgGuardar = (texto, itens) => {
+  const p = mensagemCobranca(itens, "", true); let t = String(texto || "").trim();
+  const troca = (de, por) => { if (!de) return; const re = new RegExp("(^|[^\\p{L}\\d])" + de.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&").replace(/\s+/g, "\\s*") + "(?![\\p{L}\\d])", "giu"); t = t.replace(re, (x, a) => a + por); }; // sem "lookbehind": o iPhone antigo não aceita
+  troca(p.oQue, "{oque}"); troca(p.partes, "{qual}"); t = t.replace(/R\$\s*\d[\d.]*(,\d{1,2})?/g, "{valor}"); troca(p.nome, "{hospital}"); if (p.venc) troca(p.venc, "{data}"); if (p.dias) troca(p.dias, "{dias}");
+  if (t.includes("{oque}")) MSG_VERBOS.forEach(([k, a, b]) => troca(p.um ? a : b, k));
+  return t;
+};
+const msgMostrar = (modelo, itens) => {
+  const p = mensagemCobranca(itens, "", true), v = { oque: p.oQue, qual: p.partes, valor: p.valor, hospital: p.nome, data: p.venc, dias: p.dias }; MSG_VERBOS.forEach(([k, a, b]) => { v[k.slice(1, -1)] = p.um ? a : b; });
+  return String(modelo || "").replace(/\{(\w+)\}/g, (x, k) => (k in v ? v[k] : x));
+};
 // campo do WhatsApp de cobrança com Salvar e Editar (13/12/2026, pedido do João): o número salvo aparece escrito, com "Editar"
 // tipo "email" (20/12/2026): o mesmo campo guarda o e-mail do financeiro
 function FoneCobranca({ id, salvo = "", nome = "", onSalvar, onMuda, tipo = "fone" }) {
@@ -2691,7 +2706,7 @@ function CobrancaCard({ vinculos = [], onSalvar, onContato }) {
     </div>
   );
 }
-function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onSalvarContato, onClose }) {
+function CobrarSheet({ minha = "", onSalvarMsg, vinculo, itens = [], onSalvarNumero, onSalvarContato, onClose }) {
   useVoltar(true, onClose); // gesto voltar do celular fecha esta tela
   useEffect(() => { registrarUso("_a:cobrar"); }, []); // contagem anônima: abriu a janela Cobrar (27/12/2026; sem hospital, valor nem contato)
   const [num, setNum] = useState(fmtFone(vinculo.cobrarWhats || ""));
@@ -2699,9 +2714,14 @@ function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onSalvarContato, onC
   const [via, setVia] = useState(() => viaCobranca(vinculo)), mail = via === "email";
   const [email, setEmail] = useState(vinculo.cobrarEmail || "");
   const trocarVia = (k) => { setVia(k); onSalvarContato && onSalvarContato(vinculo.id, { cobrarVia: k }); };
-  const [tom, setTom] = useState("cordial");
-  const [texto, setTexto] = useState(() => mensagemCobranca(itens));
-  const trocarTom = (t) => { setTom(t); setTexto(mensagemCobranca(itens, t)); };
+  const [tom, setTom] = useState(minha ? "minha" : "cordial");
+  const pronta = (t) => (t === "minha" && minha ? msgMostrar(minha, itens) : mensagemCobranca(itens, t === "minha" ? "cordial" : t));
+  const [texto, setTexto] = useState(() => pronta(tom));
+  const txtRef = useRef(null);
+  const trocarTom = (t) => { setTom(t); setTexto(pronta(t)); if (t === "minha" && !minha) setTimeout(() => { const e = txtRef.current; if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }, 60); };
+  // mexeu no texto: dá para guardar como a mensagem da pessoa
+  const guardaMsg = !!texto.trim() && (tom === "minha" ? !minha || texto !== pronta("minha") : texto !== pronta(tom));
+  const salvarMsg = () => { const m = msgGuardar(texto, itens); setTom("minha"); setTexto(msgMostrar(m, itens)); onSalvarMsg && onSalvarMsg(m); };
   useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
   const enviar = () => {
     registrarUso("_a:cobrou");
@@ -2719,8 +2739,10 @@ function CobrarSheet({ vinculo, itens = [], onSalvarNumero, onSalvarContato, onC
           {!vinculo.cobrarEmail && <div className="field-hint">Sem e-mail, você escolhe para quem mandar no seu app de e-mail.</div>}</div>
           : <div className="field"><label htmlFor="cob-num">WhatsApp do financeiro</label><FoneCobranca key="w" id="cob-num" salvo={vinculo.cobrarWhats || ""} nome={vinculo.nome} onSalvar={(d) => onSalvarNumero(vinculo.id, d)} onMuda={setNum} />
           {!vinculo.cobrarWhats && <div className="field-hint">Sem número, você escolhe o contato no WhatsApp.</div>}</div>}
-        <div className="cob-tom chip-row" role="radiogroup" aria-label="Tom da mensagem" id="cob-tom">{[["cordial", "Cordial"], ["direto", "Direto"], ["firme", "Firme"]].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={tom === k} data-tom={k} className={`chip sm ${tom === k ? "active" : ""}`} onClick={() => trocarTom(k)}>{l}</button>)}</div>
-        <div className="field"><label htmlFor="cob-txt">Mensagem</label><textarea id="cob-txt" rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} /></div>
+        <div className="cob-tom chip-row" role="radiogroup" aria-label="Tom da mensagem" id="cob-tom">{[...(minha ? [["minha", "Minha"]] : []), ["cordial", "Cordial"], ["direto", "Direto"], ["firme", "Firme"], ...(minha ? [] : [["minha", "Escrever a minha"]])].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={tom === k} data-tom={k} className={`chip sm ${tom === k ? "active" : ""}`} onClick={() => trocarTom(k)}>{l}</button>)}</div>
+        <div className="field"><label htmlFor="cob-txt">Mensagem</label><textarea id="cob-txt" ref={txtRef} rows={5} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          {guardaMsg && <button type="button" className="btn btn-ghost cob-guarda" id="cob-guardar" onClick={salvarMsg}>Salvar como minha mensagem</button>}
+          {tom === "minha" && minha && !guardaMsg && <div className="field-hint" id="cob-salva">{/\{(oque|qual|valor|data)\}/.test(minha) ? "Salva. O valor e a data mudam sozinhos em cada cobrança." : "Salva."}</div>}</div>
         <button type="button" className="btn btn-primary cob-env" id="cob-enviar" data-via={via} onClick={enviar}>{mail ? <><IconCarta size={18} />Enviar por e-mail</> : <><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.6 7.3L3 20l1.3-5.1A8.4 8.4 0 1 1 21 11.5Z" /></svg>Enviar pelo WhatsApp</>}</button>
       </div>
     </div>
@@ -11896,6 +11918,7 @@ span.pl-pt{cursor:default}
 .ve-c{display:flex;flex-direction:column;gap:14px;padding:4px 14px 16px}
 .ve-c .fm2-campo>.plf-l{display:none}
 .dv-mes-s{display:flex;flex-wrap:wrap;gap:2px 14px;margin:-4px 0 14px;font-size:13px;color:var(--text-dim)}.dv-mes-s b{font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+:root .app .cob-guarda{width:100%;margin-top:8px}
 /* ===== D-FIM ===== */
 `}</style>
 
@@ -12077,7 +12100,7 @@ span.pl-pt{cursor:default}
       {semanaAb && <SemanaSheet numeros={semanaNumeros} logado={!!(session && session.user)} onClose={() => setSemanaAb(false)} />}
       {caixaAb && <CaixaSheet c={caixaPrev} onClose={() => setCaixaAb(false)} />}
       {instalar.ab && <InstalarSheet avisoConta={!session && shifts.length + expenses.length + recurringExpenses.length + investments.length > 0} onFeito={() => { setInstalar((p) => ({ ...p, ok: true })); avisar("Pronto. Abra o Sallos pelo ícone."); }} onClose={() => setInstalar((p) => ({ ...p, ab: false }))} />}
-      {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet vinculo={v} itens={l} onSalvarContato={salvarContatoCobranca} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
+      {cobrarId && (() => { const v = vinculos.find((x) => x.id === cobrarId); const l = v ? atrasadosDe(v.id) : []; return v ? <CobrarSheet minha={(contab && contab.cobrarMsg) || ""} onSalvarMsg={(m) => { const antes = (contab && contab.cobrarMsg) || ""; setContab((c) => ({ ...c, cobrarMsg: m })); avisar("Mensagem salva", () => setContab((c) => ({ ...c, cobrarMsg: antes }))); }} vinculo={v} itens={l} onSalvarContato={salvarContatoCobranca} onSalvarNumero={salvarNumeroCobranca} onClose={() => setCobrarId(null)} /> : null; })()}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
