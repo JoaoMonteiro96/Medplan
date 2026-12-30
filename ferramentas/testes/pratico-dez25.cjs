@@ -22,6 +22,9 @@ const aviso = (p) => p.evaluate(() => { const a = document.querySelector('.aviso
 const foco = (p) => p.evaluate(() => { const a = document.activeElement; return a ? (a.id || a.tagName) : ''; });
 const mais = async (p, aba) => { await p.click('button[aria-label="Mais seções"]'); await p.waitForTimeout(500); await p.click(`.dk-sheet [data-tab="${aba}"]`); await p.waitForTimeout(1000); };
 
+// dia livre à frente; no fim do mês pode não haver nenhum: usa o mês seguinte
+const diaLivre = async (p) => { const vai = () => p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell.fut')].find((x) => !x.querySelector('.cal-tag')); if (c) c.click(); return !!c; });
+  if (await vai()) return; await p.evaluate(() => [...document.querySelectorAll('button[aria-label="Próximo mês"]')].find((b) => b.offsetParent).click()); await p.waitForTimeout(700); await vai(); };
 (async () => {
   const s = await servidor(), nav = await chromium.launch();
 
@@ -79,7 +82,7 @@ const mais = async (p, aba) => { await p.click('button[aria-label="Mais seções
 
   // ---------- 4. aviso comprido inteiro (412 e 344)
   for (const larg of [412, 344]) { const { ctx, p } = await abrirApp(nav, s.url, { largura: larg, altura: larg === 344 ? 780 : 915 }); await irPara(p, 'calendario'); await p.waitForTimeout(500);
-    await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell.fut')].find((x) => !x.querySelector('.cal-tag')); if (c) c.click(); }); await p.waitForTimeout(700);
+    await diaLivre(p); await p.waitForTimeout(700);
     const b = p.locator('#dia-rapido button', { hasText: 'Diarismo Hospital Norte' }).first();
     if (await b.count()) { await b.click(); await p.waitForTimeout(500);
       const r = await p.evaluate(() => { const t = document.querySelector('.aviso-t'), a = document.querySelector('.aviso'); if (!t) return null; const b = a.getBoundingClientRect(); return { corta: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1, txt: t.innerText, dentro: b.left >= 0 && b.right <= innerWidth + 0.5, linhas: Math.round(t.getBoundingClientRect().height / parseFloat(getComputedStyle(t).lineHeight)) }; });
@@ -115,7 +118,7 @@ const mais = async (p, aba) => { await p.click('button[aria-label="Mais seções
 
   // ---------- 6. Outro valor?, Evento, Entender
   { const { ctx, p } = await abrirApp(nav, s.url, {});
-    await p.evaluate(() => { const b = [...document.querySelectorAll('.hj-perg button, .hj-conf button')].find((x) => x.offsetParent && x.textContent.trim() === 'Sim'); if (b) b.click(); }); await p.waitForTimeout(600);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('.hj-perg button, .hj-conf button')].find((x) => x.offsetParent && /^(Sim|Caiu na conta)$/.test(x.textContent.trim())); if (b) b.click(); }); await p.waitForTimeout(600);
     await p.click('#aviso-outro'); await p.waitForTimeout(900);
     ok((await foco(p)) === 'valor-caiu-v', '"Outro valor?" abre com o cursor no valor (' + await foco(p) + ')');
     await p.keyboard.type('100000'); await p.waitForTimeout(200);
@@ -125,7 +128,7 @@ const mais = async (p, aba) => { await p.click('button[aria-label="Mais seções
     ok((await dados(p)).shifts.some((x) => x.recebidoValor === 1000), 'Enter guarda o valor que caiu');
     await ctx.close(); }
   { const { ctx, p } = await abrirApp(nav, s.url, {}); await irPara(p, 'calendario'); await p.waitForTimeout(500);
-    await p.evaluate(() => { const c = [...document.querySelectorAll('.cal-cell.fut')].find((x) => !x.querySelector('.cal-tag')); if (c) c.click(); }); await p.waitForTimeout(700);
+    await diaLivre(p); await p.waitForTimeout(700);
     await p.click('#day-evento'); await p.waitForTimeout(400);
     ok((await foco(p)) === 'ev-tit', 'Evento abre com o cursor no nome (' + await foco(p) + ')');
     await p.keyboard.type('Dentista'); await p.keyboard.press('Enter'); await p.waitForTimeout(700);

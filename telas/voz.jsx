@@ -592,7 +592,7 @@ export default function VozSheet({ vinculos = [], shifts = [], presencas = [], l
   useVoltar(true, onClose);
   const hoje = todayStr();
   const hospitais = vinculos.filter((v) => v.tipo === "plantao" || shifts.some((s) => s.vinculoId === v.id));
-  const cargos = vinculos.filter((v) => v.tipo === "mensal" && !v.endMonth);
+  const cargos = vinculos.filter((v) => v.tipo === "mensal" && !v.endMonth && !v.semHorario);
   // horas do cargo num dia: o que foi lançado à mão nesse dia ou, sem isso, a escala (dia marcado "não trabalhei" = 0)
   const escalaEm = (vid, dia) => { const v = vinculos.find((x) => x.id === vid); if (!v || !dia) return 0; const d = deIso(dia); return escalaDoMes(v, d.getFullYear(), d.getMonth()).filter((e) => e.date === dia && !e.off).reduce((a, e) => a + (Number(e.hours) || 0), 0); };
   const lancadoEm = (vid, dia) => presencas.filter((p) => p.vinculoId === vid && p.date === dia).reduce((a, p) => a + (Number(p.hours) || 0), 0);

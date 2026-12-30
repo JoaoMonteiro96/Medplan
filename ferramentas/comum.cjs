@@ -34,7 +34,8 @@ function dadosDeTeste(extra, antes) {
   if (extra === 'simples') d.contab = { ...(d.contab || {}), modoApp: 'simples' };
   return d;
 }
-const isoDaqui = (dias) => { const d = new Date(); d.setDate(d.getDate() + dias); return d.toISOString().slice(0, 10); };
+// dia no Brasil (depois das 21h o servidor já está no dia seguinte, e os testes erravam por um dia)
+const isoDaqui = (dias) => { const [a, m, d] = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).split('-').map(Number); return new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10); };
 
 // abre o app num navegador de teste.
 // cenario: 'completo' (com dados), 'simples' (com dados, modo Simples) ou 'novo' (sem dados: aparece o guia)

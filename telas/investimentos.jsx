@@ -1182,23 +1182,35 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       const c = formRef.current.querySelector(p.isQty ? "#inv-qtd, #inv-cq" : ".inv-form input[inputmode=numeric]"); if (c) c.focus({ preventScroll: true }); } catch (e) {} }, 60); // 25/12/2026: papel e preço já vêm prontos; falta só a quantidade
   };
 
-  return (
-    <div>
-      {analise && <AnaliseAtivo p={analise} cotacoes={cotacoes} onClose={() => setAnalise(null)} />}
-      {apagarInv && <ApagarLancSheet i={apagarInv} onCancel={() => setApagarInv(null)} onOk={() => { removeInvestment(apagarInv.id); setApagarInv(null); }} />}
-      <div className="bp-linha"><BuscaPapel positions={positions} onAbrir={setAnalise} /><EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} /></div>
-      {positions.length > 0 && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} dia={diaItens.length ? { v: diaVar, pct: diaPct, rot: diaRot } : null} />}
-
-      <div className="subtabs-row">
+  // celular (30/12/2026, folhas aprovadas): as abas ficam no verde, logo abaixo do título; Ativos e Dividendos têm o próprio cartão de cima
+  const [estreito, setEstreito] = useState(() => { try { return window.matchMedia("(max-width:720px)").matches; } catch (e) { return false; } });
+  useEffect(() => { let mq; try { mq = window.matchMedia("(max-width:720px)"); } catch (e) { return; } const f = () => setEstreito(mq.matches); if (mq.addEventListener) mq.addEventListener("change", f); else mq.addListener(f); return () => { if (mq.removeEventListener) mq.removeEventListener("change", f); else mq.removeListener(f); }; }, []);
+  const cel = !desk && estreito;
+  const abasEl = (
         <div className="subtabs inv-tabs" role="tablist" ref={abasRef} onScroll={marcarRolagem}>
           {[["resumo", "Resumo", "M4 13h4v7H4zM10 8h4v12h-4zM16 4h4v16h-4z"], ["ativos", "Ativos", "M4 6h16M4 12h16M4 18h10"], ["evolucao", "Evolução", "M3 17l6-6 4 4 8-8M15 7h6v6"], ["dividendos", "Dividendos", "M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3"], ["vendas", "Vendas", "M3 7l6 6 4-4 8 8M21 11v6h-6"], ["lancamentos", "Lançamentos", "M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"]].map(([k, l, d]) => (
-            <button key={k} className={`subtab ${tab === k ? "active" : ""}`} data-aba={k} aria-pressed={tab === k} onClick={(e) => { setTab(k); const el = e.currentTarget.closest(".subtabs-row") || e.currentTarget.parentNode; if (window.innerWidth < 721) setTimeout(() => { try { el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); } catch (er) {} }, 60); }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{l}</button>
+            <button key={k} className={`subtab ${tab === k ? "active" : ""}`} data-aba={k} aria-pressed={tab === k} onClick={(e) => { setTab(k); const el = e.currentTarget.closest(".subtabs-row") || e.currentTarget.parentNode; if (cel) { try { window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" }); } catch (er) {} } else if (window.innerWidth < 721) setTimeout(() => { try { el.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" }); } catch (er) {} }, 60); }}><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{l}</button>
           ))}
         </div>
+  );
+  const abasRow = (
+    <div className="subtabs-row inv-abas-pc">
+        {abasEl}
         <div className="inv-acoes">
           <button className="btn btn-primary" id="inv-novo" onClick={() => { if (showForm) setShowForm(false); else abrirNovo(); }}>{showForm ? "Fechar" : "Novo investimento"}</button>
         </div>
       </div>
+  );
+  return (
+    <div>
+      {analise && <AnaliseAtivo p={analise} cotacoes={cotacoes} onClose={() => setAnalise(null)} />}
+      {apagarInv && <ApagarLancSheet i={apagarInv} onCancel={() => setApagarInv(null)} onOk={() => { removeInvestment(apagarInv.id); setApagarInv(null); }} />}
+      {cel && <div className="subtabs-row inv-abas-topo">{abasEl}</div>}
+      {desk && abasRow}
+      <div className={"bp-linha" + (cel ? " com-novo" : "")}><BuscaPapel positions={positions} onAbrir={setAnalise} /><EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />{cel && <button type="button" className="inv-novo-cel" id="inv-novo" aria-label={showForm ? "Fechar" : "Novo investimento"} onClick={() => { if (showForm) setShowForm(false); else abrirNovo(); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">{showForm ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M12 5v14M5 12h14" />}</svg><span>{showForm ? "Fechar" : <>Novo<i className="so-leitor"> investimento</i></>}</span></button>}</div>
+      {positions.length > 0 && (!cel || (tab !== "ativos" && tab !== "dividendos")) && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} dia={diaItens.length ? { v: diaVar, pct: diaPct, rot: diaRot } : null} />}
+
+      {!cel && !desk && abasRow}
 
       {showForm && (
         <div className="card inv-form" ref={formRef}>
@@ -1342,20 +1354,20 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {/* ---------- RESUMO ---------- */}
       {tab === "resumo" && (
         <div>
-          <div className="grid-2">
+          <div className="grid-2 inv-res-g">
+            <DonutAtivos positions={positions} />
             <div className="card">
               <div className="card-head"><h3 className="card-title">Distribuição da carteira</h3></div>
               {classes.length === 0 ? <div className="empty-state">Registre seu primeiro lançamento para ver a distribuição.</div> : (
                 <InteractiveDonut data={classes} size={160} stroke={22} centerLabel="total" />
               )}
             </div>
-            <div className="card">
+          </div>
+          <div className="card inv-desemp">
               <div className="card-head"><h3 className="card-title">Desempenho por ativo</h3></div>
               {perfCats.length > 0 && <div className="dn-at-tabs" role="tablist" id="perf-filtro">{[["todos", "Total"], ...perfCats].map(([c, n]) => <button key={c} type="button" role="tab" aria-selected={perfAtual === c} className={perfAtual === c ? "on" : ""} data-perf={c} onClick={() => setPerfCat(c)}>{n}</button>)}</div>}
               {perf.length === 0 ? <div className="empty-state">Informe a cotação (ou o valor atual) de cada ativo na aba “Ativos” para ver quem está subindo e quem está caindo.</div> : <PerfBars items={perf} />}
-            </div>
           </div>
-          <DonutAtivos positions={positions} />
         </div>
       )}
 

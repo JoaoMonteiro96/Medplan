@@ -2,14 +2,15 @@
 
 Atualizado em 30/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
 
-## 30/12/2026: JCP que demorava a aparecer nos Dividendos (pronto no ramo, sem publicar)
+## 30/12/2026: JCP que demorava a aparecer nos Dividendos (publicado em 30/12/2026, versão 202612301700)
 
-- Função `proventos` com duas fontes (B3 e brapi) e app que pergunta de novo quando a resposta é velha. Falta o ok do João e ele publicar a função `proventos` no Supabase. Detalhes no `CLAUDE.md`.
+- Função `proventos` com duas fontes (B3 e brapi) e app que pergunta de novo quando a resposta é velha. Falta o João publicar a função `proventos` no Supabase. Detalhes no `CLAUDE.md`.
 
-## Publicado em 27/12/2026 (versão 202612271903, com o ok do João): 23 consertos da revisão de 27/12
+## Publicado em 27/12/2026 (versão 202612272025, com o ok do João): 23 consertos da revisão de 27/12
 
 - O João respondeu à lista: "Faça 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26". Os 23 foram feitos, com o teste de aprovação `consertos-dez27.cjs`, e publicados depois que ele viu as imagens de antes e depois e respondeu "Publique".
 - Falta ele rodar `ferramentas/relatorio/resumo_uso.sql` no Supabase (nº 22); sem isso o relatório de uso sai como antes. A publicação levou junto o acerto do desenho da primeira página do relatório de uso, que estava esperando.
+- Saiu primeiro a versão 202612271903. Conferindo o site, a tela de entrar do celular novo ainda abria em "Entrar" com a internet lenta e na segunda visita (o app grava os dados vazios antes de a tela aparecer); acertado e publicado no mesmo dia, versão 202612272025. Lição: testar a tela de entrar com a biblioteca da nuvem atrasada.
 - Abertos, sem resposta dele: nº 14, 20, 21 e 27 a 36.
 - Detalhes de cada conserto no `CLAUDE.md` ("Rodada de 27/12/2026"). Passou na simulação, falta o aparelho.
 

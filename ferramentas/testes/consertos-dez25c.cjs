@@ -83,8 +83,10 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   // ---------- 2. dia da semana em Recebimentos (plantão de terça 22/12, pago em janeiro) ----------
   {
     const A = await abrir({ dados: comRecebi(), quando: '2027-01-05T10:00:00' }); await aba(A.p, 'calendario'); await toque(A.p, /^Recebimentos/); await A.p.waitForTimeout(600);
-    const linhas = await A.p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-it .pl-t')].map((l) => l.innerText.replace(/\s+/g, ' ')));
-    ok(linhas.some((l) => /22\/12 ter/.test(l)) && !linhas.some((l) => /22\/12 qua/.test(l)), 'Recebimentos de janeiro: o plantão de terça aparece "22/12 · ter" (' + linhas.join(' | ') + ')');
+    // 30/12/2026: o hospital é uma linha com o total; o dia de cada plantão aparece ao abrir a linha
+    await A.p.evaluate(() => document.querySelectorAll('#fat-plantoes [data-abre-pl]').forEach((b) => b.click())); await A.p.waitForTimeout(400);
+    const linhas = await A.p.evaluate(() => [...document.querySelectorAll('#fat-plantoes .pl-it .pl-t, #fat-plantoes .pl-parte .pl-pt')].map((l) => l.innerText.replace(/\s+/g, ' ')));
+    ok(linhas.some((l) => /22\/12 (· )?ter/.test(l)) && !linhas.some((l) => /22\/12 (· )?qua/.test(l)), 'Recebimentos de janeiro: o plantão de terça aparece "22/12 · ter" (' + linhas.join(' | ') + ')');
     await foto(A.p, 'semana-412', '#fat-plantoes');
     if (FOTOS) { const r = await A.p.evaluate(() => { const l = [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => /22\/12/.test(x.innerText)); if (!l) return null; l.scrollIntoView({ block: 'center' }); const b = l.getBoundingClientRect(); return { y: b.top, h: b.height }; });
       if (r) await A.p.screenshot({ path: path.join(DIR, 'semana-linha-412.png'), clip: { x: 0, y: Math.max(0, r.y - 12), width: 412, height: r.h + 24 } }); }
@@ -182,10 +184,12 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   }
   {
     const A = await abrir({ dados: comRecebi() }); await aba(A.p, 'calendario'); await toque(A.p, /^Recebimentos/); await A.p.waitForTimeout(600);
-    const gav = await A.p.evaluate(() => { const b = [...document.querySelectorAll('button.fz-add')].find((x) => /Outros hospitais/.test(x.textContent)); if (b) { b.scrollIntoView(); b.click(); return true; } return false; }); await A.p.waitForTimeout(500);
-    if (!gav) ok(false, 'Ficha do hospital: não achei a gaveta "Outros hospitais"');
+    const abreFicha = async (pg, nome) => { const cl = (s) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.offsetParent); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); return true; } return false; }, s);
+  // 30/12/2026: a ficha do hospital abre tocando nele (o botão "Hospitais e cargos" saiu)
+  if (await cl(`[data-sem="${nome}"] .pl-t`)) return true; if (!(await cl(`[data-abre-pl="${nome}"]`)) && !(await cl(`[data-abre-pl-ant="${nome}"]`)) && !(await cl(`.pl-it[data-grupo="${nome}"] .pl-t, .pl-it[data-ant="${nome}"] .pl-t`))) return false;
+  await pg.waitForTimeout(400); return cl(`[data-ed-hosp="${nome}"]`); }, gav = await abreFicha(A.p, 'Hospital São Lucas'); await A.p.waitForTimeout(500);
+    if (!gav) ok(false, 'Ficha do hospital: não achei "Hospitais e cargos"');
     else {
-      await A.p.click('button[aria-label="Editar Hospital São Lucas"]'); await A.p.waitForTimeout(500);
       await prazo(A.p, 60, '.fz-ed'); await A.p.waitForTimeout(300);
       await A.p.evaluate(() => { const b = [...document.querySelectorAll('.fz-ed button')].find((x) => /Salvar alterações/.test(x.textContent)); if (b) b.click(); }); await A.p.waitForTimeout(600);
       const d = await guardado(A.p), h2 = d.vinculos.find((v) => v.id === 'h2');
@@ -199,12 +203,13 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     // (d) Desfazer do Recebi devolve o dia e o "Outro valor"; "Valor guardado" tem Desfazer
     const A = await abrir({ dados: comRecebi() }); await aba(A.p, 'calendario'); await toque(A.p, /^Recebimentos/); await A.p.waitForTimeout(600);
     const um = (d, id) => { const x = d.shifts.find((z) => z.id === id); return [!!x.recebido, x.recebidoEm || '', x.recebidoValor || 0].join(' '); };
-    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-mais'); if (b) b.click(); }); await A.p.waitForTimeout(300);
-    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-ok'); if (b) b.click(); }); await A.p.waitForTimeout(500);
+    // 30/12/2026: o hospital é uma linha com o total; para mexer num plantão só, abre a linha
+    await A.p.evaluate(() => document.querySelectorAll('#fat-plantoes [data-abre-pl]').forEach((b) => { if (b.getAttribute('aria-expanded') !== 'true') b.click(); })); await A.p.waitForTimeout(400);
+    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-parte .pl-ok'); if (b) b.click(); }); await A.p.waitForTimeout(500);
     let d = await guardado(A.p); ok(um(d, 'a') === 'false  0', 'Recebido desmarcado (' + um(d, 'a') + ')');
     ok(await desfazer(A.p), 'Desmarcar recebido: tem Desfazer'); d = await guardado(A.p);
     ok(um(d, 'a') === 'true 2026-12-12 1000', 'Desfazer devolve o dia em que caiu e o "Outro valor" (' + um(d, 'a') + ')');
-    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-rb'); if (b) b.click(); }); await A.p.waitForTimeout(500);
+    await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-parte .pl-rb'); if (b) b.click(); }); await A.p.waitForTimeout(500);
     await A.p.click('#aviso-outro'); await A.p.waitForTimeout(500); await A.p.click('#valor-caiu-v'); await A.p.keyboard.press('Control+A'); await A.p.keyboard.press('Delete'); await A.p.keyboard.type('90000'); await A.p.click('#valor-caiu-ok'); await A.p.waitForTimeout(500);
     const av = await aviso(A.p); d = await guardado(A.p); await foto(A.p, 'valor-guardado');
     ok(/Valor guardado: R\$\s?900,00/.test(av) && /Desfazer/.test(av) && um(d, 'b') === 'true 2026-12-25 900', '"Outro valor": guardou R$ 900 e o aviso tem Desfazer ("' + av + '")');
@@ -223,8 +228,8 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
   for (const [w, h] of [[344, 740], [360, 640], [390, 664], [412, 915], [430, 932]]) {
     const dd = { vinculos: [H1, H2], shifts: [pl('a', '2026-11-02', { vinculoId: 'h2', gross: 3200 }), pl('b', '2026-12-29')], expenses: [], contab: { modoApp: 'simples' }, taxRateGeral: 15 };
     const A = await abrir({ dados: dd, w, h });
-    const m = await A.p.evaluate(() => { const e = document.querySelector('.hj-perg .hj-lin-t small'), k = document.querySelector('.hj-perg'); if (!e || !k) return null; const r = k.getBoundingClientRect(); return { t: e.innerText, corta: e.scrollWidth > e.clientWidth + 1, larg: Math.round(e.getBoundingClientRect().width), fora: [...k.querySelectorAll('button')].some((b) => { const x = b.getBoundingClientRect(); return x.right > r.right + 0.5 || x.left < r.left - 0.5; }), alt: Math.min(...[...k.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().height))) }; });
-    ok(m && /Hospital São Lucas · desde\s02\/12/.test(m.t) && !m.corta && m.larg >= 140 && !m.fora && m.alt >= 40, w + ': "Já caiu na conta?" mostra o nome inteiro (' + JSON.stringify(m) + ')');
+    const m = await A.p.evaluate(() => { const e = document.querySelector('.hj-perg .sd-a b'), sub = document.querySelector('.hj-perg .sd-s'), k = document.querySelector('.hj-perg'); if (!e || !sub || !k) return null; const r = k.getBoundingClientRect(); return { t: e.innerText, sub: sub.innerText, corta: e.scrollWidth > e.clientWidth + 1, larg: Math.round(e.getBoundingClientRect().width), fora: [...k.querySelectorAll('button')].some((b) => { const x = b.getBoundingClientRect(); return x.right > r.right + 0.5 || x.left < r.left - 0.5; }), alt: Math.min(...[...k.querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().height))) }; });
+    ok(m && /Hospital São Lucas pagou\?/.test(m.t) && /desde\s02\/12/.test(m.sub) && !m.corta && m.larg >= 120 && !m.fora && m.alt >= 40, w + ': "Seu dia" mostra o nome do hospital inteiro (' + JSON.stringify(m) + ')');
     ok(await A.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), w + ': nada sai da tela na Hoje');
     await foto(A.p, 'caiu-' + w, '.hj-perg');
     // o aviso com dois botões (Outro valor? e Desfazer): o nome do hospital inteiro, os dois botões na mesma linha, nada fora da tela

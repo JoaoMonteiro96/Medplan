@@ -50,7 +50,9 @@ const OUT = path.join(__dirname, '..', 'saida');
   else {
     dialogos.length = 0;
     await p.evaluate(() => [...document.querySelectorAll('.fz-del')].find((b) => b.offsetParent).click()); await p.waitForTimeout(500);
-    if (!dialogos.some((m) => /Encerrar .*a partir de/.test(m))) falhas.push('pergunta do cargo errada: ' + dialogos.join(' | '));
+    // 30/12/2026: a pergunta virou uma janela (só o mês, dali em diante ou tudo)
+    if (!(await p.$('#apagar-cargo [data-apagar="diante"]'))) falhas.push('cargo: sem a pergunta "de {mês} em diante"');
+    else { await p.click('#apagar-cargo [data-apagar="diante"]'); await p.waitForTimeout(600); }
     const v1 = (await dados()).vinculos.find((x) => x.nome === 'Diarismo Hospital Norte');
     if (!v1 || v1.endMonth !== ant) falhas.push('cargo não encerrado: ' + JSON.stringify(v1 && v1.endMonth));
     const some = await p.evaluate(() => !/Diarismo Hospital Norte/.test((document.querySelector('#fat-plantoes') ? document.querySelector('#fat-plantoes').innerText : '') + (document.querySelector('#gaveta-todo-mes') ? document.querySelector('#gaveta-todo-mes').innerText : '')));

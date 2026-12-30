@@ -29,7 +29,8 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
       if (!us) localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo');
       if (nv) localStorage.setItem('mediplan-cloud-config', JSON.stringify({ url: 'https://mock.supabase.co', key: 'sb_publishable_teste' })); else if (!au) localStorage.setItem('mediplan-cloud-skip', '1');
       Object.entries(ex).forEach(([k, v]) => (v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v))); if (d) localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [dados, extra, !!nuvem, auth, uso]);
-    if (nuvem) { await c.route('**/libs/supabase-2.45.4.js', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: nuvem.mock })); await c.route('https://mock.supabase.co/**', nuvem.rota); }
+    // nuvem.demora: a biblioteca da nuvem chega atrasada (internet lenta), e a tela de entrar aparece depois de o app gravar os dados vazios
+    if (nuvem) { await c.route('**/libs/supabase-2.45.4.js', async (r) => { if (nuvem.demora) await new Promise((fim) => setTimeout(fim, nuvem.demora)); return r.fulfill({ status: 200, contentType: 'text/javascript', body: nuvem.mock }); }); await c.route('https://mock.supabase.co/**', nuvem.rota); }
     const usoVisto = [];
     await c.route(/^https?:\/\/(?!localhost|mock\.supabase)/, (r) => {
       const u = r.request().url();
@@ -180,7 +181,7 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
       else ok(av && /desde 22\/12|atrasad/i.test(t), `8: ${dias} dias depois: o atraso aparece ("${(t.match(/[^.]*desde 22\/12[^.]*/) || [''])[0].slice(0, 80)}")`);
       await A.foto('08-hoje-dia' + dias);
       await recebimentos(A.p, 412);
-      const lin = await A.p.evaluate(() => { const e = [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => /UPA Norte/.test(x.innerText) && !/recebido/.test(x.innerText)); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
+      const lin = await A.p.evaluate(() => { const e = [...document.querySelectorAll('#fat-plantoes .pl-it')].find((x) => /UPA Norte/.test(x.innerText) && x.querySelector('.pl-rb')); return e ? e.innerText.replace(/\s+/g, ' ') : ''; });
       if (dias <= 3) ok(/era para cair/.test(lin) && !/atrasado/.test(lin), `8: Recebimentos, ${dias} dia(s): "${lin}"`); else ok(/atrasado desde/.test(lin), `8: Recebimentos, ${dias} dias: "${lin}"`);
       await A.foto('08-receb-dia' + dias); await A.c.close();
     }
@@ -206,6 +207,15 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
     ok(e.sai <= 0, '12: nada sai da tela em 412'); await A.foto('12-entrar-novo', { fullPage: true }); await A.c.close();
     A = await abrir({ dados: null, auth: true, nuvem: nuvemVazia, w: 344, h: 720 }); e = await estado(A.p);
     ok(/Criar conta/.test(e.aba) && e.sai <= 0, '12: em 344 abre em "Criar conta" e nada sai da tela'); await A.c.close();
+    // internet lenta no primeiro acesso (achado no site em 27/12/2026): o app grava os dados vazios antes de a tela de entrar aparecer
+    A = await abrir({ dados: null, auth: true, nuvem: { ...nuvemVazia, demora: 1500 } }); e = await estado(A.p);
+    const gravou = await A.p.evaluate(() => !!localStorage.getItem('mediplan-data-v2'));
+    ok(gravou && /Criar conta/.test(e.aba), `12: com a internet lenta (dados vazios já gravados: ${gravou}) o celular novo abre em "Criar conta" (aba "${e.aba}")`);
+    // segunda visita sem nunca ter entrado (ou o ícone recém-instalado no Android, que abre com os dados vazios da primeira visita)
+    await A.p.reload(); await A.p.waitForTimeout(3300); e = await estado(A.p);
+    ok(/Criar conta/.test(e.aba), `12: na segunda visita, sem nunca ter entrado, continua em "Criar conta" (aba "${e.aba}")`); await A.c.close();
+    A = await abrir({ dados: base(), auth: true, nuvem: nuvemVazia }); e = await estado(A.p);
+    ok(/^Entrar/.test(e.aba), `12: aparelho com plantões e hospitais guardados abre em "Entrar" (aba "${e.aba}")`); await A.c.close();
     A = await abrir({ dados: null, auth: true, nuvem: nuvemVazia, extra: { 'mediplan-ja-entrou': '1' } }); e = await estado(A.p);
     ok(/^Entrar/.test(e.aba), `12: aparelho que já entrou alguma vez abre em "Entrar" (aba "${e.aba}")`); await A.c.close();
     A = await abrir({ dados: null, auth: true, nuvem: nuvemVazia, url: '#error=access_denied&error_code=otp_expired&error_description=x' }); e = await estado(A.p);
@@ -257,8 +267,9 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
     // 18) acertos pequenos: botões do aviso com 40px, "Ver mais N", total com centavos menores
     const muitos = base({ vinculos: Array.from({ length: 11 }, (_, i) => ({ ...H, id: 'm' + i, nome: 'Hospital ' + (i + 1) })), shifts: Array.from({ length: 11 }, (_, i) => pl('m' + i, mais('2026-11-10', i), { vinculoId: 'm' + i, payDate: '2026-12-' + String(10 + i).padStart(2, '0'), ...(i < 9 ? { recebido: true, recebidoEm: '2026-12-' + String(10 + i).padStart(2, '0') } : {}) })) });
     let A = await abrir({ dados: muitos }); await recebimentos(A.p, 412);
-    const maisTxt = await A.p.evaluate(() => { const b = document.querySelector('#fat-plantoes .pl-mais'); return b ? b.textContent.trim() : ''; });
-    ok(/^Ver mais \d+/.test(maisTxt), `18: o botão diz "Ver mais N" ("${maisTxt}")`);
+    // 30/12/2026: a lista é por tipo, um hospital por linha, sem "Ver mais": os 11 aparecem
+    const nHosp = await A.p.evaluate(() => document.querySelectorAll('#fat-plantoes [data-sec="pl"] .pl-it').length);
+    ok(nHosp === 11, `18: os 11 hospitais aparecem, um por linha (${nHosp})`);
     await A.p.evaluate(() => { const b = [...document.querySelectorAll('#fat-plantoes .pl-rb')].find((x) => x.offsetParent); if (b) b.click(); }); await A.p.waitForTimeout(700);
     const bt = await A.p.evaluate(() => [...document.querySelectorAll('.aviso button:not(.aviso-fechar)')].filter((b) => b.offsetParent).map((b) => ({ t: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })));
     ok(bt.length > 0 && bt.every((b) => b.h >= 40), `18: os botões do aviso têm 40px ou mais (${bt.map((b) => b.t + ' ' + b.h).join(', ')})`);
@@ -325,7 +336,7 @@ const base = (o = {}) => ({ vinculos: [H], shifts: [], expenses: [], contab: { m
     ok(!f.some((x) => /^_modo:/.test(x)), `22: aparelho novo, antes de escolher o modo, não conta como Simples (fila: ${f.join(', ') || 'vazia'})`); await A.c.close();
     // quem já tem dados conta o modo; marcar Recebi e abrir Cobrar contam só o fato
     A = await abrir({ dados: base({ shifts: [pl('a', '2026-11-20', { payDate: '2026-12-20' })] }), uso: true });
-    await toque(A.p, /^Sim$/); await A.p.waitForTimeout(500);
+    await toque(A.p, /^(Sim|Caiu na conta)$/); await A.p.waitForTimeout(500);
     f = await A.fila();
     ok(f.includes('_modo:completo') && f.includes('_a:recebi'), `22: modo e "Recebi" contados (fila: ${f.join(', ')})`);
     await toque(A.p, /^Desfazer$/); await A.p.waitForTimeout(600); await toque(A.p, /^Cobrar$/); await A.p.waitForTimeout(900);

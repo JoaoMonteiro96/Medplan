@@ -34,24 +34,8 @@ if (FOTOS) fs.mkdirSync(OUT, { recursive: true });
     await p.goto(s.url); await p.waitForTimeout(2600); await p.addStyleTag({ content: '#splash{display:none!important}' });
     const fora = () => p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
-    // 1) blocos novos
-    const ed = await p.$('#hoje-blocos .hj-sec .link-btn:not(#hoje-semana)');
-    ok(!!ed, w + ': "Seu mês" tem Editar'); 
-    if (ed) {
-      await ed.click(); await p.waitForTimeout(300);
-      const chips = await p.$$eval('.hj-bl-ed .chip', (l) => l.map((b) => b.innerText.trim()));
-      ok(['Carteira hoje', 'Plantões feitos'].every((n) => chips.includes(n)) && !chips.includes('Folga por dia'), w + ': opções novas: Carteira hoje e Plantões feitos (sem Folga por dia)');
-      for (const n of ['Ganho por hora', 'Meta']) { const b = await p.$(`.hj-bl-ed .chip.active:has-text("${n}")`); if (b) await b.click(); }
-      for (const n of ['Plantões feitos']) { await p.click(`.hj-bl-ed .chip:has-text("${n}")`); await p.waitForTimeout(150); }
-      const feitos = (await p.innerText('[data-bloco="feitos"]').catch(() => '')).replace(/\s+/g, ' ');
-      console.log('     ' + feitos);
-      ok(/\d+ de \d+|—/.test(feitos), w + ': Plantões feitos mostra "N de M"');
-      await p.click('.hj-bl-ed .chip:has-text("Carteira hoje")'); await p.waitForTimeout(150);
-      ok(!!(await p.$('[data-bloco="carteiraDia"]')), w + ': Carteira hoje aparece no Completo');
-      await p.click('#hoje-blocos .hj-sec .link-btn:not(#hoje-semana)'); await p.waitForTimeout(200);
-      await p.$eval('#hoje-blocos', (e) => e.scrollIntoView({ block: 'center' })); await foto(p, `blocos-${w}-${tema}`);
-      ok(await p.$$eval('.hj-bl b', (l) => l.every((b) => b.scrollWidth <= b.clientWidth + 1)), w + ': nenhum número cortado nos blocos');
-    }
+    // 1) "Seu mês" saiu da Hoje em 30/12/2026 (o João achou redundante): os blocos não aparecem mais
+    ok(!(await p.$('#hoje-blocos')), w + ': "Seu mês" não aparece mais na Hoje');
 
     // 1b) De onde vem o saldo: curto
     await p.$eval('#hoje-saldo', (e) => e.scrollIntoView({ block: 'start' })); await p.click('.hj-saldo-bt'); await p.waitForTimeout(500);

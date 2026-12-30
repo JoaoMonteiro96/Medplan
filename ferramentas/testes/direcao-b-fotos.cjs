@@ -14,7 +14,7 @@ const SAIDA = path.join(__dirname, '..', 'saida', 'direcao-b', nome); fs.mkdirSy
       if (largura < 721 && !(await p.evaluate((a) => !!document.querySelector(`.dock .dk-btn[data-tab="${a}"]`), aba))) { await p.click('button[aria-label="Mais seções"]'); await p.waitForTimeout(400); await p.evaluate((a) => { const b = document.querySelector(`.dk-item[data-tab="${a}"]`); if (b) b.click(); }, aba); }
       await p.waitForTimeout(1300); await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300);
     };
-    const foto = async (n, cheia) => { await p.screenshot({ path: path.join(SAIDA, `${n}-${largura}-${tema}.png`), fullPage: !!cheia }); };
+    const foto = async (n, cheia) => { if (cheia) await p.addStyleTag({ content: '.dock,.dk-novo,.fab2{visibility:hidden!important}' }).then((h) => p.screenshot({ path: path.join(SAIDA, `${n}-${largura}-${tema}.png`), fullPage: true }).then(() => h.evaluate((e) => e.remove()))); else await p.screenshot({ path: path.join(SAIDA, `${n}-${largura}-${tema}.png`) }); };
     await p.waitForTimeout(1500); await foto('hoje'); if (tema === 'claro') await foto('hoje-cheia', true);
     if (tema === 'claro' || largura === 412) {
       for (const aba of ['despesas', 'calendario', 'faturamento', 'investimentos', 'contabilidade', 'metas']) { await ir(aba); await foto(aba, largura < 721 && tema === 'claro' && largura === 412); }

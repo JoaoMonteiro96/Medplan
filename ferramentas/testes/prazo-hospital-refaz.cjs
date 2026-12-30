@@ -22,10 +22,12 @@ const prazoEsc = async (p, g, v) => (g === 'mes' ? p.selectOption('[data-prazo-m
   const abriu = await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => /Recebimentos/.test(x.textContent) && x.offsetParent); if (b) { b.click(); return true; } return false; });
   await p.waitForTimeout(700);
   await p.evaluate(() => { const b = document.querySelector('#fz-adicionar'); });
-  const gav = await p.evaluate(() => { const b = [...document.querySelectorAll('button.fz-add')].find((x) => /Outros hospitais/.test(x.textContent)); if (b) { b.scrollIntoView(); b.click(); return true; } return false; });
+  const abreFicha = async (pg, nome) => { const cl = (s) => pg.evaluate((s) => { const e = [...document.querySelectorAll(s)].find((x) => x.offsetParent); if (e) { e.scrollIntoView({ block: 'center' }); e.click(); return true; } return false; }, s);
+  // 30/12/2026: a ficha do hospital abre tocando nele (o botão "Hospitais e cargos" saiu)
+  if (await cl(`[data-sem="${nome}"] .pl-t`)) return true; if (!(await cl(`[data-abre-pl="${nome}"]`)) && !(await cl(`[data-abre-pl-ant="${nome}"]`)) && !(await cl(`.pl-it[data-grupo="${nome}"] .pl-t, .pl-it[data-ant="${nome}"] .pl-t`))) return false;
+  await pg.waitForTimeout(400); return cl(`[data-ed-hosp="${nome}"]`); }, gav = await abreFicha(p, 'Hospital Fecha');
   await p.waitForTimeout(500);
   if (!gav) { console.log('NÃO VERIFICADO: não achei a gaveta "Outros hospitais" (tela mudou?)', abriu); await nav.close(); s.fechar(); process.exit(2); }
-  await p.click('button[aria-label="Editar Hospital Fecha"]'); await p.waitForTimeout(500);
   await prazoEsc(p, 'corte', '15'); await prazoEsc(p, 'dia', '10'); await p.waitForTimeout(300);
   await p.evaluate(() => { const b = [...document.querySelectorAll('.fz-ed button')].find((x) => /Salvar alterações/.test(x.textContent)); b.click(); }); await p.waitForTimeout(800);
   const sh = await p.evaluate(() => JSON.parse(localStorage.getItem('mediplan-data-v2')).shifts.filter((x) => x.vinculoId === 'v-fecha').reduce((o, x) => (o[x.id] = x, o), {}));

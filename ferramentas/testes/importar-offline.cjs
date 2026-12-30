@@ -33,5 +33,5 @@ const { servidor, dadosDeTeste } = require('../comum.cjs');
   let t2 = ''; try { t2 = await ocr(); } catch (e) { t2 = 'erro: ' + e.message; }
   ok(/PETR/.test(t2) && /100/.test(t2), 'leu a foto sem internet: ' + JSON.stringify(String(t2).trim()));
   ok(!erros.length, 'sem erros na página ' + erros.join(' | '));
-  console.log(falhas ? `${falhas} falha(s)` : 'Tudo certo'); await nav.close(); s.fechar();
+  console.log(falhas ? `${falhas} falha(s)` : 'Tudo certo'); await nav.close(); s.fechar(); process.exitCode = falhas ? 1 : 0;
 })();

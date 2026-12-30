@@ -1,6 +1,6 @@
 // Sallos: abre na hora com a cópia guardada e busca a versão nova por trás. Quando chega versão nova,
 // avisa o app ("Nova versão pronta") e a próxima abertura já usa a nova. Sem internet, usa a cópia guardada.
-const CACHE_NAME = "mediplan-202612301654";
+const CACHE_NAME = "mediplan-202612301700";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
@@ -61,8 +61,17 @@ self.addEventListener("fetch", (e) => {
   }
   // fontes e bibliotecas guardadas no app: a cópia guardada primeiro
   if (mesma && (url.pathname.includes("/fontes/") || url.pathname.includes("/libs/") || url.pathname.includes("/logos/"))) {
+    if (url.searchParams.has("direto")) return; // última tentativa do leitor: direto do site, sem passar por aqui
     const destino = url.pathname.includes("/fontes/") ? CACHE_NAME : LIB_CACHE;
-    e.respondWith(caches.match(req, { ignoreSearch: true }).then((g) => g || fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(destino).then((c) => c.put(req, copy)); } return res; })));
+    e.respondWith((async () => {
+      // cópia guardada cujo conteúdo o aparelho já apagou (acontece no iPhone) não serve: joga fora e busca de novo
+      try { // não olhar req.cache: ao recarregar a página o navegador pede "reload" e, sem internet, a cópia guardada é o que resta
+        const g = await caches.match(req, { ignoreSearch: true });
+        if (g) { if (destino !== LIB_CACHE) return g; if ((await g.clone().arrayBuffer()).byteLength) return g; }
+      } catch (er) { try { await (await caches.open(destino)).delete(req, { ignoreSearch: true }); } catch (e2) {} }
+      const busca = () => fetch(req).then((res) => { if (res.ok) { const copy = res.clone(); caches.open(destino).then((c) => c.put(req, copy)).catch(() => {}); } return res; });
+      return busca().catch(() => new Promise((r) => setTimeout(r, 300)).then(busca)); // na volta da galeria o primeiro pedido pode falhar
+    })());
     return;
   }
   // o resto: rede primeiro, cópia guardada sem internet
