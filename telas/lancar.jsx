@@ -45,6 +45,7 @@ function LancarSheet({ inicial = "plantao", comeco = false, feitos = false, dia 
   const doDia = dia ? [dia] : []; // aberto pelo dia do calendário: o dia já vem marcado
   const [dias, setDias] = useState(doDia), [rep, setRep] = useState(0);
   const [muda, setMuda] = useState({}); // cargo que já existe: { dia: ligado? }
+  const [so, setSo] = useState(false); // cargo "só o salário": sem dias nem horas (30/12/2026, pedido do João)
   const [turno, setTurno] = useState("SD"), [horas, setHoras] = useState(12);
   const [valor, setValor] = useState(""), [forma, setForma] = useState("pj"), [taxa, setTaxa] = useState(""), [taxaS, setTaxaS] = useState(""), [clt13, setClt13] = useState(true);
   const [prazo, setPrazo] = useState(null), [diaCai, setDiaCai] = useState(null), [prazoMes, setPrazoMes] = useState(0), [outroDia, setOutroDia] = useState(false);
@@ -66,10 +67,10 @@ function LancarSheet({ inicial = "plantao", comeco = false, feitos = false, dia 
   const txPad = taxaPadrao ? String(taxaPadrao).replace(".", ",") : "";
 
   const escolher = (x) => {
-    setErro(""); setMuda({});
+    setErro(""); setMuda({}); setSo(!!(x && x.semHorario));
     if (!x) { setAntes(null); setVid(null); setSemValor(false); setValor(""); setForma("pj"); setTaxa(txPad); setTaxaS(""); setPrazo(null); setDiaCai(null); setPrazoMes(0); if (cg) { setTurno("manha"); setHoras(6); if (!dias.length) setDias(doDia); } return; }
     setVid(x.id);
-    if (x.tipo === "mensal") { if (dia && !presencas.some((p) => p.vinculoId === x.id && p.date === dia) && !escalaDoMes(x, Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1).some((e) => e.date === dia && !e.off)) setMuda({ [dia]: true }); setDias([]); setRep(0); setHoras(Number(((x.escala || []).find((s) => Number(s.horas) > 0) || {}).horas) || 6); return; }
+    if (x.tipo === "mensal") { if (dia && !x.semHorario && !presencas.some((p) => p.vinculoId === x.id && p.date === dia) && !escalaDoMes(x, Number(dia.slice(0, 4)), Number(dia.slice(5, 7)) - 1).some((e) => e.date === dia && !e.off)) setMuda({ [dia]: true }); setDias([]); setRep(0); setHoras(Number(((x.escala || []).find((s) => Number(s.horas) > 0) || {}).horas) || 6); return; }
     const u = ultimo(x), h = u ? Number(u.passado ? u.horasAntes : u.hours) || 12 : 12; // passado à vista guarda as horas de antes
     setValor(u ? Number(u.gross) : ""); setTurno(u && u.periodo ? u.periodo : h === 24 ? "24" : h === 12 ? "SD" : "outro"); setHoras(h);
     setForma(formaDe(x)); setTaxa(x.taxOverride !== null && x.taxOverride !== undefined && formaDe(x) === "pj" ? String(x.taxOverride).replace(".", ",") : txPad);
@@ -136,11 +137,12 @@ function LancarSheet({ inicial = "plantao", comeco = false, feitos = false, dia 
   const jaNaAgenda = { t: "Já está na agenda", s: `${nJa > 1 ? "esses plantões" : "esse plantão"}, no mesmo turno`, b: "Lançar", ok: false, f: () => {} };
   const mudaPrazo = !!v && !cg && antes && (prazo || 0) !== antes.prazo, nMuda2 = mudaPrazo ? shifts.filter((x) => x.vinculoId === v.id && !x.recebido && Number(x.prazoDias || 0) !== (prazo || 0)).length : 0;
   const pe = (() => {
+    if (cg && v && (so || v.semHorario)) { const mudou = so !== !!v.semHorario; return { t: so ? "Só o salário" : "Com dias e horas", s: so ? "sai da agenda e das horas" : "os dias de antes voltam", b: "Salvar", ok: mudou, f: () => { ops.cargoHorario(v.id, so); onClose(); } }; }
     if (cg && v) { const off = Object.values(muda).filter((x) => !x).length, on = nMuda - off; return { t: nMuda ? `${nMuda} ${nMuda > 1 ? "dias mudados" : on ? "dia a mais" : "dia a menos"}` : "Toque num dia", s: nMuda ? "O salário não muda" : "para pôr ou tirar", b: "Salvar", ok: nMuda > 0, f: () => { ops.cargoDias(v.id, muda, horas); onClose(); } }; }
     if (passo === 1) {
-      const d = !dias.length ? "" : rep ? maius(`${semTxt()}, ${repTxt}`) : dias.length > 1 ? `${dias.length} dias marcados` : fmtDatePt(dias[0]).slice(0, 5);
+      const d = cg && so ? "Só o salário" : !dias.length ? "" : rep ? maius(`${semTxt()}, ${repTxt}`) : dias.length > 1 ? `${dias.length} dias marcados` : fmtDatePt(dias[0]).slice(0, 5);
       if (guardado) return { t: "Você já teve esse", s: "volta com valor e pagamento", b: "Trazer de volta", ok: true, f: () => { ops.voltarModelo(guardado.id); setNome(""); escolher(guardado); } };
-      if (!v) { const ok = !!nome.trim() && !repetido && (dias.length > 0 || cg); return { t: !nome.trim() ? "Escreva o nome" : repetido ? "Esse já existe" : !dias.length ? (cg ? "Sem dias por enquanto" : "Toque nos dias") : d, s: ok ? "Falta só o pagamento" : repetido ? "Escolha na lista de cima" : cg ? "do cargo" : "do hospital", b: "Continuar", ok, f: () => { setPasso(2); } }; }
+      if (!v) { const ok = !!nome.trim() && !repetido && (dias.length > 0 || cg); return { t: !nome.trim() ? "Escreva o nome" : repetido ? "Esse já existe" : cg && so ? d : !dias.length ? (cg ? "Sem dias por enquanto" : "Toque nos dias") : d, s: ok ? "Falta só o pagamento" : repetido ? "Escolha na lista de cima" : cg ? "do cargo" : "do hospital", b: "Continuar", ok, f: () => { setPasso(2); } }; }
       if (dias.length && !nDatas) return jaNaAgenda;
       if (semValor) return { t: d || "Toque nos dias", s: d ? "Falta só o pagamento" : "pode marcar vários", b: "Continuar", ok: !!d, f: () => setPasso(2) };
       return { t: !dias.length ? "Toque nos dias" : doMes && !doMes.so ? <>{semMoeda(liq * doMes.n)}<small className="lz-t-mes"> em {doMes.nome}</small></> : semMoeda(liq * nDatas), s: !dias.length ? "pode marcar vários" : `${doMes ? doMes.n : nDatas} ${(doMes ? doMes.n : nDatas) > 1 ? "plantões" : "plantão"}${doMes && !doMes.so ? " no mês" : ""}${tx > 0 ? ", já sem imposto" : ""}`, b: "Lançar", ok: dias.length > 0 && bruto > 0 && h > 0, f: gravar };
@@ -157,8 +159,8 @@ function LancarSheet({ inicial = "plantao", comeco = false, feitos = false, dia 
   function gravar() {
     if (cg) {
       const cal = { manha: "manha", tarde: "tarde", noite: "noite", dia: "dia" }[turno] || "manha";
-      ops.cargoNovo({ nome: nome.trim(), forma, taxOverride: forma === "pj" ? num(taxa) : 0, taxSocio: forma === "socio" ? num(taxaS) : 0, clt13: forma === "clt" && clt13, valorMensal: bruto, diaRecebimento: diaCai, prazoMeses: prazoMes, startMonth: (primeiro || hoje).slice(0, 7),
-        escala: rep ? grupos.map((g) => ({ id: uid(), dias: g.dias, turno: cal, horas, cada: g.cada, ...(g.cada > 1 ? { inicio: g.inicio } : {}) })) : [], datas: rep ? [] : dias, horas, primeiro });
+      ops.cargoNovo({ nome: nome.trim(), forma, taxOverride: forma === "pj" ? num(taxa) : 0, taxSocio: forma === "socio" ? num(taxaS) : 0, clt13: forma === "clt" && clt13, valorMensal: bruto, diaRecebimento: diaCai, prazoMeses: prazoMes, startMonth: (so || !primeiro ? ini : primeiro).slice(0, 7), semHorario: so,
+        escala: rep && !so ? grupos.map((g) => ({ id: uid(), dias: g.dias, turno: cal, horas, cada: g.cada, ...(g.cada > 1 ? { inicio: g.inicio } : {}) })) : [], datas: rep || so ? [] : dias, horas, primeiro: so ? "" : primeiro });
     } else ops.plantao({ local: v ? v.nome : nome, gross: bruto, hours: h, prazoDias: prazo || 0, datas: todas.filter(livre), taxa: tx, forma, periodo: turno === "SD" || turno === "SN" ? turno : "", refazPrazo: mudaPrazo,
       fixos: fixos.map(({ datas, ...f }) => ({ f: { ...f, ordem: 1, id: uid(), gross: bruto, hours: h, prazo: prazo || 0, ate: datas[datas.length - 1] || ate, ...(turno === "SD" || turno === "SN" ? { periodo: turno } : {}) }, datas: datas.filter(livre) })) });
     onClose();
@@ -181,12 +183,13 @@ function LancarSheet({ inicial = "plantao", comeco = false, feitos = false, dia 
             <button key={x.id} type="button" className={on ? "on" : ""} aria-pressed={on} data-local={x.nome} onClick={() => escolher(x)} {...(ops.tirarModelo ? segurar(() => setModeloQ(x)) : {})} style={{ "--k": x.cor }}><i>{siglas[x.id]}</i><span><b>{x.nome}</b></span>{on && <em><IconCheck size={12} /></em>}</button>); })}
         </div>}
         {!v && <input ref={nomeRef} id="lz-nome" className="lz-in" value={nome} onChange={(e) => { setNome(e.target.value); setErro(""); }} placeholder={cg ? "Ex.: Diarismo Hospital Central" : "Nome do hospital ou da UPA"} autoComplete="off" aria-label="Nome" />}
-        {!(cg && v) && <><div className="lz-t"><span>Turno</span></div>
+        {cg && <><div className="lz-t"><span>O que entra</span></div><Seg ops={[[false, "Salário, dias e horas"], [true, "Só o salário"]]} v={so} on={setSo} rot="O que entra no app" data-grupo="hor" /></>}
+        {!(cg && (v || so)) && <><div className="lz-t"><span>Turno</span></div>
             <div className="lz-tur" role="group" aria-label="Turno">{(cg ? TURNOS_CG : TURNOS_PL).map(([k, t, s, ic, hr]) => <button key={k} type="button" className={turno === k ? "on" : ""} aria-pressed={turno === k} data-turno={k} onClick={() => { setTurno(k); setHoras(hr); }}><Ic d={IC[ic]} /><b>{t}</b>{s && <small>{s}</small>}</button>)}</div>
             {(cg || turno === "outro") && <div className="lz-lista um"><div className="lz-li"><span>{cg ? "Horas por dia" : "Quantas horas"}</span><Passo v={horas} on={setHoras} /></div></div>}</>}
       </div>
       <div className="lz-col">
-        <div className="lz-cal">
+        {!(cg && (so || (v && v.semHorario))) && <div className="lz-cal">
           <div className="lz-mes"><button type="button" aria-label="Mês anterior" onClick={() => mover(-1)}><IconChevronLeft size={18} /></button><b>{MONTHS_PT[m]} <span>{y}</span></b><button type="button" aria-label="Próximo mês" onClick={() => mover(1)}><IconChevronRight size={18} /></button></div>
           <div className="lz-sem" aria-hidden="true">{cab.map((c, i) => <span key={i}>{c}</span>)}</div>
           <div className="lz-dias">
@@ -194,17 +197,17 @@ function LancarSheet({ inicial = "plantao", comeco = false, feitos = false, dia 
             {Array.from({ length: nMes }, (_, i) => { const d = dateStr(y, m, i + 1), on = marcado(d), pts = [...(ja[d] || [])].filter((id) => !(cg && v && id === v.id)).slice(0, 3);
               return <button key={d} type="button" className={`${on ? "on" : ""}${d === hoje ? " hj" : ""}${rep && on && !dias.includes(d) ? " rep" : ""}`} aria-pressed={on} aria-label={`Dia ${i + 1}`} data-dia={d} onClick={() => tocar(d)}><b>{i + 1}</b><u>{pts.map((id) => <i key={id} style={{ background: corDe[id] }} />)}</u></button>; })}
           </div>
-        </div>
-        {!(cg && v) && <><div className="lz-t"><span>Repete</span></div><Seg ops={REPETE} v={rep} on={setRep} rot="Repetição" data-grupo="rep" /></>}
-        {cg && v ? <div className="lz-lista"><div className="lz-li"><span>Horas em cada dia novo</span><Passo v={horas} on={setHoras} /></div>
-          <button type="button" className="lz-li" id="lz-editar" onClick={() => setEditar(true)}><span>Salário, escala e imposto</span><b>{semMoeda(Number(v.valorMensal) || 0)}<small>por mês</small></b><IconChevronRight size={17} /></button></div>
+        </div>}
+        {!(cg && (v || so)) && <><div className="lz-t"><span>Repete</span></div><Seg ops={REPETE} v={rep} on={setRep} rot="Repetição" data-grupo="rep" /></>}
+        {cg && v ? <div className="lz-lista">{!so && !v.semHorario && <div className="lz-li"><span>Horas em cada dia novo</span><Passo v={horas} on={setHoras} /></div>}
+          <button type="button" className="lz-li" id="lz-editar" onClick={() => setEditar(true)}><span>{so ? "Salário e imposto" : "Salário, escala e imposto"}</span><b>{semMoeda(Number(v.valorMensal) || 0)}<small>por mês</small></b><IconChevronRight size={17} /></button></div>
           : <>
             {!cg && v && !semValor && <button type="button" className="lz-pag" id="lz-pag" onClick={() => setPasso(2)}><span><b>{semMoeda(bruto)}<small> por plantão</small></b><small>cai {caiTxt}{forma === "pj" ? ` · nota, imposto ${taxa || 0}%` : forma === "socio" ? " · Pix como sócio" : " · carteira assinada"}</small></span><em>Mudar</em></button>}</>}
       </div>
     </>
   );
 
-  const mesTrab = (primeiro ? Number(primeiro.slice(5, 7)) - 1 : m);
+  const mesTrab = (primeiro && !(cg && so) ? Number(primeiro.slice(5, 7)) - 1 : m);
   const passo2 = (
     <>
       <div className="lz-col">
