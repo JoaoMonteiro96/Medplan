@@ -197,7 +197,7 @@ const num = (t) => Number(String(t).replace(/[^\d,−-]/g, '').replace('−', '-
     }
     // Início: comparação com o mês anterior
     await irPara(p, 'inicio'); await p.waitForTimeout(800);
-    if (!(await p.evaluate(() => /[▲▼] \d+,\d% vs /.test((document.querySelector('#fluxo-sobra') || {}).innerText || '')))) erro('Início sem a comparação com o mês anterior');
+    if (!(await p.$('#fluxo-sobra [data-fs="real"]'))) erro('Início sem o quadro do que sobrou até hoje');
 
     // nada sai da tela nas larguras do computador
     for (const [w, h] of [[1100, 700], [1280, 720], [1440, 900], [1920, 1080]]) {
