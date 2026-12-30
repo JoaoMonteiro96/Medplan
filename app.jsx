@@ -1365,7 +1365,7 @@ function SvgBarChart({ data, height = 200, color = TEAL, negativeColor = BRICK, 
           const y = v >= 0 ? zeroY - h : zeroY;
           return (
             <g key={i}>
-              <rect className="bar-anim" x={x} y={y} width={barW} height={h} rx="6" fill={v >= 0 ? color : negativeColor} opacity={active !== null ? (active !== i ? 0.32 : 1) : i < n - 1 && v >= 0 ? 0.55 : 1} style={{ transformOrigin: v >= 0 ? "50% 100%" : "50% 0%", animationDelay: `${i * 0.03}s` }} />
+              <rect className="bar-anim" x={x} y={y} width={barW} height={h} rx="6" fill={v >= 0 ? color : negativeColor} opacity={active !== null ? (active !== i ? 0.32 : 1) : i < n - 1 ? 0.55 : 1} style={{ transformOrigin: v >= 0 ? "50% 100%" : "50% 0%", animationDelay: `${i * 0.03}s` }} />
               <text x={x + barW / 2} y={height - 8} textAnchor="middle" fontSize="10" fill={active === i ? "#1F2D3A" : "#8FA3A0"} fontWeight={active === i ? 700 : 400} className="eixo-x">{d[labelKey]}</text>
               <rect x={padL + slot * i} y="0" width={slot} height={height} fill="transparent" style={{ cursor: "pointer" }} onMouseEnter={() => setActive(i)} onClick={() => click(i)} />
             </g>
@@ -1863,9 +1863,10 @@ function comCentavos(txt) {
   return r ? <>{r[1]}<bdi className="rs">R$</bdi>{r[2]}{corpo}</> : corpo;
 }
 // selo do hospital (30/12/2026): quadrado de canto redondo com a sigla, na cor dele; sem sigla, monta pelo nome
+// a sigla é desenhada pelo CSS (data-s): assim o texto da linha continua o mesmo de antes (testes e leitor de tela leem só o nome)
 function Av({ cor, sigla, nome, p = false }) {
   const s = sigla || siglaOpcoes(nome)[0] || "?";
-  return <span className={"av-h" + (p ? " p" : "") + (s.length >= 4 ? " ap" : "")} style={{ "--c": cor || "#16A34A" }} aria-hidden="true">{s}</span>;
+  return <span className={"av-h" + (p ? " pq" : "") + (s.length >= 4 ? " ap" : "")} style={{ "--c": cor || "#16A34A" }} data-s={s} aria-hidden="true" />;
 }
 // 25/12/2026: com "chave", o número lembra o último valor mostrado nesta abertura do app: ao voltar para a tela ele já aparece certo
 // (antes recomeçava de R$ 0 a cada volta e o saldo só se lia depois de quase meio segundo). Conta na primeira vez e quando o valor muda.
@@ -10567,7 +10568,6 @@ button.hj-lin{cursor:pointer}
 @media (min-width:721px){:root .app .pl-it:has(.pl-cob){grid-template-columns:auto minmax(0,1fr) auto auto auto}}
 @media (max-width:720px){
 :root .app .pl-it{grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px;row-gap:5px;align-items:center;padding:11px 0}
-:root .app .pl-it>.legend-dot{grid-column:1;grid-row:1 / span 2}
 :root .app .pl-it .pl-t{grid-column:2;grid-row:1 / span 2;align-self:center}
 :root .app .pl-it .pl-t b{white-space:normal;line-height:1.25}:root .app .pl-it .pl-t small.quebra{white-space:normal;line-height:1.35}
 :root .app .pl-it .pl-v{grid-column:3 / span 2;grid-row:1;justify-self:end;font-size:14px;line-height:22px}
@@ -10578,7 +10578,6 @@ button.hj-lin{cursor:pointer}
 /* 27/12/2026: celular estreito (Fold fechado, 344 e 360): com Cobrar e Recebi ao lado, o texto ficava com 77 px (nome em 2 linhas, "atrasado desde"
    em 3). Os dois botões descem para uma linha própria, embaixo do texto; o valor continua em cima, à direita */
 @media (max-width:380px){
-:root .app .pl-it.tem-cob>.legend-dot{grid-row:1}
 :root .app .pl-it.tem-cob .pl-t{grid-column:2 / span 2;grid-row:1}
 :root .app .pl-it.tem-cob .pl-v{grid-column:4;grid-row:1;align-self:start}
 :root .app .pl-it.tem-cob .pl-cob{grid-column:3;grid-row:2}
@@ -11277,24 +11276,26 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 :root .app .ir-anos .seg-btn{min-width:72px;min-height:40px;font-size:14px;font-variant-numeric:tabular-nums}
 /* ===== B-FIM ===== */
 /* ===== C-INI: visual de 30/12/2026 (mesma estrutura, pele nova) ===== */
-:root{--sombra:0 1px 0 rgba(12,26,19,.04),0 12px 32px -18px rgba(12,26,19,.18);--hair:rgba(12,26,19,.07);--raio:22px}
-:root[data-theme="dark"]{--sombra:0 1px 2px rgba(0,0,0,.3);--hair:rgba(255,255,255,.09)}
+:root{--raio:22px}
+:root:not([data-theme="dark"]){--sombra:0 1px 0 rgba(12,26,19,.04),0 12px 32px -18px rgba(12,26,19,.18);--hair:rgba(12,26,19,.07)}
 /* cartões: canto maior, sombra funda e macia */
 :root:root .app .card,:root:root .app .kpi,:root:root .app.app .hj-aneis,:root:root .app.app .ct-hero,:root:root .app.app .dhero,:root:root .app .cfg-group,:root:root .app .anl-card{border-radius:var(--raio)}
+:root:root .app .card.gt.gt-cheia{border-radius:0}
 /* rótulos: frase normal, sem caixa alta */
-:root:root .app .hj-saldo-bt small,:root:root .app .kpi-label,:root:root .app .cx-box>small,:root:root .app .cx-box .cx-rot,:root:root .app.app .ct-hero-l,:root:root .app .hj-bl>small,:root:root .app .rot-b,:root:root .app .pat-l,:root:root .app .xl-sec b,:root:root .app .pl-sub,:root:root .app .qdt-topo .qdt-rot,:root:root .app.app .wr-main>span{font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-dim)}
-/* topo verde do celular: luz no canto e grade fina */
+:root:root .app .hj-saldo-bt small,:root:root .app .kpi-label,:root:root .app .cx-box>small,:root:root .app .cx-box .cx-rot,:root:root .app.app .ct-hero-l,:root:root .app .hj-bl>small,:root:root .app .rot-b,:root:root .app .pat-l:not(.pat-l-tit),:root:root .app .pl-sub,:root:root .app .qdt-topo .qdt-rot,:root:root .app.app .wr-main>span{font-size:13px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--text-dim)}
+:root:root .app .xl-sec b{font-size:13px;font-weight:600;text-transform:none;letter-spacing:0}
+/* topo verde do celular: luz no canto e grade fina (tudo no fundo da própria faixa: sem camada por cima, para não pegar toques); os primeiros 38 px ficam na cor da barra de cima, para não aparecer emenda */
 @media (max-width:720px){
-:root:root .app.app .page>.pg-zona{background:radial-gradient(120% 130% at 88% -30%,#17694B 0%,#0E4A36 42%,#0B3D2E 100%);overflow:hidden}
-:root:root .app.app .page>.pg-zona::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:28px 28px;-webkit-mask-image:linear-gradient(180deg,#000,transparent 90%);mask-image:linear-gradient(180deg,#000,transparent 90%)}
+:root:root .app.app .page>.pg-zona{background:linear-gradient(180deg,#0B3D2E 38px,rgba(11,61,46,0) 104px),linear-gradient(180deg,rgba(11,61,46,0) 0%,rgba(11,61,46,.55) 55%,#0B3D2E 96%),linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px) 0 0/28px 28px,radial-gradient(120% 130% at 88% -30%,#17694B 0%,#0E4A36 42%,#0B3D2E 100%)}
 }
 /* selo do hospital: quadrado de canto redondo com a sigla */
 .av-h{flex:none;width:40px;height:40px;border-radius:13px;display:grid;place-items:center;background:var(--c);color:#fff;font:800 12px/1 Manrope,Inter,sans-serif;letter-spacing:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.3);white-space:nowrap;overflow:hidden}
-.av-h.ap{font-size:10px}.av-h.p{width:32px;height:32px;border-radius:10px;font-size:10px}.av-h.p.ap{font-size:9px}
-:root .app .pl-it>.av-h{grid-column:1;grid-row:1 / span 2;align-self:center}
-@media (max-width:380px){.av-h{width:34px;height:34px;border-radius:11px;font-size:11px}.av-h.ap{font-size:9px}}
+.av-h::before{content:attr(data-s)}.av-h.ap{font-size:10px}.av-h.pq{width:32px;height:32px;border-radius:10px;font-size:10px}.av-h.pq.ap{font-size:9px}
+@media (max-width:720px){:root .app .pl-it>.av-h{grid-column:1;grid-row:1 / span 2;align-self:center}}
+@media (max-width:380px){.av-h{width:34px;height:34px;border-radius:11px;font-size:11px}.av-h.ap{font-size:9px}:root .app .pl-it.tem-cob>.av-h{grid-row:1}}
+@media (max-width:360px){.av-h{width:30px;height:30px;border-radius:10px;font-size:10px}:root:root .app .pl-it{column-gap:8px}}
 /* valores grandes: R$ menor ao lado do número */
-:root:root .app #hoje-novo .hj-saldo b .rs,:root:root .app .ct-hero-v .rs,:root:root .app .pat-v .rs,:root:root .app .dhero-s b .rs,:root:root .app .qdt-topo b .rs{font-size:.46em;font-weight:600;color:var(--text-dim);letter-spacing:-.01em;margin-right:1px}
+:root:root .app #hoje-novo .hj-saldo b .rs,:root:root .app .ct-hero-v .rs,:root:root .app .pat-v .rs,:root:root .app .dhero-s b .rs,:root:root .app .qdt-topo b .rs{font-size:.46em;font-weight:600;color:inherit;opacity:.55;letter-spacing:-.01em;margin-right:1px}
 :root:root .app #hoje-novo .hj-saldo b{font-weight:700;letter-spacing:-.04em}
 /* Hoje: linhas dos anéis separadas por um fio */
 :root:root .app #hoje-novo .hj-aneis-leg{gap:0}
@@ -11303,15 +11304,17 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 :root:root .app.app .hj-aneis::before{display:none}
 /* calendário do celular: um cartão só, dias sem caixinha, fim de semana com fundo leve */
 @media (max-width:1099px){
-:root:root .app .cal-cx{background:var(--surface);border:1px solid var(--hair);border-radius:var(--raio);box-shadow:var(--sombra);padding:12px 10px 14px;margin-bottom:12px;overflow:hidden}
+:root:root .app .cal-cx{background:var(--surface);border:1px solid var(--hair);border-radius:var(--raio);box-shadow:var(--sombra);padding:12px 8px 14px;margin-bottom:12px;overflow:hidden}
 :root:root .app .cal-cx .calendar-grid{gap:3px}
 :root:root .app .cal-cx .cal-cell,:root:root .app .cal-cx .cal-cell[class*="fx-"]{background:none;border:0;border-radius:12px;box-shadow:none}
-:root:root .app .cal-cx .sem-dom .cal-cell:not(.empty):nth-child(7n+1),:root:root .app .cal-cx .sem-dom .cal-cell:not(.empty):nth-child(7n),:root:root .app .cal-cx .sem-seg .cal-cell:not(.empty):nth-child(7n+6),:root:root .app .cal-cx .sem-seg .cal-cell:not(.empty):nth-child(7n){background:var(--surface-2)}
+:root:root .app .cal-cx .sem-dom .cal-cell:not(.empty):not(.ferias):nth-child(7n+1),:root:root .app .cal-cx .sem-dom .cal-cell:not(.empty):not(.ferias):nth-child(7n),:root:root .app .cal-cx .sem-seg .cal-cell:not(.empty):not(.ferias):nth-child(7n+6),:root:root .app .cal-cx .sem-seg .cal-cell:not(.empty):not(.ferias):nth-child(7n){background:var(--surface-2)}
 :root:root .app .cal-cx .cal-cell.selected,:root:root .app .cal-cx .cal-cell.selected[class*="fx-"]{box-shadow:inset 0 0 0 1.5px #0B3D2E}
 :root:root .app .cal-cx .cal-cell.ferias,:root:root .app .cal-cx .cal-cell.ferias[class*="fx-"]{background:#F0F9FF}
 :root:root .app .cal-cx .cal-leg{margin:12px 4px 0;padding-top:12px;border-top:1px solid var(--hair)}
+:root:root .app .cal-cx .cal-leg:empty{display:none}
 :root:root .app .cal-cx .cal-nomes{margin:8px 4px 0!important}
-:root[data-theme="dark"] .app .cal-cx .cal-cell.selected{box-shadow:inset 0 0 0 1.5px #34D399}
+@media (max-width:380px){:root:root .app .cal-cx{padding:10px 2px 12px}:root:root .app .cal-cx .calendar-grid{gap:1px}:root:root .app .cal-cx .cal-leg,:root:root .app .cal-cx .cal-nomes{margin-left:8px!important;margin-right:8px!important}}
+:root[data-theme="dark"] .app .cal-cx .cal-cell.selected,:root[data-theme="dark"] .app .cal-cx .cal-cell.selected[class*="fx-"]{box-shadow:inset 0 0 0 1.5px #34D399}
 :root[data-theme="dark"] .app .cal-cx .cal-cell.ferias,:root[data-theme="dark"] .app .cal-cx .cal-cell.ferias[class*="fx-"]{background:rgba(14,165,233,.13)}
 }
 /* Contas: as três bolinhas num cartão só (celular e computador) */
@@ -11325,17 +11328,21 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 @media (max-width:1099px){:root:root .app .cx-3>.cx-box b.mono{font-size:17px}}
 @media (max-width:360px){:root:root .app .cx-3>.cx-box b.mono{font-size:15px}}
 :root:root .app .cx-3>.cx-livre .cx-sinal{color:var(--text-dim)}
+:root:root .app .cx-3>.cx-box:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+:root[data-theme="dark"] .app .cx-3>.cx-livre.neg>b{color:#F87171}
 .qdt-cab>.av-h{margin:0}
 /* barra de baixo: o + um pouco acima da barra */
 @media (max-width:1099px){:root:root .app .dk-novo{transform:translateY(-10px);box-shadow:0 10px 22px -8px rgba(11,61,46,.55);background:linear-gradient(180deg,#178A45,#126B36)}:root:root .app .dk-novo:active{transform:translateY(-10px) scale(.95)}
-:root:root .app .dock{box-shadow:0 14px 36px -14px rgba(12,26,19,.32),0 0 0 1px rgba(12,26,19,.05)}}
+:root:not([data-theme="dark"]) .app .dock{box-shadow:0 14px 36px -14px rgba(12,26,19,.32),0 0 0 1px rgba(12,26,19,.05)}}
 @media (min-width:1100px){:root:root .app.app #cx-caixinhas>.cx-box.cx-box{padding:20px 22px;align-items:center;column-gap:16px;display:grid;position:relative;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto auto}
 :root:root .app .cx .cx-3>.cx-box .cx-anel{grid-row:1 / span 3;width:56px;height:56px;margin:0}
 :root:root .app .cx .cx-3>.cx-box small{margin:0}:root:root .app .cx .cx-3>.cx-box b.mono{font-size:24px;margin:2px 0}
 :root:root .app .cx .cx-3>.cx-box .cx-sinal{position:absolute;right:16px;top:16px}}
+@media (min-width:1100px) and (max-width:1279px){:root:root .app.app #cx-caixinhas>.cx-box.cx-box{padding:18px 16px;column-gap:12px}:root:root .app .cx .cx-3>.cx-box .cx-anel{width:44px;height:44px}:root:root .app .cx .cx-3>.cx-box b.mono{font-size:20px}}
 /* rótulos de tabela e da barra lateral: frase normal */
 :root:root .app .dsb-lb,:root:root .app .sem-l span,:root:root .app .rc-tb thead th,:root:root .app .rc-tb thead th button,:root:root .app .an-tb thead th,:root:root .app .tbl th,:root:root .app .xl-head,:root:root .app .xl-head button,:root:root .app .donut-center span{text-transform:none;letter-spacing:0}
 :root:root .app .dsb-lb{font-size:12px;font-weight:600}
+:root:root .app .qdt-tot .rs{font-size:.46em;font-weight:600;color:inherit;opacity:.55;margin-right:1px}
 /* ===== C-FIM ===== */
 `}</style>
 
@@ -14708,7 +14715,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
           <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>
         </div>
       )}
-      <div className={`cal-cx ${desk ? "desk" : ""}`}>
+      <div className="cal-cx">
       <div className={`calendar-grid cal-m-a ${desk ? "cal-desk" : ""} ${semanaSeg ? "sem-seg" : "sem-dom"} ${desliza ? "cal-" + desliza : ""}`} onTouchStart={onTS} onTouchEnd={onTE}>
         {(semanaSeg ? WEEKDAYS_PT.slice(1).concat(WEEKDAYS_PT[0]) : WEEKDAYS_PT).map((w, i) => <div key={i} className="weekday-label">{w}</div>)}
         {cells.map((day, idx) => {
