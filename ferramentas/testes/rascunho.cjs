@@ -17,12 +17,14 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   const bt = (p, a) => p.locator(`#ed [data-a=${a}]`).click();
   const p = await abre(arq);
   ok(await p.evaluate(async () => { await document.fonts.ready; return document.fonts.check('700 20px Gabarito') && [...document.images].every((i) => i.src.startsWith('data:')); }), 'letras e imagens dentro do arquivo');
-  // texto: abertura (com negrito ao lado), aba e pergunta
-  await p.locator('h1 .f1').click(); await p.locator('#ed #texto').fill('Seu plantão vira dinheiro na data certa.');
-  ok((await p.locator('h1 .f1').innerText()) === 'Seu plantão vira dinheiro na data certa.', 'título trocado na hora');
+  // texto: abertura (cada linha do título é um texto, porque a quebra é desenhada), a folha da parte 4 e pergunta
+  const L1 = 'h1 .f1 .l >> nth=0';
+  await p.locator(L1).click(); await p.locator('#ed #texto').fill('Cada plantão');
+  ok((await p.locator(L1).innerText()) === 'Cada plantão' && (await p.locator('h1').innerText()).replace(/\s+/g, ' ') === 'Cada plantão paga num dia. O boleto não espera.', 'título trocado na hora');
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-texto.png') });
-  await p.locator('.h .s').click(); await p.locator('#ed #texto').fill('Cada hospital, uma data <teste>');
-  await p.locator('#agenda h3').click(); await p.locator('#ed #texto').fill('Sua escala num lugar só.'); ok((await p.locator('#agenda h3').innerText()) === 'Sua escala num lugar só.', 'título de uma das três telas');
+  await p.locator('.ab .s').click(); await p.locator('#ed #texto').fill('Cada hospital, uma data <teste>');
+  const H3 = '#telas .cfo h3'; // a pergunta do celular com a tela do calendário (as da folha levam o total ao lado)
+  await p.locator(H3).click(); await p.locator('#ed #texto').fill('Sua escala num lugar só.'); ok((await p.locator(H3).innerText()) === 'Sua escala num lugar só.', 'título de uma das três perguntas (a do calendário)');
   await p.locator('.faq summary').first().click(); await p.locator('#ed #texto').fill('Quanto custa?');
   ok(await p.locator('.faq details').first().evaluate((d) => d.open), 'respostas abertas para editar');
   await p.locator('#fim').click(); await p.locator('#ed #texto').fill('Veja quem te deve.'); await p.keyboard.press('Escape');
@@ -34,15 +36,22 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-partes.png') });
   await bt(p, 'cores'); await p.locator('#ed #cor-verde').fill('#77cc88'); ok(await p.locator('#ed .av').isVisible(), 'avisa letra difícil de ler');
   await p.locator('#ed #cor-verde').fill('#0b5c8a'); ok(!(await p.locator('#ed .av').isVisible()), 'cor boa sem aviso');
-  ok((await p.locator('.bag .gr svg').first().evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página');
-  await p.keyboard.press('Escape'); await p.evaluate(() => scrollTo(0, 0)); await p.locator('#agenda img[data-f=p-agenda]').click(); await p.locator('#ed #arquivo').setInputFiles(path.join(RAIZ, 'conheca/img/compartilhar.jpg')); await p.waitForTimeout(500);
-  ok((await p.evaluate(() => Object.keys(window.__rascunho.estado().g))).join() === 'p-agenda', 'imagem trocada');
+  // o verde do app só aparece nos botões de dentro do teste: o teste anda dentro do rascunho (três toques) e o botão do fim já vem na cor nova
+  await p.keyboard.press('Escape'); await p.locator('#gt').scrollIntoViewIfNeeded();
+  for (let i = 0; i < 3; i++) { await p.waitForTimeout(450); await p.locator('#ga').click(); } await p.locator('#gb button').first().waitFor();
+  ok((await p.locator('#gb button').first().evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página (botão do teste)');
+  // as telas do teste ficam presas aos lugares de toque: tocar nelas não abre a troca de imagem. A outra foto da página, a tela do calendário
+  // de "Com o Sallos", tem nome próprio (agenda): trocar ela não mexe nas telas do teste
+  const gt = await p.locator('#gt').boundingBox(); await p.mouse.click(gt.x + 12, gt.y + 12); await p.waitForTimeout(200);
+  ok((await p.locator('#ed #arquivo').count()) === 0 && (await p.evaluate(() => Object.keys(window.__rascunho.estado().g).length === 0 && document.querySelectorAll('img[data-f]').length === [...document.querySelectorAll('#gt img[data-f]')].length + 1 && document.querySelector('.cft img').dataset.f === 'agenda' && !document.querySelector('#gt img[data-f=agenda]') && document.querySelector('.cft img').naturalWidth > 0)), 'telas do teste fora da troca de imagem; a do calendário com nome próprio');
+  const DAD = '#duvidas .pqh', dad = await p.locator(DAD).innerText(); // um texto solto qualquer (a frase dos dados virou pergunta em 31/12/2026)
+  await p.locator(DAD).click(); await p.locator('#ed #texto').fill('Seus dados são seus.'); await p.keyboard.press('Escape');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
-  // desfazer: o recado e depois a imagem
-  await bt(p, 'desf'); await bt(p, 'desf'); ok(await p.evaluate(() => !window.__rascunho.estado().r && !window.__rascunho.estado().g['p-agenda']), 'desfazer');
+  // desfazer: o recado e depois o texto
+  await bt(p, 'desf'); await bt(p, 'desf'); ok((await p.evaluate(() => !window.__rascunho.estado().r)) && (await p.locator(DAD).innerText()) === dad, 'desfazer');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
   // celular e pronto
-  await bt(p, 'cel'); const f = p.frameLocator('#ed iframe'); ok((await f.locator('h1 .f1').innerText()) === 'Seu plantão vira dinheiro na data certa.' && (await f.locator('#ed').count()) === 0, 'prévia no celular');
+  await bt(p, 'cel'); const f = p.frameLocator('#ed iframe'); ok((await f.locator(L1).innerText()) === 'Cada plantão' && (await f.locator('#ed').count()) === 0, 'prévia no celular');
   if (fotos) { await p.waitForTimeout(600); await p.screenshot({ path: path.join(fotos, 'ras-celular.png') }); }
   await bt(p, 'ver'); ok(!(await p.locator('.faq details').first().evaluate((d) => d.open)), 'pronto: perguntas fechadas'); await p.locator('.faq summary').nth(1).click(); ok(await p.locator('.faq details').nth(1).evaluate((d) => d.open), 'pronto: pergunta abre'); await bt(p, 'ver');
   await bt(p, 'lista'); ok((await p.locator('#ed .j li').count()) === 9, 'lista de mudanças: ' + (await p.locator('#ed .j li').count()));
@@ -50,7 +59,7 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   ok(!p.erros.length, 'sem erro: ' + p.erros); ok(!p.fora.length, 'nada pedido à internet: ' + p.fora);
   // reabrir o arquivo salvo em outro computador e salvar de novo
   const r = await abre(novo, { width: 390, height: 844 });
-  ok((await r.locator('h1 .f1').innerText()) === 'Seu plantão vira dinheiro na data certa.' && (await r.locator('.h .s').innerText()) === 'Cada hospital, uma data <teste>', 'arquivo salvo reabre com as mudanças');
+  ok((await r.locator(L1).innerText()) === 'Cada plantão' && (await r.locator('.ab .s').innerText()) === 'Cada hospital, uma data <teste>', 'arquivo salvo reabre com as mudanças');
   ok((await r.evaluate(() => document.querySelectorAll('#ed').length)) === 1 && !r.erros.length, 'um só modo de edição ' + r.erros);
   ok((await r.evaluate(() => document.documentElement.scrollWidth)) <= 390, 'celular sem sair da tela');
   const l = execFileSync('python3', ['-I', PY, 'ler', novo]).toString();
