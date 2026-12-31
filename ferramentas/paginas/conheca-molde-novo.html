@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Sallos: app de plantões e finanças para médicos</title>
+<meta name="description" content="App de plantões e finanças feito por médicos: sua escala, quem te deve e quanto sobra no mês. Gratuito na fase de testes." />
+<link rel="canonical" href="https://sallos.com.br/conheca/" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://sallos.com.br/conheca/" />
+<meta property="og:site_name" content="Sallos" />
+<meta property="og:locale" content="pt_BR" />
+<meta property="og:title" content="Algum hospital está te devendo?" />
+<meta property="og:description" content="O Sallos mostra quem, quanto e há quantos dias. App feito por médicos." />
+<meta property="og:image" content="https://sallos.com.br/conheca/img/compartilhar.jpg" />
+<meta property="og:image:alt" content="Tela do Sallos com quem te deve" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="theme-color" content="#F6F3EA" />
+<meta name="color-scheme" content="only light" />
+<link rel="icon" type="image/png" sizes="32x32" href="../sallos-32.png" />
+<link rel="apple-touch-icon" href="../sallos-180.png" />
+<link rel="preload" href="../fontes/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="../fontes/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://sallos.com.br/#org","name":"Sallos","url":"https://sallos.com.br/","logo":"https://sallos.com.br/sallos-180.png","founder":{"@type":"Person","name":"João Vitor Monteiro"}},{"@type":"WebApplication","name":"Sallos","url":"https://sallos.com.br/","applicationCategory":"FinanceApplication","operatingSystem":"Android, iOS, Web","inLanguage":"pt-BR","publisher":{"@id":"https://sallos.com.br/#org"}}]}</script>
+<noscript><style>#lancar,.nl a[href="#lancar"],.chave{display:none!important}#telas{padding-bottom:112px!important}.cp,.rdl{display:none!important}</style></noscript>
+<script>document.documentElement.classList.toggle("js",!matchMedia("(prefers-reduced-motion:reduce)").matches)</script>
+<style>
+/* Página de vendas refeita em 30 e 31/12/2026 (direção "de médico para médico" + a cena sem/com):
+   papel como fundo, um bloco escuro só (partes 4 e 5), um celular só (o do teste) e uma cor de destaque (verde-limão).
+   PROPOSTA de 31/12/2026 (não está no ar): esta página com a roda de telas, a régua do mês, o plantão de hoje e a marca no rodapé.
+   Oito partes: abertura, a dor em três datas, quem fez, sem/com o Sallos, teste sem cadastro, o resto citado, antes de começar e convite.
+   Movimento só com transform e opacity; nada anda sozinho em laço, nada desliza para o lado, nada fica preso na rolagem.
+   Letras: só 13, 15, 17, 20, 24, 28 e 32 px, fora os títulos e números grandes.
+   Listas, datas, etapas do teste e perguntas ficam em conheca.py. */
+@font-face{font-family:Gabarito;font-weight:400 900;font-display:swap;src:url(../fontes/gabarito-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:Manrope;font-weight:600;font-display:swap;src:url(../fontes/manrope-latin-600-normal.woff2) format("woff2")}@font-face{font-family:Manrope;font-weight:700;font-display:swap;src:url(../fontes/manrope-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Figtree;font-weight:300 900;font-display:swap;src:url(../fontes/figtree-latin-wght-normal.woff2) format("woff2")}
+/* cores e medidas da página: papel, verde-noite, um destaque. Âmbar só na palavra "atrasado". Verde do app só dentro das telas */
+body{--papel:#F6F3EA;--noite:#052419;--tinta:#0F2219;--lm:#D4F871;--v:#15803D;--nevoa:#F1F5F2;--linha:#D9E2DC;--cinza:#4E6257;--ambar:#B45309;
+--fio:rgba(5,36,25,.15);--fio2:rgba(5,36,25,.34);--claro:rgba(246,243,234,.74);--fio-c:rgba(246,243,234,.22);
+--e:cubic-bezier(.22,1,.36,1);--m:20px;--lat:calc(env(safe-area-inset-left,0px) + env(safe-area-inset-right,0px));
+--sombra:0 1px 1px rgba(5,36,25,.05),0 8px 18px -8px rgba(5,36,25,.14),0 28px 56px -28px rgba(5,36,25,.28);
+--grao:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .02 0 0 0 0 .14 0 0 0 0 .1 .48 0 0 0 -.212'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E");
+--grao-c:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .96 0 0 0 0 .95 0 0 0 0 .9 .28 0 0 0 -.125'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23g)'/%3E%3C/svg%3E")}
+@media(min-width:600px){body{--m:32px}}@media(min-width:1024px){body{--m:56px}}@media(min-width:1440px){body{--m:72px}}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth;scroll-padding-top:76px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;font:400 17px/1.5 Figtree,system-ui,sans-serif;color:var(--tinta);background:var(--papel) var(--grao)}
+img{display:block;max-width:100%;height:auto}h1,h2,h3,p,figure,ul,ol{margin:0}ul,ol{padding:0;list-style:none}p,li{text-wrap:pretty}a{color:inherit}[hidden]{display:none!important}[id]{scroll-margin-top:76px}
+h1,h2,h3{font-family:Gabarito,Figtree,sans-serif;font-weight:800;letter-spacing:-.025em;line-height:1;color:var(--noite);text-wrap:balance}
+.w{width:min(1296px,100% - 2*var(--m) - var(--lat));margin-inline:auto}
+.so{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--foco,#052419);outline-offset:3px}.esc{--foco:#D4F871}.balg,.fl{--foco:#1D4ED8}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+/* rótulo pequeno em caixa-alta: só para rótulo curto */
+.rot{font:600 13px/1.3 Figtree,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--cinza)}
+.nota{font-size:13px;line-height:1.4;color:var(--cinza)}
+/* marca-texto: a faixa verde-limão que se pinta da esquerda para a direita */
+.mt{position:relative;display:inline-block;z-index:0}.cola{white-space:nowrap}.mt::before{content:"";position:absolute;z-index:-1;left:-.05em;right:-.09em;top:.48em;bottom:.03em;background:var(--lm);transform-origin:0 50%}
+/* botão principal: pílula verde-noite com a seta verde-limão; no bloco escuro, o contrário */
+.bt{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:58px;padding:0 24px 0 30px;border-radius:999px;background:var(--noite);color:var(--papel);font:700 17px/1 Figtree,sans-serif;text-decoration:none;white-space:nowrap;transition:transform .15s var(--e)}
+.bt svg{flex:none;width:20px;height:20px;fill:none;stroke:var(--lm);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--e)}
+@media(hover:hover){.bt:hover svg{transform:translateX(4px)}}.bt:active{transform:scale(.97)}
+.logo{display:inline-flex;align-items:center;gap:9px;min-height:44px;font:700 20px/1 Gabarito,sans-serif;letter-spacing:-.025em;color:var(--noite);text-decoration:none}.logo svg{width:28px;height:28px}
+/* barra de cima: papel com um fio. É a única coisa presa na tela */
+.nav{position:sticky;top:0;z-index:20;padding-top:env(safe-area-inset-top,0px);background:var(--papel) var(--grao);border-bottom:1px solid var(--fio)}.nav>.w{display:flex;align-items:center;justify-content:space-between;gap:16px;height:60px}
+.nl{display:none;gap:2px;font-size:15px;font-weight:600}.nl a{padding:11px 14px;border-radius:999px;text-decoration:none;color:var(--cinza);transition:color .2s}.nl a:hover{color:var(--noite)}@media(min-width:960px){.nl{display:flex}}
+.bn{display:inline-flex;align-items:center;justify-content:center;min-width:112px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid var(--noite);font:700 15px/1 Figtree,sans-serif;color:var(--noite);text-decoration:none;transition:background-color .25s,color .25s,transform .15s var(--e)}.bn.cr{background:var(--noite);color:var(--papel)}.bn:active{transform:scale(.97)}
+/* 1. abertura: a frase, uma linha, um botão e um mês de exemplo, só com os dias (embaixo no celular, ao lado no computador) */
+.abg{padding-block:34px 46px}
+.sobre{display:flex;align-items:flex-start;gap:10px;margin-bottom:20px;font:600 15px/1.3 Figtree,sans-serif;color:var(--cinza)}.sobre::before{content:"";flex:none;width:20px;height:2px;margin-top:.6em;background:var(--noite)}
+.gig{font-size:min(13.2vw,56px);line-height:.98;letter-spacing:-.03em;margin-left:-.03em}
+.gig .f1,.gig .f2{display:block}.l{display:block;overflow:hidden;padding:.07em .12em .15em;margin:-.07em -.12em -.15em}.l>span{display:block}
+.ab .s{margin:22px 0 26px;max-width:20em;font:500 20px/1.4 Figtree,sans-serif}
+.ac{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}.ac small{max-width:17.5em;font-size:15px;line-height:1.35;color:var(--cinza)}
+.mes{margin-top:34px;padding-top:12px;border-top:2px solid var(--noite)}.mes .rot{margin-bottom:2px}
+.mc{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0 9px}.mc+.mc{border-top:1px solid var(--fio)}.mh{max-width:9.5em;font:500 15px/1.25 Figtree,sans-serif}
+.md{display:flex;gap:.55em;font:800 28px/1 Gabarito,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--noite)}.md b{font-weight:800}
+.js .gig .l>span{animation:sobe .8s var(--e) both;animation-delay:calc(var(--k)*70ms + 60ms)}@keyframes sobe{from{transform:translateY(108%)}}
+.js .gig .mt::before{animation:pinta .52s cubic-bezier(.4,0,.2,1) both;animation-delay:calc(var(--k)*150ms + .38s)}@keyframes pinta{from{transform:scaleX(0)}}
+.js .ab .sobre,.js .ab .s,.js .ab .ac,.js .ab .mes{animation:chega .7s var(--e) both}.js .ab .s{animation-delay:.42s}.js .ab .ac{animation-delay:.52s}.js .ab .mes{animation-delay:.66s}@keyframes chega{from{opacity:0;transform:translateY(14px)}}
+/* os seis dias aparecem na ordem do mês: 05, 10, 12, 16, 18, 25 */
+.js .md b{animation:chega .45s var(--e) both;animation-delay:calc(var(--k)*110ms + .8s)}
+/* as partes */
+.sec{position:relative;padding-block:72px}.sec h2{font-size:clamp(34px,10.2vw,44px)}
+/* 2. a dor em três datas, com a régua que conta os dias conforme a página rola */
+#dor{padding-top:26px}.dg{--g:50px;--f:calc((min(100vw,664px) - 2*var(--m) - var(--g))/2.72);--nh:calc(var(--f)*.84)}.dg h2{margin-bottom:46px}.dg h2 span{display:block}
+.datas{position:relative;display:grid;grid-template-columns:var(--g) minmax(0,1fr)}.datas ol,.datas li{display:contents}
+.num{grid-column:2;height:var(--nh);margin-left:-.04em;font:800 var(--f)/.84 Gabarito,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--noite)}
+.oco .num{color:var(--papel);-webkit-text-stroke:3px var(--noite);paint-order:stroke fill}
+.leg{grid-column:2;margin:12px 0 36px;font:500 20px/1.3 Figtree,sans-serif}
+.datas li:nth-child(1) .num{grid-row:1}.datas li:nth-child(1) .leg{grid-row:2}.datas li:nth-child(2) .num{grid-row:3}.datas li:nth-child(2) .leg{grid-row:4}.datas li:nth-child(3) .num{grid-row:5}.datas li:nth-child(3) .leg{grid-row:6;margin-bottom:0}
+.re{grid-column:1;grid-row:1/6;position:relative;width:20px;margin-block:calc(var(--nh)/2)}
+.re svg{position:absolute;left:0;top:0;width:14px;height:100%;overflow:visible}.re path{fill:none;stroke:var(--noite);stroke-opacity:.42;stroke-width:1;vector-effect:non-scaling-stroke;shape-rendering:crispEdges}
+.re-f{position:absolute;left:0;top:0;width:2px;height:100%;background:var(--noite);transform-origin:0 0}.re-d{position:absolute;left:0;width:20px;height:2px;margin-top:-1px;background:var(--noite)}
+.re-c{position:absolute;left:0;top:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:40px;height:46px;margin-top:-23px;background:var(--lm);color:var(--noite);font:800 20px/1 Gabarito,sans-serif;font-variant-numeric:tabular-nums;will-change:transform;transition:opacity .3s linear}.re-c small{font:600 13px/1 Figtree,sans-serif}
+/* o selo conta os dias enquanto a régua enche e some no fim: quem fica é o "63 dias" grande, logo abaixo. Sem movimento, nem aparece */
+.re-c{display:none}.js .re-c{display:flex}.re-c.fim{opacity:0}
+.soma{margin-top:44px;padding-top:20px;border-top:2px solid var(--noite)}.soma strong{display:block;margin-left:-.03em;font:800 min(19vw,84px)/.9 Gabarito,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--noite)}.soma strong .mt::before{top:.42em;bottom:-.03em}
+.soma>span{display:block;margin-top:14px;font:500 20px/1.35 Figtree,sans-serif}.dg .nota{margin-top:10px}
+/* 3. quem fez: as duas falas grandes, sem cartão e sem foto */
+#historia{padding-top:36px}.hg2 h2{max-width:8.6em;margin-bottom:40px}
+.cit{padding:26px 0 40px;border-top:1px solid var(--fio2)}.cit:last-child{padding-bottom:0}
+.cit blockquote{margin:0;font:600 28px/1.14 Gabarito,sans-serif;letter-spacing:-.02em;color:var(--noite)}.fr{display:block;text-wrap:balance}.fr:first-child{text-indent:-.43em}.fr+.fr{margin-top:.12em}.cit .mt{text-indent:0}.cit .mt::before{top:.5em}
+.cit figcaption{position:relative;margin-top:22px;padding-left:36px;font-size:15px;line-height:1.3;color:var(--cinza)}.cit figcaption::before{content:"";position:absolute;left:0;top:.62em;width:24px;height:2px;background:var(--noite)}.cit figcaption b{display:block;font-size:17px;color:var(--noite)}
+/* o bloco escuro (partes 4 e 5): uma folha verde-noite de cantos redondos que sobe por cima do papel */
+.esc{background:var(--noite) var(--grao-c);color:var(--papel)}.esc h2{color:var(--papel)}.esc .nota{color:var(--claro)}
+#telas{border-radius:28px 28px 0 0;padding-block:56px 44px}
+/* 4. a mesma caixa em dois estados: cinco recados soltos (sem) e uma folha (com) */
+.tt h2{max-width:8em;margin-bottom:20px}
+.chave{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--fio-c)}
+.chave button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;color:var(--papel);font:600 15px/1 Figtree,sans-serif;white-space:nowrap;cursor:pointer;transition:background-color .2s,color .2s,transform .15s var(--e)}.chave button[aria-pressed=true]{background:var(--lm);color:var(--noite)}.chave button:active{transform:scale(.97)}
+/* a frase que diz o estado, só no computador (no celular a chave já diz) */
+.est{display:none}
+.cena{position:relative;display:grid;align-items:start;margin-top:22px}.cena>*{grid-area:1/1}
+.sem{position:relative;z-index:1;display:grid;align-content:start;gap:11px;padding:2px 0;pointer-events:none}
+.ob{width:86%;margin:0;opacity:0;visibility:hidden;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--s,1))}.ob:nth-child(even){justify-self:end}
+.ob:nth-child(1){--r:-2.2deg}.ob:nth-child(2){--r:1.5deg}.ob:nth-child(3){--r:-1.2deg}.ob:nth-child(4){--r:2deg}.ob:nth-child(5){--r:-1.6deg}
+.ob figcaption{margin:0 0 6px 3px;font:600 13px/1 Figtree,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--claro)}
+.co{display:block;background:#FFFFFF;color:var(--tinta);font-size:15px;line-height:1.3;box-shadow:0 0 0 1px rgba(5,36,25,.08),0 10px 24px -14px rgba(0,0,0,.5)}.co b{color:var(--noite)}
+.o-nt .co{display:grid;gap:3px;padding:19px 16px 15px;border-radius:2px;background:var(--papel) var(--grao);box-shadow:inset 0 9px 0 rgba(5,36,25,.1),0 10px 24px -14px rgba(0,0,0,.5)}.o-nt b{font:700 20px/1.1 Gabarito,sans-serif;letter-spacing:-.015em}
+.o-gr .co{border-radius:16px;overflow:hidden}.gn{display:block;padding:9px 14px 8px;background:#DCEAD9;font:700 15px/1.2 Gabarito,sans-serif;color:var(--noite)}.bl{display:block;width:fit-content;margin:10px 12px 12px;padding:9px 13px;border-radius:4px 14px 14px 14px;background:#EEF3EA}
+.o-em .co{position:relative;display:grid;gap:2px;padding:12px 14px 13px 32px;border-radius:6px}.o-em .co::before{content:"";position:absolute;left:13px;top:18px;width:8px;height:8px;border-radius:50%;background:var(--noite)}
+.o-px .co{display:flex;align-items:center;gap:12px;padding:11px 16px 11px 12px;border-radius:20px}.o-px i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--noite);color:var(--papel);font:700 13px/1 Gabarito,sans-serif}.o-px b{display:block}
+.o-bo .co{display:grid;grid-template-columns:1fr auto;align-items:end;gap:9px 12px;padding:12px 14px 11px;border-radius:3px}.bc b{display:block;font:700 17px/1.15 Gabarito,sans-serif}.o-bo strong{font:800 20px/1 Gabarito,sans-serif;font-variant-numeric:tabular-nums;color:var(--noite)}
+.bar{grid-column:1/-1;width:100%;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke;shape-rendering:crispEdges}
+.com{display:grid;row-gap:26px}
+/* a tela do calendário, inteira, na mesma moldura do celular do teste; o dia do próximo plantão fica marcado (é para lá que vai o recado "na cabeça") */
+.cfo{display:grid;justify-items:center;gap:16px;margin:0}.cfo figcaption{justify-self:stretch}.cfo h3{margin-bottom:6px;font-size:20px;line-height:1.1;letter-spacing:-.02em;color:var(--papel)}.cfo figcaption span{display:block;font-size:15px;line-height:1.35;color:var(--claro)}
+.cfo .cel{width:min(264px,100%)}.cft{position:relative;aspect-ratio:390/844;overflow:hidden;border-radius:12.6%/5.8%;background:#F2F4F3}.cft img{display:block;width:100%;height:100%}
+.pin{position:absolute;border-radius:24%/20%;box-shadow:0 0 0 2px var(--noite),0 0 0 5px var(--lm);pointer-events:none}
+.fl{align-self:start;width:100%;padding:0 18px 6px;border-radius:20px;background:#FFFFFF;color:var(--tinta)}
+/* a folha: cabeçalho com a marca e o dia, três perguntas e as linhas, sem ícone nem quadradinho */
+.fc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0 12px;border-bottom:2px solid var(--noite);font-size:13px;line-height:1.2;color:var(--cinza)}.fc b{display:inline-flex;align-items:center;gap:7px;font:700 15px/1 Gabarito,sans-serif;letter-spacing:-.01em;color:var(--noite)}.fc svg{width:20px;height:20px}
+.fg+.fg{border-top:1px solid var(--fio2)}.fl h3{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:16px 0 4px;font-size:20px;line-height:1.1;letter-spacing:-.02em;color:var(--noite)}.fl h3 span{font:700 17px/1 Gabarito,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
+.li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;align-items:baseline;column-gap:12px;min-height:56px;padding:8px 0}.li+.li{border-top:1px solid var(--linha)}
+.li b{font:600 17px/1.25 Figtree,sans-serif;color:var(--noite)}.li .vl{grid-column:2;grid-row:1;font:700 17px/1.25 Gabarito,sans-serif;font-variant-numeric:tabular-nums;color:var(--noite)}
+.li small{grid-column:1/-1;font-size:15px;line-height:1.3;color:var(--cinza)}.li em{font-style:normal;font-weight:700;color:var(--ambar)}#l-cx b{font:800 24px/1.1 Gabarito,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#telas .nota{margin-top:14px}
+/* os dois estados. O padrão (sem JS ou com movimento reduzido) é a folha pronta */
+.cena[data-e=sem] .ob{opacity:1;visibility:visible;transform:rotate(var(--r,0deg))}.cena[data-e=sem] .fl,.cena[data-e=sem] .cfo{opacity:0;visibility:hidden}.cena[data-e=sem] .pin{opacity:0}.cena[data-e=sem] .li,.cena[data-e=sem] .fl h3,.cena[data-e=sem] .fc{opacity:0}
+/* o caminho, um recado por vez (140 ms entre eles): a folha em branco aparece por baixo; o recado vai até a linha dele, endireita e some;
+   só então a linha aparece no mesmo lugar. O título de cada pergunta entra com a primeira linha dela, para nenhum recado passar por cima de texto */
+.viva .ob{transition:transform .5s var(--e) calc(var(--i)*140ms),opacity .16s linear calc(var(--i)*140ms + .22s),visibility 0s linear 1.4s}
+.viva[data-e=sem] .ob{transition:transform .6s var(--e) calc(var(--i)*60ms),opacity .2s linear calc(var(--i)*60ms),visibility 0s}
+.viva{transition:height .5s var(--e)}.viva .fl,.viva .cfo{transition:opacity .28s linear,visibility 0s}.viva[data-e=sem] .fl,.viva[data-e=sem] .cfo{transition:opacity .22s linear .08s,visibility 0s linear .32s}.viva .pin{transition:opacity .22s linear .37s}.viva[data-e=sem] .pin{transition:opacity .12s linear}
+.viva .li,.viva .fl h3{transition:opacity .22s linear calc(var(--i)*140ms + .37s)}.viva .fc{transition:opacity .22s linear .2s}.viva[data-e=sem] .li,.viva[data-e=sem] .fl h3,.viva[data-e=sem] .fc{transition:opacity .12s linear}
+/* 5. teste sem cadastro: quatro etapas no app de verdade, no único celular da página */
+#lancar{padding-top:44px;padding-bottom:108px}.gui .w{display:grid;gap:26px}.gui .txt{text-align:center}.gui .sb{margin-top:10px;color:var(--claro);text-wrap:balance}
+.eta{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:400px;margin:18px auto 0}
+.eta button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:66px;padding:0 2px;border:0;border-radius:16px;background:none;color:var(--claro);font:600 15px Figtree,sans-serif;cursor:pointer;transition:background-color .25s,color .25s}
+.eta i{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--lm);color:var(--lm);font:700 13px Gabarito,sans-serif;font-style:normal}
+.eta button[aria-pressed=true]{background:var(--lm);color:var(--noite)}.eta button[aria-pressed=true] i{background:var(--noite);color:var(--lm);box-shadow:none}.eta .ok i{background:var(--lm);color:var(--noite);box-shadow:none}
+.eta span{display:grid;line-height:1.25}.eta small{display:none;font-size:15px;font-weight:400}.por{margin-top:12px;font:700 20px/1.2 Gabarito,sans-serif;color:var(--lm)}
+/* o celular: moldura preta fina, sempre com a tela inteira */
+.cel{justify-self:center;width:min(300px,100%);padding:7px;border-radius:14.5%/6.9%;background:#0B0D0C;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 30px 60px -30px #000}
+.tg-t{position:relative;aspect-ratio:390/844;overflow:hidden;border-radius:12.6%/5.8%;background:#F2F4F3;user-select:none;-webkit-user-select:none;touch-action:manipulation}.tg-t img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity 0s .28s;pointer-events:none}.tg-t img.on{opacity:1;z-index:1;transition:opacity .28s var(--e)}
+.tg-t.bate{animation:bate .36s var(--e)}@keyframes bate{35%{transform:scale(.988)}}
+/* a tela chega limpa: o contorno, o escuro em volta e o balão só aparecem um instante depois de o celular estar à vista (classe viu) */
+.alv{position:absolute;z-index:3;padding:0;border:0;border-radius:16px;background:none;cursor:pointer;box-shadow:0 0 0 3px rgba(212,248,113,0),0 0 0 1200px rgba(6,24,16,0)}.viu .alv{box-shadow:0 0 0 3px #D4F871,0 0 0 1200px rgba(6,24,16,.5)}.js .tg-t:not(.viu) .balg{opacity:0}.alv.red{border-radius:50%}.alv::before{content:"";position:absolute;inset:-10px;border-radius:inherit}.alv::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid #D4F871;opacity:0}.viu .alv::after{animation:pulsa 1.5s ease-out 3}.viu .alv.de::after{animation-name:pulsa2}@keyframes pulsa{from{opacity:.85}to{transform:scale(1.22);opacity:0}}@keyframes pulsa2{from{opacity:.85}to{transform:scale(1.22);opacity:0}}.tg-t.erro .alv{animation:cha .4s}@keyframes cha{30%{transform:scale(1.14)}60%{transform:scale(.96)}}
+.balg{position:absolute;z-index:4;left:14px;right:14px;padding:13px 15px 12px;border-radius:16px;background:#fff;color:var(--tinta);box-shadow:0 12px 30px -10px rgba(0,0,0,.5);font-size:15px;line-height:1.35;text-align:left;pointer-events:none}.balg b{display:block;margin-bottom:3px;font:700 20px/1.15 Gabarito,sans-serif;color:var(--noite)}.balg small{display:block;margin-top:7px;font-size:13px;color:#4B5F54}.balg i{position:absolute;width:16px;height:16px;margin-left:-8px;border-radius:3px;background:#fff;transform:rotate(45deg)}.balg.cima i{bottom:-6px}.balg.baixo i{top:-6px}
+.balg a,.balg button{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin-top:11px;border:0;border-radius:12px;background:#15803D;color:#fff;font:700 17px Figtree,sans-serif;text-decoration:none;cursor:pointer;pointer-events:auto}.balg button+a,.balg a+button{min-height:44px;margin-top:2px;background:none;color:#15803D}
+.gv,.gd{position:absolute;z-index:2;font-family:Manrope,sans-serif;white-space:nowrap;pointer-events:none;visibility:hidden}.gv{display:flex;align-items:center;font-variant-numeric:tabular-nums}.gd{padding:.28em .6em;border-radius:99px;background:#DCFCE7;color:#166534;font-weight:700;font-size:14px;line-height:1.2;transform:translateY(-50%)}.gd.sai{background:#FEE2E2;color:#991B1B}
+.alv,.balg{transition:left .3s,top .3s,width .3s,height .3s,opacity .3s,box-shadow .5s}.tg-t.conta .alv,.tg-t.conta .balg:not(.acaba){opacity:0;pointer-events:none}.gd.vai{visibility:visible;animation:gdi .45s cubic-bezier(.2,.8,.2,1)}@keyframes gdi{from{opacity:0;transform:translateY(20%)}}
+/* 6. o papel volta por cima do bloco escuro; o resto do app, numerado */
+#mais{z-index:2;margin-top:-28px;border-radius:28px 28px 0 0;background:var(--papel) var(--grao)}#mais h2{max-width:8em;margin-bottom:34px}
+.tm li{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);column-gap:6px;padding:17px 0 19px}.tm li::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--fio2);transform-origin:0 50%}.tm li:last-child{border-bottom:1px solid var(--fio2)}
+.tm i{grid-row:1/3;padding-top:.6em;font:700 13px/1 Gabarito,sans-serif;font-variant-numeric:tabular-nums;color:var(--cinza)}.tm b{font:700 24px/1.1 Gabarito,sans-serif;letter-spacing:-.02em;color:var(--noite)}.tm span{margin-top:3px;font-size:17px;line-height:1.35;color:var(--cinza)}
+/* 7. antes de começar: para quem é, para quem não é, e as perguntas */
+#duvidas{padding-top:20px}.duv{display:grid;gap:52px}.pqh{margin:22px 0 22px;font-size:24px;line-height:1.1;letter-spacing:-.02em}.pqg{display:grid;gap:28px}.pqc .rot{margin-bottom:9px}
+.pqc li{position:relative;padding:13px 0 13px 32px;border-top:1px solid var(--fio);line-height:1.38}
+/* "é": quadrado verde-limão com o visto. "não é": um xis fino. Dá para ver a diferença sem ler */
+.pqc li::before{content:"";position:absolute;left:0;top:14px;width:20px;height:20px;border-radius:5px;background:var(--lm)}.pqc li::after{content:"";position:absolute;left:7px;top:17px;width:6px;height:11px;border:solid var(--noite);border-width:0 2px 2px 0;transform:rotate(45deg)}
+.nao li::before{border-radius:0;background:linear-gradient(45deg,transparent calc(50% - 1px),var(--noite) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(-45deg,transparent calc(50% - 1px),var(--noite) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px));width:14px;height:14px;left:3px;top:18px}.nao li::after{content:none}
+.nao li{color:var(--cinza)}.nao b{font-weight:700;color:var(--noite)}
+.faq details{border-top:1px solid var(--fio2)}.faq details:last-child{border-bottom:1px solid var(--fio2)}.faq summary{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px 0;list-style:none;font-weight:600;font-size:17px;line-height:1.35;color:var(--noite);cursor:pointer}.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:11px;height:11px;margin-right:3px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);transition:transform .2s}.faq details[open] summary::after{transform:translateY(3px) rotate(225deg)}.js .faq details[open] p{animation:abre .24s var(--e)}@keyframes abre{from{opacity:0;transform:translateY(-6px)}}.faq p{max-width:62ch;padding:0 36px 22px 0;font-size:17px;line-height:1.55;color:var(--cinza)}
+/* 8. convite: o colega pede o link, e o link é o botão */
+.fim{padding-top:36px}.fg8{display:grid;gap:36px}/* as palavras andam em pares (espaço que não quebra no texto): "Veja quem", "te deve", "e quanto." */
+.sec.fim h2{font-size:min(13.2vw,56px);line-height:.98;letter-spacing:-.03em;margin-left:-.03em;max-width:7em;text-wrap:wrap}
+.zap{display:flex;flex-direction:column;overflow:hidden;width:min(440px,100%);border-radius:22px;background:#FFFFFF;box-shadow:0 0 0 1px var(--fio),var(--sombra);font-size:17px;line-height:1.35}
+.gr{display:flex;align-items:center;gap:11px;padding:12px 18px;background:#DCEAD9;font:700 17px Gabarito,sans-serif;color:var(--noite)}.gr b{font-weight:700}.gr svg{width:32px;height:32px;padding:6px;border-radius:50%;background:var(--noite);fill:none;stroke:var(--papel);stroke-width:2;stroke-linecap:round}
+.fio{display:flex;flex-direction:column;gap:12px;padding:18px 18px 20px}.bal{width:fit-content;max-width:92%;padding:12px 16px;border-radius:4px 16px 16px 16px;background:#EEF3EA;transform-origin:0 100%}
+.lnk{align-self:end;width:min(310px,90%);padding:7px;border-radius:18px 18px 4px 18px;background:#D9F2C6;transform-origin:100% 100%}.lnk>div{display:flex;align-items:center;gap:13px;padding:13px 13px 14px;border-radius:13px 13px 0 0;background:var(--noite);color:var(--papel);font-size:15px;line-height:1.25}.lnk>div svg{flex:none;width:44px}.lnk>div b{display:block;font:700 20px/1.1 Gabarito,sans-serif}
+.lnk .bt{display:flex;width:100%;min-height:56px;border-radius:0 0 2px 13px;background:var(--lm);color:var(--noite)}.lnk .bt svg{stroke:var(--noite)}.cv small{display:block;margin-top:14px;font-size:15px;color:var(--cinza)}
+footer{position:relative;border-top:1px solid var(--fio)}.pe{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px;padding-block:26px}.pe nav{display:flex;flex-wrap:wrap;gap:6px 24px;font-size:15px;color:var(--cinza)}.pe nav a{padding:12px 0;text-decoration:none}.pe nav a:hover{color:var(--noite)}
+/* o que entra quando aparece na tela (as classes são postas pelo script: sem ele, tudo já está no lugar) */
+.ent{opacity:0;transform:translateY(22px)}.ent.on{opacity:1;transform:none;transition:opacity .6s ease-out var(--a,0s),transform .75s var(--e) var(--a,0s)}
+/* legendas, falas e a soma só aparecem (sem subir): quem sobe são os títulos, as datas e o celular */
+.ent.lev{transform:none}
+.tm li.ent{opacity:1;transform:none}.tm li.ent>*{opacity:0;transform:translateY(16px)}.tm li.ent::before{transform:scaleX(0)}.tm li.ent.on>*{opacity:1;transform:none;transition:opacity .5s ease-out calc(var(--a,0s) + .12s),transform .65s var(--e) calc(var(--a,0s) + .12s)}.tm li.ent.on::before{transform:none;transition:transform .7s var(--e) var(--a,0s)}
+.soma.ent .mt::before{transform:scaleX(0)}.soma.ent.on .mt::before{transform:none;transition:transform .5s cubic-bezier(.4,0,.2,1) .3s}
+.cit.ent .mt::before{transform:scaleX(0)}.cit.ent.on .mt::before{transform:none;transition:transform .5s cubic-bezier(.4,0,.2,1) .45s}
+.zap.esp .bal,.zap.esp .lnk{opacity:0;transform:translateY(10px) scale(.9)}.zap.esp.on .bal,.zap.esp.on .lnk{opacity:1;transform:none;transition:opacity .3s ease-out .15s,transform .5s var(--e) .15s}.zap.esp.on .lnk{transition-delay:.75s}
+/* telas largas */
+@media(min-width:480px){.sem{gap:18px}}
+@media(min-width:600px){.ob{width:60%}.sem{gap:20px}.com{grid-template-columns:clamp(220px,40%,270px) minmax(0,520px);column-gap:clamp(20px,3.6vw,40px);justify-content:center;align-items:start}.cfo .cel{width:100%}.sem{align-self:stretch;align-content:space-between}}
+/* celular baixo (iPhone com as barras do Safari): recados e linhas da folha mais baixos, para a caixa caber na tela junto com a chave */
+@media(max-width:599px) and (max-height:760px){.cena{margin-top:14px}.li{min-height:52px;padding:6px 0}.ob figcaption{margin-bottom:4px}.o-nt .co{padding:15px 14px 11px}.bl{margin:8px 12px 10px;padding:7px 12px}.o-bo .co{padding:10px 14px 9px}.bar{height:16px}}
+@media(min-width:600px) and (max-width:899px){.gig,.sec.fim h2{font-size:min(10.4vw,80px)}.ab .s{margin:28px 0 30px}.cit blockquote{font-size:32px}.mes{max-width:460px}}
+@media(min-width:900px){
+/* a coluna do mês de exemplo não passa de 400 px: em tela muito larga o título não pode perder espaço */
+.abg{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27vw,400px);column-gap:clamp(40px,6vw,96px);align-items:end;align-content:center;min-height:min(100svh - 61px,880px);padding-block:44px 68px}
+.gig,.sec.fim h2{font-size:min(7.45vw,108px,13.4svh)}.sobre{margin-bottom:26px;font-size:17px}.ab .s{margin:30px 0 32px}.mes{margin:0;max-width:400px;justify-self:end;width:100%}.mes .rot{margin-bottom:10px}.mc{display:block;padding:16px 0 18px}.mh{display:block;max-width:none;margin-bottom:12px;font-size:17px}.md{gap:.42em;font-size:clamp(48px,4.6vw,66px)}
+.sec{padding-block:clamp(96px,9.5vw,136px)}.sec h2{font-size:clamp(46px,4.7vw,68px)}
+#dor{padding-top:clamp(64px,7vw,104px)}.dg{display:grid;grid-template-columns:5fr 7fr;grid-template-rows:auto 1fr auto auto;column-gap:clamp(32px,5vw,80px);--g:64px;--f:min(10.6vw,158px)}.dg h2{grid-area:1/1;margin:0}
+.datas{grid-area:1/2/5/3;grid-template-columns:var(--g) auto minmax(0,1fr);row-gap:clamp(30px,3.6vw,52px)}.num{grid-column:2}.leg{grid-column:3;align-self:end;max-width:11em;margin:0 0 .45em 28px;line-height:1.25}
+.datas li:nth-child(1) .num,.datas li:nth-child(1) .leg{grid-row:1}.datas li:nth-child(2) .num,.datas li:nth-child(2) .leg{grid-row:2}.datas li:nth-child(3) .num,.datas li:nth-child(3) .leg{grid-row:3}.datas li:nth-child(3) .leg{margin-bottom:.45em}.re{grid-row:1/4}
+.soma{grid-area:3/1;margin:0}.soma strong{font-size:min(8vw,112px)}.dg .nota{grid-area:4/1}
+#historia{padding-top:clamp(48px,5vw,72px)}.hg2 h2{max-width:11.5em;margin-bottom:clamp(44px,5vw,72px)}.dep{display:grid;grid-template-columns:5fr 7fr;column-gap:clamp(32px,5vw,80px);align-items:start}.cit{padding:30px 0 0}.cit blockquote{font-size:clamp(32px,3.1vw,44px);line-height:1.1}
+#telas{border-radius:40px 40px 0 0}.tt{display:grid;justify-items:start}.tt h2{margin-bottom:30px}.cena{margin-top:44px}
+.est{margin-top:34px;font:700 clamp(32px,3.1vw,44px)/1.05 Gabarito,sans-serif;letter-spacing:-.025em;color:var(--lm)}.est span{grid-area:1/1;transition:opacity .3s linear,transform .5s var(--e)}.est span:first-child{opacity:0;transform:translateY(10px)}#telas[data-e=sem] .est span:first-child{opacity:1;transform:none}#telas[data-e=sem] .est span:last-child{opacity:0;transform:translateY(-10px)}
+.sem{grid-template-columns:1fr 1fr;column-gap:34px;row-gap:6px;align-items:start}.ob{width:auto;justify-self:stretch!important}.ob:nth-child(even){margin-top:58px}.ob:nth-child(5){grid-column:1}.fl{padding:4px 24px 12px}.fc{padding:16px 0 14px}.li{min-height:62px}
+#lancar{padding-top:clamp(40px,5vw,72px);padding-bottom:calc(clamp(96px,9.5vw,136px) + 40px)}.gui .w{grid-template-columns:5fr 7fr;gap:clamp(32px,5vw,80px);align-items:center}.gui .txt{text-align:left}.gui .sb{margin-top:16px;font-size:20px}
+.eta{grid-template-columns:1fr;gap:6px;max-width:390px;margin:30px 0 0}.eta button{flex-direction:row;justify-content:flex-start;gap:14px;min-height:64px;padding:0 18px 0 11px;border-radius:18px;font-size:20px;text-align:left}.eta i{width:32px;height:32px;font-size:15px}.eta small{display:block}.por{display:none}
+.cel{width:max(240px,min(318px,(100svh - 104px)/2.164))}
+#mais{margin-top:-40px;border-radius:40px 40px 0 0}#mais h2{margin-bottom:48px}.tm{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,auto);grid-auto-flow:column;column-gap:clamp(32px,5vw,80px)}
+.tm li{grid-template-columns:52px auto minmax(0,1fr);align-items:baseline;padding:24px 0 26px}.tm li:nth-child(3){border-bottom:1px solid var(--fio2)}.tm i{grid-row:auto;padding:0;font-size:15px}.tm b{font-size:32px}.tm span{margin:0;text-align:right}
+.duv{grid-template-columns:7fr 5fr;column-gap:clamp(32px,5vw,80px);align-items:start}.pqh{margin:26px 0 30px;font-size:28px}.pqg{grid-template-columns:1fr 1fr;column-gap:40px}.faq{margin-top:10px}.faq summary{padding:24px 0;font-size:20px}
+#duvidas{padding-top:clamp(24px,3vw,48px)}.fim{padding-top:clamp(48px,5vw,72px)}.fg8{grid-template-columns:7fr 5fr;column-gap:clamp(32px,5vw,80px);align-items:center}.cv{justify-self:end;width:min(440px,100%)}
+}
+@media(min-width:1200px){.tg{display:grid;grid-template-columns:5fr 7fr;column-gap:clamp(32px,5vw,80px);align-items:start}.cena{grid-area:1/2/3/3;margin:0}#telas .nota{grid-area:2/1;align-self:end;margin:0}.est{display:grid}.com{justify-content:stretch;grid-template-columns:clamp(220px,40%,270px) minmax(0,1fr)}}
+@media(min-width:900px) and (max-height:720px){.gig .l{display:inline-block;vertical-align:top}.abg{min-height:0}}
+@media(min-width:1500px){.gig,.sec.fim h2{font-size:min(7.2vw,124px,13.4svh)}}
+@media(max-width:359px){.chave button{padding:0 13px}.eta button{font-size:13px}.ac .bt{padding:0 20px 0 24px}.md{font-size:24px}}
+/* ===== o que veio dos dois modelos que o João mandou em 31/12/2026, nas letras e nas cores desta página =====
+   a roda de telas (a do meio na frente, as outras inclinadas atrás), o mês como régua de 31 dias, números que chegam de lado e assentam,
+   títulos que sobem por trás de uma máscara, o ponto que se solta da régua e pousa no campo, e o nome da marca fechando a página */
+.ab,#dor{overflow-x:clip}
+/* 1. a roda de telas */
+.rd{--cw:min(62vw,250px,36svh);position:relative;margin:34px calc(var(--m)*-1) 0;outline-offset:-4px}
+.rdp{position:relative;height:calc(var(--cw)*2.13);perspective:1200px;touch-action:pan-y;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}.rdp.peg{cursor:grabbing}
+.rdm{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d;will-change:transform}
+.rdc{pointer-events:auto;position:absolute;left:50%;top:0;width:var(--cw);aspect-ratio:404/858;margin:0 0 0 calc(var(--cw)/-2);will-change:transform}
+.rdc>div{position:absolute;inset:0;padding:7px;border-radius:13.9%/6.55%;background:#0B0D0C;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.rdc img{width:100%;height:100%;border-radius:11.8%/5.5%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+/* a que não está na frente fica atrás de um véu de papel */
+.rdc em{position:absolute;inset:0;border-radius:inherit;background:var(--papel);opacity:0;will-change:opacity}
+.rdp::after{content:"";position:absolute;z-index:-1;left:50%;bottom:-2.5%;width:calc(var(--cw)*1.25);height:7%;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(5,36,25,.32),transparent)}
+.rdl{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:22px}.rdl p{min-width:min(290px,calc(100vw - 160px));overflow:hidden;text-align:center;font:800 24px/1.3 Gabarito,sans-serif;letter-spacing:-.02em;color:var(--noite)}.rdl p span{display:block}.js .rdl p span{animation:vira .5s var(--e)}@keyframes vira{from{transform:translateY(100%)}}
+.rdl button{flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border:1.5px solid var(--noite);border-radius:50%;background:none;color:var(--noite);cursor:pointer;transition:background-color .2s,color .2s,transform .15s var(--e)}.rdl svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.rdl button:active{transform:scale(.94)}.rd .nota{margin-top:6px;text-align:center}
+@media(hover:hover){.rdl button:hover{background:var(--noite);color:var(--papel)}}
+.js .ab .rd{animation:chega 1s var(--e) both .35s}
+/* o mês: uma régua de 31 dias. Em cima, os dias em que os hospitais pagam; embaixo, os dos boletos. Os pontos acendem na ordem do mês */
+.ftw{margin-top:46px;padding-bottom:20px}.ftw .rot{margin-bottom:16px}
+.ft{display:grid;grid-template-columns:repeat(31,minmax(0,1fr));grid-template-rows:auto 26px auto;align-items:center;--fn:min(4.3vw,60px)}
+.ft i{grid-row:2;justify-self:center;width:1px;height:9px;background:var(--noite);opacity:.42}.ft i.d0,.ft i.d1{width:clamp(10px,2.6vw,16px);height:clamp(10px,2.6vw,16px);border-radius:50%;opacity:1;background:var(--lm);box-shadow:0 0 0 2px var(--noite)}.ft i.d1{background:var(--noite)}
+.ft b{justify-self:center;width:max-content;margin-inline:-40px;font:800 var(--fn)/.9 Gabarito,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--noite)}.ft .n0{grid-row:1}.ft .n1{grid-row:3}
+.ft b.n0{padding-bottom:.12em}.ft b.n1{padding-top:.16em}.ft span{padding-left:max(8px,calc(var(--fn)*.42));font:500 clamp(13px,3.4vw,17px)/1.2 Figtree,sans-serif;white-space:nowrap}.ft span.n0{align-self:end;padding-bottom:.5em}.ft span.n1{align-self:start;padding-top:.75em}
+.ft.esp i.d0,.ft.esp i.d1{transform:scale(0)}.ft.esp b{opacity:0;transform:translateY(14px)}.ft.esp b.n1{transform:translateY(-14px)}.ft.esp span{opacity:0}
+.ft.esp.on b,.ft.esp.on span{opacity:1;transform:none;transition:opacity .4s ease-out calc(var(--k,6)*130ms + .15s),transform .6s var(--e) calc(var(--k,6)*130ms + .15s)}.ft.esp.on i.d0,.ft.esp.on i.d1{transform:none;transition:transform .45s cubic-bezier(.3,1.6,.5,1) calc(var(--k)*130ms)}
+/* títulos: cada palavra sobe de trás da própria linha */
+.wd{display:inline-block;overflow:hidden;vertical-align:top;padding:.08em .07em .2em;margin:-.08em -.07em -.2em}.wd>span{display:inline-block}.dg h2 .wd,.dg h2 .wd>span{display:inline-block}
+main h2.ent{opacity:1;transform:none}main h2.ent .wd>span{transform:translateY(118%)}main h2.ent.on .wd>span{transform:none;transition:transform .9s var(--e) calc(var(--l,0)*80ms + var(--a,0s))}
+/* números grandes: chegam de lado, desfocados, e assentam */
+.num.ent,.soma.ent strong{opacity:0;transform:translateX(9%) scaleX(1.12);transform-origin:0 50%;filter:blur(14px)}.num.ent.on,.soma.ent.on strong{opacity:1;transform:none;filter:none;transition:opacity .4s ease-out var(--a,0s),transform 1.1s var(--e) var(--a,0s),filter 1.1s var(--e) var(--a,0s)}
+/* 2b. o plantão de hoje: o nome do hospital, quando ele paga e quantos dias faltam */
+.cp{position:relative;margin-top:104px}.cp h2{max-width:8.4em}
+.cpc{position:relative;margin-top:34px;padding-bottom:10px;--cf:clamp(38px,11vw,50px)}.cpc label{display:block;font-size:15px;color:var(--cinza)}
+.cpt{position:relative;height:calc(var(--cf)*1.3);overflow:hidden;font:800 var(--cs,var(--cf))/1.3 Gabarito,sans-serif;letter-spacing:-.03em}.cpm{position:absolute;visibility:hidden;left:0;bottom:0;white-space:pre}
+.cpt input{position:absolute;inset:auto 0 0;width:100%;height:1.3em;margin:0;padding:0;border:0;outline:0;border-radius:0;background:none;color:var(--noite);font:inherit;letter-spacing:inherit;-webkit-appearance:none;appearance:none}.cpt input::placeholder{color:var(--noite);opacity:.26}
+.cpp{position:absolute;left:0;bottom:.3em;width:max(.17em,10px);height:max(.17em,10px);border-radius:50%;background:rgba(5,36,25,.2);transform:translateX(var(--fx,0px));pointer-events:none}.cpp.on{background:var(--lm);box-shadow:0 0 0 2px var(--noite)}.js .cpp.on{animation:pousa .5s cubic-bezier(.3,1.6,.5,1)}@keyframes pousa{from{scale:1.7}}
+.cpf{position:absolute;inset:auto 0 0;height:2px;background:var(--fio2)}.cpf::after{content:"";position:absolute;inset:0;background:var(--noite);transform:scaleX(0);transform-origin:0 50%;transition:transform .7s var(--e)}.cpc:focus-within .cpf::after{transform:none}
+.cpg{display:grid;gap:34px;margin-top:30px}.cpo>p{font-size:15px;color:var(--cinza)}.cpd{display:grid;grid-template-columns:1fr 1fr;margin-top:10px}
+.cpd button{position:relative;padding:15px 8px 15px 0;border:0;border-top:1px solid var(--fio2);background:none;text-align:left;font:400 15px/1.3 Figtree,sans-serif;color:var(--cinza);cursor:pointer;-webkit-tap-highlight-color:transparent}.cpd button:nth-child(even){padding-left:14px}.cpd button:nth-child(n+3){border-bottom:1px solid var(--fio2)}
+.cpd b{display:flex;align-items:center;gap:10px;margin-bottom:5px;font:800 clamp(28px,8vw,32px)/1 Gabarito,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--cinza);transition:color .2s}.cpd b::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--fio2);transition:background-color .2s,box-shadow .2s}
+.cpd button[aria-checked=true],.cpd button[aria-checked=true] b{color:var(--noite)}.cpd button[aria-checked=true] b::before{background:var(--lm);box-shadow:0 0 0 2px var(--noite)}@media(hover:hover){.cpd button:hover b{color:var(--noite)}}
+.cpr strong{display:block;margin-left:-.03em;font:800 min(19vw,84px)/.9 Gabarito,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--noite)}.cpr strong .mt::before{top:.42em;bottom:-.03em}.cpr p>span{display:block;margin-top:16px;max-width:19em;font:500 20px/1.35 Figtree,sans-serif}.cpr p>span b{font-weight:700;color:var(--noite)}.cpr .nota{margin-top:10px}
+.dg,.cp{z-index:1}.dg{position:relative}
+.gota{position:absolute;z-index:0;left:0;top:0;width:14px;height:14px;margin:-7px;border-radius:50%;background:var(--lm);box-shadow:0 0 0 2px var(--noite);pointer-events:none;visibility:hidden;will-change:transform}
+/* botão: a seta sai pela direita e entra de novo pela esquerda */
+@media(hover:hover){.js .bt:hover svg{transform:none;animation:troca .45s var(--e)}@keyframes troca{45%{transform:translateX(16px);opacity:0}46%{transform:translateX(-16px);opacity:0}}
+.tm li b{transition:transform .45s var(--e)}.tm li:hover b{transform:translateX(10px)}}
+/* o nome da marca, do tamanho da tela, cortado pela borda de baixo */
+.mrc{overflow:hidden;height:calc(100vw*.232);margin-top:6px;text-align:center;white-space:nowrap;font:800 calc(100vw*.352)/.78 Gabarito,sans-serif;letter-spacing:-.045em;text-indent:-.03em;color:#DEDFD0}
+@media(min-width:600px) and (max-width:899px){.rd{--cw:min(270px,38svh)}.cpr strong{font-size:84px}}
+@media(min-width:900px){
+.abg{grid-template-columns:minmax(0,1fr) minmax(0,44%);column-gap:0;align-items:center;min-height:min(100svh - 61px,860px);padding-block:24px 40px}
+.rd{--cw:clamp(224px,min(23vw,(100svh - 206px)/2.13),316px);margin:0 calc(var(--m)*-1) 0 0}.rdl{margin-top:26px}.rdl p{min-width:300px;font-size:28px}
+.ftw{margin-top:18px;padding-bottom:clamp(30px,4vw,56px)}.ftw .rot{margin-bottom:26px}.ft{grid-template-rows:auto 40px auto}
+.cp{margin-top:clamp(120px,13vw,190px)}.cp h2{max-width:none}.cpc{margin-top:44px;padding-bottom:16px;--cf:clamp(64px,7.2vw,104px)}.cpg{grid-template-columns:5fr 7fr;column-gap:clamp(32px,5vw,80px);margin-top:48px}.cpr{order:-1}.cpr strong{font-size:min(8vw,112px)}
+.cpd{margin-top:14px}.cpd button{padding:20px 12px 20px 0;font-size:17px}.cpd button:nth-child(even){padding-left:24px}.cpd b{font-size:clamp(38px,3.7vw,54px);gap:14px;margin-bottom:8px}
+/* as etapas do teste: quatro linhas de letra grande, no lugar dos botões */
+.eta{gap:0;max-width:none;margin:36px 0 0;border-top:1px solid var(--fio-c)}.eta button,.eta button[aria-pressed=true]{gap:18px;min-height:0;padding:clamp(14px,2.1svh,21px) 0;border-radius:0;border-bottom:1px solid var(--fio-c);background:none;color:var(--claro);font:800 clamp(36px,3.5vw,50px)/1.05 Gabarito,sans-serif;letter-spacing:-.025em}.eta button[aria-pressed=true]{color:var(--papel)}
+.eta button span{flex:1;display:flex;align-items:baseline;justify-content:space-between;gap:16px}.eta small{font:400 17px/1.3 Figtree,sans-serif;letter-spacing:0;text-align:right;color:var(--claro)}.eta i{width:16px;height:16px;font-size:0;border:0;background:none;box-shadow:inset 0 0 0 1.5px var(--claro)}.eta button[aria-pressed=true] i{background:var(--lm);box-shadow:0 0 0 5px rgba(212,248,113,.2)}
+@media(hover:hover){.eta button span{transition:transform .45s var(--e)}.eta button:hover span{transform:translateX(8px)}}
+.tm{grid-template-rows:repeat(2,auto)}.tm li:nth-child(2){border-bottom:1px solid var(--fio2)}.tm b{font-size:clamp(34px,3.2vw,46px)}
+}
+</style>
+</head>
+<body id="topo">
+<header class="nav" id="nav"><div class="w"><a class="logo" href="#topo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#34D399"/><g transform="translate(0 4)" fill="#0B2A20"><rect x="32" y="44" width="13" height="34" rx="6.5"/><rect x="55" y="28" width="13" height="50" rx="6.5"/><circle cx="61.5" cy="17" r="7"/></g></svg>Sallos</a><nav class="nl" aria-label="Partes da página"><a href="#telas">O que faz</a><a href="#lancar">Testar</a><a href="#historia">Quem fez</a><a href="#duvidas">Dúvidas</a></nav><a class="bn" href="/" id="nb"><span>Entrar</span><span hidden>Criar conta</span></a></div></header>
+<section class="ab" id="h"><div class="w abg"><div class="abt"><p class="sobre">App de finanças para médico que dá plantão</p>
+<h1 class="gig"><span class="f1"><span class="l" style="--k:0"><span>Cada hospital</span></span> <span class="l" style="--k:1"><span>paga num dia.</span></span></span> <span class="f2"><span class="l" style="--k:2"><span><span class="mt">O boleto</span></span></span> <span class="l" style="--k:3"><span><span class="mt">não espera.</span></span></span></span></h1>
+<p class="s">O Sallos mostra sua escala, quem te deve e quanto sobra no mês.</p>
+<div class="ac"><a class="bt" href="<!--LINK-->">Criar minha conta<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><small>Gratuito na fase de testes. Não pede cartão nem senha de banco.</small></div></div>
+<div class="rd" id="rd" role="group" aria-label="Telas do Sallos, com valores de exemplo"><div class="rdp" id="rdp"><div class="rdm" id="rdm"><!--RODA--></div></div><div class="rdl"><button type="button" id="rda" aria-label="Tela anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg></button><p id="rdt" aria-live="polite"><span>Quem te deve.</span></p><button type="button" id="rdz" aria-label="Próxima tela"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div><p class="nota">Valores de exemplo.</p></div></div><div class="w ftw"><p class="rot" aria-hidden="true">Um mês, de exemplo</p><div class="ft" id="ft" role="img" aria-label="<!--FITA-T-->"><!--FITA--></div></div></section>
+<main id="folha"><section class="sec" id="dor"><div class="w dg"><h2><span>Você deu o plantão.</span> <span>E o dinheiro?</span></h2>
+<div class="datas"><div class="re" id="re" aria-hidden="true"><svg viewBox="0 0 14 <!--DIAS-->" preserveAspectRatio="none"><path d="<!--REGUA-->"/></svg><i class="re-f" id="ref"></i><i class="re-d" style="top:0"></i><i class="re-d" style="top:<!--MEIO-->%"></i><i class="re-d" style="top:100%"></i><span class="re-c" id="rec"><output id="cont"><!--DIAS--></output><small>dias</small></span></div><ol><!--DATAS--></ol></div>
+<p class="soma"><strong><span class="mt"><!--DIAS--> dias</span></strong> <span>entre o plantão e o dinheiro.</span></p><p class="nota">Datas de exemplo.</p></div>
+<form class="w cp" id="cp" novalidate><h2>E o plantão de hoje, quando cai?</h2><div class="cpc"><label for="cpn">Onde foi o plantão?</label><div class="cpt" id="cpt"><span class="cpm" id="cpm" aria-hidden="true"></span><input id="cpn" type="text" maxlength="26" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Seu hospital"><i class="cpp" id="cpp"></i></div><i class="cpf"></i></div><div class="cpg"><div class="cpo"><p id="cpq">Quando ele paga?</p><div class="cpd" id="cpd" role="radiogroup" aria-labelledby="cpq"></div></div><div class="cpr"><p aria-live="polite"><strong><span class="mt" id="cpx"></span></strong><span id="cps"></span></p><p class="nota">O nome fica só nesta tela.</p></div></div></form><i class="gota" id="gota" aria-hidden="true"></i></section>
+<section class="sec" id="historia"><div class="w hg2"><h2>A gente criou para resolver a nossa vida.</h2><div class="dep"><!--DONOS--></div></div></section>
+<section class="sec esc" id="telas"><div class="w tg"><div class="tt"><h2>Com o Sallos, você sabe.</h2><div class="chave" role="group" aria-label="Ver sem ou com o Sallos"><button type="button" aria-pressed="false" data-e="sem">Sem o Sallos</button><button type="button" aria-pressed="true" data-e="com">Com o Sallos</button></div><p class="est" aria-hidden="true"><span>Cinco lugares para olhar.</span><span>Um lugar só.</span></p><p class="so" id="cst" aria-live="polite"></p></div>
+<div class="cena" id="cena"><div class="sem" id="csem" aria-hidden="true"><!--SEM--></div><div class="com" id="ccom"><!--FONE--><div class="fl"><p class="fc"><b><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#34D399"/><g transform="translate(0 4)" fill="#0B2A20"><rect x="32" y="44" width="13" height="34" rx="6.5"/><rect x="55" y="28" width="13" height="50" rx="6.5"/><circle cx="61.5" cy="17" r="7"/></g></svg>Sallos</b><span><!--FOLHA-DIA--></span></p><!--COM--></div></div></div>
+<p class="nota">Valores de exemplo.</p></div></section>
+<section class="sec esc gui" id="lancar"><div class="w"><div class="txt"><h2>Teste agora, sem cadastro.</h2><p class="sb">Toque onde a tela mostrar. Valores de exemplo.</p><div class="eta" id="ge" role="group" aria-label="Etapas"><!--ETAPAS--></div><p class="por" id="gq" aria-hidden="true"></p></div><div class="cel"><div class="tg-t" id="gt"><!--LANCAR-TELAS--><span class="gv" id="gv" aria-hidden="true"></span><span class="gd" id="gd" aria-hidden="true"></span><button type="button" class="alv" id="ga"></button><div class="balg" id="gb" aria-live="polite"></div></div></div></div></section>
+<section class="sec" id="mais"><div class="w"><h2>E ele ainda faz isso por você.</h2><ol class="tm"><!--MAIS4--></ol></div></section>
+<section class="sec" id="duvidas"><div class="w duv"><div><h2>Antes de começar</h2><h3 class="pqh">Para quem é. E para quem não é.</h3><div class="pqg"><div class="pqc"><p class="rot">É para você se</p><ul><!--E-PARA--></ul></div><div class="pqc nao"><p class="rot">Não é</p><ul><!--NAO-E--></ul></div></div></div><div class="faq"><!--FAQ-->
+</div></div></section>
+<section class="sec fim"><div class="w fg8"><h2 id="fim">Veja&nbsp;quem te&nbsp;deve e&nbsp;quanto.</h2><div class="cv"><div class="zap cvf"><div class="gr"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3 19a6 6 0 0 1 12 0M16 6.4a3 3 0 0 1 0 5.4M17.5 14a6 6 0 0 1 3.5 5"/></svg><b id="gnm">Escala UPA Girassol</b></div><div class="fio"><div class="bal">Me manda o link?</div><div class="lnk"><div><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#34D399"/><g transform="translate(0 4)" fill="#0B2A20"><rect x="32" y="44" width="13" height="34" rx="6.5"/><rect x="55" y="28" width="13" height="50" rx="6.5"/><circle cx="61.5" cy="17" r="7"/></g></svg><span><b>Sallos</b>sallos.com.br</span></div><a class="bt" href="<!--LINK-->">Criar minha conta<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></div></div><small>Gratuito na fase de testes.</small></div></div></section></main>
+<footer><div class="w pe"><a class="logo" href="#topo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#34D399"/><g transform="translate(0 4)" fill="#0B2A20"><rect x="32" y="44" width="13" height="34" rx="6.5"/><rect x="55" y="28" width="13" height="50" rx="6.5"/><circle cx="61.5" cy="17" r="7"/></g></svg>Sallos</a><nav aria-label="Rodapé"><a href="/privacidade/">Privacidade</a><a href="/termos/">Termos</a><a href="mailto:sallossuporte@gmail.com">sallossuporte@gmail.com</a></nav></div><p class="mrc" aria-hidden="true">Sallos</p></footer>
+<script>{
+const $=i=>document.getElementById(i),n=x=>x.toLocaleString('pt-BR');
+/* o teste: em cada passo só o lugar certo aceita o dedo, a tela só troca quando a próxima já chegou e o número do caixa conta até o novo valor */
+const G=/*PASSOS*/,E=G.e,calmo=matchMedia('(prefers-reduced-motion:reduce)'),lim=(x,a=0,z=1)=>Math.min(z,Math.max(a,x));
+const baixar=i=>{if(i&&i.dataset.src){i.src=i.dataset.src;i.removeAttribute('data-src')}},pronta=async i=>{baixar(i);try{await i.decode();return true}catch(e){if(i.complete&&i.naturalWidth)return true;i.dataset.src=i.getAttribute('src');i.removeAttribute('src');return false}};
+const poe=(l,k)=>l.forEach((x,i)=>{x.classList.toggle('on',i===k);i===k?x.removeAttribute('aria-hidden'):x.setAttribute('aria-hidden','true')}),caixa=([x,y,w,h])=>`left:${x/3.9}%;top:${y/8.44}%;width:${w/3.9}%;height:${h/8.44}%`;
+const treme=(t)=>{t.classList.remove('erro','bate');void t.offsetWidth;t.classList.add('erro')},seta=([x,,w],L)=>`<i style="left:${Math.max(20,Math.min((x+w/2)/390*L-14,L-48))}px"></i>`;
+/* o número da tela conta do valor antigo ao novo por cima da foto; fim() roda quando termina, e parar() deixa a foto valer */
+function contador(t,v){let q=0;return{parar(){q++;v.style.visibility='hidden';t.classList.remove('conta')},contar(de,b,larg,fim){const c=++q,L=t.clientWidth/390,[x,y,,h]=b.r,z=performance.now();t.classList.add('conta');
+v.style.cssText=`visibility:visible;left:${x/3.9}%;top:${y/8.44}%;min-width:${(larg+3)/3.9}%;height:${h/8.44}%;background:${b.f};color:${b.c};font-size:${b.s*L}px;font-weight:${b.p};letter-spacing:${b.l*L}px`;
+(function p(m){if(c!==q)return;const u=lim((m-z-250)/650);v.textContent=(b.m?'':'R$ ')+n(Math.round((de+(b.v-de)*(1-(1-u)**3))/10)*10);if(u<1)requestAnimationFrame(p);else{v.style.visibility='hidden';setTimeout(()=>{if(c===q){t.classList.remove('conta');fim&&fim()}},150)}})(z)}}}
+const selo=(t,d,b,L)=>{t.textContent=(d>0?'+':'−')+' R$ '+n(Math.abs(d));t.className='gd'+(d<0&&b.k!=='invest'?' sai':'');const x=b.r[0]+Math.max(b.r[2],181*b.s/40)+9,y=b.r[1]+b.r[3]/2;t.style.cssText=`left:${x/3.9}%;top:${y/8.44}%;font-size:${Math.max(12,15*L)}px`;return[x,y]};
+const gt=$('gt'),ga=$('ga'),gb=$('gb'),gd=$('gd'),gi=[...gt.querySelectorAll('img')],gc=[...$('ge').children],gn1=contador(gt,$('gv'));let gn=0,gp=0,gx=0,gl=gt.clientWidth;
+function valor(k){const t=G.t[k];gn1.parar();gd.className='gd';if(!t||!gp)return'';const a=E[gn].i.slice(0,gp).map(i=>G.t[i]).filter(x=>x&&x.k===t.k).pop();if(!a||a.v===t.v)return'';
+selo(gd,t.v-a.v,t,gt.clientWidth/390);gd.classList.add('vai');if(!calmo.matches)gn1.contar(a.v,t,Math.max(t.r[2],a.r[2]));return`<span class="so">${t.k==='invest'?'Carteira':'Saldo em caixa'}: R$ ${n(t.v)}. </span>`}
+function guia(f,r){const e=E[gn],fim=gp>=e.p.length,p=e.p[gp]||[],k=e.i[gp];poe(gi,k);ga.hidden=fim;gc.forEach((b,i)=>{b.setAttribute('aria-pressed',i===gn);b.classList.toggle('ok',i<gn)});$('gq').textContent=e.q;const lido=r?'':valor(k);let ini,ate;
+if(fim){const [a,b,c]=e.f,u=gn===E.length-1,cria=`<a href="<!--LINK-->">Criar minha conta</a>`,vai=`<button type="button">${c}</button>`;gb.className='balg acaba';gb.style.cssText=G.t[k]?'top:45%':'top:9%';gb.innerHTML=`${lido}<b>${a}</b>${b}${u?cria+vai:gn?vai+cria:vai}`;ini=G.t[k]?150:60;ate=G.t[k]?620:300}
+else{const [x,y,w,h]=p[0],c=y>422,fo=p[3]||0;ga.style.cssText=caixa(p[0]);ga.classList.toggle('red',w===42);ga.classList.toggle('de',++gx%2===0);ga.setAttribute('aria-label',p[1]+'. '+p[2]);
+gb.className='balg '+(c?'cima':'baixo');/* fo: folga para o balão ficar acima da linha de que ele fala, não em cima dela */
+gb.style.cssText=c?`bottom:calc(${(844-y+fo)/8.44}% + ${fo?8:18}px)`:`top:calc(${(y+h)/8.44}% + 18px)`;gb.innerHTML=`${lido}${seta(p[0],gt.clientWidth)}<b>${p[1]}</b>${p[2]}<small>${gp+1} de ${e.p.length}</small>`;ini=c?y-150-fo:y;ate=c?y+h:y+h+150}
+/* a página acompanha o próximo toque (o celular inteiro, quando cabe na tela) */
+if(f){const t=gt.getBoundingClientRect(),q=t.height/844,cabe=t.height<innerHeight-90,a=cabe?t.top:t.top+ini*q,b=cabe?t.bottom:t.top+ate*q,d=a<76?a-76:b>innerHeight-16?b-innerHeight+16:0;if(d)scrollBy({top:d,behavior:calmo.matches?'auto':'smooth'})}}
+/* vale o último toque: foto que demora não prende as etapas, e o toque duplo não pula passo */
+let gz=0,gq=0;const passar=async(i,p,foco)=>{if(i===gn&&p>gp&&performance.now()<gz)return;const c=++gq;gt.classList.remove('bate','erro');void gt.offsetWidth;gt.classList.add('bate');const ok=await pronta(gi[E[i].i[p]]);if(c!==gq||!ok)return;gz=performance.now()+350;gn=i;gp=p;gi.forEach(baixar);gt.classList.add('viu');guia(1);if(foco)(ga.hidden?gb.querySelector('a,button'):ga).focus({preventScroll:true})};
+gt.addEventListener('click',e=>{if(e.target.closest('#gb a'))return;if(e.target.closest('#gb button'))return passar((gn+1)%E.length,0,1);if(gp>=E[gn].p.length||gt.classList.contains('conta'))return;e.target===ga?passar(gn,gp+1,gp+1>=E[gn].p.length||document.activeElement===ga):treme(gt)});
+gc.forEach((b,i)=>b.onclick=()=>passar(i,0,1));guia();
+new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){E[0].i.forEach(i=>baixar(gi[i]));o.disconnect()}},{rootMargin:'900px'}).observe(gt);
+/* a tela aparece limpa; o contorno, o escuro e o balão entram 0,9 s depois */
+new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();setTimeout(()=>gt.classList.add('viu'),calmo.matches?0:900)}},{threshold:.9}).observe(ga);
+/* quem vem por um link chega com o lugar do toque à vista, não no título */
+document.addEventListener('click',e=>{const a=e.target.closest('a[href="#lancar"]');if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();history.replaceState(null,'','#lancar');gt.classList.add('viu');guia(1,1);(ga.hidden?gb.querySelector('a,button'):ga).focus({preventScroll:true})});
+/* barra de cima: depois da abertura, "Entrar" vira "Criar conta" */
+const nb=$('nb'),hh=$('h');let ha=hh.offsetHeight;
+function rola(){const cr=scrollY>ha*.7;if(nb.lastChild.hidden===cr){nb.firstChild.hidden=cr;nb.lastChild.hidden=!cr;nb.classList.toggle('cr',cr);nb.setAttribute('href',cr?'<!--LINK-->':'/')}}
+/* a régua das datas: enche e conta os dias conforme a página rola (a linha de leitura fica a dois terços da tela). Com movimento reduzido fica pronta, em 63 */
+const re=$('re'),ref=$('ref'),rec=$('rec'),cont=$('cont'),DIAS=+cont.textContent;let rt=0,rh=1,vh=innerHeight,pr=1,alvo=1,rr=0,ult=DIAS;
+const medeRe=()=>{const r=re.getBoundingClientRect();rt=r.top+scrollY;rh=r.height;vh=innerHeight},poeRe=()=>{ref.style.transform=`scaleY(${pr.toFixed(4)})`;rec.style.transform=`translate3d(0,${((pr-1)*rh).toFixed(1)}px,0)`;const d=Math.round(pr*DIAS);if(d!==ult)cont.textContent=ult=d;rec.classList.toggle('fim',pr>.995)};
+const andaRe=()=>{rr=0;pr+=(alvo-pr)*.22;if(Math.abs(alvo-pr)<.003)pr=alvo;poeRe();if(pr!==alvo)rr=requestAnimationFrame(andaRe)},rolaRe=()=>{alvo=lim((scrollY+.66*vh-rt)/Math.max(1,rh-.04*vh));if(alvo!==pr&&!rr)rr=requestAnimationFrame(andaRe)};
+/* a cena sem/com: mede onde cada recado e cada linha estão (sem contar o giro) e leva um até o outro */
+const cena=$('cena'),chs=[...document.querySelectorAll('.chave button')],obs=[...cena.querySelectorAll('.ob')];let tocou=0,esp=0;
+const meio=el=>{let x=0,y=0,e=el;while(e&&e!==cena){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return[x+el.offsetWidth/2,y+el.offsetHeight/2,el.offsetWidth,el.offsetHeight]};
+const fino=matchMedia('(max-width:599px)'),tela=cena.querySelector('.cft');
+const medeCena=()=>obs.forEach((o,i)=>{const a=meio(o),em=fino.matches&&i>0,b=meio(em?tela:$(o.dataset.para));if(em)b[1]+=(i*.11-.2)*b[3];o.style.setProperty('--dx',(b[0]-a[0]).toFixed(1)+'px');o.style.setProperty('--dy',(b[1]-a[1]).toFixed(1)+'px');o.style.setProperty('--s',em?'.55':lim(Math.min(b[2]/a[2],(b[3]+16)/a[3]),.6,1).toFixed(3))});
+/* no celular, "Com" (o celular e a folha, um embaixo do outro) é bem mais alto que "Sem": a caixa fica da altura do estado que está à vista.
+   De 600 px para cima os dois cabem lado a lado e a caixa não muda de altura */
+const altCena=()=>{cena.style.height=fino.matches?$(cena.dataset.e==='sem'?'csem':'ccom').offsetHeight+'px':''};
+const estado=e=>{cena.dataset.e=$('telas').dataset.e=e;chs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===e));$('csem').setAttribute('aria-hidden',e!=='sem');$('ccom').setAttribute('aria-hidden',e==='sem');altCena()};
+chs.forEach(b=>b.onclick=()=>{tocou=1;clearTimeout(esp);medeCena();estado(b.dataset.e);$('cst').textContent='Mostrando: '+b.textContent.toLowerCase()+'.'});
+medeCena();altCena();
+if(!calmo.matches){estado('sem');requestAnimationFrame(()=>requestAnimationFrame(()=>cena.classList.add('viva')));
+/* começa em "Sem" e passa sozinha para "Com", uma vez só: 1,8 s depois de a caixa estar quase inteira na tela, para dar tempo de ver os cinco recados */
+new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();esp=setTimeout(()=>{if(!tocou){medeCena();estado('com')}},1800)}},{threshold:Math.min(.8,(innerHeight-90)*.8/Math.max(1,cena.offsetHeight))}).observe(cena)}
+/* rolagem e medidas */
+let rq=0;const mov=!calmo.matches,mede=()=>{ha=hh.offsetHeight;if(mov){medeRe();rolaRe()}rola()};
+addEventListener('scroll',()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;rola();if(mov)rolaRe()})},{passive:true});
+/* só refaz os balões quando o celular desenhado muda de largura: a barra do navegador que some e volta não interrompe a conta */
+addEventListener('resize',()=>{if(gt.clientWidth!==gl){gl=gt.clientWidth;gn1.parar();guia(0,1)}medeCena();altCena();mede()});
+if(mov){medeRe();alvo=pr=lim((scrollY+.66*vh-rt)/Math.max(1,rh-.04*vh));poeRe()}
+/* o que entra quando aparece na tela; o que chega junto entra em fila */
+if(mov){const ent=[...document.querySelectorAll('main h2,.num,.leg,.soma,.cit,.gui .cel,.tm li')],zap=document.querySelector('.zap');ent.forEach(x=>x.classList.add('ent',...(x.matches('.leg,.soma,.cit')?['lev']:[])));zap.classList.add('esp');
+const io=new IntersectionObserver(e=>e.filter(x=>x.isIntersecting).forEach((x,i)=>{x.target.style.setProperty('--a',i*70+'ms');x.target.classList.add('on');io.unobserve(x.target)}),{rootMargin:'0px 0px -9% 0px'});[...ent,zap].forEach(x=>io.observe(x))}
+mede();document.fonts.ready.then(()=>{medeCena();altCena();mede()});addEventListener('load',()=>{medeCena();altCena();mede();n(1e4)});
+}
+</script>
+<script>{
+/* ===== o que veio dos dois modelos: a roda de telas, o ponto que cai e o plantão de hoje ===== */
+const $=i=>document.getElementById(i),calmo=matchMedia('(prefers-reduced-motion:reduce)').matches,lim=(x,a=0,z=1)=>Math.min(z,Math.max(a,x)),mod=(a,b)=>((a%b)+b)%b;
+/* a roda: pos é a tela da frente (com casas, no meio do caminho). Uma mola leva pos até o alvo; o dedo empurra pos direto */
+const rd=$('rd'),rdp=$('rdp'),rdm=$('rdm'),rdt=$('rdt'),cs=[...rdm.children],veus=cs.map(c=>c.querySelector('em')),N=cs.length;let pos=1,vel=0,alvo=1,abre=calmo?1:0,peg=0,mx=0,my=0,tx=0,ty=0,rq=0,tz=0,na=1,cw=250,passo=200;
+const dist=i=>mod(i-pos+N/2,N)-N/2;
+function pinta(){cs.forEach((c,i)=>{const d=dist(i),s=Math.abs(d),g=Math.sign(d),q=lim(s),r=lim(s-1);c.style.transform=`translate3d(${(g*(q*passo+r*passo*.62)*abre).toFixed(1)}px,0,${(-(q*130+r*110)).toFixed(1)}px) rotateY(${(-g*q*25*abre).toFixed(2)}deg) scale(${(1-.1*q-.08*r).toFixed(4)})`;
+c.style.opacity=lim((1.75-s)/.6).toFixed(3);veus[i].style.opacity=(.5*q+.2*r).toFixed(3)});rdm.style.transform=`rotateX(${(-my*7).toFixed(2)}deg) rotateY(${(mx*9).toFixed(2)}deg)`;
+const n=mod(Math.round(pos),N);if(n!==na){na=n;const x=document.createElement('span');x.textContent=cs[n].dataset.t;rdt.replaceChildren(x)}cs.forEach((c,i)=>i===n?c.removeAttribute('aria-hidden'):c.setAttribute('aria-hidden','true'))}
+function anda(z){rq=0;const dt=Math.min(.05,tz?(z-tz)/1e3:.016);tz=z;if(calmo){if(!peg)pos=alvo;vel=0}else{if(!peg)for(let k=0;k<4;k++){vel+=(100*(alvo-pos)-18*vel)*dt/4;pos+=vel*dt/4}const f=1-Math.exp(-dt/.14);mx+=(tx-mx)*f;my+=(ty-my)*f;abre+=(1-abre)*(1-Math.exp(-dt/.3))}
+const parado=!peg&&Math.abs(alvo-pos)<.001&&Math.abs(vel)<.005&&Math.abs(tx-mx)+Math.abs(ty-my)<.004&&abre>.998;if(parado){pos=alvo=mod(alvo,N);vel=0;abre=1;tz=0}else liga();pinta()}
+const liga=()=>{if(!rq)rq=requestAnimationFrame(anda)},vai=d=>{alvo=Math.round(alvo)+d;liga()};
+let x0=0,p0=0,ux=0,ut=0,vx=0,andou=0,clicou=null;
+rdp.addEventListener('pointerdown',e=>{if(e.button)return;peg=1;andou=0;x0=ux=e.clientX;ut=e.timeStamp;vx=0;p0=pos;vel=0;clicou=e.target.closest('.rdc')});
+addEventListener('pointermove',e=>{if(!peg)return;const dx=e.clientX-x0;if(!andou&&Math.abs(dx)>5){andou=1;rdp.classList.add('peg');try{rdp.setPointerCapture(e.pointerId)}catch(x){}}if(!andou)return;const dt=e.timeStamp-ut;if(dt>0)vx=.6*vx+.4*(e.clientX-ux)/dt;ux=e.clientX;ut=e.timeStamp;pos=p0-dx/passo;liga()});
+/* soltou: passou de uns 30 px, vai para a tela daquele lado; um empurrão rápido também. Toque parado numa tela de trás traz ela para a frente */
+const solta=e=>{if(!peg)return;peg=0;rdp.classList.remove('peg');const dx=e.clientX-x0,lento=e.timeStamp-ut>90;if(!andou){if(e.type==='pointerup'&&clicou){alvo=Math.round(pos+dist(cs.indexOf(clicou)))}}else{const d=pos-p0,base=Math.round(p0),v=lento?0:vx;let n=Math.round(d-v*.25);if(!n&&(Math.abs(dx)>30||Math.abs(v)>.35))n=-Math.sign(dx);alvo=base+lim(n,-2,2);vel=lim(-v*1e3/passo,-9,9)}liga()};
+addEventListener('pointerup',solta);addEventListener('pointercancel',solta);
+$('rda').onclick=()=>vai(-1);$('rdz').onclick=()=>vai(1);rd.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();vai(d)}});
+/* no computador o conjunto acompanha o mouse de leve */
+if(!calmo&&matchMedia('(hover:hover) and (pointer:fine)').matches){const h=$('h');h.addEventListener('pointermove',e=>{const r=rdp.getBoundingClientRect();tx=lim((e.clientX-r.left-r.width/2)/r.width,-1,1);ty=lim((e.clientY-r.top-r.height/2)/r.height,-1,1);liga()});h.addEventListener('pointerleave',()=>{tx=ty=0;liga()})}
+/* ===== o plantão de hoje: a mesma conta do app (todo dia N, tantos meses depois do mês do plantão) ===== */
+const nome=$('cpn'),cpt=$('cpt'),cpm=$('cpm'),cpp=$('cpp'),cpd=$('cpd'),cpx=$('cpx'),limpo=()=>nome.value.replace(/\s+/g,' ').trim(),hj=new Date(),HJ=new Date(hj.getFullYear(),hj.getMonth(),hj.getDate()),p2=x=>String(x).padStart(2,'0'),dm=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1);
+const PZ=[[5,1,'todo dia 5, no mês seguinte'],[10,1,'todo dia 10, no mês seguinte'],[10,2,'todo dia 10, 2 meses depois'],[20,3,'todo dia 20, 3 meses depois']].map(([d,m,t])=>({t,d:new Date(HJ.getFullYear(),HJ.getMonth()+m,d)}));let pz=2,cz=0,visto=0;
+cpd.innerHTML=PZ.map(p=>`<button type="button" role="radio"><b>${dm(p.d)}</b>${p.t}</button>`).join('');const bs=[...cpd.children],dias=p=>Math.round((p.d-HJ)/864e5);
+function conta(){const n=limpo(),p=PZ[pz],s=$('cps'),b=(t)=>{const x=document.createElement('b');x.textContent=t;return x};bs.forEach((x,i)=>{x.setAttribute('aria-checked',i===pz);x.tabIndex=i===pz?0:-1});s.replaceChildren('até o dinheiro cair. Plantão de hoje em ',b(n||'seu hospital'),' cai dia ',b(dm(p.d)),'. O Sallos avisa.');
+const de=visto||dias(p),ate=dias(p),c=++cz,z=performance.now();visto=ate;if(calmo||de===ate){cpx.textContent=ate+' dias';return}(function r(m){if(c!==cz)return;const u=lim((m-z)/550);cpx.textContent=Math.round(de+(ate-de)*(1-(1-u)**3))+' dias';if(u<1)requestAnimationFrame(r)})(z)}
+function medeNome(){cpt.style.removeProperty('--cs');cpm.textContent=nome.value||nome.placeholder;const f0=parseFloat(getComputedStyle(cpt).fontSize),w=cpm.getBoundingClientRect().width,f=Math.min(1,(cpt.clientWidth-f0*.4)/w);if(f<1)cpt.style.setProperty('--cs',f0*f+'px');cpp.style.setProperty('--fx',((w+f0*.05)*f).toFixed(1)+'px')}
+const gnm=$('gnm'),gn0=gnm.textContent;nome.addEventListener('input',()=>{medeNome();conta();gnm.textContent=limpo()?'Escala '+limpo():gn0;mede()});$('cp').addEventListener('submit',e=>{e.preventDefault();nome.blur()});
+bs.forEach((b,i)=>{b.onclick=()=>{pz=i;conta()};b.onkeydown=e=>{const d={ArrowRight:1,ArrowDown:1,ArrowLeft:-1,ArrowUp:-1}[e.key];if(d){e.preventDefault();pz=mod(i+d,4);conta();bs[pz].focus()}}});
+/* o ponto: quando a régua chega nos 63 dias ele se solta, desce pela margem e pousa depois do nome do hospital */
+const gota=$('gota'),dor=$('dor'),rec=$('re');let G=null;
+function mede(){cw=cs[0].offsetWidth;passo=cw*(innerWidth<600?.86:.78);const o=dor.getBoundingClientRect(),a=rec.getBoundingClientRect(),b=cpp.getBoundingClientRect(),v=innerHeight,cel=innerWidth<900,x0=a.left+(cel?8:1),y0=a.bottom,x1=b.left+b.width/2,y1=b.top+b.height/2,topo=o.top+scrollY;G={x0,y0:y0-o.top,x1,y1:y1-o.top,xg:cel?8:x0,s0:y0-o.top+topo-.6*v,s1:y1-o.top+topo-.64*v,t:b.width/14,v:cel?.86:.74};cai();liga()}
+function cai(){if(calmo||!G){cpp.classList.add('on');return}const p=lim((scrollY-G.s0)/(G.s1-G.s0));cpp.classList.toggle('on',p>=1);if(p<=0||p>=1){gota.style.visibility='hidden';return}
+const s=u=>u*u*(3-2*u),x=p<G.v?G.x0+(G.xg-G.x0)*s(lim(p/.18)):G.xg+(G.x1-G.xg)*s((p-G.v)/(1-G.v)),y=G.y0+(G.y1-G.y0)*p;gota.style.visibility='visible';gota.style.transform=`translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) scale(${(lim(p*12)*(1+(G.t-1)*lim((p-G.v)/(1-G.v)))).toFixed(3)})`}
+let qs=0;addEventListener('scroll',()=>{if(!qs)qs=requestAnimationFrame(()=>{qs=0;cai()})},{passive:true});addEventListener('resize',()=>{medeNome();mede();linhas()});
+/* títulos: a palavra sabe em que linha caiu, e as linhas sobem em fila */
+const linhas=()=>hs.forEach(h=>{let y=null,l=-1;h.querySelectorAll('.wd').forEach(w=>{const t=w.offsetTop;if(t!==y){y=t;l++}w.style.setProperty('--l',l)})}),hs=calmo?[]:[...document.querySelectorAll('main h2')];
+hs.forEach(h=>{const w=document.createTreeWalker(h,4),ts=[];while(w.nextNode())ts.push(w.currentNode);ts.forEach(t=>{const f=document.createDocumentFragment();t.data.split(/( +)/).forEach(p=>{if(!p)return;if(/^ +$/.test(p))return f.append(p);const a=document.createElement('span'),b=document.createElement('span');a.className='wd';b.textContent=p;a.append(b);f.append(a)});t.replaceWith(f)})});
+if(!calmo){const ft=$('ft');ft.classList.add('esp');new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){ft.classList.add('on');o.disconnect()}},{threshold:.6}).observe(ft)}
+const tudo=()=>{medeNome();mede();linhas()};conta();tudo();document.fonts.ready.then(tudo);addEventListener('load',tudo);
+}
+</script>
+</body>
+</html>
