@@ -6076,6 +6076,12 @@ function App() {
     for (let k = 12; k >= 1; k--) { const d = new Date(t.getFullYear(), t.getMonth() - k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso < ini && !visto.has(i.key)) { visto.add(i.key); out.push(i); } }); }
     return out;
   })();
+  // 31/12/2026 (print do João olhando janeiro em 31/12): vale para o mês que está na tela, qualquer um, só o que já passou do dia de cair
+  const atrasadosAntes = (y, m) => {
+    const ini = `${y}-${String(m + 1).padStart(2, "0")}-01`, h = todayStr(), out = [], visto = new Set();
+    for (let k = 12; k >= 1; k--) { const d = new Date(y, m - k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso < ini && i.dateIso < h && !visto.has(i.key)) { visto.add(i.key); out.push(i); } }); }
+    return out;
+  };
   // computador: o que cada hospital ainda deve (trabalho já feito e não recebido), de 6 meses atrás até 3 à frente
   // 26/12/2026: hospital que paga vários meses depois: olha até o mês do pagamento mais distante (no mínimo 3)
   const mesesAFrente = (() => { const t = new Date(), n = t.getFullYear() * 12 + t.getMonth(); return shifts.reduce((a, x) => { const p = String(payDateOf(x) || ""); return x.recebido ? a : Math.max(a, Math.min(15, Number(p.slice(0, 4)) * 12 + Number(p.slice(5, 7)) - 1 - n) || 0); }, 3); })();
@@ -11919,7 +11925,7 @@ span.pl-pt{cursor:default}
 
         {activeTab === "inicio" && (
           <DashboardTab
-            atrasadosAnt={atrasadosAnt} deve={activeTab === "inicio" ? deveGrupos(quemDeve()) : []} siglas={siglasHj} onDeve={() => goTab("deve")} nome={primeiroNome(session)}
+            atrasadosAnt={activeTab === "inicio" ? atrasadosAntes(viewYear, viewMonth) : []} deve={activeTab === "inicio" ? deveGrupos(quemDeve()) : []} siglas={siglasHj} onDeve={() => goTab("deve")} nome={primeiroNome(session)}
             semanaSub={semanaLinha}
             proxReceber={proxReceber} onVerProx={() => { goMonth(proxReceber.y, proxReceber.m); goTab("faturamento"); }}
             olho={<EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />}
@@ -14933,7 +14939,8 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
     ir: { hora: () => setActiveTab("faturamento"), imposto: () => setActiveTab("contabilidade"), patrimonio: () => setActiveTab("investimentos"), meta: () => setActiveTab("metas"), receber: () => setActiveTab("faturamento"), pagar: () => setActiveTab("despesas"), despesas: () => setActiveTab("despesas"), receitas: () => setActiveTab("faturamento"), investido: () => setActiveTab("investimentos"), sobra: () => setActiveTab("despesas"), carteiraDia: () => setActiveTab("investimentos"), feitos: () => setActiveTab("calendario"), folgaDia: () => onCaixa && onCaixa() } };
   const aneisMes = { recebido: jaCaiuH, previsto: curStats.net, pagas: monthExpenseItems.filter((e) => e.paid).reduce((a, e) => a + (Number(e.amount) || 0), 0), contas: monthExpenseItems.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, curStats.invested || 0), nPagas: monthExpenseItems.filter((e) => e.paid).length, nContas: monthExpenseItems.length };
   // 31/12/2026 (pedido do João): o que ficou de meses anteriores sem cair continua aparecendo no topo da Hoje até ser marcado
-  const antAbertos = ehMesAtual ? atrasadosAnt.filter((i) => !monthIncomeItems.some((m) => m.key === i.key)) : [];
+  const antAbertos = atrasadosAnt.filter((i) => !monthIncomeItems.some((m) => m.key === i.key));
+  const mesDeHojeOuDepois = ehMesAtual || `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}` > todayStr().slice(0, 7);
   aneisMes.atrAnt = antAbertos.reduce((t, x) => t + (Number(x.net) || 0), 0);
   // Início do computador (30/12/2026): ao lado do que já caiu e já foi pago, o que ainda falta; sem conta de sobra (o João achou confusa)
   const faltaMes = (() => {
@@ -14963,7 +14970,7 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
       {guia}
       <HojeAneis folga={ehMesAtual ? caixaPrev : null} onFolga={() => onCaixa && onCaixa()} a={aneisMes} simples={simples} atual={ehMesAtual} conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} saldoTit={ehMesAtual ? "Saldo em caixa" : "Saldo em caixa hoje"} dir={ehMesAtual ? ["Previsto no fim do mês", saldoRealizado + dBlocos.receber - dBlocos.pagar] : [`Sobra de ${MONTHS_PT[viewMonth].toLowerCase()}`, curStats.net - curStats.expTotal]} />
       {!comeco && confirmarHj}
-      {ehMesAtual && <QuemTeDeve grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} />}
+      {mesDeHojeOuDepois && <QuemTeDeve grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} />}
       {totalDados > 0 && <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} />}
       {ehMesAtual && totalDados > 0 && onSemana && <SemanaCard onAbrir={onSemana} sub={semanaSub} />}
       {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
@@ -15051,7 +15058,7 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
         {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
         {extrasDesk}
         <div className="dgrid dh2-g" style={{ gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", alignItems: "start" }}>
-          <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} titulo="O dinheiro do mês, semana a semana">{ehMesAtual && deve.length > 0 ? <QuemTeDeveLista grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} /> : null}</SemanaBarras>
+          <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} titulo="O dinheiro do mês, semana a semana">{mesDeHojeOuDepois && deve.length > 0 ? <QuemTeDeveLista grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} /> : null}</SemanaBarras>
           <div className="card dh2-dir">{confirmarHj}<div className="dh2-px"><div className="sd-cab"><h3>Próximos lançamentos</h3><button type="button" className="link-btn" onClick={() => setActiveTab("despesas")}>Ver o mês<IconChevronRight size={14} /></button></div><DProximos incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} max={confirmarHj ? 4 : 7} onVer={() => setActiveTab("despesas")} /></div></div>
         </div>
         <DGrid>
