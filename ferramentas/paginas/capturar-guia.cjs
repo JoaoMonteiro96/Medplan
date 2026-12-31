@@ -1,5 +1,6 @@
-// Telas da /conheca que respondem ao toque: a abertura (receber, receber, pagar, tudo na Hoje) e o "Teste agora" (lançar, cobrar, investir), no app de verdade, com dados fictícios.
-// O teste continua a história da abertura: começa nos R$ 13.350 em que ela termina (D2 em guia-dados.cjs)
+// Telas do "Teste agora" da /conheca, no app de verdade, com dados fictícios. Quatro etapas, nesta ordem:
+// marcar (receber, receber, pagar, tudo na Hoje; no guia.json o grupo se chama "abertura"), lançar, cobrar e investir.
+// A primeira etapa começa com R$ 10.810 em caixa (D em guia-dados.cjs) e termina em R$ 13.350; as outras continuam daí (D2).
 // (médico que recebe uns R$ 32 mil no mês; "hoje" é sempre 16/12/2026, para as fotos saírem iguais).
 // Salva ferramentas/saida/guia-site/g-NN.png e guia.json (telas, onde tocar em 390 x 844 e o saldo da Hoje em cada tela).
 // Depois: python3 ferramentas/paginas/guia-webp.py e gerar a página com conheca.py.
@@ -30,14 +31,14 @@ const LIMPA = '#splash,.aviso{display:none!important}*,*::before,*::after{animat
     if (!b) throw new Error('não achei ' + sel); g.pts.push(b.map(Math.round));
     if (antes) await antes(); else await p.evaluate((q) => [...document.querySelectorAll(q)].find((x) => x.getClientRects().length && !x.closest('#saidas')).click(), sel); };
   try {
-    await grupo('lancar'); await irPara(p, 'calendario'); await p.waitForTimeout(700);
-    await passo('.dk-novo'); await passo('[data-add="plantao"]'); await p.waitForSelector('#lancar-sheet'); await passo('#lancar-sheet [data-local="UPA Norte"]'); await passo('[data-turno="SN"]');
-    await passo('.lz-dias [data-dia="2026-12-26"]'); await passo('.lz-dias [data-dia="2026-12-27"]'); await passo('#lz-ir'); await passo(null);
-    await abre(D); await grupo('abertura'); await irPara(p, 'inicio');
+    await grupo('abertura'); await irPara(p, 'inicio');
     // a Hoje um pouco rolada (30/12/2026): no visual novo o botão "Caiu na conta" fica mais embaixo, e com a tela no começo o lugar do toque
     // ficava fora da primeira tela da página no iPhone (390 x 664). Rolada, o saldo fica logo abaixo da barra e o botão no meio do celular.
     const sobe = async () => { await p.evaluate(() => scrollTo(0, 104)); await p.waitForTimeout(350); };
     for (let i = 0; i < 3; i++) { await sobe(); await passo('.hj-perg .hj-bt.v'); } await sobe(); await passo(null);
+    await abre(D2); await grupo('lancar'); await irPara(p, 'calendario'); await p.waitForTimeout(700);
+    await passo('.dk-novo'); await passo('[data-add="plantao"]'); await p.waitForSelector('#lancar-sheet'); await passo('#lancar-sheet [data-local="UPA Norte"]'); await passo('[data-turno="SN"]');
+    await passo('.lz-dias [data-dia="2026-12-26"]'); await passo('.lz-dias [data-dia="2026-12-27"]'); await passo('#lz-ir'); await passo(null);
     await abre(D2); await grupo('cobrar'); await irPara(p, 'calendario'); await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.offsetParent && x.textContent.trim() === 'Recebimentos').click()); await p.waitForTimeout(900); await p.evaluate(() => scrollTo(0, 0));
     await passo('.pl-cob', async () => { await p.evaluate(() => [...document.querySelectorAll('.pl-cob')].find((x) => x.getClientRects().length).click()); await p.waitForTimeout(700); await p.evaluate(() => document.activeElement && document.activeElement.blur()); });
     await passo('#cob-enviar', async () => {}); { const [x, y, w, h] = g.pts[1], t = await p.evaluate(() => Math.round(document.querySelector('#cob-txt').getBoundingClientRect().y)); g.pts[1] = [x, t, w, y + h - t]; } // a mensagem fica acesa junto com o botão

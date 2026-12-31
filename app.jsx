@@ -10601,8 +10601,11 @@ button.hj-lin{cursor:pointer}
 :root .app .pl-it .pl-ok{min-width:0;padding:0;min-height:24px}
 }
 /* 27/12/2026: celular estreito (Fold fechado, 344 e 360): com Cobrar e Recebi ao lado, o texto ficava com 77 px (nome em 2 linhas, "atrasado desde"
-   em 3). Os dois botões descem para uma linha própria, embaixo do texto; o valor continua em cima, à direita */
-@media (max-width:380px){
+   em 3). Os dois botões descem para uma linha própria, embaixo do texto; o valor continua em cima, à direita.
+   31/12/2026: vale até 409 px. De 381 a 409 (iPhone 12 a 16, 390 e 393 px) a linha do hospital com vários plantões cortava
+   "atrasado desde 10/12" em "atrasado desde 10/", espremida ao lado de Cobrar e Recebi. */
+@media (max-width:409px){
+:root .app .pl-it.tem-cob>.av-h{grid-row:1}
 :root .app .pl-it.tem-cob .pl-t{grid-column:2 / span 2;grid-row:1}
 :root .app .pl-it.tem-cob .pl-v{grid-column:4;grid-row:1;align-self:start}
 :root .app .pl-it.tem-cob .pl-cob{grid-column:3;grid-row:2}

@@ -1,4 +1,5 @@
 // O médico inventado das telas da /conheca (uns R$ 32 mil no mês; "hoje" é sempre 16/12/2026): usado por capturar-guia.cjs e capturar-pilares.cjs.
+// D = a manhã do dia 16, antes de marcar qualquer coisa (R$ 10.810 no caixa). D2 = depois da etapa Marcar (R$ 13.350).
 const fs = require('fs'), path = require('path');
 const HOJE = '2026-12-16', D = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'dados', 'teste.json'), 'utf8'));
 let n = 0; const S = (v, date, payDate, gross, recebido, o = {}) => ({ id: 'g' + n++, vinculoId: v, date, payDate, prazoDias: 30, gross, hours: 12, periodo: 'SD', recebido: !!recebido, ...(recebido ? { recebidoEm: payDate } : {}), ...o });
@@ -12,8 +13,12 @@ D.oneOffIncomes = []; D.presencas = []; D.contab = { modoApp: 'completo', hojeBl
 const conta = (id, description, amount, category, dia, pago) => ({ id, description, amount, category, dueDate: '2026-12-' + dia, date: '2026-12-' + dia, paid: !!pago, paidDate: pago ? '2026-12-' + dia : null });
 D.recurringExpenses = [];
 D.expenses = [conta('c1', 'Plano de saúde', 1340, 'saude', '05', 1), conta('c2', 'Mercado', 1650, 'mercado', '08', 1), conta('c3', 'Aluguel', 4800, 'moradia', '10', 1), conta('c4', 'Cartão de crédito', 5200, 'cartao', '12', 1), conta('c5', 'Escola', 2900, 'educacao', '16'), conta('c6', 'Condomínio', 980, 'moradia', '17'), conta('c7', 'Internet', 149.9, 'moradia', '18')];
-// Depois da abertura (Hospital Central e UPA Norte pagaram, a Escola saiu: R$ 13.350 no caixa), com um plantão da UPA Girassol que passou do dia 10.
-const D2 = JSON.parse(JSON.stringify(D)), datas = { '2026-11-20': ['2026-11-10', '2026-12-10'], '2026-11-12': ['2026-11-06', '2026-12-06'] };
-D2.shifts = D2.shifts.map((s) => (s.payDate === HOJE ? { ...s, recebido: true, recebidoEm: HOJE } : s.vinculoId === 'v4' && datas[s.date] ? { ...s, date: datas[s.date][0], payDate: datas[s.date][1] } : s));
+// Um plantão da UPA Girassol passou do dia 10 e não caiu: é o atraso que a página mostra na folha "Com o Sallos" e que a etapa Cobrar do teste cobra.
+// Vale desde a primeira tela do teste (31/12/2026), para a folha e o celular mostrarem a mesma coisa.
+const datas = { '2026-11-20': ['2026-11-10', '2026-12-10'], '2026-11-12': ['2026-11-06', '2026-12-06'] };
+D.shifts = D.shifts.map((s) => (s.vinculoId === 'v4' && datas[s.date] ? { ...s, date: datas[s.date][0], payDate: datas[s.date][1] } : s));
+// Depois da etapa Marcar (Hospital Central e UPA Norte pagaram, a Escola saiu: R$ 13.350 no caixa).
+const D2 = JSON.parse(JSON.stringify(D));
+D2.shifts = D2.shifts.map((s) => (s.payDate === HOJE ? { ...s, recebido: true, recebidoEm: HOJE } : s));
 D2.expenses = D2.expenses.map((c) => (c.id === 'c5' ? { ...c, paid: true, paidDate: HOJE } : c));
 module.exports = { HOJE, D, D2, S, SN, H24 };
