@@ -218,23 +218,11 @@ mais = "".join(f'<li><i aria-hidden="true">{i + 1:02d}</i><b>{e(n)}</b><span>{e(
 # 7. para quem é, para quem não é, e as perguntas
 e_para = "".join(f"<li>{e(x)}</li>" for x in E_PARA)
 nao_e = "".join(f"<li><b>{e(a)}</b> {e(b)}</li>" for a, b in NAO_E)
-# só na proposta de 31/12/2026 (conheca-molde-novo.html): o mês de exemplo como régua de 31 dias, a roda de telas e a lista sem o que a roda já mostra
-RODA = [('agenda', 'Agenda', 'Quando é o plantão.'), ('deve', 'Quem me deve', 'Quem te deve.'), ('hoje', 'Hoje', 'Quanto sobra.'), ('contas', 'Contas', 'O que vence hoje.'), ('invest', 'Investimentos', 'Quanto investiu.')]
-quem = {int(d): i for i, (_, ds) in enumerate(MES) for d in ds}
-fita = "".join(f'<i style="grid-column:{d}"' + (f' class="d{quem[d]}"' if d in quem else "") + "></i>" for d in range(1, 32))
-fita += "".join(f'<b class="n{i}" style="grid-column:{int(d)};--k:{vez[d]}">{d}</b>' for i, (_, ds) in enumerate(MES) for d in ds)
-fita += f'<span class="n0" style="grid-column:{int(MES[0][1][0]) + 1}/{int(MES[0][1][1])}">Os hospitais pagam</span><span class="n1" style="grid-column:{int(MES[1][1][-1]) + 1}/32">Os boletos vencem</span>'
-fita_t = "Um mês, de exemplo. " + ". ".join(f"{t} {', '.join(ds[:-1])} e {ds[-1]}" for t, ds in MES) + "."
-roda = "".join(f'<figure class="rdc" data-t="{e(x)}"><div><img src="img/r-{k}.webp" width="640" height="1385" alt="{e(n)}: {e(x)}" draggable="false"{" fetchpriority=high" if i == 1 else ""} decoding="async"><em></em></div></figure>' for i, (k, n, x) in enumerate(RODA))
-mais4 = "".join(f'<li><i aria-hidden="true">{i + 1:02d}</i><b>{e(n)}</b><span>{e(x)}</span></li>' for i, (n, x) in enumerate(m for m in MAIS if m[0] not in {r[1] for r in RODA}))
-novo = "<!--RODA-->" in tpl
-NOVOS = {"<!--FITA-->": fita, "<!--FITA-T-->": e(fita_t), "<!--RODA-->": roda, "<!--MAIS4-->": mais4}
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)
 
 for k, v in {"<!--MES-->": mes, "<!--DATAS-->": datas, "<!--REGUA-->": regua, "<!--DIAS-->": str(total), "<!--MEIO-->": f"{100 * meio / total:.1f}", "<!--DONOS-->": donos,
              "<!--SEM-->": sem, "<!--FONE-->": fone, "<!--COM-->": com, "<!--FOLHA-DIA-->": e(FOLHA_DIA), "<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")),
-             "<!--MAIS-->": mais, "<!--E-PARA-->": e_para, "<!--NAO-E-->": nao_e, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR, **NOVOS}.items():
-    if k in (("<!--MES-->", "<!--MAIS-->") if novo else NOVOS): continue
+             "<!--MAIS-->": mais, "<!--E-PARA-->": e_para, "<!--NAO-E-->": nao_e, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)
 tpl = tpl.replace("R$ ", "R$\u00a0")  # o R$ nunca fica numa linha e o valor na outra
