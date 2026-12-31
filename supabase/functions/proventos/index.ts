@@ -1,7 +1,7 @@
 // Sallos: proventos (dividendos, JCP e rendimentos) de uma ação ou FII, direto da B3 (dados públicos).
 // 30/12/2026: a B3 recusa boa parte das consultas do servidor, e um JCP anunciado podia levar mais de uma semana para aparecer
 // (o da VAMO3). Agora a brapi (plano que o Sallos já assina, segredo BRAPI_TOKEN) é consultada junto e completa o que faltar.
-// O app chama ?t=BTAL11. A resposta fica guardada 12 horas na tabela "proventos_b3".
+// Versão de 31/12/2026 (3). O app chama ?t=BTAL11. A resposta fica guardada 12 horas na tabela "proventos_b3".
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 function chaveAdmin(): string {
@@ -19,6 +19,8 @@ const num = (v: string) => Number(String(v || "").replace(/\./g, "").replace(","
 // sufixo do código -> tipo da ação no código ISIN (3 = ON, 4 = PN, 5 = PNA, 6 = PNB, 11 = unit)
 const ISIN: Record<string, string> = { "3": "ACNOR", "4": "ACNPR", "5": "ACNPA", "6": "ACNPB", "7": "ACNPC", "8": "ACNPD", "11": "CDAM" };
 
+// aumente quando a leitura mudar: listas guardadas por uma versão antiga são refeitas na próxima consulta; sem ?t, a função diz a versão
+const VERSAO = 3;
 const log: string[] = [];
 async function b3(url: string) {
   const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", Accept: "application/json, text/plain, */*", Referer: "https://sistemaswebb3-listados.b3.com.br/" }, signal: AbortSignal.timeout(8000) });
@@ -93,6 +95,13 @@ function juntar(base: Prov[], outra: Prov[]): Prov[] {
   const jaSemImposto = (x: Prov) => !x.ref && jeito(x.tipo) === "jcp" && out.some((y) => y !== x && jeito(y.tipo) === "jcp" && y.data_com === x.data_com && y.pagamento === x.pagamento && [0.85, 0.825].some((k) => Math.abs(y.valor * k - x.valor) <= 1e-7));
   return out.filter((x) => !jaSemImposto(x)).sort((a, b) => String(b.data_com).localeCompare(String(a.data_com)));
 }
+// a fonte às vezes corrige o valor depois do anúncio (B3SA3 em 31/12/2026: de 0,1008 para 0,1010). O mesmo provento com até 1% de diferença
+// aparece uma vez só: vale o que tem a referência da B3, depois o que veio agora, depois o maior
+function semRevisados(todos: Prov[], agora: Prov[]): Prov[] {
+  const nota = (x: Prov) => (x.ref ? 2 : 0) + (agora.some((y) => jeito(y.tipo) === jeito(x.tipo) && y.data_com === x.data_com && y.valor === x.valor) ? 1 : 0);
+  const troca = (x: Prov, y: Prov) => { const d = Math.abs(x.valor - y.valor); return y !== x && jeito(y.tipo) === jeito(x.tipo) && y.data_com === x.data_com && y.pagamento === x.pagamento && d > 0 && d <= x.valor * 0.01 && (nota(y) > nota(x) || (nota(y) === nota(x) && y.valor > x.valor)); };
+  return todos.filter((x) => x.ref || !todos.some((y) => troca(x, y)));
+}
 // === JUNTAR-FIM ===
 
 const BRAPI = Deno.env.get("BRAPI_TOKEN") ?? "";
@@ -120,7 +129,9 @@ async function buscarBrapi(t: string): Promise<Prov[] | null> {
 async function buscar(t: string, guardado: { proventos?: Prov[]; nome?: string } | null) {
   const [a, b] = await Promise.all([buscarB3(t), buscarBrapi(t)]);
   if (!a && !b) return null;
-  return { proventos: juntar(juntar(a?.proventos ?? [], guardado?.proventos ?? []), b ?? []), nome: a?.nome || guardado?.nome || "" };
+  const antes = guardado?.proventos ?? [];
+  // sem a B3, o guardado entra inteiro (dois JCPs de mesmo valor em meses diferentes, com o mesmo pagamento, são dois; visto na VIVT3)
+  return { v: VERSAO, proventos: semRevisados(juntar(a ? juntar(a.proventos, antes) : antes, b ?? []), [...(a?.proventos ?? []), ...(b ?? [])]), nome: a?.nome || guardado?.nome || "" };
 }
 
 // Senha das tarefas automáticas: o agendador do Supabase manda o cabeçalho x-sallos-cron com o valor do
@@ -133,10 +144,10 @@ Deno.serve(async (req) => {
   const u = new URL(req.url);
   const t = (u.searchParams.get("t") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
   log.length = 0;
-  if (!/^(?=\d{0,3}[A-Z])[A-Z0-9]{4}\d{1,2}$/.test(t)) return resp({ erro: "informe ?t=TICKER (ex.: PETR4, MXRF11)" }, 400);
+  if (!/^(?=\d{0,3}[A-Z])[A-Z0-9]{4}\d{1,2}$/.test(t)) return resp({ erro: "informe ?t=TICKER (ex.: PETR4, MXRF11)", versao: VERSAO }, 400);
   const debug = u.searchParams.has("debug") && !!CRON_SEGREDO && doAgendador(req);
   const { data: c } = await sb.from("proventos_b3").select("dados,em").eq("ticker", t).maybeSingle();
-  if (c && !debug && Date.now() - new Date(c.em).getTime() < 12 * 3600e3) return resp(c.dados);
+  if (c && !debug && c.dados?.v === VERSAO && Date.now() - new Date(c.em).getTime() < 12 * 3600e3) return resp(c.dados);
   // limite de buscas novas na B3: no máximo 200 por hora (o resto recebe o que já está guardado)
   const { count } = await sb.from("proventos_b3").select("ticker", { count: "exact", head: true }).gte("em", new Date(Date.now() - 3600e3).toISOString());
   if ((count ?? 0) >= 200) return resp(c ? c.dados : { proventos: [], aviso: "tente de novo em alguns minutos" });

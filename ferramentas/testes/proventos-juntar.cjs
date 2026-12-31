@@ -3,8 +3,8 @@ const fs = require("fs"), path = require("path"), esbuild = require("esbuild");
 const src = fs.readFileSync(path.join(__dirname, "../../supabase/functions/proventos/index.ts"), "utf8");
 const trecho = src.slice(src.indexOf("// === JUNTAR-INI"), src.indexOf("// === JUNTAR-FIM"));
 const isin = /const ISIN[^\n]+/.exec(src)[0];
-const js = esbuild.transformSync("type Prov = any;\n" + isin + "\n" + trecho + "\nexport { juntar, listaBrapi };", { loader: "ts", format: "cjs" }).code;
-const m = { exports: {} }; new Function("module", "exports", js)(m, m.exports); const { juntar, listaBrapi } = m.exports;
+const js = esbuild.transformSync("type Prov = any;\n" + isin + "\n" + trecho + "\nexport { juntar, listaBrapi, semRevisados };", { loader: "ts", format: "cjs" }).code;
+const m = { exports: {} }; new Function("module", "exports", js)(m, m.exports); const { juntar, listaBrapi, semRevisados } = m.exports;
 module.exports = { juntar, listaBrapi };
 if (require.main === module) {
   let erros = 0; const ok = (c, t) => { console.log((c ? "ok   " : "ERRO ") + t); if (!c) erros++; };
@@ -27,6 +27,18 @@ if (require.main === module) {
   const bon = [{ factor: 1.03, label: "BONIFICACAO", lastDatePrior: "2026-12-23T03:00:00.000Z" }], ant = [r("2026-12-09", "2027-03-06", 0.358980582524)];
   ok(juntar([b("2026-12-09", "2027-03-06", 0.36975)], listaBrapi(ant, "TEST3", H, bon)).length === 1, "depois de uma bonificação, o JCP antigo não aparece duas vezes");
   ok(listaBrapi(ant, "TEST3", H, [{ factor: 4, label: "DESDOBRAMENTO", lastDatePrior: "2026-12-23T03:00:00.000Z" }]).length === 0, "valor mexido por desdobramento fica de fora");
+  // 31/12/2026: a fonte corrigiu o valor de um dia para o outro
+  const v1 = b("2026-12-30", "2027-01-13", 0.10078121), l1 = b("2026-12-30", "2027-01-13", 0.08566403), v2 = b("2026-12-30", "2027-01-13", 0.10097913), l2 = b("2026-12-30", "2027-01-13", 0.08583226);
+  const renova = (guardado, bb, a = []) => semRevisados(juntar(juntar(a, guardado), bb), [...a, ...bb]);
+  const so = (x, v) => x.length === 1 && x[0].valor === v;
+  ok(so(renova([l1, v1, l2, v2], [v2, l2]), 0.10097913), "valor corrigido pela fonte: fica só o novo, uma vez");
+  ok(so(renova([v1], [b("2026-12-30", "2027-01-13", 0.1003)]), 0.1003), "corrigido para baixo: vale o que veio agora");
+  ok(so(renova([v1, v2], [v1, l1, v2, l2]), 0.10097913) && so(renova([v2], [v1, v2]), 0.10097913), "a fonte lista o velho e o novo: um só");
+  ok(so(renova([v1], [v2], [{ ...v2, valor: 0.10097913112, ref: "4º Trimestre/2026" }]), 0.10097913112), "com a referência da B3, vale o da B3");
+  ok(renova([], [], [b("2025-12-30", "2026-01-12", 0.0745, "JRS CAP PROPRIO", "Complementar/2025"), b("2025-12-30", "2026-01-12", 0.0825, "JRS CAP PROPRIO", "4º Trimestre/2025")]).length === 2, "dois JCPs diferentes no mesmo dia continuam dois");
+  ok(renova([b("2026-06-01", "2026-08-20", 0.35), b("2026-06-01", "2026-09-21", 0.35)], []).length === 2, "parcelas com pagamentos diferentes continuam");
+  const tel = [b("2026-09-25", "2027-04-30", 0.15646482856, "JRS CAP PROPRIO", "3º Trimestre/2026"), b("2026-07-27", "2027-04-30", 0.15646482856, "JRS CAP PROPRIO", "3º Trimestre/2026")];
+  ok(semRevisados(juntar(tel, []), []).length === 2 && semRevisados(juntar(juntar(tel, tel), []), tel).length === 2, "mesmo valor em meses diferentes com o mesmo pagamento: são dois");
   const cheio = r("2026-12-30", "2027-01-13", 0.10078121), liq = r("2026-12-30", "2027-01-13", 0.08566403);
   const sl = juntar([], L([liq, cheio])); ok(sl.length === 1 && sl[0].valor === 0.10078121, "JCP que veio cheio e sem o imposto: fica só o cheio");
   ok(juntar([b("2026-12-30", "2027-01-13", 0.08566403), b("2026-12-30", "2027-01-13", 0.10078121)], []).length === 1, "o que já ficou guardado em dobro também some");
