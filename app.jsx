@@ -6070,10 +6070,10 @@ function App() {
   const retroChave = retro ? String(retro.ano) + (new Date().getMonth() === 0 ? "-completo" : "") : "";
   const retroFechada = !!retro && (retroVisto === retroChave || retroVisto === retro.ano + "-completo");
   const fecharRetro = () => { if (retro) { lsSet("mediplan-retro-visto", retroChave); setRetroVisto(retroChave); } };
-  // recebimentos de meses anteriores que ainda não caíram (até 6 meses para trás): não podem sumir quando o mês vira
+  // recebimentos de meses anteriores que ainda não caíram (até 12 meses para trás, 31/12/2026): não podem sumir quando o mês vira
   const atrasadosAnt = (() => {
     const t = new Date(), ini = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-01`, out = [], visto = new Set();
-    for (let k = 6; k >= 1; k--) { const d = new Date(t.getFullYear(), t.getMonth() - k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso < ini && !visto.has(i.key)) { visto.add(i.key); out.push(i); } }); }
+    for (let k = 12; k >= 1; k--) { const d = new Date(t.getFullYear(), t.getMonth() - k, 1); buildIncomeItems(d.getFullYear(), d.getMonth()).forEach((i) => { if (!i.recebido && i.net > 0 && i.dateIso && i.dateIso < ini && !visto.has(i.key)) { visto.add(i.key); out.push(i); } }); }
     return out;
   })();
   // computador: o que cada hospital ainda deve (trabalho já feito e não recebido), de 6 meses atrás até 3 à frente
@@ -11393,6 +11393,7 @@ html.ios .app .fala-l input[type=date]::-webkit-date-and-time-value{text-align:l
 :root:root .app #hoje-novo .hj-aneis-leg .hj-leg-n{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0;font-size:14px;color:var(--text);overflow:hidden}
 :root:root .app #hoje-novo .hj-leg-n small{font-size:11px;line-height:1.25;color:var(--text-dim);font-weight:500;margin-top:1px;white-space:normal}
 :root:root .app #hoje-novo .hj-aneis-leg>button.on .hj-leg-n small{display:none}
+:root:root .app #hoje-novo .hj-leg-n small.hj-ant{color:#92400E;font-weight:600}:root:root[data-theme="dark"] .app #hoje-novo .hj-leg-n small.hj-ant{color:#FCD34D}
 @media (max-width:400px){:root:root .app #hoje-novo .hj-aneis-svg{width:104px;height:104px}:root:root .app #hoje-novo .hj-aneis-c{gap:12px}:root:root .app #hoje-novo .hj-aneis-leg .hj-leg-n{font-size:13px}}
 @media (max-width:360px){:root:root .app #hoje-novo .hj-aneis-svg{width:88px;height:88px}:root:root .app #hoje-novo .hj-aneis{padding:16px 14px}}
 /* --- Seu dia --- */
@@ -11918,7 +11919,7 @@ span.pl-pt{cursor:default}
 
         {activeTab === "inicio" && (
           <DashboardTab
-            deve={activeTab === "inicio" ? deveGrupos(quemDeve()) : []} siglas={siglasHj} onDeve={() => goTab("deve")} nome={primeiroNome(session)}
+            atrasadosAnt={atrasadosAnt} deve={activeTab === "inicio" ? deveGrupos(quemDeve()) : []} siglas={siglasHj} onDeve={() => goTab("deve")} nome={primeiroNome(session)}
             semanaSub={semanaLinha}
             proxReceber={proxReceber} onVerProx={() => { goMonth(proxReceber.y, proxReceber.m); goTab("faturamento"); }}
             olho={<EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />}
@@ -14395,7 +14396,7 @@ function HojeAneis({ a, falta = null, simples, saldo = null, saldoTit = "Saldo e
       <div className={"hj-aneis-leg" + (falta && falta.tem ? " com-falta" : "")}>
         {falta && falta.tem && <div className="hj-fal-t" aria-hidden="true"><span /><span>Até hoje</span><span>Ainda falta</span></div>}
         {aneis.map((x) => (
-          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} /><span className="hj-leg-n">{x.nome}{x.fixo && !(falta && falta.tem) && <small>{x.fixo}</small>}</span></span><b className="mono"><CountUp chave={"anel-" + x.k} value={Math.round(x.v)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b>{falta && falta.tem && <span className="hj-fal" data-falta={x.k}>{falta[x.k] ? <><b className="mono">{fmtRedondo(falta[x.k].v)}</b>{falta[x.k].atr ? <small className="atr">{fmtRedondo(falta[x.k].atr)} atrasado</small> : falta[x.k].sub ? <small>{falta[x.k].sub}</small> : null}</> : null}</span>}{sel === x.k && x.sub && !(falta && falta.tem) && <em>{x.sub}</em>}</button>
+          <button type="button" key={x.k} data-anel={x.k} className={sel === x.k ? "on" : sel ? "hj-apag" : ""} aria-pressed={sel === x.k} onClick={() => setSel(sel === x.k ? null : x.k)}><span><i style={{ background: x.cor }} /><span className="hj-leg-n">{x.nome}{x.fixo && !(falta && falta.tem) && <small>{x.fixo}</small>}{x.k === "rec" && a.atrAnt > 0.5 && !(falta && falta.tem) && <small className="hj-ant" id="hoje-ant">{fmtRedondo(a.atrAnt)} de meses anteriores</small>}</span></span><b className="mono"><CountUp chave={"anel-" + x.k} value={Math.round(x.v)} duration={420} format={(v) => (v < 0 ? "− " : "") + fmtBRL(Math.abs(Math.round(v))).replace(/,00$/, "")} /></b>{falta && falta.tem && <span className="hj-fal" data-falta={x.k}>{falta[x.k] ? <><b className="mono">{fmtRedondo(falta[x.k].v)}</b>{falta[x.k].atr ? <small className="atr">{fmtRedondo(falta[x.k].atr)} atrasado</small> : falta[x.k].sub ? <small>{falta[x.k].sub}</small> : null}</> : null}</span>}{sel === x.k && x.sub && !(falta && falta.tem) && <em>{x.sub}</em>}</button>
         ))}
       </div>
       </div>
@@ -14866,7 +14867,7 @@ function ValePlantao({ vinculos = [], netOf, info, onClose }) {
   );
 }
 
-function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = null, semanaSub = "", proxReceber = null, onVerProx, onSemana = null, carteiraDia = null, plantoesFeitos = null, caixaPrev = null, onCaixa, abrirDia, instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
+function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome = "", jaFeitos = null, semanaSub = "", proxReceber = null, onVerProx, onSemana = null, carteiraDia = null, plantoesFeitos = null, caixaPrev = null, onCaixa, abrirDia, instalar = null, olho = null, origemCaixa = null, retro = null, onRetro, fecharRetro, viewMonth, viewYear, patrimonioTotal, saldoRealizado, inicioUso = "", totalInvestedAllTime, totalNet, totalPendingExpenses, alerts, history12, goals, generateMonthlyReport, setActiveTab, curStats, prevStats, portfolio, chartMonths, setChartMonths, goMonth, quickGo, setup, monthExpenseItems, limits, monthShiftsCount, insights, workCard, workCur, desk, fluxoDia, monthIncomeItems = [], vincData = [], hojeInfo = null, simples = false, onCobrar, resumoMes = null, fecharResumo, workPrev = null, blocosHoje = null, setBlocosHoje = () => {}, separado = {}, onSeparar = null, convite = null }) {
   const gv = useGv();
   const todayIso = todayStr();
   const h = new Date().getHours();
@@ -14931,10 +14932,13 @@ function DashboardTab({ deve = [], siglas = {}, onDeve, nome = "", jaFeitos = nu
     receber: Math.max(0, curStats.net - jaCaiuH), nReceber: juntarPag(monthIncomeItems.filter((i) => !i.recebido)).length, pagar: totalPendingExpenses, nPagar: monthExpenseItems.filter((e) => !e.paid).length,
     ir: { hora: () => setActiveTab("faturamento"), imposto: () => setActiveTab("contabilidade"), patrimonio: () => setActiveTab("investimentos"), meta: () => setActiveTab("metas"), receber: () => setActiveTab("faturamento"), pagar: () => setActiveTab("despesas"), despesas: () => setActiveTab("despesas"), receitas: () => setActiveTab("faturamento"), investido: () => setActiveTab("investimentos"), sobra: () => setActiveTab("despesas"), carteiraDia: () => setActiveTab("investimentos"), feitos: () => setActiveTab("calendario"), folgaDia: () => onCaixa && onCaixa() } };
   const aneisMes = { recebido: jaCaiuH, previsto: curStats.net, pagas: monthExpenseItems.filter((e) => e.paid).reduce((a, e) => a + (Number(e.amount) || 0), 0), contas: monthExpenseItems.reduce((a, e) => a + (Number(e.amount) || 0), 0), investido: Math.max(0, curStats.invested || 0), nPagas: monthExpenseItems.filter((e) => e.paid).length, nContas: monthExpenseItems.length };
+  // 31/12/2026 (pedido do João): o que ficou de meses anteriores sem cair continua aparecendo no topo da Hoje até ser marcado
+  const antAbertos = ehMesAtual ? atrasadosAnt.filter((i) => !monthIncomeItems.some((m) => m.key === i.key)) : [];
+  aneisMes.atrAnt = antAbertos.reduce((t, x) => t + (Number(x.net) || 0), 0);
   // Início do computador (30/12/2026): ao lado do que já caiu e já foi pago, o que ainda falta; sem conta de sobra (o João achou confusa)
   const faltaMes = (() => {
-    const v = Math.max(0, aneisMes.previsto - aneisMes.recebido), c = Math.max(0, aneisMes.contas - aneisMes.pagas), nC = aneisMes.nContas - aneisMes.nPagas, h = todayStr();
-    const atr = monthIncomeItems.filter((x) => !x.recebido && x.dateIso && x.dateIso < h && !emCalma(x.dateIso, h)).reduce((t, x) => t + (Number(x.net) || 0), 0);
+    const v = Math.max(0, aneisMes.previsto - aneisMes.recebido) + (aneisMes.atrAnt || 0), c = Math.max(0, aneisMes.contas - aneisMes.pagas), nC = aneisMes.nContas - aneisMes.nPagas, h = todayStr();
+    const atr = monthIncomeItems.concat(antAbertos).filter((x) => !x.recebido && x.dateIso && x.dateIso < h && !emCalma(x.dateIso, h)).reduce((t, x) => t + (Number(x.net) || 0), 0);
     return { tem: v > 0.5 || c > 0.5, rec: v > 0.5 ? { v, atr: atr > 0.5 ? atr : 0 } : null, pag: c > 0.5 ? { v: c, sub: nC + (nC === 1 ? " conta" : " contas") } : null };
   })();
   // de onde vem o saldo em caixa: o que sobrou antes deste mês + o que caiu − pagas − investido no mês
