@@ -36,6 +36,7 @@ Resumo para os comandos `/lp-*` e `/melhorar-lp`. Se algo aqui for diferente do 
 - Duas propostas no estilo do site da Belvo.
 - Página que só mostra telas, uma atrás da outra (30/12/2026: "muito IA", "mais desgastante do que trazendo os clientes"). As telas entram como prova, poucas: hoje são dois celulares na página (o calendário e o teste).
 - A direção "Tudo num lugar só" pura, com avisos soltos se arrumando ao rolar ("gostei, mas confuso ainda"): ficou só a cena Sem o Sallos / Com o Sallos, com uma chave e uma troca sozinha, uma vez.
+- "Uma noite só" (31/12/2026: "Gostei nao", sem dizer o motivo): a página inteira no modelo que ele mandou (site de hospedagem com globo), com o celular do Sallos no lugar do globo: fundo verde-noite do topo ao rodapé, letra Archivo larga, palavra "Em dia" gigante atrás do celular que gira com a mão, ponto aceso que cai no campo "nome do hospital", "63 dias" e "2 toques" gigantes. Não foi ao ar; a página de 31/12 (papel) continua. Os arquivos saíram do projeto, mas estão no histórico do Git (`conheca-noite.html` e `conheca-noite.py`).
 - Primeira tela (26/12/2026): a atual foi achada "muito artificial de IA"; quatro opções paradas foram recusadas ("muito grande" e depois "não gostei"). O pedido é **"um recurso mais interativo, algo mais lúdico e tecnológico"**, que chame a atenção e convide a continuar. Leitura nossa: interação comandada pelo dedo (tocar, arrastar), não coisa que anda sozinha.
 
 ## Como se trabalha
