@@ -110,7 +110,7 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .chave button{min-height:44px;padding:0 18px;border:0;border-radius:999px;background:none;color:var(--papel);font:600 15px/1 Figtree,sans-serif;white-space:nowrap;cursor:pointer;transition:background-color .2s,color .2s,transform .15s var(--e)}.chave button[aria-pressed=true]{background:var(--lm);color:var(--noite)}.chave button:active{transform:scale(.97)}
 /* a frase que diz o estado, só no computador (no celular a chave já diz) */
 .est{display:none}
-.cena{position:relative;display:grid;margin-top:22px}.cena>*{grid-area:1/1}
+.cena{position:relative;display:grid;align-items:start;margin-top:22px}.cena>*{grid-area:1/1}
 .sem{position:relative;z-index:1;display:grid;align-content:start;gap:11px;padding:2px 0;pointer-events:none}
 .ob{width:86%;margin:0;opacity:0;visibility:hidden;transform:translate(var(--dx,0px),var(--dy,0px)) scale(var(--s,1))}.ob:nth-child(even){justify-self:end}
 .ob:nth-child(1){--r:-2.2deg}.ob:nth-child(2){--r:1.5deg}.ob:nth-child(3){--r:-1.2deg}.ob:nth-child(4){--r:2deg}.ob:nth-child(5){--r:-1.6deg}
@@ -122,7 +122,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .o-px .co{display:flex;align-items:center;gap:12px;padding:11px 16px 11px 12px;border-radius:20px}.o-px i{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--noite);color:var(--papel);font:700 13px/1 Gabarito,sans-serif}.o-px b{display:block}
 .o-bo .co{display:grid;grid-template-columns:1fr auto;align-items:end;gap:9px 12px;padding:12px 14px 11px;border-radius:3px}.bc b{display:block;font:700 17px/1.15 Gabarito,sans-serif}.o-bo strong{font:800 20px/1 Gabarito,sans-serif;font-variant-numeric:tabular-nums;color:var(--noite)}
 .bar{grid-column:1/-1;width:100%;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke;shape-rendering:crispEdges}
-.com{display:grid}.fl{align-self:start;width:100%;padding:0 18px 6px;border-radius:20px;background:#FFFFFF;color:var(--tinta)}
+.com{display:grid;row-gap:26px}
+/* a tela do calendário, inteira, na mesma moldura do celular do teste; o dia do próximo plantão fica marcado (é para lá que vai o recado "na cabeça") */
+.cfo{display:grid;justify-items:center;gap:16px;margin:0}.cfo figcaption{justify-self:stretch}.cfo h3{margin-bottom:6px;font-size:20px;line-height:1.1;letter-spacing:-.02em;color:var(--papel)}.cfo figcaption span{display:block;font-size:15px;line-height:1.35;color:var(--claro)}
+.cfo .cel{width:min(264px,100%)}.cft{position:relative;aspect-ratio:390/844;overflow:hidden;border-radius:12.6%/5.8%;background:#F2F4F3}.cft img{display:block;width:100%;height:100%}
+.pin{position:absolute;border-radius:24%/20%;box-shadow:0 0 0 2px var(--noite),0 0 0 5px var(--lm);pointer-events:none}
+.fl{align-self:start;width:100%;padding:0 18px 6px;border-radius:20px;background:#FFFFFF;color:var(--tinta)}
 /* a folha: cabeçalho com a marca e o dia, três perguntas e as linhas, sem ícone nem quadradinho */
 .fc{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0 12px;border-bottom:2px solid var(--noite);font-size:13px;line-height:1.2;color:var(--cinza)}.fc b{display:inline-flex;align-items:center;gap:7px;font:700 15px/1 Gabarito,sans-serif;letter-spacing:-.01em;color:var(--noite)}.fc svg{width:20px;height:20px}
 .fg+.fg{border-top:1px solid var(--fio2)}.fl h3{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:16px 0 4px;font-size:20px;line-height:1.1;letter-spacing:-.02em;color:var(--noite)}.fl h3 span{font:700 17px/1 Gabarito,sans-serif;letter-spacing:0;font-variant-numeric:tabular-nums}
@@ -131,12 +136,12 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 .li small{grid-column:1/-1;font-size:15px;line-height:1.3;color:var(--cinza)}.li em{font-style:normal;font-weight:700;color:var(--ambar)}#l-cx b{font:800 24px/1.1 Gabarito,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #telas .nota{margin-top:14px}
 /* os dois estados. O padrão (sem JS ou com movimento reduzido) é a folha pronta */
-.cena[data-e=sem] .ob{opacity:1;visibility:visible;transform:rotate(var(--r,0deg))}.cena[data-e=sem] .fl{opacity:0;visibility:hidden}.cena[data-e=sem] .li,.cena[data-e=sem] .fl h3,.cena[data-e=sem] .fc{opacity:0}
+.cena[data-e=sem] .ob{opacity:1;visibility:visible;transform:rotate(var(--r,0deg))}.cena[data-e=sem] .fl,.cena[data-e=sem] .cfo{opacity:0;visibility:hidden}.cena[data-e=sem] .pin{opacity:0}.cena[data-e=sem] .li,.cena[data-e=sem] .fl h3,.cena[data-e=sem] .fc{opacity:0}
 /* o caminho, um recado por vez (140 ms entre eles): a folha em branco aparece por baixo; o recado vai até a linha dele, endireita e some;
    só então a linha aparece no mesmo lugar. O título de cada pergunta entra com a primeira linha dela, para nenhum recado passar por cima de texto */
 .viva .ob{transition:transform .5s var(--e) calc(var(--i)*140ms),opacity .16s linear calc(var(--i)*140ms + .22s),visibility 0s linear 1.4s}
 .viva[data-e=sem] .ob{transition:transform .6s var(--e) calc(var(--i)*60ms),opacity .2s linear calc(var(--i)*60ms),visibility 0s}
-.viva .fl{transition:opacity .28s linear,visibility 0s}.viva[data-e=sem] .fl{transition:opacity .22s linear .08s,visibility 0s linear .32s}
+.viva{transition:height .5s var(--e)}.viva .fl,.viva .cfo{transition:opacity .28s linear,visibility 0s}.viva[data-e=sem] .fl,.viva[data-e=sem] .cfo{transition:opacity .22s linear .08s,visibility 0s linear .32s}.viva .pin{transition:opacity .22s linear .37s}.viva[data-e=sem] .pin{transition:opacity .12s linear}
 .viva .li,.viva .fl h3{transition:opacity .22s linear calc(var(--i)*140ms + .37s)}.viva .fc{transition:opacity .22s linear .2s}.viva[data-e=sem] .li,.viva[data-e=sem] .fl h3,.viva[data-e=sem] .fc{transition:opacity .12s linear}
 /* 5. teste sem cadastro: quatro etapas no app de verdade, no único celular da página */
 #lancar{padding-top:44px;padding-bottom:108px}.gui .w{display:grid;gap:26px}.gui .txt{text-align:center}.gui .sb{margin-top:10px;color:var(--claro);text-wrap:balance}
@@ -187,7 +192,7 @@ footer{position:relative;border-top:1px solid var(--fio)}.pe{display:flex;flex-w
 .zap.esp .bal,.zap.esp .lnk{opacity:0;transform:translateY(10px) scale(.9)}.zap.esp.on .bal,.zap.esp.on .lnk{opacity:1;transform:none;transition:opacity .3s ease-out .15s,transform .5s var(--e) .15s}.zap.esp.on .lnk{transition-delay:.75s}
 /* telas largas */
 @media(min-width:480px){.sem{gap:18px}}
-@media(min-width:600px){.ob{width:60%}.fl{max-width:560px;justify-self:center}.sem{gap:20px}}
+@media(min-width:600px){.ob{width:60%}.sem{gap:20px}.com{grid-template-columns:clamp(220px,40%,270px) minmax(0,520px);column-gap:clamp(20px,3.6vw,40px);justify-content:center;align-items:start}.cfo .cel{width:100%}.sem{align-self:stretch;align-content:space-between}}
 /* celular baixo (iPhone com as barras do Safari): recados e linhas da folha mais baixos, para a caixa caber na tela junto com a chave */
 @media(max-width:599px) and (max-height:760px){.cena{margin-top:14px}.li{min-height:52px;padding:6px 0}.ob figcaption{margin-bottom:4px}.o-nt .co{padding:15px 14px 11px}.bl{margin:8px 12px 10px;padding:7px 12px}.o-bo .co{padding:10px 14px 9px}.bar{height:16px}}
 @media(min-width:600px) and (max-width:899px){.gig,.sec.fim h2{font-size:min(10.4vw,80px)}.ab .s{margin:28px 0 30px}.cit blockquote{font-size:32px}.mes{max-width:460px}}
@@ -201,9 +206,9 @@ footer{position:relative;border-top:1px solid var(--fio)}.pe{display:flex;flex-w
 .datas li:nth-child(1) .num,.datas li:nth-child(1) .leg{grid-row:1}.datas li:nth-child(2) .num,.datas li:nth-child(2) .leg{grid-row:2}.datas li:nth-child(3) .num,.datas li:nth-child(3) .leg{grid-row:3}.datas li:nth-child(3) .leg{margin-bottom:.45em}.re{grid-row:1/4}
 .soma{grid-area:3/1;margin:0}.soma strong{font-size:min(8vw,112px)}.dg .nota{grid-area:4/1}
 #historia{padding-top:clamp(48px,5vw,72px)}.hg2 h2{max-width:11.5em;margin-bottom:clamp(44px,5vw,72px)}.dep{display:grid;grid-template-columns:5fr 7fr;column-gap:clamp(32px,5vw,80px);align-items:start}.cit{padding:30px 0 0}.cit blockquote{font-size:clamp(32px,3.1vw,44px);line-height:1.1}
-#telas{border-radius:40px 40px 0 0}.tg{display:grid;grid-template-columns:5fr 7fr;column-gap:clamp(32px,5vw,80px);align-items:start}.tt{display:grid;justify-items:start}.tt h2{margin-bottom:30px}.cena{grid-area:1/2/3/3;margin:0}#telas .nota{grid-area:2/1;align-self:end;margin:0}
-.est{display:grid;margin-top:34px;font:700 clamp(32px,3.1vw,44px)/1.05 Gabarito,sans-serif;letter-spacing:-.025em;color:var(--lm)}.est span{grid-area:1/1;transition:opacity .3s linear,transform .5s var(--e)}.est span:first-child{opacity:0;transform:translateY(10px)}#telas[data-e=sem] .est span:first-child{opacity:1;transform:none}#telas[data-e=sem] .est span:last-child{opacity:0;transform:translateY(-10px)}
-.sem{grid-template-columns:1fr 1fr;column-gap:34px;row-gap:6px;align-items:start}.ob{width:auto;justify-self:stretch!important}.ob:nth-child(even){margin-top:58px}.ob:nth-child(5){grid-column:1}.fl{max-width:none;justify-self:stretch;padding:4px 28px 12px}.fc{padding:16px 0 14px}.li{min-height:62px}
+#telas{border-radius:40px 40px 0 0}.tt{display:grid;justify-items:start}.tt h2{margin-bottom:30px}.cena{margin-top:44px}
+.est{margin-top:34px;font:700 clamp(32px,3.1vw,44px)/1.05 Gabarito,sans-serif;letter-spacing:-.025em;color:var(--lm)}.est span{grid-area:1/1;transition:opacity .3s linear,transform .5s var(--e)}.est span:first-child{opacity:0;transform:translateY(10px)}#telas[data-e=sem] .est span:first-child{opacity:1;transform:none}#telas[data-e=sem] .est span:last-child{opacity:0;transform:translateY(-10px)}
+.sem{grid-template-columns:1fr 1fr;column-gap:34px;row-gap:6px;align-items:start}.ob{width:auto;justify-self:stretch!important}.ob:nth-child(even){margin-top:58px}.ob:nth-child(5){grid-column:1}.fl{padding:4px 24px 12px}.fc{padding:16px 0 14px}.li{min-height:62px}
 #lancar{padding-top:clamp(40px,5vw,72px);padding-bottom:calc(clamp(96px,9.5vw,136px) + 40px)}.gui .w{grid-template-columns:5fr 7fr;gap:clamp(32px,5vw,80px);align-items:center}.gui .txt{text-align:left}.gui .sb{margin-top:16px;font-size:20px}
 .eta{grid-template-columns:1fr;gap:6px;max-width:390px;margin:30px 0 0}.eta button{flex-direction:row;justify-content:flex-start;gap:14px;min-height:64px;padding:0 18px 0 11px;border-radius:18px;font-size:20px;text-align:left}.eta i{width:32px;height:32px;font-size:15px}.eta small{display:block}.por{display:none}
 .cel{width:max(240px,min(318px,(100svh - 104px)/2.164))}
@@ -212,6 +217,7 @@ footer{position:relative;border-top:1px solid var(--fio)}.pe{display:flex;flex-w
 .duv{grid-template-columns:7fr 5fr;column-gap:clamp(32px,5vw,80px);align-items:start}.pqh{margin:26px 0 30px;font-size:28px}.pqg{grid-template-columns:1fr 1fr;column-gap:40px}.faq{margin-top:10px}.faq summary{padding:24px 0;font-size:20px}
 #duvidas{padding-top:clamp(24px,3vw,48px)}.fim{padding-top:clamp(48px,5vw,72px)}.fg8{grid-template-columns:7fr 5fr;column-gap:clamp(32px,5vw,80px);align-items:center}.cv{justify-self:end;width:min(440px,100%)}
 }
+@media(min-width:1200px){.tg{display:grid;grid-template-columns:5fr 7fr;column-gap:clamp(32px,5vw,80px);align-items:start}.cena{grid-area:1/2/3/3;margin:0}#telas .nota{grid-area:2/1;align-self:end;margin:0}.est{display:grid}.com{justify-content:stretch;grid-template-columns:clamp(220px,40%,270px) minmax(0,1fr)}}
 @media(min-width:900px) and (max-height:720px){.gig .l{display:inline-block;vertical-align:top}.abg{min-height:0}}
 @media(min-width:1500px){.gig,.sec.fim h2{font-size:min(7.2vw,124px,13.4svh)}}
 @media(max-width:359px){.chave button{padding:0 13px}.eta button{font-size:13px}.ac .bt{padding:0 20px 0 24px}.md{font-size:24px}}
@@ -229,7 +235,7 @@ footer{position:relative;border-top:1px solid var(--fio)}.pe{display:flex;flex-w
 <p class="soma"><strong><span class="mt"><!--DIAS--> dias</span></strong> <span>entre o plantão e o dinheiro.</span></p><p class="nota">Datas de exemplo.</p></div></section>
 <section class="sec" id="historia"><div class="w hg2"><h2>A gente criou para resolver a nossa vida.</h2><div class="dep"><!--DONOS--></div></div></section>
 <section class="sec esc" id="telas"><div class="w tg"><div class="tt"><h2>Com o Sallos, você sabe.</h2><div class="chave" role="group" aria-label="Ver sem ou com o Sallos"><button type="button" aria-pressed="false" data-e="sem">Sem o Sallos</button><button type="button" aria-pressed="true" data-e="com">Com o Sallos</button></div><p class="est" aria-hidden="true"><span>Cinco lugares para olhar.</span><span>Um lugar só.</span></p><p class="so" id="cst" aria-live="polite"></p></div>
-<div class="cena" id="cena"><div class="sem" id="csem" aria-hidden="true"><!--SEM--></div><div class="com" id="ccom"><div class="fl"><p class="fc"><b><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#34D399"/><g transform="translate(0 4)" fill="#0B2A20"><rect x="32" y="44" width="13" height="34" rx="6.5"/><rect x="55" y="28" width="13" height="50" rx="6.5"/><circle cx="61.5" cy="17" r="7"/></g></svg>Sallos</b><span><!--FOLHA-DIA--></span></p><!--COM--></div></div></div>
+<div class="cena" id="cena"><div class="sem" id="csem" aria-hidden="true"><!--SEM--></div><div class="com" id="ccom"><!--FONE--><div class="fl"><p class="fc"><b><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#34D399"/><g transform="translate(0 4)" fill="#0B2A20"><rect x="32" y="44" width="13" height="34" rx="6.5"/><rect x="55" y="28" width="13" height="50" rx="6.5"/><circle cx="61.5" cy="17" r="7"/></g></svg>Sallos</b><span><!--FOLHA-DIA--></span></p><!--COM--></div></div></div>
 <p class="nota">Valores de exemplo.</p></div></section>
 <section class="sec esc gui" id="lancar"><div class="w"><div class="txt"><h2>Teste agora, sem cadastro.</h2><p class="sb">Toque onde a tela mostrar. Valores de exemplo.</p><div class="eta" id="ge" role="group" aria-label="Etapas"><!--ETAPAS--></div><p class="por" id="gq" aria-hidden="true"></p></div><div class="cel"><div class="tg-t" id="gt"><!--LANCAR-TELAS--><span class="gv" id="gv" aria-hidden="true"></span><span class="gd" id="gd" aria-hidden="true"></span><button type="button" class="alv" id="ga"></button><div class="balg" id="gb" aria-live="polite"></div></div></div></div></section>
 <section class="sec" id="mais"><div class="w"><h2>E ele ainda faz isso por você.</h2><ol class="tm"><!--MAIS--></ol></div></section>
@@ -278,10 +284,14 @@ const andaRe=()=>{rr=0;pr+=(alvo-pr)*.22;if(Math.abs(alvo-pr)<.003)pr=alvo;poeRe
 /* a cena sem/com: mede onde cada recado e cada linha estão (sem contar o giro) e leva um até o outro */
 const cena=$('cena'),chs=[...document.querySelectorAll('.chave button')],obs=[...cena.querySelectorAll('.ob')];let tocou=0,esp=0;
 const meio=el=>{let x=0,y=0,e=el;while(e&&e!==cena){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return[x+el.offsetWidth/2,y+el.offsetHeight/2,el.offsetWidth,el.offsetHeight]};
-const medeCena=()=>obs.forEach(o=>{const a=meio(o),b=meio($(o.dataset.para));o.style.setProperty('--dx',(b[0]-a[0]).toFixed(1)+'px');o.style.setProperty('--dy',(b[1]-a[1]).toFixed(1)+'px');o.style.setProperty('--s',lim(Math.min(b[2]/a[2],(b[3]+16)/a[3]),.6,1).toFixed(3))});
-const estado=e=>{cena.dataset.e=$('telas').dataset.e=e;chs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===e));$('csem').setAttribute('aria-hidden',e!=='sem');$('ccom').setAttribute('aria-hidden',e==='sem')};
+const fino=matchMedia('(max-width:599px)'),tela=cena.querySelector('.cft');
+const medeCena=()=>obs.forEach((o,i)=>{const a=meio(o),em=fino.matches&&i>0,b=meio(em?tela:$(o.dataset.para));if(em)b[1]+=(i*.11-.2)*b[3];o.style.setProperty('--dx',(b[0]-a[0]).toFixed(1)+'px');o.style.setProperty('--dy',(b[1]-a[1]).toFixed(1)+'px');o.style.setProperty('--s',em?'.55':lim(Math.min(b[2]/a[2],(b[3]+16)/a[3]),.6,1).toFixed(3))});
+/* no celular, "Com" (o celular e a folha, um embaixo do outro) é bem mais alto que "Sem": a caixa fica da altura do estado que está à vista.
+   De 600 px para cima os dois cabem lado a lado e a caixa não muda de altura */
+const altCena=()=>{cena.style.height=fino.matches?$(cena.dataset.e==='sem'?'csem':'ccom').offsetHeight+'px':''};
+const estado=e=>{cena.dataset.e=$('telas').dataset.e=e;chs.forEach(b=>b.setAttribute('aria-pressed',b.dataset.e===e));$('csem').setAttribute('aria-hidden',e!=='sem');$('ccom').setAttribute('aria-hidden',e==='sem');altCena()};
 chs.forEach(b=>b.onclick=()=>{tocou=1;clearTimeout(esp);medeCena();estado(b.dataset.e);$('cst').textContent='Mostrando: '+b.textContent.toLowerCase()+'.'});
-medeCena();
+medeCena();altCena();
 if(!calmo.matches){estado('sem');requestAnimationFrame(()=>requestAnimationFrame(()=>cena.classList.add('viva')));
 /* começa em "Sem" e passa sozinha para "Com", uma vez só: 1,8 s depois de a caixa estar quase inteira na tela, para dar tempo de ver os cinco recados */
 new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();esp=setTimeout(()=>{if(!tocou){medeCena();estado('com')}},1800)}},{threshold:Math.min(.8,(innerHeight-90)*.8/Math.max(1,cena.offsetHeight))}).observe(cena)}
@@ -289,12 +299,12 @@ new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();
 let rq=0;const mov=!calmo.matches,mede=()=>{ha=hh.offsetHeight;if(mov){medeRe();rolaRe()}rola()};
 addEventListener('scroll',()=>{if(!rq)rq=requestAnimationFrame(()=>{rq=0;rola();if(mov)rolaRe()})},{passive:true});
 /* só refaz os balões quando o celular desenhado muda de largura: a barra do navegador que some e volta não interrompe a conta */
-addEventListener('resize',()=>{if(gt.clientWidth!==gl){gl=gt.clientWidth;gn1.parar();guia(0,1)}medeCena();mede()});
+addEventListener('resize',()=>{if(gt.clientWidth!==gl){gl=gt.clientWidth;gn1.parar();guia(0,1)}medeCena();altCena();mede()});
 if(mov){medeRe();alvo=pr=lim((scrollY+.66*vh-rt)/Math.max(1,rh-.04*vh));poeRe()}
 /* o que entra quando aparece na tela; o que chega junto entra em fila */
 if(mov){const ent=[...document.querySelectorAll('main h2,.num,.leg,.soma,.cit,.gui .cel,.tm li')],zap=document.querySelector('.zap');ent.forEach(x=>x.classList.add('ent',...(x.matches('.leg,.soma,.cit')?['lev']:[])));zap.classList.add('esp');
 const io=new IntersectionObserver(e=>e.filter(x=>x.isIntersecting).forEach((x,i)=>{x.target.style.setProperty('--a',i*70+'ms');x.target.classList.add('on');io.unobserve(x.target)}),{rootMargin:'0px 0px -9% 0px'});[...ent,zap].forEach(x=>io.observe(x))}
-mede();document.fonts.ready.then(()=>{medeCena();mede()});addEventListener('load',()=>{medeCena();mede();n(1e4)});
+mede();document.fonts.ready.then(()=>{medeCena();altCena();mede()});addEventListener('load',()=>{medeCena();altCena();mede();n(1e4)});
 }
 </script>
 </body>

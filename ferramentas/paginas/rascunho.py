@@ -38,7 +38,12 @@ def fazer(saida):
     def foto(m):
         imgs[m[1]] = "data:image/webp;base64," + b64(f"conheca/img/{m[1]}.webp")
         return f'data-f="{m[1]}"'
-    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 19, len(imgs)  # só as telas do teste (a página não tem outra foto); telas iguais usam um arquivo só
+    # a tela do calendário (em "Com o Sallos") tem nome próprio, mesmo quando o arquivo é igual ao de uma tela do teste: trocar uma não mexe na outra
+    def agenda(m):
+        imgs["agenda"] = "data:image/webp;base64," + b64(f"conheca/img/{m[2]}.webp")
+        return m[1] + 'data-f="agenda"'
+    s, n = re.subn(r'(<div class="cft"><img )src="img/([\w-]+)\.webp"', agenda, s); assert n == 1, n
+    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 20, len(imgs)  # a tela do calendário e as telas do teste (telas iguais do teste usam um arquivo só)
     s = re.sub(r'href="/', 'href="https://sallos.com.br/', s)
     fim = '<!-- Daqui para baixo: letras, imagens e o modo de edição. Não precisa mexer. -->\n'
     fim += f'<style id="letras">{letras}</style>\n<script data-ed id="cores" type="application/json">{json.dumps(CORES, ensure_ascii=False)}</script>\n'

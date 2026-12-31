@@ -34,12 +34,15 @@ SEM = [
  ('no e-mail', 'em', 'l-un', ('UPA Norte · Financeiro', 'Repasse dos plantões: 16/12.')),
  ('no boleto', 'bo', 'l-es', ('Escola', 'vence 16/12', 'R$ 2.900')),
 ]
-# COM: uma folha com três perguntas. Cada linha: (id, título, detalhe, valor). "atrasado" é a única palavra em âmbar da página.
+# COM: três perguntas. A primeira é a tela do calendário, inteira, num celular (pedido do João em 31/12/2026: "mostrar a tela do
+# calendário com o número de plantões e os valores de cada hospital"); as outras duas ficam na folha, com o valor de cada hospital.
+# A foto (conheca/img/p-agenda.webp) e os números dela (agenda.json) saem de capturar-pilares.cjs, no mesmo dia da folha.
+# AGENDA: (pergunta, as duas frases com os números da foto, o que a foto mostra para quem não vê)
+AGENDA = ('Quando é o plantão.', ('{total} plantões em {mes}, {feitos} feitos.', 'O próximo é sexta, {dia}.'),
+          'Agenda do Sallos em {mes}: {feitos} de {total} plantões feitos, {horas} horas no mês, previsto de {previsto} e o calendário com a sigla de cada hospital em cada dia.')
+# Cada linha da folha: (id, título, detalhe, valor). "atrasado" é a única palavra em âmbar da página.
 FOLHA_DIA = 'Qua, 16 de dezembro'
 COM = [
- ('Quando é o plantão.', '', [
-  ('l-pl', 'Sex 18 · 7h', 'Hospital Central', ''),
- ]),
  ('Quem te deve.', 'R$ 20.230', [
   ('l-ug', 'UPA Girassol', 'R$ 1.700 atrasado desde 10/12', 'R$ 6.800'),
   ('l-hc', 'Hospital Central', 'R$ 3.400 cai hoje', 'R$ 6.800'),
@@ -172,16 +175,20 @@ telas_l = "".join(f'<img {"src" if i == primeira else "data-src"}="img/{foto(f"g
 etapas = "".join(f'<button type="button" aria-pressed="{"true" if i == 0 else "false"}"><i>{i + 1}</i><span>{e(x[0])}<small>{e(x[2])}</small></span></button>' for i, x in enumerate(ETAPAS))
 
 # 4. a cena. Os números da folha batem com as telas do teste e entre si.
+ag = json.load(open(os.path.join(AQUI, "agenda.json"), encoding="utf-8")); prox = ag["prox"]
 linhas = {l[0]: l for _, _, ls in COM for l in ls}
 num = lambda t: int("".join(c for c in t.split("R$")[-1] if c.isdigit()))
 pri = lambda t: int("".join(c for c in t.split("R$")[1].split()[0] if c.isdigit()))  # o primeiro valor da frase
 passo = lambda a, b: tela[marcar[b]]["v"] - tela[marcar[a]]["v"]
-assert num(COM[1][1]) == sum(num(l[3]) for l in COM[1][2]), "o total de quem te deve é a soma das linhas"
+assert num(COM[0][1]) == sum(num(l[3]) for l in COM[0][2]), "o total de quem te deve é a soma das linhas"
 assert num(linhas["l-cx"][1]) == tela[marcar[0]]["v"], "o caixa da folha é o caixa em que o teste começa"
 assert num(SEM[2][3][1]) == passo(0, 1) == pri(linhas["l-hc"][2]), "o Pix do Hospital Central é o primeiro toque do teste"
 assert passo(1, 2) == pri(linhas["l-un"][2]), "o que a UPA Norte paga hoje é o segundo toque do teste"
 assert num(SEM[4][3][2]) == -passo(2, 3) == num(linhas["l-es"][3]), "o boleto da escola é o terceiro toque do teste"
-for _, _, para, _ in SEM: assert para in linhas, para
+for _, _, para, _ in SEM: assert para in linhas or para == "l-pl", para
+# o recado "na cabeça" e a foto do calendário falam do mesmo plantão: o dia marcado na tela é o do recado, no mesmo hospital
+assert SEM[0][2] == "l-pl" and f'Sex {prox["dia"]} ' in SEM[0][3][0] and prox["hospital"] in SEM[0][3][1] and 0 < ag["feitos"] < ag["total"], "o recado e a agenda"
+assert FOLHA_DIA.split()[-1] == ag["mes"], "a folha e a agenda são do mesmo mês"
 BARRAS = '<svg class="bar" viewBox="0 0 120 20" preserveAspectRatio="none" aria-hidden="true"><path d="' + "".join(f"M{x} 0v20" for x in (1, 4, 6, 11, 13, 17, 22, 24, 27, 32, 35, 37, 42, 46, 48, 53, 55, 60, 64, 66, 71, 73, 78, 81, 83, 88, 92, 94, 99, 101, 106, 110, 112, 117, 119)) + '"/></svg>'
 def recado(i, onde, tipo, para, t):
     miolo = {
@@ -200,6 +207,10 @@ vez_l = lambda k: ordem.get(k, len(SEM))
 def linha(k, t, d, v):
     d = e(d).replace("atrasado", "<em>atrasado</em>")
     return f'<div class="li" id="{k}" style="--i:{vez_l(k)}"><b>{e(t)}</b>{f"<span class=vl>{e(v)}</span>" if v else ""}<small>{d}</small></div>'
+dados_ag = dict(ag, dia=prox["dia"], previsto=reais(ag["previsto"]))
+fone = (f'<figure class="cfo"><figcaption><h3>{e(AGENDA[0])}</h3>{"".join(f"<span>{e(x.format(**dados_ag))}</span>" for x in AGENDA[1])}</figcaption>'
+        f'<div class="cel"><div class="cft"><img src="img/{foto("p-agenda.webp")}" width="390" height="844" loading="lazy" decoding="async" alt="{e(AGENDA[2].format(**dados_ag))}" />'
+        f'<i class="pin" id="l-pl" aria-hidden="true" style="left:{prox["x"]}%;top:{prox["y"]}%;width:{prox["w"]}%;height:{prox["h"]}%"></i></div></div></figure>')
 com = "".join(f'<div class="fg"><h3 style="--i:{min(vez_l(l[0]) for l in ls)}">{e(q)}{f"<span>{e(tot)}</span>" if tot else ""}</h3>' + "".join(linha(*l) for l in ls) + "</div>" for q, tot, ls in COM)
 
 # 6. o resto, numerado
@@ -210,7 +221,7 @@ nao_e = "".join(f"<li><b>{e(a)}</b> {e(b)}</li>" for a, b in NAO_E)
 faq = "".join(f'\n<details><summary>{e(q)}</summary><p>{e(r)}</p></details>' for q, r in FAQ)
 
 for k, v in {"<!--MES-->": mes, "<!--DATAS-->": datas, "<!--REGUA-->": regua, "<!--DIAS-->": str(total), "<!--MEIO-->": f"{100 * meio / total:.1f}", "<!--DONOS-->": donos,
-             "<!--SEM-->": sem, "<!--COM-->": com, "<!--FOLHA-DIA-->": e(FOLHA_DIA), "<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")),
+             "<!--SEM-->": sem, "<!--FONE-->": fone, "<!--COM-->": com, "<!--FOLHA-DIA-->": e(FOLHA_DIA), "<!--LANCAR-TELAS-->": telas_l, "<!--ETAPAS-->": etapas, "/*PASSOS*/": json.dumps(passos, ensure_ascii=False, separators=(",", ":")),
              "<!--MAIS-->": mais, "<!--E-PARA-->": e_para, "<!--NAO-E-->": nao_e, "<!--FAQ-->": faq, "<!--LINK-->": LINK_COMECAR}.items():
     assert k in tpl, k
     tpl = tpl.replace(k, v)

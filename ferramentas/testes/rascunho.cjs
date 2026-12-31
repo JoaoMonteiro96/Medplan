@@ -23,8 +23,8 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   ok((await p.locator(L1).innerText()) === 'Cada plantão' && (await p.locator('h1').innerText()).replace(/\s+/g, ' ') === 'Cada plantão paga num dia. O boleto não espera.', 'título trocado na hora');
   if (fotos) await p.screenshot({ path: path.join(fotos, 'ras-texto.png') });
   await p.locator('.ab .s').click(); await p.locator('#ed #texto').fill('Cada hospital, uma data <teste>');
-  const H3 = '#telas .fg >> nth=0 >> h3';
-  await p.locator(H3).click(); await p.locator('#ed #texto').fill('Sua escala num lugar só.'); ok((await p.locator(H3).innerText()) === 'Sua escala num lugar só.', 'título de uma das três perguntas da folha');
+  const H3 = '#telas .cfo h3'; // a pergunta do celular com a tela do calendário (as da folha levam o total ao lado)
+  await p.locator(H3).click(); await p.locator('#ed #texto').fill('Sua escala num lugar só.'); ok((await p.locator(H3).innerText()) === 'Sua escala num lugar só.', 'título de uma das três perguntas (a do calendário)');
   await p.locator('.faq summary').first().click(); await p.locator('#ed #texto').fill('Quanto custa?');
   ok(await p.locator('.faq details').first().evaluate((d) => d.open), 'respostas abertas para editar');
   await p.locator('#fim').click(); await p.locator('#ed #texto').fill('Veja quem te deve.'); await p.keyboard.press('Escape');
@@ -40,9 +40,10 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   await p.keyboard.press('Escape'); await p.locator('#gt').scrollIntoViewIfNeeded();
   for (let i = 0; i < 3; i++) { await p.waitForTimeout(450); await p.locator('#ga').click(); } await p.locator('#gb button').first().waitFor();
   ok((await p.locator('#gb button').first().evaluate((x) => getComputedStyle(x).backgroundColor)) === 'rgb(11, 92, 138)', 'cor nova na página (botão do teste)');
-  // as únicas fotos da página são as telas do teste, presas aos lugares de toque: tocar nelas não abre a troca de imagem
+  // as telas do teste ficam presas aos lugares de toque: tocar nelas não abre a troca de imagem. A outra foto da página, a tela do calendário
+  // de "Com o Sallos", tem nome próprio (agenda): trocar ela não mexe nas telas do teste
   const gt = await p.locator('#gt').boundingBox(); await p.mouse.click(gt.x + 12, gt.y + 12); await p.waitForTimeout(200);
-  ok((await p.locator('#ed #arquivo').count()) === 0 && (await p.evaluate(() => Object.keys(window.__rascunho.estado().g).length === 0 && document.querySelectorAll('img[data-f]').length === [...document.querySelectorAll('#gt img[data-f]')].length)), 'telas do teste fora da troca de imagem');
+  ok((await p.locator('#ed #arquivo').count()) === 0 && (await p.evaluate(() => Object.keys(window.__rascunho.estado().g).length === 0 && document.querySelectorAll('img[data-f]').length === [...document.querySelectorAll('#gt img[data-f]')].length + 1 && document.querySelector('.cft img').dataset.f === 'agenda' && !document.querySelector('#gt img[data-f=agenda]') && document.querySelector('.cft img').naturalWidth > 0)), 'telas do teste fora da troca de imagem; a do calendário com nome próprio');
   const DAD = '#duvidas .pqh', dad = await p.locator(DAD).innerText(); // um texto solto qualquer (a frase dos dados virou pergunta em 31/12/2026)
   await p.locator(DAD).click(); await p.locator('#ed #texto').fill('Seus dados são seus.'); await p.keyboard.press('Escape');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
