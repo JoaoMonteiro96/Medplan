@@ -43,7 +43,7 @@ let falhas = 0; const ok = (c, m) => { if (!c) { falhas++; console.log('FALHOU',
   // as únicas fotos da página são as telas do teste, presas aos lugares de toque: tocar nelas não abre a troca de imagem
   const gt = await p.locator('#gt').boundingBox(); await p.mouse.click(gt.x + 12, gt.y + 12); await p.waitForTimeout(200);
   ok((await p.locator('#ed #arquivo').count()) === 0 && (await p.evaluate(() => Object.keys(window.__rascunho.estado().g).length === 0 && document.querySelectorAll('img[data-f]').length === [...document.querySelectorAll('#gt img[data-f]')].length)), 'telas do teste fora da troca de imagem');
-  const DAD = '#duvidas .dad', dad = await p.locator(DAD).innerText();
+  const DAD = '#duvidas .pqh', dad = await p.locator(DAD).innerText(); // um texto solto qualquer (a frase dos dados virou pergunta em 31/12/2026)
   await p.locator(DAD).click(); await p.locator('#ed #texto').fill('Seus dados são seus.'); await p.keyboard.press('Escape');
   await bt(p, 'recado'); await p.locator('#ed #recado').fill('Teste de recado</script>');
   // desfazer: o recado e depois o texto
