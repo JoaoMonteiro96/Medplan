@@ -22,7 +22,7 @@ Resumo para os comandos `/lp-*` e `/melhorar-lp`. Se algo aqui for diferente do 
 ## Visual que ele aprovou
 
 - Telas **sempre inteiras dentro do celular**, moldura preta fina e igual em todos (7 px). Nada de tela recortada em caixa colorida.
-- Verde-noite `#052419`, branco, cinza-claro `#F1F5F2` e verde-limão; botões em pílula; Gabarito e Figtree.
+- Desde 31/12/2026: papel `#F6F3EA` com grão de fundo, verde-noite `#052419` no texto e num bloco escuro só, verde-limão como único destaque; botões em pílula; Gabarito e Figtree; letras só em 13, 15, 17, 20, 24, 28 e 32 px fora os títulos. (Até 26/12 era branco e cinza-claro `#F1F5F2`.)
 - Pouco texto: bater o olho e entender. Uma ideia por parte. Parte nova só entra se outra sair.
 - Coisa real agrada: conversas de grupo, telas do app, a simulação "Teste agora, sem cadastro".
 
@@ -34,6 +34,8 @@ Resumo para os comandos `/lp-*` e `/melhorar-lp`. Se algo aqui for diferente do 
 - Conversa presa na rolagem, cartões que deslizam para o lado, leque que gira sozinho, botão de pausa. **Um jeito só de navegar: rolar para baixo.**
 - Textos grandes na história; trilha comprida; três quadros com desenhos.
 - Duas propostas no estilo do site da Belvo.
+- Página que só mostra telas, uma atrás da outra (30/12/2026: "muito IA", "mais desgastante do que trazendo os clientes"). As telas entram como prova, poucas: hoje são dois celulares na página (o calendário e o teste).
+- A direção "Tudo num lugar só" pura, com avisos soltos se arrumando ao rolar ("gostei, mas confuso ainda"): ficou só a cena Sem o Sallos / Com o Sallos, com uma chave e uma troca sozinha, uma vez.
 - Primeira tela (26/12/2026): a atual foi achada "muito artificial de IA"; quatro opções paradas foram recusadas ("muito grande" e depois "não gostei"). O pedido é **"um recurso mais interativo, algo mais lúdico e tecnológico"**, que chame a atenção e convide a continuar. Leitura nossa: interação comandada pelo dedo (tocar, arrastar), não coisa que anda sozinha.
 
 ## Como se trabalha
@@ -51,3 +53,13 @@ Resumo para os comandos `/lp-*` e `/melhorar-lp`. Se algo aqui for diferente do 
 - Fotos com o visual novo do app (30/12/2026): na abertura a Hoje aparece um pouco rolada, com o saldo logo abaixo da barra, para o botão "Caiu na conta" caber na primeira tela do iPhone. Refazer as fotos sempre que o app mudar de cara.
 - Teste com Lançar, Cobrar e Investir; os mesmos hospitais e valores na página inteira.
 - Cadastro só com nome, e-mail e senha, além do Google.
+
+## Aprovado em 31/12/2026 (no ar)
+
+Pedido: "ainda acho ele muito IA... só tá mostrando as telas... mostrar mais a essência... teor mais premium... texturas, animações, transições". Resposta ao ver: "Gostei muito!".
+
+- Oito partes: abertura em papel, sem celular, com um botão só e "Gratuito na fase de testes. Não pede cartão nem senha de banco."; a dor em três datas enormes (plantão feito, aluguel venceu, dinheiro caiu, 63 dias, exemplo); quem fez (as duas falas); "Com o Sallos, você sabe." com a chave Sem / Com; o teste em quatro etapas (Marcar, Lançar, Cobrar, Investir); "E ele ainda faz isso por você." em lista numerada; "Antes de começar" com "Para quem é. E para quem não é." e cinco perguntas; convite.
+- Em "Com o Sallos" ele pediu **a tela do calendário com o número de plantões e o valor de cada hospital**: a tela inteira num celular (dia do próximo plantão marcado, "9 plantões em dezembro, 6 feitos") ao lado da folha com "Quem te deve." por hospital e "Quanto sobra.". No celular, um embaixo do outro.
+- Os mesmos hospitais e valores na página inteira: a folha é o estado em que o teste começa (o `conheca.py` confere).
+- Nada de três cartões com ícone, nada de brilho, nenhum depoimento ou número inventado.
+- Ainda aberto: imagem do link nova (mostrar antes de trocar), fala autorizada de um médico que usa, um número que ele aceite mostrar, foto dos dois.
