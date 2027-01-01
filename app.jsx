@@ -5940,6 +5940,8 @@ function App() {
       o.n += 1; o.horas += Number(s.hours || 0); if (s.periodo === "SD") o.sd += 1; if (s.periodo === "SN") o.sn += 1; if (d === 0 || d === 6) o.fds += 1; o.bruto += Number(s.gross || 0); o.liq += net; if (s.recebido) o.rec += net;
     });
     workStats(y, m).byVinculo.forEach((w) => { const v = vinculoMap[w.id]; if (!v || v.tipo !== "mensal") return; by["c" + w.id] = { id: "c" + w.id, nome: v.nome, cor: v.cor, cargo: true, n: w.turnos, horas: w.hours, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", mk), liq: w.net, rec: v.recebidoMonths && v.recebidoMonths[mk] ? w.net : 0 }; });
+    // 01/01/2027 (pedido do João): cargo sem dia no calendário (coordenação, preceptoria, CLT) também é dinheiro do mês: entra só com o salário
+    vinculos.forEach((v) => { if (v.tipo !== "mensal" || by["c" + v.id] || !(v.startMonth <= mk) || !ativoAte(v, mk)) return; const liq = liqMes(v, mk); if (!(liq > 0)) return; by["c" + v.id] = { id: "c" + v.id, nome: v.nome, cor: v.cor, cargo: true, n: 0, horas: 0, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", mk), liq, rec: v.recebidoMonths && v.recebidoMonths[mk] ? liq : 0 }; });
     return Object.values(by).sort((a, b) => a.cargo - b.cargo || b.liq - a.liq);
   };
   // Faturamento bruto pelo mês trabalhado (plantões e vínculos mensais), usado como sugestão na Contabilidade
@@ -15545,17 +15547,17 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
     <>
       {desk ? null : (() => {
         // celular (30/12/2026, folhas aprovadas): um cartão só com o mês: quantos plantões já foram feitos, horas, dias, ganho por hora e o previsto
-        const liqMes = (resumoPc || []).reduce((a, o) => a + o.liq, 0), hMes = (resumoPc || []).reduce((a, o) => a + o.horas, 0), nDias = Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length;
+        const liqMes = (resumoPc || []).reduce((a, o) => a + o.liq, 0), liqH = (resumoPc || []).reduce((a, o) => a + (o.horas > 0 ? o.liq : 0), 0) /* por hora: só de quem tem horas */, hMes = (resumoPc || []).reduce((a, o) => a + o.horas, 0), nDias = Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length;
         const tTot = nPlantoes || allEntries.filter((e) => !e.off).length, tFei = nPlantoes ? nFeitos : feitos.length; // quem só tem cargo fixo: conta os dias de cargo
         const pc = tTot > 0 && mesAtualAg ? (tFei / tTot) * 100 : tTot > 0 ? (dateStr(viewYear, viewMonth, 1) < hojeAg ? 100 : 0) : 0;
         return (
           <section className="card pl-res" id="pl-resumo">
-            <AnelSegmentos total={tTot} feitos={mesAtualAg ? tFei : pc >= 100 ? tTot : 0} size={78} stroke={7}><span className="pl-res-c"><b className="mono">{mesAtualAg ? tFei : tTot}{mesAtualAg && tTot > 0 && <i>/{tTot}</i>}</b><small>{mesAtualAg ? (tFei === 1 ? "feito" : "feitos") : nPlantoes ? (tTot === 1 ? "plantão" : "plantões") : tTot === 1 ? "dia" : "dias"}</small></span></AnelSegmentos>
+            <AnelSegmentos total={tTot} feitos={mesAtualAg ? tFei : pc >= 100 ? tTot : 0} size={78} stroke={7}><span className="pl-res-c"><b className="mono">{mesAtualAg ? tFei : tTot}{mesAtualAg && tTot > 0 && <i>/{tTot}</i>}</b><small>{mesAtualAg ? (tFei === 1 ? "feito" : "feitos") : nPlantoes ? (tTot === 1 ? "plantão" : "plantões") : tTot === 1 ? "turno" : "turnos"}</small></span></AnelSegmentos>
             <div className="pl-res-d">
               <div className="pl-res-n">
                 <span><b className="mono">{totHoras.toFixed(0)}h</b><small>no mês</small></span>
                 <span><b className="mono">{nDias}</b><small>{nDias === 1 ? "dia" : "dias"}</small></span>
-                <span><b className="mono">{hMes > 0 && liqMes > 0 ? fmtRedondo(Math.round(liqMes / hMes)) : "—"}</b><small>por hora</small></span>
+                <span><b className="mono">{hMes > 0 && liqH > 0 ? fmtRedondo(Math.round(liqH / hMes)) : "—"}</b><small>por hora</small></span>
               </div>
               <div className="pl-res-p"><span>Previsto<i> em {MONTHS_PT[viewMonth].toLowerCase()}</i></span><b className="mono">{fmtRedondo(liqMes)}</b></div>
             </div>
@@ -15569,7 +15571,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
         <Kpi label="Horas" value={totHoras.toFixed(0) + "h"} sub={mesAtualAg && totHoras ? `${hFeitas.toFixed(0)}h feitas` : null} />
         <Kpi label="Dias" value={Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length} />
         {desk && (calMostra === "plantoes"
-          ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoPlantao(vinculoMap[e.vinculoId], e, netOf), 0))} sub="o que você recebe, já sem o imposto" />
+          ? <Kpi label="Previsto no mês" value={fmtBRL((resumoPc || []).reduce((a, o) => a + o.liq, 0))} sub="plantões e cargos, já sem o imposto" />
           : <Kpi label="Sobra do mês" value={fmtBRL(Object.values(fluxoDia).reduce((a, f) => a + f.entra - f.sai, 0))} sub="o que entra menos as contas" />)}
       </div>
       <div className="cal-cab pc"><h3>{MONTHS_PT[viewMonth]} de {viewYear}</h3>{feriasMes.length > 0 && <span className="cal-fer-txt"><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</span>}{onFerias && <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>}</div>
@@ -15635,7 +15637,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
           {resumoPc.map((o) => (
             <div className="plh-it" key={o.id} style={{ "--c": o.cor || "#16A34A" }} aria-label={o.nome + ": recebido " + fmtRedondo(o.rec) + " de " + fmtRedondo(o.liq)}>
               <Av cor={o.cor} sigla={siglas[o.cargo ? String(o.id).slice(1) : o.id]} nome={o.nome} p />
-              <span className="plh-t"><b>{o.nome}</b><small>{o.n} {o.cargo ? (o.n === 1 ? "dia" : "dias") : o.n === 1 ? "plantão" : "plantões"} · {fmtHoras(o.horas)}{o.horas > 0 && o.liq > 0 ? " · " + fmtRedondo(Math.round(o.liq / o.horas)) + "/h" : ""}</small></span>
+              <span className="plh-t"><b>{o.nome}</b><small>{o.cargo && !o.n ? "Só o salário" : <>{o.n} {o.cargo ? (o.n === 1 ? "turno" : "turnos") : o.n === 1 ? "plantão" : "plantões"} · {fmtHoras(o.horas)}{o.horas > 0 && o.liq > 0 ? " · " + fmtRedondo(Math.round(o.liq / o.horas)) + "/h" : ""}</>}</small></span>
               <b className="plh-v mono">{fmtRedondo(o.liq)}</b>
               <span className="plh-bar" aria-hidden="true"><i style={{ width: (o.liq > 0 ? Math.min(100, (o.rec / o.liq) * 100) : 0) + "%" }} /></span>
             </div>
