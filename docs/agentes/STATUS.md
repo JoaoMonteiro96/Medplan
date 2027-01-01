@@ -5,6 +5,7 @@ Atualizado em 01/01/2027. Quem mantém: orquestrador (ou a conversa principal), 
 ## 01/01/2027: acabamento, 1ª leva (publicado em 01/01/2027, versão 202701010116, com o ok do João)
 
 - Depois de recusar o redesign, ele escolheu "melhorar o atual aos poucos". Mesmas telas e cores; só alinhamento, espaços vazios e letra que se lê (Hoje, Recebimentos, Contas, Metas, Investimentos e o Início do computador). Detalhes no `CLAUDE.md`.
+- Três roteiros de teste só passam com a data de dezembro (`pratico-dez25.cjs`, que pergunta por "janeiro", e `lancar.cjs`) ou fora do dia 1º (`pagamento-unico.cjs`). Falham igual na versão anterior; com o relógio em dezembro ou no meio do mês, passam. Falta acertar os roteiros.
 - O amigo desenvolvedor está com a versão 202612311132: quando devolver, juntar com esta leva. Passou na simulação, falta o aparelho.
 
 ## 30/12/2026: JCP que demorava a aparecer nos Dividendos (publicado em 30/12/2026, versão 202612301700)
