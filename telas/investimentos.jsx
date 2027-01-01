@@ -1363,7 +1363,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
             <div className="card">
               <div className="card-head"><h3 className="card-title">Distribuição da carteira</h3></div>
               {classes.length === 0 ? <div className="empty-state">Registre seu primeiro lançamento para ver a distribuição.</div> : (
-                <InteractiveDonut data={classes} size={160} stroke={22} centerLabel="total" />
+                <InteractiveDonut data={classes} size={160} stroke={22} centerLabel="total" redondo />
               )}
             </div>
           </div>
