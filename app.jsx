@@ -5940,8 +5940,14 @@ function App() {
       o.n += 1; o.horas += Number(s.hours || 0); if (s.periodo === "SD") o.sd += 1; if (s.periodo === "SN") o.sn += 1; if (d === 0 || d === 6) o.fds += 1; o.bruto += Number(s.gross || 0); o.liq += net; if (s.recebido) o.rec += net;
     });
     workStats(y, m).byVinculo.forEach((w) => { const v = vinculoMap[w.id]; if (!v || v.tipo !== "mensal") return; by["c" + w.id] = { id: "c" + w.id, nome: v.nome, cor: v.cor, cargo: true, n: w.turnos, horas: w.hours, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", mk), liq: w.net, rec: v.recebidoMonths && v.recebidoMonths[mk] ? w.net : 0 }; });
-    // 01/01/2027 (pedido do João): cargo sem dia no calendário (coordenação, preceptoria, CLT) também é dinheiro do mês: entra só com o salário
-    vinculos.forEach((v) => { if (v.tipo !== "mensal" || by["c" + v.id] || !(v.startMonth <= mk) || !ativoAte(v, mk)) return; const liq = liqMes(v, mk); if (!(liq > 0)) return; by["c" + v.id] = { id: "c" + v.id, nome: v.nome, cor: v.cor, cargo: true, n: 0, horas: 0, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", mk), liq, rec: v.recebidoMonths && v.recebidoMonths[mk] ? liq : 0 }; });
+    // 01/01/2027 (pedido do João): cargo sem dia no calendário (coordenação, preceptoria, CLT) também é dinheiro do mês: entra só com o salário.
+    // Vale o salário que CAI neste mês (quem paga 3 meses depois só aparece quando o dinheiro chega), não o do mês trabalhado.
+    vinculos.forEach((v) => {
+      const ck = shiftMonthKey(mk, -(Number(v.prazoMeses) || 0));
+      if (v.tipo !== "mensal" || by["c" + v.id] || !(v.startMonth <= ck) || !ativoAte(v, ck)) return;
+      const liq = liqMes(v, ck), pago = !!(v.recebidoMonths && v.recebidoMonths[ck]); if (!(liq > 0)) return;
+      by["c" + v.id] = { id: "c" + v.id, nome: v.nome, cor: v.cor, cargo: true, n: 0, horas: 0, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", ck), liq, rec: pago ? liq : 0, cai: pago ? "" : dateStr(y, m, clampDay(y, m, v.diaRecebimento || 5)) };
+    });
     return Object.values(by).sort((a, b) => a.cargo - b.cargo || b.liq - a.liq);
   };
   // Faturamento bruto pelo mês trabalhado (plantões e vínculos mensais), usado como sugestão na Contabilidade
@@ -15637,7 +15643,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
           {resumoPc.map((o) => (
             <div className="plh-it" key={o.id} style={{ "--c": o.cor || "#16A34A" }} aria-label={o.nome + ": recebido " + fmtRedondo(o.rec) + " de " + fmtRedondo(o.liq)}>
               <Av cor={o.cor} sigla={siglas[o.cargo ? String(o.id).slice(1) : o.id]} nome={o.nome} p />
-              <span className="plh-t"><b>{o.nome}</b><small>{o.cargo && !o.n ? "Só o salário" : <>{o.n} {o.cargo ? (o.n === 1 ? "turno" : "turnos") : o.n === 1 ? "plantão" : "plantões"} · {fmtHoras(o.horas)}{o.horas > 0 && o.liq > 0 ? " · " + fmtRedondo(Math.round(o.liq / o.horas)) + "/h" : ""}</>}</small></span>
+              <span className="plh-t"><b>{o.nome}</b><small>{o.cargo && !o.n ? "Só o salário" + (o.cai ? (o.cai < todayStr() ? " · era dia " : " · cai dia ") + Number(o.cai.slice(8)) : "") : <>{o.n} {o.cargo ? (o.n === 1 ? "turno" : "turnos") : o.n === 1 ? "plantão" : "plantões"} · {fmtHoras(o.horas)}{o.horas > 0 && o.liq > 0 ? " · " + fmtRedondo(Math.round(o.liq / o.horas)) + "/h" : ""}</>}</small></span>
               <b className="plh-v mono">{fmtRedondo(o.liq)}</b>
               <span className="plh-bar" aria-hidden="true"><i style={{ width: (o.liq > 0 ? Math.min(100, (o.rec / o.liq) * 100) : 0) + "%" }} /></span>
             </div>
