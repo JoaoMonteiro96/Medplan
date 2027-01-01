@@ -444,6 +444,7 @@ O aviso de `history12` duplicado na montagem é antigo e não atrapalha.
 - Marcar escala como "Fiz/Feito".
 - Pergunta "Como sua empresa paga imposto?" na Hoje (26/11/2026): cada lançamento já diz quanto paga de imposto.
 - Cartão do imposto na Hoje ("Separe R$ X para o imposto" / "Imposto do que caiu separado", com "Já separei") (27/11/2026). A caixinha fica só em Impostos.
+- **Mudar o visual ou a estrutura do app (01/01/2027): ele viu 13 opções, não gostou de nenhuma e disse "deixe como ta".** Recusadas: três de estrutura (Hoje enxuta, linha do tempo, painel de quadros); visuais no estilo Kinvo, Plantãozinho, dividendos.me, Uber, Spotify, papel igual ao da /conheca e cores vivas por hospital; e três só de acabamento (siglas em cor cheia, topo liso e linhas no lugar de sombras; a mesma mais compacta; a mesma com letra maior). Os tracinhos dos cartões de "Quem te deve" também ficam. Não propor visual novo sem ele pedir.
 - Enxugar as telas juntando os números do mês num resumo só e mudando gráficos de lugar (proposta de 22/11/2026). Ele quer manter os gráficos onde estão.
 
 ## Supabase (projeto "mediplan-sp")
