@@ -1,6 +1,11 @@
 # Situação do projeto
 
-Atualizado em 30/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+Atualizado em 01/01/2027. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+
+## 01/01/2027: acabamento, 1ª leva (publicado em 01/01/2027, versão 202701010116, com o ok do João)
+
+- Depois de recusar o redesign, ele escolheu "melhorar o atual aos poucos". Mesmas telas e cores; só alinhamento, espaços vazios e letra que se lê (Hoje, Recebimentos, Contas, Metas, Investimentos e o Início do computador). Detalhes no `CLAUDE.md`.
+- O amigo desenvolvedor está com a versão 202612311132: quando devolver, juntar com esta leva. Passou na simulação, falta o aparelho.
 
 ## 30/12/2026: JCP que demorava a aparecer nos Dividendos (publicado em 30/12/2026, versão 202612301700)
 
@@ -138,3 +143,5 @@ Conclusão em `RODADA-2026-12-13.md` (fim do arquivo) e na página privada do Jo
 - 26/12/2026: consertados os 14 graves e a média da retrospectiva, e feita a data de pagamento escrita (dia, mês e até que dia contam) com o grupo "Pagam com atraso" em Quem me deve. Publicado em 26/12/2026, versão 202612261244.
 - 26/12/2026: sete ajustes do João (prazo com lista curta, dia em que fecha a conta, Recebimentos só com o total, Lançar sem contar o ano nem avisar horário repetido, editar plantão com Salvar, hospital salvo sem valor). Publicado em 26/12/2026, versão 202612261508.
 - 26/12/2026: segurar um modelo de lançar para apagar (plantões ficam), calendário do modo Simples só com plantões e aviso que some ao ser jogado para o lado. Publicado em 26/12/2026, versão 202612261508.
+- 31/12/2026: /conheca nova (papel, três datas, Sem o Sallos / Com o Sallos com a tela do calendário e o valor de cada hospital, teste em quatro etapas, "Para quem é e não é") aprovada e publicada em 31/12/2026, junto com o conserto da linha atrasada de Recebimentos no iPhone (versão 202612302320). Aberto: imagem do link nova e dados reais para a página (fala autorizada, número, foto dos dois).
+- 31/12/2026: o que ficou atrasado de meses anteriores continua no topo da Hoje até ser marcado (celular: linha embaixo de "Recebido"; computador: entra em "Ainda falta"). Aprovado e publicado em 31/12/2026, versão 202612311105. 2ª parte no mesmo dia (versão 202612311132): vale para qualquer mês que estiver na tela, e "Quem te deve" aparece também nos meses à frente.

@@ -6,7 +6,8 @@ import base64, hashlib, json, os, re, sys
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 # os nomes daqui não podem ser iguais aos das cores do molde (--v, --lm, --noite, --nevoa, --tinta), senão a cor aponta para ela mesma
-CORES = [("verde", "Verde principal", "#15803D"), ("limao", "Verde-limão (botões e destaques)", "#D4F871"), ("escuro", "Verde-escuro (fundos)", "#052419"), ("fundo", "Fundo cinza-claro", "#F1F5F2"), ("texto", "Texto", "#0F2219")]
+# desde 30/12/2026 o fundo da página é o papel (--papel); o verde do app só aparece nos botões de dentro do teste
+CORES = [("verde", "Verde do app (botões do teste)", "#15803D"), ("limao", "Verde-limão (marca-texto e destaques)", "#D4F871"), ("escuro", "Verde-escuro (bloco escuro e botões)", "#052419"), ("fundo", "Fundo de papel", "#F6F3EA"), ("texto", "Texto", "#0F2219")]
 b64 = lambda p: base64.b64encode(open(os.path.join(RAIZ, p), "rb").read()).decode()
 
 
@@ -37,7 +38,12 @@ def fazer(saida):
     def foto(m):
         imgs[m[1]] = "data:image/webp;base64," + b64(f"conheca/img/{m[1]}.webp")
         return f'data-f="{m[1]}"'
-    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 20, len(imgs)  # telas iguais usam um arquivo só
+    # a tela do calendário (em "Com o Sallos") tem nome próprio, mesmo quando o arquivo é igual ao de uma tela do teste: trocar uma não mexe na outra
+    def agenda(m):
+        imgs["agenda"] = "data:image/webp;base64," + b64(f"conheca/img/{m[2]}.webp")
+        return m[1] + 'data-f="agenda"'
+    s, n = re.subn(r'(<div class="cft"><img )src="img/([\w-]+)\.webp"', agenda, s); assert n == 1, n
+    s = re.sub(r'(?:data-)?src="img/([\w-]+)\.webp"', foto, s); assert len(imgs) == 20, len(imgs)  # a tela do calendário e as telas do teste (telas iguais do teste usam um arquivo só)
     s = re.sub(r'href="/', 'href="https://sallos.com.br/', s)
     fim = '<!-- Daqui para baixo: letras, imagens e o modo de edição. Não precisa mexer. -->\n'
     fim += f'<style id="letras">{letras}</style>\n<script data-ed id="cores" type="application/json">{json.dumps(CORES, ensure_ascii=False)}</script>\n'

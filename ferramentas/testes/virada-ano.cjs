@@ -124,5 +124,16 @@ function dados() {
     await agenda(A, w, q, meses);
     ok(!A.erros.length, q + ': sem erro no console ' + A.erros.join(' | ')); await A.c.close();
   }
+  // 31/12/2026 (print do João): em 31/12, olhando janeiro, o que não caiu em dezembro continua no topo da Hoje
+  for (const w of [412, 1440]) {
+    const A = await abrir('2026-12-31T11:30:00', w), p = A.p, q = 'dez31 olhando janeiro ' + w;
+    await p.click('.month-pill [aria-label="Próximo mês"]'); await p.waitForTimeout(1200);
+    const t = await p.evaluate((desk) => desk ? [...document.querySelectorAll('.hj-fal-t, [data-falta]')].map((x) => x.innerText).join(' ').replace(/\s+/g, ' ') : (document.querySelector('#hoje-ant') || {}).innerText || '', w >= 1100);
+    ok(w >= 1100 ? /atrasado/.test(t) : /de meses anteriores/.test(t), q + ': atrasado de dezembro no topo (' + t.slice(0, 120) + ')');
+    const qd = await p.evaluate(() => !!document.querySelector('.qd-rolo, .qd-c, .qd-lista, [class*="qd-"]'));
+    ok(qd, q + ': "Quem te deve" aparece');
+    await limpo(p, q); await foto(p, w + '-9-dez31-janeiro');
+    ok(!A.erros.length, q + ': sem erro no console ' + A.erros.join(' | ')); await A.c.close();
+  }
   console.log(falhas ? falhas + ' falha(s)' : 'Tudo certo'); await nav.close(); s.fechar(); process.exit(falhas ? 1 : 0);
 })();

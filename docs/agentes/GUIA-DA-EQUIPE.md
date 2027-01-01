@@ -1,6 +1,6 @@
 # Guia da equipe
 
-19 agentes (`.claude/agents/`) e 20 comandos (`.claude/skills/`). O João chama um comando digitando, por exemplo, `/corrigir-bug o total de março está errado`. Os agentes só entram quando um comando ou o pedido precisa deles.
+19 agentes (`.claude/agents/`) e 26 comandos (`.claude/skills/`). O João chama um comando digitando, por exemplo, `/corrigir-bug o total de março está errado`. Os agentes só entram quando um comando ou o pedido precisa deles.
 
 ## Quem faz o quê
 
@@ -50,6 +50,12 @@
 | `/design-movimento` | designer-movimento | Animações. |
 | `/tipografia` | tipografia | Fontes com protótipo. |
 | `/radar-apps` | especialista-apps | Referências de outros apps. |
+| `/melhorar-lp` | conversa principal | Melhora a página de vendas (/conheca) usando os cinco comandos abaixo, com imagens antes de publicar. |
+| `/lp-referencias` | conversa principal (+ especialista-apps) | Olha referências de verdade e propõe três direções diferentes. |
+| `/lp-conversao` | conversa principal (+ diretor-marketing) | Uma oferta, um público, uma ação: ordem das partes, títulos, botões e objeções. |
+| `/lp-rolagem` | conversa principal (+ performance) | Experiência ao rolar: primeira tela forte, cada parte com um papel, sem pesar no celular. |
+| `/lp-animacao` | designer-movimento | Cada movimento nos detalhes: tempo, curva, de onde nasce, resposta ao dedo. |
+| `/lp-critica` | conversa principal (+ frontend, tipografia) | Revisão crítica com nota, "cara de IA" e lista do que consertar. Não muda nada. |
 
 ## Proteções
 

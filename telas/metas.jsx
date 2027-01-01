@@ -46,7 +46,7 @@ function TetoGastos({ monthExpenseItems = [], limits = {}, setLimit, viewYear, v
         </div>
       )}
       <button type="button" className="fz-add tt-cat" aria-expanded={catAberta} onClick={() => setCatAberta(!catAberta)}>
-        <i aria-hidden="true">≡</i><span>Teto por categoria<small>{comLimite.length ? `${comLimite.length} ${comLimite.length === 1 ? "categoria" : "categorias"}${passou.length ? ` · ${passou.length} ${passou.length === 1 ? "passou" : "passaram"} do teto` : ""}` : "nenhuma definida"}</small></span><em aria-hidden="true">›</em>
+        <i aria-hidden="true">≡</i><span>Teto por categoria<small>{comLimite.length ? `${comLimite.length} ${comLimite.length === 1 ? "categoria" : "categorias"}${passou.length ? ` · ${passou.length} ${passou.length === 1 ? "passou" : "passaram"} do teto` : ""}` : "nenhuma definida"}</small></span><em aria-hidden="true"><IconChevronRight size={18} /></em>
       </button>
       {catAberta && (
         <div className="tt-cats">
@@ -315,7 +315,7 @@ function MenosPlantoes({ carteira = 0, gastoMedio = 0, aporteMedio = 0, hospital
       {gasto > 0 && (
         <div className={`mp3-parar ${parar === 0 ? "ja" : ""}`}>
           <span>Rendimento cobre as contas</span>
-          <b>{parar === 0 ? "Já cobre, nesta simulação" : pararData ? <>em {pararData.ano}<small> · se nada mudar</small></> : "—"}</b>
+          <b>{parar === 0 ? "Já cobre, nesta simulação" : pararData ? <>em {pararData.ano}<small>se nada mudar</small></> : "—"}</b>
         </div>
       )}
       <p className="mp3-nota">Simulação. Não é recomendação.</p>
@@ -403,7 +403,7 @@ function GoalsTab({ menosPlantoes = null, onVale = null, valoresPlantao = [], go
             <button type="button" className="mt-row" aria-expanded={ab} onClick={() => { setAberta(ab ? null : g.id); setEditando(null); }}>
               <Ring pct={pct} size={48} stroke={6} color={g.cor}><b style={{ fontSize: 11 }}>{pct.toFixed(0)}%</b></Ring>
               <span className="mt-txt"><b>{g.nome}</b><small>{atual >= g.valorAlvo ? "Meta alcançada" : <>Faltam <span className="mono">{fmtBRL(g.valorAlvo - atual).replace(/,\d\d$/, "")}</span> · {quando(g, atual).replace("alcança em ", "")}</>}</small></span>
-              <span className="mt-chev" aria-hidden="true">›</span>
+              <span className="mt-chev" aria-hidden="true"><IconChevronRight size={18} /></span>
             </button>
             {ab && (
               <div className="mt-body">

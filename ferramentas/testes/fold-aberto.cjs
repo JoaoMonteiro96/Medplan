@@ -32,7 +32,7 @@ const { servidor, abrirApp, sobra } = require('../comum.cjs');
       const r = await p.evaluate(() => {
         const W = innerWidth;
         const meses = [...document.querySelectorAll('.month-pill .mp-open span')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.textContent.trim());
-        const cartoes = [...document.querySelectorAll('.page .card')].filter((c) => c.offsetParent && !c.parentElement.closest('.card') && !c.closest('.bp-linha') && c.getBoundingClientRect().width > W * 0.6).map((c) => Math.round(c.getBoundingClientRect().right));
+        const cartoes = [...document.querySelectorAll('.page .card, .page .hj-resto')].filter((c) => c.offsetParent && !c.parentElement.closest('.card, .hj-resto') && !c.closest('.bp-linha') && c.getBoundingClientRect().width > W * 0.6).map((c) => Math.round(c.getBoundingClientRect().right));
         return { meses, bordas: [...new Set(cartoes)] };
       });
       ok(await sobra(p) <= 1, `${largura} ${a}: a tela sai para o lado`);

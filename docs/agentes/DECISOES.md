@@ -75,3 +75,7 @@ Só decisões que o João tomou de verdade. As recusas também ficam no `CLAUDE.
 | 26/12/2026 | Contar, sem identificar, até que passo a pessoa chega no 1º plantão | João |
 | 26/12/2026 | /conheca objetiva: a dor primeiro, as telas como prova; recusou partes que deslizam ou andam sozinhas | João |
 | 27/12/2026 | Da revisão de 27/12, fazer os nº 1 a 13, 15 a 19 e 22 a 26; os outros (14, 20, 21 e 27 a 36) ficaram sem resposta | João |
+| 31/12/2026 | /conheca nova: menos telas e mais a ideia (papel, três datas, Sem / Com o Sallos); em "Com o Sallos", a tela do calendário com o número de plantões e o valor de cada hospital | João |
+| 31/12/2026 | Dinheiro atrasado de meses anteriores aparece no topo da Hoje em todos os meses até ser marcado como recebido | João |
+| 31/12/2026 | Redesign premium do app recusado (cores, sem vida, mudou demais); o visual atual fica e é melhorado aos poucos, uma tela por vez, com imagem antes | João |
+| 01/01/2027 | Acabamento, 1ª leva, aprovado pelas imagens de antes e agora: "Pode publicar quando os testes terminarem" | João |
