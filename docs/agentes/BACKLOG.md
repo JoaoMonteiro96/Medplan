@@ -48,7 +48,7 @@ Itens antigos da tabela que mudaram, segundo os relatórios de 27/12 e o `CLAUDE
 | 3 | Alta | Política e Termos: e-mail de contato e responsável; advogado revisar | João + privacidade-lgpd | esperando o João (R13 d3) |
 | 4 | Média | Plano da assinatura: teste grátis, meio de pagamento, anual, devolução, tolerância (números só no privado) | negocio + especialista-apps + privacidade-lgpd | esperando decisões do João (R13 d1 a d5) |
 | 5 | Média | Instagram | diretor-marketing | rascunho de 30 dias pronto (`docs/marketing/detalhes-2026-12-12.md`); esperando o João criar o perfil |
-| 6 | Baixa | Lojas (App Store e Google Play) | gestor-release | futuro; lista em `docs/publicacao/detalhes-2026-12-12.md` (F) |
+| 6 | Baixa | Lojas (App Store e Google Play) | gestor-release | João vai abrir a conta pessoal do Google (01/01/2027); Apple só quando o app estiver quase pronto; falta preparar o pacote e a ficha: lista em `docs/publicacao/detalhes-2026-12-12.md` (F) |
 | 7 | Alta | Painel do Supabase: rodar o bloco "Proteções de 12/12/2026", segredo do relatório de uso no Vault, remetente de e-mail próprio e modelos em português | João | bloco rodado (conferido por fora em 13/12); falta o segredo do relatório no Vault e o remetente de e-mail |
 | 8 | Alta | Excluir conta: apagar todas as notas (não só as primeiras 1000) | frontend + testador | não verificado nesta rodada; o aviso de falha já existe |
 | 9 | Alta | Fechar `resumo_uso` para quem é de fora | auditor + analista-dados + João | falta o segredo no Vault (item 7) |
