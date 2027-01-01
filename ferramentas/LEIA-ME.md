@@ -41,3 +41,7 @@ As fotos de celular da página (`conheca/img/cel-*.jpg`) têm 780 × 1688 (tela 
 `python3 ferramentas/relatorio/relatorio.py` busca os totais na função `resumo_uso` do Supabase (só números somados, com a chave pública do app) e gera `ferramentas/saida/relatorio-uso-AAAA-MM-DD.pdf`. Com `--exemplo`, usa números inventados para conferir o visual. Precisa do Python com `reportlab`; as fontes ficam em `ferramentas/relatorio/fontes/`.
 
 Uma tarefa agendada do Claude roda isso a cada 3 dias, no ambiente "medplan" (o único que libera o endereço do Supabase), e manda o PDF para o João.
+
+## Imagens da loja do Google
+
+`node ferramentas/loja/capturar.cjs` (telas com o médico inventado de `paginas/guia-dados.cjs`) e depois `node ferramentas/loja/montar.cjs` (grava `ferramentas/loja/imagens/`). Os textos da loja ficam em `docs/publicacao/loja-google.md`.
