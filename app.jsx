@@ -11942,6 +11942,7 @@ span.pl-pt{cursor:default}
 :root .app .mt-chev{display:grid;place-items:center;font-size:0}
 /* Hoje: o fim da tela num cartão só, com as linhas no mesmo desenho */
 .hj-resto:empty{display:none}
+:root .app .hj-resto:not(:has(>:not(:empty))){display:none}
 :root .app .hj-resto{background:var(--surface);border:1px solid var(--hair,var(--border));border-radius:22px;box-shadow:var(--sombra);padding:4px 18px;margin-bottom:12px}
 :root .app :is(#hoje-novo,.dh2-esq) .hj-resto>*{margin:0;border-radius:0}
 :root .app :is(#hoje-novo,.dh2-esq) .hj-resto>*+*{border-top:1px solid var(--hair,var(--border))}
@@ -11968,6 +11969,7 @@ span.pl-pt{cursor:default}
 :root .app .desk .hj-resto{margin:16px 0 0;padding:6px 24px}
 :root[data-theme="dark"] .app .hj-resto .cv-ic{color:#6EE7B7}
 .hj-resto .ins-lista{display:grid;gap:8px}
+:root:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .cv-hoje{background:none;border:0;box-shadow:none;border-radius:0;margin:0;padding:14px 0}
 /* Seu dia: a linha que liga os itens termina no último */
 :root .app .sd-l::before{display:none}
 :root .app .sd-ev:not(:last-child)::before{content:"";position:absolute;left:19px;top:54px;bottom:-6px;width:2px;border-radius:1px;background:var(--hair,var(--border))}

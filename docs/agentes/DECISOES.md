@@ -78,3 +78,4 @@ Só decisões que o João tomou de verdade. As recusas também ficam no `CLAUDE.
 | 31/12/2026 | /conheca nova: menos telas e mais a ideia (papel, três datas, Sem / Com o Sallos); em "Com o Sallos", a tela do calendário com o número de plantões e o valor de cada hospital | João |
 | 31/12/2026 | Dinheiro atrasado de meses anteriores aparece no topo da Hoje em todos os meses até ser marcado como recebido | João |
 | 31/12/2026 | Redesign premium do app recusado (cores, sem vida, mudou demais); o visual atual fica e é melhorado aos poucos, uma tela por vez, com imagem antes | João |
+| 01/01/2027 | Acabamento, 1ª leva, aprovado pelas imagens de antes e agora: "Pode publicar quando os testes terminarem" | João |

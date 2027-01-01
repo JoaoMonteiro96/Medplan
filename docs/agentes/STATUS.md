@@ -1,6 +1,11 @@
 # Situação do projeto
 
-Atualizado em 30/12/2026. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+Atualizado em 01/01/2027. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+
+## 01/01/2027: acabamento, 1ª leva (publicado em 01/01/2027, versão 202701010116, com o ok do João)
+
+- Depois de recusar o redesign, ele escolheu "melhorar o atual aos poucos". Mesmas telas e cores; só alinhamento, espaços vazios e letra que se lê (Hoje, Recebimentos, Contas, Metas, Investimentos e o Início do computador). Detalhes no `CLAUDE.md`.
+- O amigo desenvolvedor está com a versão 202612311132: quando devolver, juntar com esta leva. Passou na simulação, falta o aparelho.
 
 ## 30/12/2026: JCP que demorava a aparecer nos Dividendos (publicado em 30/12/2026, versão 202612301700)
 
