@@ -8,6 +8,8 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 # os nomes daqui não podem ser iguais aos das cores do molde (--v, --lm, --noite, --nevoa, --tinta), senão a cor aponta para ela mesma
 # desde 30/12/2026 o fundo da página é o papel (--papel); o verde do app só aparece nos botões de dentro do teste
 CORES = [("verde", "Verde do app (botões do teste)", "#15803D"), ("limao", "Verde-limão (marca-texto e destaques)", "#D4F871"), ("escuro", "Verde-escuro (bloco escuro e botões)", "#052419"), ("fundo", "Fundo de papel", "#F6F3EA"), ("texto", "Texto", "#0F2219")]
+if 'id="cena"' not in open(os.path.join(RAIZ, "conheca/index.html"), encoding="utf-8").read():
+    sys.exit("O rascunho editável foi feito para a página antiga (até 01/01/2027). A página nova ainda não tem esse arquivo.")
 b64 = lambda p: base64.b64encode(open(os.path.join(RAIZ, p), "rb").read()).decode()
 
 

@@ -3,6 +3,9 @@
 # Página refeita em 30 e 31/12/2026: papel como fundo, um bloco escuro só (partes 4 e 5) e um celular só (o do teste).
 # Os títulos das partes ficam no molde; aqui ficam as listas: o mês de exemplo, as datas, a cena sem/com, o teste, o resto citado, as falas e as perguntas.
 import datetime, hashlib, html, json, os, sys
+# Desde 01/01/2027 a página no ar é a de ferramentas/paginas/conheca-nova/. Este gerador é da página antiga e não pode gravar por cima.
+if os.path.abspath(sys.argv[2]) == os.path.abspath("conheca/index.html"):
+    sys.exit("Esta é a página antiga. A que está no ar se monta com: python3 ferramentas/paginas/conheca-nova/montar.py")
 e = lambda x: html.escape(x, quote=False)
 
 # O botão abre o app já em "Criar conta" (26/12/2026: com "/" quem é novo caía na tela de Entrar). "Entrar", no topo, continua em "/".
