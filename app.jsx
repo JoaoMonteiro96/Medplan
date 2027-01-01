@@ -8601,8 +8601,8 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .hj-tk-per { font-weight: 700; color: var(--text); margin-right: 2px; }
         .seg2.seg-per { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .seg-per button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: nowrap; } .seg-per button small { font-size: 11px; font-weight: 500; opacity: .75; }
         .preset-btn.on { background: #16A34A; color: #fff; border-color: #16A34A; } .preset-row { flex-wrap: wrap; } .preset-row .preset-btn { white-space: nowrap; }
-        /* patrimônio do Resumo: só para ver (sem efeito de toque, sem animação, números sem cara de botão) */
-        .pat-estatico, .pat-estatico * { -webkit-tap-highlight-color: transparent; } .pat-estatico .pat-bars { pointer-events: none; user-select: none; }
+        /* patrimônio do Resumo: tocar num mês mostra como ele foi (01/01/2027) */
+        .pat-estatico, .pat-estatico * { -webkit-tap-highlight-color: transparent; } .pat-estatico .pat-bars { user-select: none; }
         .pat-estatico .pat-cmp-i { cursor: default; } .pat-estatico .pat-cmp-i span i { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--c); }
         .total-line .total-sub { color: var(--text-dim); font-size: 13px; }
         .pat-card .pat-d span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } /* o texto do mês tocado não muda a altura do cartão (o gráfico não pula) */
@@ -10050,12 +10050,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .pat-yl { position: relative; width: 52px; height: 170px; flex-shrink: 0; }
         .pat-yl span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .pat-plot { position: relative; flex: 1; min-width: 0; }
-        .pat-bal { position: absolute; transform: translate(-50%, -100%); background: var(--text); color: var(--surface); border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; white-space: nowrap; pointer-events: none; z-index: 2; box-shadow: 0 8px 20px -8px rgba(0,0,0,.35); }
-        .pat-bal b { font-size: 13px; font-weight: 700; } .pat-bal small { font-size: 11px; opacity: .75; }
-        @media (hover: hover) and (pointer: fine) {
-          .pat-estatico .pat-bars { pointer-events: auto; }
-          .pat-hit { cursor: pointer; } .pat-hit:hover { fill: var(--text); fill-opacity: .04; }
-        }
+        @media (hover: hover) and (pointer: fine) { .pat-hit button:hover { background: rgba(100,116,139,.07); border-radius: 8px; } }
         @media (max-width: 480px) { .pat-yl { width: 44px; } .pat-yl span { right: 6px; font-size: 11px; } }
         /* Análise completa: indicadores do plano Pro (29/11/2026) */
         .anl-ind { padding: 18px; }
@@ -11449,7 +11444,7 @@ button.sd-ev{cursor:pointer}
 .qd-hj{margin:6px 0 2px}
 :root .app .qd-hj .hj-sec{margin:14px 4px 0}
 :root .app .qd-hj .hj-sec h3,:root .app #hoje-blocos .hj-sec h3{font:700 17px/1.2 Manrope,sans-serif;letter-spacing:-.02em}
-.qd-rolo{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;margin:0 -16px;padding:12px 16px 16px;scrollbar-width:none}
+.qd-rolo{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:16px;margin:0 -16px;padding:12px 16px 16px;scrollbar-width:none}
 .qd-rolo::-webkit-scrollbar{display:none}
 .qd-c{flex:none;width:168px;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--hair,var(--border));border-radius:20px;padding:14px;box-shadow:var(--sombra)}
 .qd-c-h{display:flex;align-items:center;gap:9px;min-width:0;min-height:34px}
@@ -11980,6 +11975,19 @@ span.pl-pt{cursor:default}
 :root .app .dprox>div:has(.dprox-ok):hover .dprox-v,:root .app .dprox>div:has(.dprox-ok:focus-visible) .dprox-v{visibility:hidden}
 :root .app .dprox-ok.in:hover{background:#16A34A}:root .app .dprox-ok.out:hover{background:#0F1A16}
 }
+/* mês tocado no gráfico do patrimônio */
+:root:root .app .pat-mes{margin:10px 0 8px;padding:12px 14px 8px;background:var(--surface-2);border-radius:16px;animation:pmAbre .22s ease both}
+@keyframes pmAbre{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){:root:root .app .pat-mes{animation:none}}
+.pat-mes .pm-h{display:flex;align-items:flex-start;gap:8px}.pat-mes .pm-h>span{flex:1;min-width:0}
+.pat-mes .pm-h b{display:block;font-size:15px;font-weight:600;color:var(--text)}.pat-mes .pm-h small{display:block;font-size:13px;font-weight:500;color:var(--text-dim);margin-top:1px}
+.pat-mes .pm-h strong{text-align:right;font-size:16px;font-weight:700;color:var(--text);white-space:nowrap}.pat-mes .pm-h strong small{color:inherit;font-weight:600}
+.pat-mes strong.up{color:var(--verde-t)}.pat-mes strong.down{color:#B91C1C}:root[data-theme="dark"] .pat-mes strong.down{color:#F87171}
+.pat-mes .pm-x{flex:none;width:40px;height:40px;margin:-8px -10px 0 -4px;border:0;background:none;color:var(--text-dim);display:grid;place-items:center;cursor:pointer}
+.pat-mes dl{margin:8px 0 0}.pat-mes dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--hair,var(--border));font-size:14px}
+.pat-mes dt{color:var(--text-dim)}.pat-mes dd{margin:0;font-weight:600;color:var(--text);white-space:nowrap}
+.app .pat-xl span.on{color:var(--text);font-weight:700}
+@media (min-width:900px){.pat-mes dl{display:flex;border-top:1px solid var(--hair,var(--border))}.pat-mes dl>div{flex:1;flex-direction:column;gap:2px;border:0;padding:10px 0 6px}.pat-mes dd{font-size:15px}}
 /* ===== E-FIM ===== */
 `}</style>
 

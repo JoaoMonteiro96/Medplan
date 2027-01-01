@@ -165,8 +165,27 @@ function DvPapelMes({ lista = [], meses = [], hoje, abrir }) {
   );
 }
 
-// patrimônio: só visualização (sem toque nos meses, a pedido do João em 28/11/2026); mostra sempre o mês atual
-function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBought = null, totalSold = 0, resumo = null, modo = "", cot = null, dia = null }) {
+// 01/01/2027 (pedido do João): tocar num mês do patrimônio mostra como foi aquele mês: com quanto começou, o que entrou e saiu,
+// quanto rendeu (sem contar o dinheiro novo, mesma conta da tabela da Evolução) e com quanto terminou.
+// "ini" e "fim" são o primeiro dia do pedaço e o do último retrato dele; no 1M cada barra é um dia.
+function contaDoMes(serie, investments, ini, fim, cot) {
+  const no = serie.filter((x) => x.d >= ini && x.d <= fim); if (!no.length) return null;
+  const b = no[no.length - 1], ant = [...serie].reverse().find((x) => x.d < ini) || null;
+  const custo = (x) => (x.b != null ? x.b - (x.s || 0) : x.v), velhos = diasAntigos(investments);
+  const reais = no.filter((x) => !x.est), a = ant && !ant.est ? ant : reais[0];
+  const seq = a === ant ? [ant, ...reais] : reais;
+  let rendeu = null, pct = null, pronto = 0;
+  if (seq.length > 1) {
+    let f = 1; rendeu = 0;
+    seq.forEach((x, k) => { if (!k) return; const q = seq[k - 1], pr = prontoEntre(q, x, velhos, custo), g = x.v - q.v - (custo(x) - custo(q)) - pr; pronto += pr; rendeu += g; const r = q.v > 0 ? 1 + g / q.v : 1; if (r > 0) f *= r; });
+    pct = (f - 1) * 100; if (pct * rendeu < 0) pct = a.v > 0 ? (rendeu / a.v) * 100 : 0; // R$ e % nunca com sinais trocados
+  }
+  let entrou, saiu;
+  if (a === ant && b.b != null && a.b != null) { entrou = b.b - a.b + pronto; saiu = (b.s || 0) - (a.s || 0); if (entrou < 0) { saiu -= entrou; entrou = 0; } }
+  else { entrou = 0; saiu = 0; investments.forEach((i) => { if (!i.date || i.tipo === "ajuste" || i.date < ini || i.date > fim) return; const v = valorInvBRL(i, cot); if (v < 0 || i.tipo === "venda") saiu += Math.abs(v); else entrou += v; }); }
+  return { comeco: ant ? ant.v : null, entrou, saiu, rendeu, pct, fim: b.v, est: !!b.est, desde: rendeu !== null && a !== ant ? a.d : "" };
+}
+function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBought = null, totalSold = 0, resumo = null, modo = "", cot = null, dia = null, proventos = [] }) {
   const comparar = modo === "comparar"; // aba Evolução: curvas da carteira e dos índices que a pessoa tocar
   const [faixa, setFaixa] = useState("6M");
   const [ativo, setAtivo] = useState(null);
@@ -249,7 +268,7 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const pctEixo = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
   const datasX = (() => { const q = 4, out = []; for (let j = 0; j < q; j++) { const t = t0 + ((t1 - t0) * (j + 0.5)) / q; const d = new Date(t); out.push({ l: ((j + 0.5) / q) * 100, t: t1 - t0 < 130 * 864e5 ? d.getDate() + " " + (MONTHS_ABBR_PT[d.getMonth()] || "").slice(0, 3).toLowerCase() : (MONTHS_ABBR_PT[d.getMonth()] || "").slice(0, 3) + "/" + String(d.getFullYear()).slice(2) }); } return out; })();
   const jAt = ativo !== null && ativo < n ? ativo : n - 1;
-  const i = comparar ? Math.min(jAt, pts.length - 1) : buckets[Math.min(jAt, nB - 1)];
+  const i = comparar ? Math.min(jAt, pts.length - 1) : buckets[nB - 1]; // no patrimônio o topo é sempre o de hoje; o mês tocado aparece embaixo do gráfico
   const j0 = comparar ? -1 : Math.min(jAt, nB - 1);
   const primeiro = pts[0].v, atual = pts[i];
   const fluxoI = custo(atual) - custo(pIni), dif = (atual.v - primeiro) - fluxoI, sobe = dif >= 0;
@@ -277,6 +296,10 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
   const passo = apertoX >= 2 && passoBase === 1 ? 2 : passoBase;
   const temPerda = buckets.some((k) => pts[k].v < custo(pts[k]) - 0.5);
   const dataTxt = (d) => { const [yy, mm, dd] = d.split("-").map(Number); return d === hoje ? "hoje" : `${dd} de ${MONTHS_ABBR_PT[mm - 1].toLowerCase()}. de ${yy}`; };
+  const mesTxt = (d) => MONTHS_PT[Number(d.slice(5, 7)) - 1] + " de " + d.slice(0, 4);
+  const mesD = !comparar && ativo !== null ? pts[buckets[j0]].d : "";
+  const doMes = mesD ? contaDoMes(serie, investments, faixa === "1M" ? mesD : mesD.slice(0, 7) + "-01", mesD, cot) : null;
+  const divMes = mesD ? proventos.filter((x) => x && !x.estimado && x.pag <= hoje && (faixa === "1M" ? x.pag === mesD : x.pag.slice(0, 7) === mesD.slice(0, 7))).reduce((a, x) => a + x.liquido, 0) : 0;
   const corCart = rent[rent.length - 1] >= 0 ? "#16A34A" : "#DC2626";
   const rotPct = (v) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1).replace(".", ",") + "%";
   return (
@@ -290,12 +313,12 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         <div className="pat-top">
         <span className="pat-l">Patrimônio investido</span>
         <div className="pat-v mono">{comCentavos(fmtBRL(atual.v))}</div>
-        {ativo !== null || !resumo ? <div className={`pat-d ${Math.abs(pct) < 0.05 ? "zero" : sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+" : "−") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{ativo !== null ? dataTxt(atual.d) + (atual.est ? " · valor aplicado" : "") : { "1M": "de variação no último mês", "6M": "de variação em 6 meses", "1A": "de variação em 12 meses", Tudo: "de variação desde o começo" }[faixa]}</span></div>
+        {!resumo ? <div className={`pat-d ${Math.abs(pct) < 0.05 ? "zero" : sobe ? "up" : "down"}`}><b className="mono">{(sobe ? "+" : "−") + fmtBRL(Math.abs(dif))} ({(pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(2).replace(".", ",")}%)</b><span>{{ "1M": "de variação no último mês", "6M": "de variação em 6 meses", "1A": "de variação em 12 meses", Tudo: "de variação desde o começo" }[faixa]}</span></div>
         : <div className="pat-um" id="pat-um">
             <div className={`pat-d ${resumo.ganho >= 0 ? "up" : "down"}`}><b className="mono">{(resumo.ganho >= 0 ? "+" : "−") + fmtBRL(Math.abs(resumo.ganho))} ({(resumo.pct >= 0 ? "+" : "−") + Math.abs(resumo.pct).toFixed(2).replace(".", ",")}%)</b><span>Ganho desde a compra</span></div>
             {dia && <div className={`pat-d pat-dia ${Math.abs(dia.pct) < 0.005 ? "zero" : dia.v >= 0 ? "up" : "down"}`} id="pat-dia"><b className="mono">{(dia.v >= 0 ? "+" : "−") + fmtBRL(Math.abs(dia.v))} ({(dia.pct >= 0 ? "+" : "−") + Math.abs(dia.pct).toFixed(2).replace(".", ",")}%)</b><span>{dia.rot}</span></div>}
           </div>}
-        {resumo && <div className="pat-res"><span><i className="ap" />Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span>{ativo === null && <span><i className={resumo.ganho >= 0 ? "gn" : "pd"} />{resumo.ganho >= 0 ? "Ganho" : "Perda"}</span>}{ativo !== null && <span><i className={resumo.ganho >= 0 ? "gn" : "pd"} />Ganho desde a compra <b className={`mono ${resumo.ganho >= 0 ? "up" : "down"}`}>{(resumo.ganho >= 0 ? "+ " : "− ") + fmtBRL(Math.abs(resumo.ganho))}</b></span>}</div>}
+        {resumo && <div className="pat-res"><span><i className="ap" />Aplicado <b className="mono">{fmtBRL(resumo.custo)}</b></span><span><i className={resumo.ganho >= 0 ? "gn" : "pd"} />{resumo.ganho >= 0 ? "Ganho" : "Perda"}</span></div>}
       </div>
       </>)}
       {comparar ? (
@@ -320,7 +343,6 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
         <div className="pat-plot">
         <svg viewBox={`0 0 ${W} ${H}`} width="100%" preserveAspectRatio="none" height="170" style={{ display: "block" }} role="img" aria-label={pctMode ? "Patrimônio mês a mês com o rendimento da carteira e dos índices" : "Patrimônio mês a mês: aplicado e ganho"}>
           {guias.map((g, k) => <line key={k} x1="0" x2={W} y1={Y(g)} y2={Y(g)} className="pat-guia" vectorEffect="non-scaling-stroke" />)}
-          {!comparar && buckets.map((k, j) => <rect key={"h" + k} x={j * bw} y="0" width={bw} height={H} fill="transparent" className="pat-hit" data-hit={pts[k].d} onClick={() => setAtivo(ativo === j ? null : j)} />)}
           {pctMode && <g className="revela" key={"c" + faixa + sel.join()}>
             <line x1="0" x2={W} y1={YQ(0)} y2={YQ(0)} stroke="var(--text-dim)" strokeOpacity=".35" vectorEffect="non-scaling-stroke" />
             {series.map((x) => <path key={x.k} d={curvaB(x.v)} fill="none" stroke={x.cor} strokeWidth="2.2" strokeDasharray="6 4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" data-bench-linha={x.k} />)}
@@ -342,11 +364,27 @@ function PatrimonioCard({ hist = [], investments = [], totalValue = 0, totalBoug
           );
         })}</div>
         {pctMode && <div className="pat-pontos" aria-hidden="true">{[{ k: "voce", cor: corCart, v: rent }, ...series].map((x) => buckets.map((k, j) => <i key={x.k + j} className={j === j0 ? "on" : ""} style={{ left: `${(cx(j) / W) * 100}%`, top: `${(YQ(x.v[k]) / H) * 170}px`, background: x.cor }} />))}</div>}
-        {!comparar && ativo !== null && (() => { const x = pts[buckets[j0]]; return <div className="pat-bal" style={{ left: `${(cx(j0) / W) * 100}%`, top: Math.max(0, (Y(Math.max(x.v, custo(x))) / H) * 170 - 8) + "px" }}><b className="mono">{fmtBRL(x.v)}</b><small>{rotX(x.d)}{x.v - custo(x) >= 0.5 ? " · ganho " + curto(x.v - custo(x)) : x.v - custo(x) <= -0.5 ? " · perda " + curto(custo(x) - x.v) : ""}</small></div>; })()}
+        <div className="pat-hit">{buckets.map((k, j) => <button key={pts[k].d} type="button" data-hit={pts[k].d} aria-pressed={ativo === j} aria-label={"Ver " + (faixa === "1M" ? dataTxt(pts[k].d) : mesTxt(pts[k].d))} onClick={() => setAtivo(ativo === j ? null : j)} />)}</div>
         <div className="pat-xl" aria-hidden="true" ref={xlRef}>{buckets.map((k, j) => <span key={k} className={j === j0 && ativo !== null ? "on" : j === j0 ? "fim" : ""}>{j % passo === (nB - 1) % passo ? rotX(pts[k].d) : ""}</span>)}</div>
         </div>
       </div>
       )}
+      {doMes && <div className="pat-mes" id="pat-mes" key={mesD}>
+        <div className="pm-h">
+          <span><b>{faixa === "1M" ? (mesD === hoje ? "Hoje" : dataTxt(mesD)) : mesTxt(mesD)}</b>
+            {doMes.rendeu === null ? <small>{doMes.est ? "Antes de o app acompanhar" : "Sem dias suficientes"}</small>
+              : <small>{(doMes.rendeu < -0.005 ? "Perdeu" : "Rendeu") + (faixa === "1M" ? "" : doMes.desde ? " desde " + doMes.desde.slice(8, 10) + "/" + doMes.desde.slice(5, 7) : mesD === hoje ? " até hoje" : " no mês")}</small>}</span>
+          {doMes.rendeu !== null && <strong className={`mono ${Math.abs(doMes.rendeu) < 0.005 ? "" : doMes.rendeu > 0 ? "up" : "down"}`}>{(doMes.rendeu < -0.005 ? "−" : "+") + fmtBRL(Math.abs(doMes.rendeu))}<small>{(doMes.pct < -0.005 ? "−" : "+") + Math.abs(doMes.pct).toFixed(2).replace(".", ",")}%</small></strong>}
+          <button type="button" className="pm-x" aria-label="Fechar o mês" onClick={() => setAtivo(null)}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        </div>
+        <dl>
+          {doMes.comeco !== null && <div><dt>Começou com</dt><dd className="mono">{fmtBRL(doMes.comeco)}</dd></div>}
+          {doMes.entrou > 0.5 && <div><dt>Entrou na carteira</dt><dd className="mono">+ {fmtBRL(doMes.entrou)}</dd></div>}
+          {doMes.saiu > 0.5 && <div><dt>Saiu da carteira</dt><dd className="mono">− {fmtBRL(doMes.saiu)}</dd></div>}
+          <div><dt>{mesD === hoje ? "Hoje está com" : "Terminou com"}</dt><dd className="mono">{fmtBRL(doMes.fim)}</dd></div>
+          {divMes > 0 && <div className="dv"><dt>Dividendos que caíram</dt><dd className="mono">{fmtBRL(divMes)}</dd></div>}
+        </dl>
+      </div>}
       {!pctMode && (!resumo || temPerda) && <div className="pat-leg"><span><i className="ap" />Aplicado</span><span><i className="gn" />Ganho</span>{temPerda && <span><i className="pd" />Perda</span>}</div>}
       <div className="pat-f" role="tablist">{["1M", "6M", "1A", "Tudo"].map((f) => <button key={f} type="button" role="tab" aria-selected={faixa === f} className={faixa === f ? "on" : ""} onClick={() => { setFaixa(f); setAtivo(null); }}>{f}</button>)}</div>
       {comparar && (
@@ -1212,7 +1250,7 @@ function InvestmentsTab({ investments, portfolio, cotacoes, addInvestment, remov
       {cel && <div className="subtabs-row inv-abas-topo">{abasEl}</div>}
       {desk && abasRow}
       <div className={"bp-linha" + (cel ? " com-novo" : "")}><BuscaPapel positions={positions} onAbrir={setAnalise} /><EyeBtn solto on={discreto} toggle={() => setDiscreto(!discreto)} />{cel && <button type="button" className="inv-novo-cel" id="inv-novo" aria-label={showForm ? "Fechar" : "Novo investimento"} onClick={() => { if (showForm) setShowForm(false); else abrirNovo(); }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">{showForm ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M12 5v14M5 12h14" />}</svg><span>{showForm ? "Fechar" : <>Novo<i className="so-leitor"> investimento</i></>}</span></button>}</div>
-      {positions.length > 0 && (!cel || (tab !== "ativos" && tab !== "dividendos")) && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} dia={diaItens.length ? { v: diaVar, pct: diaPct, rot: diaRot } : null} />}
+      {positions.length > 0 && (!cel || (tab !== "ativos" && tab !== "dividendos")) && <PatrimonioCard cot={cotacoes} hist={Array.isArray(cotacoes.__hist) ? cotacoes.__hist : []} investments={investments} totalValue={totalValue} totalBought={totalBought} totalSold={totalSold} resumo={{ custo: totalCost, ganho: profit, pct: profitPct }} dia={diaItens.length ? { v: diaVar, pct: diaPct, rot: diaRot } : null} proventos={proventos} />}
 
       {!cel && !desk && abasRow}
 
