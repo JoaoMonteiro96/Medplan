@@ -7,7 +7,7 @@ const PROIBIDO = /Plano Pro|App Store|Google Play|tempo real|assinatura|mensalid
 (async () => {
   const s = fora ? { url: fora, fechar() {} } : await servidor(), u = s.url.replace(/\/?$/, "/") + "conheca/", b = await chromium.launch(); let falhas = 0;
   const ok = (c, t) => { if (!c) falhas++; console.log((c ? "OK     " : "FALHOU ") + t); };
-  await Promise.all((so.length ? so : [344, 390, 707, 1024, 1440]).map(async (w) => {
+  await Promise.all((so.length ? so : [344, 390, 707, 768, 1440]).map(async (w) => {
     const c = await b.newContext({ viewport: { width: w, height: w < 700 ? 780 : 900 }, hasTouch: w < 700, isMobile: w < 700, serviceWorkers: "block" }), p = await c.newPage(), er = [];
     p.on("pageerror", (e) => er.push(e.message)); p.on("response", (r) => { if (r.status() >= 400) er.push(r.status() + " " + r.url()); });
     await p.goto(u); await p.waitForTimeout(1500);
@@ -22,6 +22,8 @@ const PROIBIDO = /Plano Pro|App Store|Google Play|tempo real|assinatura|mensalid
     ok(!PROIBIDO.test(f.txt) && /Gratuito na fase de testes/.test(f.txt) && /Não é recomendação de investimento/.test(f.txt), `${w}: sem promessa nem preço ${(f.txt.match(PROIBIDO) || [""])[0]}`);
     if (w < 700) { const lx = []; for (let i = 0; i < 3; i++) { await p.evaluate((i) => { document.querySelector("#tmt").scrollIntoView({ block: "start", behavior: "instant" }); document.querySelectorAll("#tmt button")[i].click(); }, i); await p.waitForTimeout(700); lx.push(await p.evaluate(() => scrollX)); }
       ok(lx.every((x) => x === 0), `${w}: as três telas trocam no lugar`); }
+    else { const r = await p.evaluate(async () => { const t = document.querySelector("#tri"), v = []; t.scrollIntoView({ block: "center", behavior: "instant" }); for (const b of document.querySelectorAll("#pt button")) { b.click(); await new Promise((f) => setTimeout(f, 600)); v.push(document.querySelector("#cap .on h2").textContent + document.querySelectorAll(".pal .ph .v").length); } return { telas: t.offsetHeight / innerHeight, v: v.join() }; });
+      ok(r.telas < 1.3 && r.v === "Sua escala.1,Quem tá te devendo.1,Suas contas.1", `${w}: as três telas trocam no lugar e não prendem a rolagem ${JSON.stringify(r)}`); }
     const q = await p.evaluate(() => { const d = [...document.querySelectorAll(".faq details")]; d.forEach((x) => (x.open = true)); return d.length + "|" + d.filter((x) => x.querySelector("p").offsetHeight > 15).length; }); ok(q === "6|6", `${w}: seis perguntas com resposta (${q})`);
     ok(!er.length, `${w}: sem erro ${er}`); await c.close();
   }));
