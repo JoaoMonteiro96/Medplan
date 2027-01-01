@@ -1,5 +1,7 @@
 # Redesign premium: protótipo (31/12/2026)
 
+**Recusado pelo João em 31/12/2026** (as cores, ficou sem vida, mudou demais). Não usar como base. Ele quer o visual atual melhorado aos poucos.
+
 Pedido do João (texto "Redesign premium da interface do Sallos"). É só a frente, com dados inventados: não é o app e não está no ar.
 
 - `python3 monta.py` gera `saida/index.html` (um arquivo só); `NODE_PATH=$(npm root -g) node teste.cjs` confere toque, larguras de 344 a 1440, movimento reduzido e celular lento.
