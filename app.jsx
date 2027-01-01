@@ -1296,7 +1296,7 @@ if (typeof window !== "undefined") {
 }
 const versaoApp = () => { const sc = typeof document !== "undefined" && document.querySelector('script[src*="app.js?v="]'); const m = sc && /v=(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/.exec(sc.getAttribute("src")); return m ? { v: m.slice(1).join(""), txt: `${m[3]}/${m[2]}/${m[1]} ${m[4]}h${m[5]}` } : { v: "", txt: "desconhecida" }; };
 // valor curto para eixos: R$ 12 mil, R$ 1,2 mi
-const fmtEixo = (v) => { if (DISCRETO) return "••"; const a = Math.abs(v), s = v < 0 ? "−" : ""; if (a >= 1e6) return s + "R$ " + (a / 1e6).toFixed(1).replace(".", ",").replace(",0", "") + " mi"; if (a >= 1e3) return s + "R$ " + Math.round(a / 1e3) + " mil"; return s + "R$ " + Math.round(a); };
+const fmtEixo = (v) => { if (DISCRETO) return "••"; const a = Math.abs(v), s = v < 0 ? "−" : ""; if (a >= 1e6) return s + "R$ " + (a / 1e6).toFixed(1).replace(".", ",").replace(",0", "") + " mi"; if (a >= 1e3 && a < 1e4 && a % 1000 && a % 100 === 0) return s + "R$ " + (a / 1e3).toFixed(1).replace(".", ",") + " mil"; if (a >= 1e3) return s + "R$ " + Math.round(a / 1e3) + " mil"; return s + "R$ " + Math.round(a); };
 // arrastar o dedo (ou o mouse) pelo gráfico mostra cada ponto; vibra de leve no Android ao trocar
 // largura real do gráfico no computador: acima de 600 px o desenho cresce sem aumentar as letras
 function useLargura(min = 600) {
@@ -1342,6 +1342,13 @@ function ChartTip({ x, children }) {
   return <div className="chart-tip" style={{ left: `${Math.max(16, Math.min(84, x))}%` }}>{children}</div>;
 }
 
+// eixo dos gráficos com valores redondos (01/01/2027): 57 mil vira linhas de 20 em 20 até 60 (antes 19, 38 e 57 mil); 34 mil, de 10 em 10 até 40
+function eixoRedondo(v) {
+  const p = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1) / 3))); let m = null;
+  for (const e of [p, p * 10]) for (const k of [1, 2, 2.5, 5]) { const passo = k * e; if (passo < 1 || (passo % 1 !== 0)) continue;
+    const n = Math.max(3, Math.ceil(v / passo - 1e-9)); if (n > 4) continue; if (!m || passo * n < m.topo) m = { topo: passo * n, linhas: n }; }
+  return m || { topo: v, linhas: 3 };
+}
 function SvgBarChart({ data, height = 200, color = TEAL, negativeColor = BRICK, signed = false, valueKey = "value", labelKey = "label", onOpen, fmt = fmtBRL, fmtTick }) {
   const [active, setActive] = useState(null);
   const tapped = useRef(null);
@@ -1350,16 +1357,17 @@ function SvgBarChart({ data, height = 200, color = TEAL, negativeColor = BRICK, 
   const values = data.map((d) => Number(d[valueKey]) || 0);
   const n = data.length;
   if (n === 0) return <div className="empty-state">Sem dados para exibir.</div>;
-  const maxAbs = Math.max(fmtTick ? 0.01 : 1, ...values.map((v) => Math.abs(v)));
+  const neg = signed && values.some((v) => v < 0); // sem mês negativo, as barras usam a altura toda
+  const maxV0 = Math.max(fmtTick ? 0.01 : 1, ...values.map((v) => Math.abs(v))), eixo = fmtTick || neg ? { topo: maxV0, linhas: neg ? 2 : 3 } : eixoRedondo(maxV0), maxAbs = eixo.topo;
   const slot = (W - padL - padX) / n, barW = Math.min(28, slot * 0.62);
-  const zeroY = signed ? padTop + plotH / 2 : padTop + plotH;
-  const scale = signed ? (plotH / 2) / maxAbs : plotH / maxAbs;
+  const zeroY = neg ? padTop + plotH / 2 : padTop + plotH;
+  const scale = neg ? (plotH / 2) / maxAbs : plotH / maxAbs;
   const click = (i) => { if (Date.now() - ultimoToque < 1500) return; setActive(i); };
   const arr = useArrasto(n, (x) => Math.floor((x - padL) / slot), setActive, active);
   return (
     <div className="chart-box" ref={boxRef} onMouseLeave={saiuDoGrafico(() => setActive(null))}>
       <svg viewBox={`0 0 ${W} ${height}`} width="100%" {...arr}>
-        <GradeEixo W={W} top={padTop} h={plotH} min={signed ? -maxAbs : 0} max={maxAbs} padX={padX} padL={padL} ticks={signed ? 2 : 3} fmt={fmtTick} />
+        <GradeEixo W={W} top={padTop} h={plotH} min={neg ? -maxAbs : 0} max={maxAbs} padX={padX} padL={padL} ticks={eixo.linhas} fmt={fmtTick} />
         {data.map((d, i) => {
           const v = values[i];
           const x = padL + slot * i + (slot - barW) / 2;
@@ -1393,7 +1401,7 @@ function SvgAreaChart({ data, height = 200, color = TEAL, valueKey = "value", la
   const values = data.map((d) => Number(d[valueKey]) || 0);
   const n = data.length;
   if (n === 0) return <div className="empty-state">Sem dados para exibir.</div>;
-  const maxV = Math.max(1, ...values), minV = Math.min(0, ...values), range = Math.max(1, maxV - minV);
+  const minV = Math.min(0, ...values), maxV0 = Math.max(1, ...values), eixo = bare || minV < 0 ? { topo: maxV0, linhas: 3 } : eixoRedondo(maxV0), maxV = eixo.topo, range = Math.max(1, maxV - minV);
   const stepX = n > 1 ? (W - padL - padX) / (n - 1) : 0;
   const points = values.map((v, i) => [padL + stepX * i, padTop + plotH - ((v - minV) / range) * plotH]);
   const linePath = points.map((p, i) => (i === 0 ? "M" : "L") + p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
@@ -1404,7 +1412,7 @@ function SvgAreaChart({ data, height = 200, color = TEAL, valueKey = "value", la
   return (
     <div className="chart-box" ref={boxRef} onMouseLeave={saiuDoGrafico(() => !bare && setActive(null))}>
       <svg viewBox={`0 0 ${W} ${height}`} width="100%" height={bare ? height : undefined} preserveAspectRatio={bare ? "none" : "xMidYMid meet"} {...(bare ? { style: { display: "block" } } : arr)}>
-        {!bare && <GradeEixo W={W} top={padTop} h={plotH} min={minV} max={maxV} padX={padX} padL={padL} />}
+        {!bare && <GradeEixo W={W} top={padTop} h={plotH} min={minV} max={maxV} padX={padX} padL={padL} ticks={eixo.linhas} />}
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity="0.4" /><stop offset="100%" stopColor={color} stopOpacity="0" /></linearGradient>
         </defs>
@@ -1437,7 +1445,7 @@ function SvgDualBarChart({ data, height = 200, onOpen }) {
   const vis = (k) => !hidden[k];
   const all = [0];
   data.forEach((d) => { if (vis("a")) all.push(Number(d.value) || 0); if (vis("b")) all.push(Number(d.expenses) || 0); if (vis("c")) all.push(Number(d.leftover) || 0); });
-  const max = Math.max(1, ...all), min = Math.min(0, ...all), range = Math.max(1, max - min);
+  const min = Math.min(0, ...all), max0 = Math.max(1, ...all), eixo = min < 0 ? { topo: max0, linhas: 3 } : eixoRedondo(max0), max = eixo.topo, range = Math.max(1, max - min);
   const yOf = (v) => padTop + plotH * (1 - (v - min) / range);
   const y0 = yOf(0);
   const slot = (W - padL - padX) / n, barW = Math.min(18, slot / 2 - 2);
@@ -1454,7 +1462,7 @@ function SvgDualBarChart({ data, height = 200, onOpen }) {
     <div>
       <div className="chart-box" ref={boxRef} onMouseLeave={saiuDoGrafico(() => setActive(null))}>
         <svg viewBox={`0 0 ${W} ${height}`} width="100%" {...arr}>
-          <GradeEixo W={W} top={padTop} h={plotH} min={min} max={max} padX={padX} padL={padL} />
+          <GradeEixo W={W} top={padTop} h={plotH} min={min} max={max} padX={padX} padL={padL} ticks={eixo.linhas} />
           {data.map((d, i) => (
             <g key={i}>
               {vis("a") && bar(Number(d.value) || 0, cx(i) - barW - 1, TEAL, i)}
@@ -1509,13 +1517,14 @@ function DonutAtivos({ positions = [] }) {
     l.forEach((q) => { q.y = Math.max(10, Math.min(H - 8, q.y)); });
     for (let k = 1; k < l.length; k++) if (l[k].y - l[k - 1].y < 14) l[k].y = l[k - 1].y + 14;
     const exc = l[l.length - 1].y - (H - 8); if (exc > 0) { l[l.length - 1].y -= exc; for (let k = l.length - 2; k >= 0; k--) if (l[k + 1].y - l[k].y < 14) l[k].y = l[k + 1].y - 14; } });
+  const yA = Math.max(0, Math.min(cy - R - 10, ...rot.map((q) => q.y - 12))), yB = Math.min(H, Math.max(cy + R + 10, ...rot.map((q) => q.y + 12)));
   const s = sel !== null && fatias[sel] ? fatias[sel] : null;
   const pc = (v) => ((v / total) * 100).toFixed(1).replace(".", ",") + "%";
   return (
     <div className="card dn-at" data-donut-ativos>
       <div className="card-head"><h3 className="card-title">Por ativo</h3></div>
       {grupos.length > 1 && <div className="dn-at-tabs" role="tablist">{grupos.map(([c, n]) => <button key={c} type="button" role="tab" aria-selected={atual === c} className={atual === c ? "on" : ""} onClick={() => { setCat(c); setSel(null); }}>{n}</button>)}</div>}
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" className="dn-at-svg" role="img" aria-label={"Divisão de " + atual + " por ativo"}>
+      <svg viewBox={`0 ${yA} ${W} ${yB - yA}`} width="100%" className="dn-at-svg" role="img" aria-label={"Divisão de " + atual + " por ativo"}>
         {fatias.map((f, i) => <path key={f.t} d={arco(f, sel === i ? 6 : 0)} fill={f.cor} stroke="var(--surface)" strokeWidth="1.5" opacity={sel !== null && sel !== i ? 0.35 : 1} style={{ cursor: "pointer" }} data-fatia={f.t} onClick={() => setSel(sel === i ? null : i)} />)}
         {rot.map((q) => { const f = fatias[q.i], [ax, ay] = pt(f.m, R + 3), [bx, by] = pt(f.m, R + 12), ex = q.dir ? q.x + 6 : q.x - 6; return (
           <g key={"r" + f.t} opacity={sel !== null && sel !== q.i ? 0.35 : 1} style={{ cursor: "pointer" }} onClick={() => setSel(sel === q.i ? null : q.i)}>
@@ -11638,7 +11647,7 @@ button.sd-ev{cursor:pointer}
 :root:root .app.app .dh2 .hj-aneis-leg b{font:700 18px/1.2 Manrope,sans-serif;letter-spacing:-.02em;color:var(--text)}
 :root:root .app.app .dh2 .hj-aneis-leg em{grid-column:1 / -1;font-style:normal;font-size:12px;color:var(--text-dim)}
 :root:root .app.app .dh2-g{gap:16px}
-:root:root .app.app .dh2-g>.sb{margin:0;padding:22px 24px}
+:root:root .app.app .dh2-g>.dh2-esq>.sb{margin:0;padding:22px 24px}
 :root:root .app.app .dh2-g .sb-g{height:200px}
 :root:root .app.app .dh2-dir{padding:22px 24px}
 :root:root .app.app .dh2-dir>.sd{background:none;border:0;box-shadow:none;border-radius:0;padding:0;margin:0 0 18px;padding-bottom:18px;border-bottom:1px solid var(--hair)}
@@ -11875,6 +11884,103 @@ span.pl-pt{cursor:default}
 @media (max-width:720px) and (max-height:760px){:root .app .mp-cell .mp-row.hr{display:none}}
 @media (max-width:720px) and (max-height:600px){:root .app .mp-bars{display:none}:root .app .mp-grid{gap:5px}:root .app .mp-cell{padding:4px 9px}:root .app .mp-cell.sel{padding:3px 8px}:root .app .mp-top{margin-bottom:0}}
 /* ===== D-FIM ===== */
+/* ===== E-INI: acabamento de 01/01/2027 (mesmas telas e cores; só alinhamento, espaço e legibilidade) ===== */
+/* listas ao lado das roscas: a barra chega até a borda do cartão (a linha tinha 16 px a menos) */
+:root .app button.rank-row{width:calc(100% + 16px)}
+:root .app .grid-2>*{min-width:0}
+:root .app .rank-row .rank-name{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+/* rosca com a lista ao lado também no celular, sem buraco branco */
+@media (max-width:720px){
+:root:root .app .donut-wrap{flex-wrap:nowrap;gap:16px;align-items:center}
+:root:root .app .donut-wrap>div:first-child{flex:none;width:132px!important;height:132px!important}
+:root:root .app .donut-wrap>div:first-child>svg{width:100%;height:100%}
+:root:root .app .donut-wrap>div:last-child{min-width:0!important}
+:root:root .app .donut-center b{font-size:13px;letter-spacing:-.03em}
+:root:root .app .donut-center span{font-size:11px;text-transform:none;letter-spacing:0;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (max-width:374px){
+:root:root .app .donut-wrap{gap:12px}
+:root:root .app .donut-wrap>div:first-child{width:112px!important;height:112px!important}
+:root:root .app .donut-center b{font-size:12px}
+}
+/* Por ativo: o desenho sem a faixa vazia em cima e embaixo; os botões com respiro antes da lista */
+:root .app .dn-at-tabs{margin:0 0 12px}
+:root .app .dn-at-tabs button.on{background:#0B3D2E;border-color:#0B3D2E;color:#fff}
+:root[data-theme="dark"] .app .dn-at-tabs button.on{background:#E8EFEB;border-color:#E8EFEB;color:#0B3D2E}
+:root:root .app.app .inv-abas-pc .inv-tabs .subtab.active{background:#0B3D2E;border-color:#0B3D2E}
+:root[data-theme="dark"]:root .app.app .inv-abas-pc .inv-tabs .subtab.active{background:#E8EFEB;border-color:#E8EFEB}
+@media (min-width:1100px){
+:root .app .inv-res-g>.card:not(.dn-at){display:flex;flex-direction:column}
+:root .app .inv-res-g>.card>.donut-wrap{flex:1;gap:28px}
+:root .app .inv-res-g .donut-wrap>div:first-child{width:216px!important;height:216px!important}
+:root .app .inv-res-g .donut-wrap>div:first-child>svg{width:100%;height:100%}
+:root .app .inv-res-g .donut-center b{font-size:18px}
+}
+/* calendário: setas e botões na cor do app (eram azuis) */
+:root .app .cal-setas .cal-fer-btn svg{color:var(--text)}
+:root .app .cal-pe .cal-fer-btn svg{color:var(--verde-t)}
+:root .app .cal-setas .cal-fer-btn:hover,:root .app .cal-pe .cal-fer-btn:hover{border-color:#86C9A0}
+:root .app .cal-cx .cal-nomes{row-gap:8px}
+/* recebimentos: "previsto" na mesma borda dos valores; a comparação em letra que se lê; ícone no meio do quadrinho */
+:root .app .pl-it:not(.tem-cob)>.pl-prev{grid-column:3 / span 2;grid-row:2;justify-self:end;text-align:right}
+:root .app .card-head.pad.pl-cab{padding-top:0}
+:root .app .av-h.rc-ic::before{content:none}
+:root:not([data-theme="dark"]) .app .wr-main .delta.bad{color:#B42318;background:#FDECEA}
+:root:not([data-theme="dark"]) .app .wr-main .delta.good{color:#15803D;background:#E8F6EC}
+/* contas: as faixas da lista na mesma medida do cartão; a setinha desenhada */
+:root .app #exp-list.xl{margin:0}
+:root .app .cx-dias button.hj{background:#0B3D2E;color:#CFE5DA}:root .app .cx-dias button.hj b{color:#fff}
+:root[data-theme="dark"] .app .cx-dias button.hj{background:#E8EFEB;color:#33564A}:root[data-theme="dark"] .app .cx-dias button.hj b{color:#0B3D2E}
+:root .app .xl-sec-btn i{display:inline-flex;vertical-align:middle;color:var(--text-dim);transition:transform .2s}
+:root .app .xl-sec-btn i.ab{transform:rotate(180deg)}
+/* metas: a resposta numa linha só; cartão com a medida dos outros */
+:root .app .mp3-parar{align-items:center}
+:root .app .mp3-parar>b{white-space:nowrap}
+:root .app .mp3-parar>b small{display:block;margin-top:2px;line-height:1.3}
+:root .app .mt-row{padding:0}
+:root .app .tt-cat>em svg{display:block}
+:root .app .mt-chev{display:grid;place-items:center;font-size:0}
+/* Hoje: o fim da tela num cartão só, com as linhas no mesmo desenho */
+.hj-resto:empty{display:none}
+:root .app .hj-resto:not(:has(>:not(:empty))){display:none}
+:root .app .hj-resto{background:var(--surface);border:1px solid var(--hair,var(--border));border-radius:22px;box-shadow:var(--sombra);padding:4px 18px;margin-bottom:12px}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto>*{margin:0;border-radius:0}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto>*+*{border-top:1px solid var(--hair,var(--border))}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto>:first-child{border-top:0}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .rt-ban,:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .cv-linha{padding:10px 0;min-height:64px;gap:12px}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .cv-ic{width:40px;height:40px;border-radius:13px}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .rm-x,:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .cv-x{margin-right:-10px;background:none}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h{display:grid;grid-template-columns:40px minmax(0,1fr) 16px;column-gap:12px;row-gap:2px;align-items:center;min-height:64px;padding:10px 0;background:none;border:0;border-radius:0;color:var(--text)}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h .al-dot{grid-row:1 / span 2;width:40px;height:40px;border-radius:13px;background:#FEF3C7;position:relative}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h .al-dot::after{content:"";position:absolute;inset:15px;border-radius:50%;background:#D97706}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h.alert-danger .al-dot{background:#FDECEA}:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h.alert-danger .al-dot::after{background:#DC2626}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h.alert-info .al-dot{background:#E8F6EC}:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h.alert-info .al-dot::after{background:#16A34A}
+:root[data-theme="dark"] .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h .al-dot{background:rgba(251,191,36,.16)}
+:root[data-theme="dark"] .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h.alert-danger .al-dot{background:rgba(248,113,113,.16)}
+:root[data-theme="dark"] .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h.alert-info .al-dot{background:rgba(52,211,153,.14)}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h b{grid-column:2;grid-row:1;align-self:end;font:600 14px/1.3 Manrope,Inter,sans-serif;color:var(--text)}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h .avisos-sub{grid-column:2;grid-row:2;align-self:start;font-size:13px;line-height:1.35;color:var(--text-dim);opacity:1;white-space:normal}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-h svg{grid-column:3;grid-row:1 / span 2;color:var(--text-dim)}
+:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .avisos-lista{margin:0 0 12px}
+.dh2-esq{min-width:0}
+:root .app .desk .hj-resto .rt-ban{background:none;border:0;box-shadow:none;border-radius:0;margin:0}:root .app .desk .hj-resto .rt-ban .rt-ban-n{width:40px;height:40px;font-size:12px;border-radius:12px}:root .app .desk .hj-resto .rt-ban b{font-size:14px}
+.desk .hj-resto .desk-extras{display:block;margin:0}:root .app .desk .hj-resto .desk-extras>.card{margin:0;background:none;border:0;box-shadow:none;border-radius:0}
+.desk .hj-resto .desk-extras:empty{display:none}
+:root .app .desk .hj-resto{margin:16px 0 0;padding:6px 24px}
+:root[data-theme="dark"] .app .hj-resto .cv-ic{color:#6EE7B7}
+.hj-resto .ins-lista{display:grid;gap:8px}
+:root:root .app :is(#hoje-novo,.dh2-esq) .hj-resto .cv-hoje{background:none;border:0;box-shadow:none;border-radius:0;margin:0;padding:14px 0}
+/* Seu dia: a linha que liga os itens termina no último */
+:root .app .sd-l::before{display:none}
+:root .app .sd-ev:not(:last-child)::before{content:"";position:absolute;left:19px;top:54px;bottom:-6px;width:2px;border-radius:1px;background:var(--hair,var(--border))}
+/* computador: valores de "Próximos lançamentos" na mesma borda; o botão aparece no lugar do valor ao passar o mouse */
+@media (min-width:1100px){
+:root .app .dprox>div{position:relative;grid-template-columns:minmax(0,1fr) auto}
+:root .app .dprox>div .dprox-ok{position:absolute;right:0;top:50%;transform:translateY(-50%);background:var(--surface)}
+:root .app .dprox>div:has(.dprox-ok):hover .dprox-v,:root .app .dprox>div:has(.dprox-ok:focus-visible) .dprox-v{visibility:hidden}
+:root .app .dprox-ok.in:hover{background:#16A34A}:root .app .dprox-ok.out:hover{background:#0F1A16}
+}
+/* ===== E-FIM ===== */
 `}</style>
 
       <div className="main">
@@ -12921,7 +13027,7 @@ function FaturamentoTab({
             <h3 className="card-title">Receita por hospital</h3>
             <div className="segmented sm"><button className={`seg-btn ${gainScope === "mensal" ? "active" : ""}`} onClick={() => setGainScope("mensal")}>Mês</button><button className={`seg-btn ${gainScope === "anual" ? "active" : ""}`} onClick={() => setGainScope("anual")}>Ano</button></div>
           </div>
-          {donutData.length === 0 ? <div className="empty-state">Cadastre um hospital e lance plantões para ver a distribuição.</div> : <InteractiveDonut data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
+          {donutData.length === 0 ? <div className="empty-state">Cadastre um hospital e lance plantões para ver a distribuição.</div> : <InteractiveDonut redondo data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
         </div>
         </div>
       )}
@@ -12934,7 +13040,7 @@ function FaturamentoTab({
             <h3 className="card-title">Receita por hospital</h3>
             <div className="segmented sm"><button className={`seg-btn ${gainScope === "mensal" ? "active" : ""}`} onClick={() => setGainScope("mensal")}>Mês</button><button className={`seg-btn ${gainScope === "anual" ? "active" : ""}`} onClick={() => setGainScope("anual")}>Ano</button></div>
           </div>
-          {donutData.length === 0 ? <div className="empty-state">Cadastre um hospital e lance plantões para ver a distribuição.</div> : <InteractiveDonut data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
+          {donutData.length === 0 ? <div className="empty-state">Cadastre um hospital e lance plantões para ver a distribuição.</div> : <InteractiveDonut redondo data={donutData} size={150} stroke={20} centerLabel={gainScope === "anual" ? "ano" : "mês"} />}
         </div>
 
         <div className="card">
@@ -14973,11 +15079,14 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
       {mesDeHojeOuDepois && <QuemTeDeve grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} />}
       {totalDados > 0 && <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} />}
       {ehMesAtual && totalDados > 0 && onSemana && <SemanaCard onAbrir={onSemana} sub={semanaSub} />}
-      {ehMesAtual && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
+      {ehMesAtual && <ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} />}
+      <div className="hj-resto">
+      {ehMesAtual && <RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} />}
       {ehMesAtual && !comeco && (simples ? (convite && <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />) : <LembreteCarteira investiuNoMes={(curStats.invested || 0) > 0} onImportar={() => setActiveTab("importar")}>{convite ? <ConviteHoje {...convite} vazio={totalDados === 0} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} /> : null}</LembreteCarteira>)}
       {ehMesAtual && comeco && !pergFeitos && convite && <ConviteHoje {...convite} parte="resto" vazio={false} guiaAberto={!!guia} onPlantao={() => quickGo("plantao")} />}
       {alerts.length > 0 && <Avisos alerts={alerts} />}
       <InsightsCaixa items={insights} />
+      </div>
       {!simples && <button className="btn btn-ghost hj-pdf" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>}
     </div>
   );
@@ -15055,10 +15164,9 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
           <div className="dhero-s"><span>Saldo em caixa</span><b className="mono"><CountUp chave="pc-saldo" value={saldoRealizado} /></b><small>Patrimônio total <strong className="mono">{fmtBRL(patrimonioTotal)}</strong></small><small>Investido <strong className="mono">{fmtBRL(portfolio.totalValue)}</strong></small><SaldoContaDesk conta={ehMesAtual ? contaSaldo : null} saldo={saldoRealizado} simples={simples} /></div>
           <div className="dh2-b"><div className="dh2-t"><span>{MONTHS_PT[viewMonth]}{ehMesAtual ? "" : " de " + viewYear}</span></div><HojeAneis a={aneisMes} falta={faltaMes} simples={false} /></div>
         </div>
-        {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /><RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} /></>}
-        {extrasDesk}
+        {viewYear === new Date().getFullYear() && viewMonth === new Date().getMonth() && <><ResumoMes r={resumoMes} simples={simples} onFechar={fecharResumo} /></>}
         <div className="dgrid dh2-g" style={{ gridTemplateColumns: "minmax(0,1.35fr) minmax(0,1fr)", alignItems: "start" }}>
-          <SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} titulo="O dinheiro do mês, semana a semana">{mesDeHojeOuDepois && deve.length > 0 ? <QuemTeDeveLista grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} /> : null}</SemanaBarras>
+          <div className="dh2-esq"><SemanaBarras fluxoDia={fluxoDia} viewYear={viewYear} viewMonth={viewMonth} titulo="O dinheiro do mês, semana a semana">{mesDeHojeOuDepois && deve.length > 0 ? <QuemTeDeveLista grupos={deve} siglas={siglas} onCobrar={onCobrar} onVer={onDeve} /> : null}</SemanaBarras><div className="hj-resto">{ehMesAtual && <RetroBanner r={retro} onAbrir={onRetro} onFechar={fecharRetro} />}{extrasDesk}{alerts.length > 0 && <Avisos alerts={alerts} />}<InsightsCaixa items={insights} /></div></div>
           <div className="card dh2-dir">{confirmarHj}<div className="dh2-px"><div className="sd-cab"><h3>Próximos lançamentos</h3><button type="button" className="link-btn" onClick={() => setActiveTab("despesas")}>Ver o mês<IconChevronRight size={14} /></button></div><DProximos incomeItems={monthIncomeItems} expenseItems={monthExpenseItems} max={confirmarHj ? 4 : 7} onVer={() => setActiveTab("despesas")} /></div></div>
         </div>
         <DGrid>
@@ -15067,11 +15175,11 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
             <SvgDualBarChart data={history12} height={230} onOpen={(d) => goMonth(d.y, d.m)} />
           </DGv>
           <DGv id="ini-vinc" icon={<IconReceipt size={18} />} tone="#2563EB" title="Receita por hospital" sub={vincData.length ? `${vincData[0].nome} é o maior` : "sem receitas"} val={vincData.length + " fonte" + (vincData.length === 1 ? "" : "s")}>
-            {vincData.length === 0 ? <div className="empty-state">Nenhuma receita ainda.</div> : <InteractiveDonut data={vincData.map((h) => ({ nome: h.nome, value: h.value, cor: h.cor }))} size={170} stroke={22} centerLabel="mês" />}
+            {vincData.length === 0 ? <div className="empty-state">Nenhuma receita ainda.</div> : <InteractiveDonut data={vincData.map((h) => ({ nome: h.nome, value: h.value, cor: h.cor }))} size={170} stroke={22} centerLabel="mês" redondo />}
           </DGv>
           <DGv id="ini-hora" icon={<IconCalendar size={18} />} tone="#DB2777" title="Ganho por hora e trabalho" sub={`${monthShiftsCount} plantões · ${workCur.dias} dias trabalhados`} val={workCur.hourly > 0 ? fmtBRL(workCur.hourly) + "/h" : "—"}>{workCard}</DGv>
           <DGv id="ini-cat" icon={<IconWallet size={18} />} tone="#F59E0B" title="Gastos por categoria" sub={byCat.length ? `${byCat[0].nome} é o maior gasto` : "sem despesas"} val={fmtBRL(spentAll)}>
-            {byCat.length === 0 ? <div className="empty-state">Nenhuma despesa neste mês ainda.</div> : <InteractiveDonut data={byCat} size={170} stroke={22} centerLabel="gasto no mês" />}
+            {byCat.length === 0 ? <div className="empty-state">Nenhuma despesa neste mês ainda.</div> : <InteractiveDonut data={byCat} size={170} stroke={22} centerLabel="gasto no mês" redondo />}
           </DGv>
           <DGv id="ini-teto" icon={<IconTarget size={18} />} tone="#0F766E" title="Teto de gastos" sub={limits.__total > 0 ? `${Math.round((spentAll / limits.__total) * 100)}% do teto usado` : "ainda não definido"} val={limits.__total > 0 ? fmtBRL(limits.__total) : ""}>
             {limits.__total > 0 && <LimitRow label="Teto de gastos do mês" spent={spentAll} limit={limits.__total} color={TEAL} />}
@@ -15087,7 +15195,6 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
             })}</div>}
           </DGv>
         </DGrid>
-        <div className="desk-fim">{alerts.length > 0 && <Avisos alerts={alerts} />}<InsightsCaixa items={insights} /></div>
         <button className="btn btn-ghost" style={{ marginTop: 16 }} onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>
       </div>
     );
@@ -15813,7 +15920,7 @@ function ExpensesTab({ onFalar, catsUso = {}, onFatura, marcarIR, catAprendida =
             {secs.map((sec) => (
               <div key={sec.id} className="xl-secbox" data-sec={sec.id}>
                 {sec.id === "pagas"
-                  ? <button type="button" className="xl-sec pagas xl-sec-btn" aria-expanded={pagasAb} data-pagas onClick={() => setPagasAb(!pagasAb)}><b>{sec.items.length} {sec.items.length === 1 ? "conta paga" : "contas pagas"}</b><span><em className="xl-sec-v">{fmtBRL(sec.items.reduce((a, e) => a + e.amount, 0))} </em><i aria-hidden="true">{pagasAb ? "▴" : "▾"}</i></span></button>
+                  ? <button type="button" className="xl-sec pagas xl-sec-btn" aria-expanded={pagasAb} data-pagas onClick={() => setPagasAb(!pagasAb)}><b>{sec.items.length} {sec.items.length === 1 ? "conta paga" : "contas pagas"}</b><span><em className="xl-sec-v">{fmtBRL(sec.items.reduce((a, e) => a + e.amount, 0))} </em><i aria-hidden="true" className={pagasAb ? "ab" : ""}><IconChevronDown size={16} /></i></span></button>
                   : <div className={`xl-sec ${sec.id}`}><b>{sec.titulo}</b><span className="xl-sec-v">{sec.items.length} {sec.items.length === 1 ? "conta" : "contas"} · {fmtBRL(sec.items.reduce((a, e) => a + e.amount, 0))}</span></div>}
                 {(sec.id !== "pagas" || pagasAb) && sec.items.map((e) => {
                   const meta = EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros;
