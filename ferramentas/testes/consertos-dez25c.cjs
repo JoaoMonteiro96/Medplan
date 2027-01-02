@@ -245,7 +245,7 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     const A = await abrir({ w, h, guia: null }); await toque(A.p, /Usar só neste aparelho/); await A.p.waitForTimeout(700);
     let n = 0; while (n++ < 8 && !(await A.p.$('.gb-modo'))) { const b = await A.p.$('.bv-seguir'); if (!b) break; await b.click(); await A.p.waitForTimeout(450); }
     await A.p.waitForTimeout(400);
-    const m = await A.p.evaluate(() => { const r = (s) => { const e = document.querySelector(s); return e && e.getBoundingClientRect(); }, nota = r('.gb-nota'), bt = r('#bv-plantao'); return nota && bt ? { topo: Math.round(nota.top), pe: Math.round(nota.bottom), botao: Math.round(bt.top), fundo: Math.round(r('.bv-seguir').bottom), tela: innerHeight } : null; });
+    const m = await A.p.evaluate(() => { const r = (s) => { const e = document.querySelector(s); return e && e.getBoundingClientRect(); }, nota = r('.gb-nota'), bt = r('.gb-comecar'); return nota && bt ? { topo: Math.round(nota.top), pe: Math.round(nota.bottom), botao: Math.round(bt.top), fundo: Math.round(r('.bv-seguir').bottom), tela: innerHeight } : null; });
     ok(m && m.topo > 0 && m.pe <= m.botao && m.fundo <= m.tela, w + '×' + h + ': a frase do guia aparece inteira, acima do botão (' + JSON.stringify(m) + ')');
     const g = await A.p.evaluate(() => { const e = document.querySelector('.gb-modo'), q = [...document.querySelectorAll('.gb-modo .modo-quem')]; const c = (n) => e.classList.contains(n);
       return { justo: c('justo'), mini: c('mini'), aperto: c('aperto'), rola: c('rola'), sobra: e.scrollHeight - e.clientHeight, quem: q.length > 0 && q.every((x) => x.offsetParent), folga: Math.round(e.getBoundingClientRect().bottom - e.querySelector('.modo-esc').getBoundingClientRect().bottom) }; });
@@ -255,7 +255,7 @@ const irDados = { vinculos: [H1], shifts: [pl('i1', '2026-03-10', { recebido: tr
     if (h >= 840) ok(!g.justo && !g.aperto && !g.rola, w + '×' + h + ': em tela alta nada é apertado');
     await foto(A.p, 'guia-' + w + 'x' + h);
     if (w === 412 && h === 780) {
-      await A.p.click('#bv-plantao'); await A.p.waitForTimeout(900);
+      await A.p.click('.gb-comecar'); await A.p.waitForTimeout(250); await A.p.click('#gbp-outro'); await A.p.waitForTimeout(900);
       const tit = () => A.p.evaluate(() => (document.querySelector('#lancar-sheet h2') || {}).innerText || '');
       const t1 = await tit(); await A.p.click('#lancar-sheet [data-tipo="cargo"]'); await A.p.waitForTimeout(300); const t2 = await tit();
       ok(t1 === 'Lance seu 1º plantão' && t2 === 'Lance seu cargo fixo', 'Começo: o título acompanha a escolha ("' + t1 + '" / "' + t2 + '")'); await foto(A.p, 'cargo-titulo');

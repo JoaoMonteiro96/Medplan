@@ -24,7 +24,7 @@ const UA = { iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) App
   for (const [nome, largura, ua] of [['iphone', 390, UA.iphone], ['android', 360, UA.android], ['fold', 344, UA.android]]) {
     const { ctx, p, erros } = await abrir(largura, ua, { 'mediplan-instalar-conta': '1' });
     ok((await p.$('#boas-vindas')) && !(await p.$('#instalar-sheet')), nome + ': depois da conta devia vir direto o guia curto');
-    for (let i = 0; i < 12 && (await p.$('.bv-pular')); i++) { await p.click('.bv-seguir'); await p.waitForTimeout(220); } await p.click('[data-modo="simples"]'); if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/modo-${nome}.png` }); await p.click('#bv-plantao'); await p.waitForTimeout(900);
+    for (let i = 0; i < 12 && (await p.$('.bv-pular')); i++) { await p.click('.bv-seguir'); await p.waitForTimeout(220); } await p.click('[data-modo="simples"]'); if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/modo-${nome}.png` }); await p.click('.gb-comecar'); await p.waitForTimeout(250); await p.click('#gbp-outro'); await p.waitForTimeout(900);
     ok((await p.$('#lancar-sheet')) && !(await p.$('#instalar-sheet')), nome + ': conta nova devia cair em lançar, sem pedir para instalar');
     ok(/Lance seu 1º plantão/.test(await p.innerText('#lancar-sheet')), nome + ': título do começo');
     if (fotos) await p.screenshot({ path: `ferramentas/saida/instalar/comeco-${nome}.png` });

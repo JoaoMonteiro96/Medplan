@@ -21,10 +21,10 @@ const fs = require('fs'); const FOTOS = process.argv.includes('fotos'); const ou
   for (const [w, h, tema] of [[412, 900, 'claro'], [344, 740, 'claro'], [412, 900, 'escuro'], [1440, 900, 'claro']]) {
     const { ctx, p } = await abrirApp(nav, s.url, { cenario: 'novo', largura: w, altura: h, tema });
     await p.evaluate(() => localStorage.removeItem('mediplan-uso-off')); await p.reload(); await p.waitForTimeout(2600); await p.addStyleTag({ content: '#splash{display:none!important}' });
-    for (let i = 0; i < 12 && (await p.$('.bv-pular')); i++) { await p.click('.bv-seguir'); await p.waitForTimeout(220); } await p.waitForTimeout(300);
-    const vis = await p.evaluate(() => { const r = document.querySelector('.gb-depois').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0; }); if (!vis) falhas.push(w + ': "Ver o app primeiro" fora da tela');
+    for (let i = 0; i < 12 && (await p.$('.bv-pular')); i++) { await p.click('.bv-seguir'); await p.waitForTimeout(220); } await p.click('.gb-comecar'); await p.waitForTimeout(400);
+    const vis = await p.evaluate(() => { const r = document.querySelector('.gb-links .bv-seguir').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top >= 0; }); if (!vis) falhas.push(w + ': "Ver o app primeiro" fora da tela');
     if (FOTOS) await p.screenshot({ path: `${out}/guia-fim-${w}-${tema}.jpg`, quality: 85 });
-    await p.click('#bv-plantao'); await p.waitForTimeout(900);
+    await p.click('#gbp-outro'); await p.waitForTimeout(900);
     const form = await p.evaluate(() => !!document.querySelector('#lancar-sheet #lz-nome'));
     if (!form) falhas.push(w + ': cadastro de plantão não abriu');
     if (FOTOS) await p.screenshot({ path: `${out}/guia-plantao-${w}-${tema}.jpg`, quality: 85 });

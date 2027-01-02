@@ -8,7 +8,7 @@ const { servidor, abrirApp, irPara } = require('../comum.cjs');
   let telas = 0; while (telas < 12 && (await p.$('.bv-pular'))) { await p.click('.bv-seguir'); await p.waitForTimeout(250); telas++; }
   if (telas !== 3) falhas.push('o guia devia ter 3 telas antes da escolha do modo: ' + telas);
   if (!(await p.$('.gb-modo [data-modo="completo"]'))) falhas.push('guia sem a escolha do modo');
-  await p.click('.bv-seguir.gb-depois');
+  await p.click('.gb-comecar'); await p.waitForTimeout(250); await p.click('.bv-seguir.gb-depois');
   await p.waitForTimeout(600);
   // primeiro plantão
   await p.click('text=Lançar plantão'); await p.waitForSelector('#lancar-sheet'); await p.waitForTimeout(500);

@@ -1,6 +1,6 @@
 // Só no computador (13/12/2026): a tela "Visão do ano" e a busca geral. Baixadas depois, como as outras telas de telas/. Edite aqui.
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { Av, fmtRedondo, jaTrabalhado, emCalma, comCentavos, ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
+import { umaLinhaPorConta, Av, fmtRedondo, jaTrabalhado, emCalma, comCentavos, ehCodigo, juntarPag, MONTHS_PT, MONTHS_ABBR_PT, EXP_CAT_MAP, DISCRETO, fmtBRL, fmtDatePt, fmtInt, baixarCsv, tirarAcento, avisar, registrarUso, useVoltar, vibrar, Kpi, IconBusca, IconDownload, IconChevronRight, IconChevronDown, IconCheck, IconTrash, IconHome, IconReceipt, IconCalendar, IconWallet, IconTrending, IconTarget, IconCalc, IconUpload, IconGear, IconAjuda, IconAno, IconPlus, ProIc } from "../app.jsx";
 
 // valor em reais sem centavos e sem "R$", para caber os 12 meses lado a lado; respeita "Ocultar valores"
 const r0 = (v) => (DISCRETO ? "••••" : (Math.round(Number(v) || 0) || 0).toLocaleString("pt-BR").replace("-", "−"));
@@ -68,10 +68,12 @@ function VisaoAno({ ano, mes, anoDe, simples = false, abrirMes, baixarPdf }) {
   const despFixas = (() => {
     const novo = (k, nome, cor) => ({ k, nome, cor, v: Array(12).fill(0), n: Array(12).fill(0), nPago: Array(12).fill(0) });
     const mapa = {}; const avulsas = novo("~", "Gastos avulsos", "#94A3B8");
+    const ped = {}; L.forEach((x) => x.exp.forEach((e) => { if (e.tipo !== "recorrente" || !e.ref || !e.ref.id) return; const o = (ped["f:" + e.ref.id] = ped["f:" + e.ref.id] || { ms: new Set() }); o.n = e.description; o.ms.add(x.m); }));
+    const de = umaLinhaPorConta(ped);
     L.forEach((x) => x.exp.forEach((e) => {
-      const fixa = e.tipo === "recorrente" && e.ref && e.ref.id;
-      const o = fixa ? (mapa[e.ref.id] = mapa[e.ref.id] || novo(String(e.ref.id), e.description, (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).color)) : avulsas;
-      if (fixa) o.nome = e.description; // vale o nome mais novo
+      const fixa = e.tipo === "recorrente" && e.ref && e.ref.id, k = fixa && de["f:" + e.ref.id], cor = (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).color;
+      const o = fixa ? (mapa[k] = mapa[k] || novo(k, e.description, cor)) : avulsas;
+      if (fixa) { o.nome = e.description; o.cor = cor; } // vale o nome e a categoria mais novos
       o.v[x.m] += Number(e.amount) || 0; o.n[x.m] += 1; if (e.paid) o.nPago[x.m] += 1;
     }));
     const l = comTot(Object.values(mapa)).sort((a, b) => b.t - a.t || b.tot - a.tot);

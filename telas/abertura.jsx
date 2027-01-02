@@ -158,6 +158,7 @@ function BoasVindas({ onFim, rever = false }) {
     if (!q) return onFim(modo, { plantao: true, guia: { ...r, nome: r.nome.trim() } });
     setFalta(q);
     const el = document.getElementById("gbp-onde"); if (el) { if (q === "nome") el.focus(); else el.blur(); }
+    setTimeout(() => { const f = document.getElementById("gbp-falta"); if (f && f.scrollIntoView) f.scrollIntoView({ block: "nearest" }); }, 60);
   };
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
@@ -200,7 +201,7 @@ function BoasVindas({ onFim, rever = false }) {
       {prox ? (
         <div key="prox" className="gb-corpo gb-prox">
           <Titulo antes="Qual é o seu " palavra="próximo plantão" depois="?" />
-          <Proximo r={r} muda={muda} falta={falta} seguir={lancar} outro={() => onFim(modo, { plantao: true })} />
+          <Proximo r={r} muda={muda} falta={falta} seguir={lancar} outro={() => onFim(modo, { plantao: true, guia: { ...r, dia: "", nome: r.nome.trim() } })} />
         </div>
       ) : ult ? (
         <>

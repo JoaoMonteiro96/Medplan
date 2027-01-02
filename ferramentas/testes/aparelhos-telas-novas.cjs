@@ -75,7 +75,7 @@ async function aparelho(nav, url, [ap, w, alt], k) {
   // 5) Guia de abertura (pessoa nova)
   await passo('guia', async () => { const X = await abrir({ cenario: 'novo', mexer: null }), p = X.p; p.setDefaultTimeout(5000); await p.waitForSelector('#boas-vindas');
     for (let i = 1; i <= 8 && (await p.$('.bv-pular')); i++) { await ver(p, 'guia' + i, '#boas-vindas', '.bv-seguir'); await p.click('.bv-seguir'); await p.waitForTimeout(300); }
-    await ver(p, 'guia-modo', '#boas-vindas', '#bv-plantao'); await X.ctx.close(); });
+    await ver(p, 'guia-modo', '#boas-vindas', '.gb-comecar'); await p.click('.gb-comecar'); await p.waitForTimeout(400); await ver(p, 'guia-plantao', '#boas-vindas', '#bv-plantao'); await X.ctx.close(); });
   // 6) Criar conta, com a caixa de instalar
   await passo('criar-conta', async () => { const ios = /iphone|grande/.test(ap), ua = ios ? 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' : 'Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
     const ctx = await nav.newContext({ viewport: { width: w, height: alt }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, userAgent: ua, locale: 'pt-BR', timezoneId: 'America/Bahia', serviceWorkers: 'block' });

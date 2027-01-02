@@ -11,9 +11,9 @@ const { servidor, abrirApp } = require('../comum.cjs');
     if (!off) await p.evaluate(() => localStorage.removeItem('mediplan-uso-off')); await p.reload(); await p.waitForTimeout(2600); await p.addStyleTag({ content: '#splash{display:none!important}' });
     return { ctx, p, erros };
   };
-  const guia = async (p) => { for (let i = 0; i < 12 && (await p.$('.bv-pular')); i++) { await p.click('.bv-seguir'); await p.waitForTimeout(220); } await p.waitForTimeout(300); };
+  const guia = async (p) => { for (let i = 0; i < 12 && (await p.$('.bv-pular')); i++) { await p.click('.bv-seguir'); await p.waitForTimeout(220); } await p.click('.gb-comecar'); await p.waitForTimeout(300); };
   const caminho = async (p) => {
-    await guia(p); await p.click('#bv-plantao'); await p.waitForSelector('#lz-nome'); await p.waitForTimeout(300); const r = [await lz(p)];
+    await guia(p); await p.click('#gbp-outro'); await p.waitForSelector('#lz-nome'); await p.waitForTimeout(300); const r = [await lz(p)];
     await p.fill('#lz-nome', 'Hospital Segredo'); await p.waitForTimeout(150); r.push(await lz(p));
     await p.click('.lz-mes button:last-child'); await p.click('[data-dia$="-10"]'); await p.waitForTimeout(150); r.push(await lz(p));
     await p.click('#lz-ir'); await p.waitForTimeout(300); r.push(await lz(p));
@@ -38,7 +38,7 @@ const { servidor, abrirApp } = require('../comum.cjs');
       await p.click('[data-add=plantao]'); await p.waitForSelector('#lancar-sheet'); await p.click('.lz-mes button:last-child'); await p.click('[data-dia$="-12"]'); await p.waitForTimeout(200);
       ok((await lz(p)) === '', 'contou quem já lançou: ' + await lz(p)); ok(/_m:plantao/.test(await fila(p)), 'sem o marco de quem já lançou'); await ctx.close(); },
     async () => { // 4) treino não conta
-      const { ctx, p } = await novo(); await guia(p); await p.click('.gb-depois'); await p.waitForTimeout(700);
+      const { ctx, p } = await novo(); await guia(p); await p.click('.bv-seguir'); await p.waitForTimeout(700);
       await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.offsetParent && /ajuda/i.test(x.getAttribute('aria-label') || x.title || '')).click()); await p.waitForSelector('#aj-treino'); await p.click('#aj-treino'); await p.waitForSelector('#treino');
       for (let i = 0; i < 4; i++) { await p.waitForTimeout(700); const c = await p.evaluate(() => { const a = document.querySelector('.tr-alvo'); if (!a) return null; const r = a.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); if (c) await p.mouse.click(c[0], c[1]); }
       await p.waitForTimeout(400); ok(!!(await p.$('#lancar-sheet')), 'o treino não chegou no Lançar'); ok((await lz(p)) === '', 'o treino contou: ' + await lz(p)); await ctx.close(); },
