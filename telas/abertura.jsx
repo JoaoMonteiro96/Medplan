@@ -130,20 +130,48 @@ function Regua({ i, total, rotulo }) {
   );
 }
 
+// Última tela (02/01/2027, aprovada pelo João): no lugar do botão "Lançar meu 1º plantão", a pergunta já pronta para tocar.
+// Dia, turno e hospital respondidos aqui pulam a primeira tela do Lançar: ela abre direto no valor.
+const DIA_ABR = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"], MES_ABR = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const TURNOS = [["SD", "SD", "7h às 19h"], ["SN", "SN", "19h às 7h"], ["24", "24h", "dia inteiro"]];
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function Proximo({ r, muda, outro, falta, seguir }) {
+  const dias = Array.from({ length: 13 }, (_, k) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + k); return d; });
+  return (
+    <div className="gbp">
+      <div className={`gbp-dias${falta === "dia" ? " falta" : ""}`} role="group" aria-label="Dia do plantão">
+        {dias.map((d, k) => { const x = iso(d); return <button type="button" key={x} data-gbp-dia={x} className={r.dia === x ? "on" : ""} aria-pressed={r.dia === x} onClick={() => muda({ dia: x })}><small>{k === 0 ? "hoje" : DIA_ABR[d.getDay()]}</small><b>{d.getDate()}</b>{(d.getDate() === 1 || k === 0) && <i>{MES_ABR[d.getMonth()]}</i>}</button>; })}
+        <button type="button" className="out" id="gbp-outro" onClick={outro}>Outro dia</button>
+      </div>
+      <div className="gbp-tur" role="group" aria-label="Turno">{TURNOS.map(([k, t, s]) => <button type="button" key={k} data-gbp-turno={k} className={r.turno === k ? "on" : ""} aria-pressed={r.turno === k} onClick={() => muda({ turno: k })}><b>{t}</b><small>{s}</small></button>)}</div>
+      <input className={`gbp-onde${falta === "nome" ? " falta" : ""}`} id="gbp-onde" enterKeyHint="go" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); seguir(); } }} value={r.nome} placeholder="Nome do hospital ou da UPA" aria-label="Nome do hospital ou da UPA" autoComplete="off" autoCapitalize="words" onChange={(e) => muda({ nome: e.target.value })} />
+      <p className="gbp-falta" role="status" id="gbp-falta">{falta === "dia" ? "Toque no dia do plantão." : falta === "nome" ? "Escreva o nome do hospital." : ""}</p>
+    </div>
+  );
+}
+
 function BoasVindas({ onFim, rever = false }) {
+  const [r, setR] = useState({ dia: "", turno: "SD", nome: "" }), [falta, setFalta] = useState("");
+  const muda = (x) => { setR((a) => ({ ...a, ...x })); setFalta(""); };
+  const lancar = () => {
+    const q = !r.dia ? "dia" : r.nome.trim().length < 2 ? "nome" : "";
+    if (!q) return onFim(modo, { plantao: true, guia: { ...r, nome: r.nome.trim() } });
+    setFalta(q);
+    const el = document.getElementById("gbp-onde"); if (el) { if (q === "nome") el.focus(); else el.blur(); }
+  };
   const [i, setI] = useState(0);
   const [dir, setDir] = useState(1);
   const [modo, setModo] = useState("simples");
-  const total = BV_PASSOS.length + (rever ? 0 : 1);
-  const ult = !rever && i === BV_PASSOS.length;
+  const total = BV_PASSOS.length + (rever ? 0 : 2);
+  const ult = !rever && i === BV_PASSOS.length, prox = !rever && i === BV_PASSOS.length + 1;
   const fimRever = rever && i === BV_PASSOS.length - 1;
   const ir = (n) => { if (n < 0 || n >= total) return; setDir(n > i ? 1 : -1); setI(n); };
-  const seguir = () => (ult ? onFim(modo) : fimRever ? onFim(null) : ir(i + 1));
-  useEffect(() => { const k = (e) => { if (e.key === "ArrowRight" && !ult) seguir(); if (e.key === "ArrowLeft") ir(i - 1); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); });
+  const seguir = () => (prox ? onFim(modo) : fimRever ? onFim(null) : ir(i + 1));
+  useEffect(() => { const k = (e) => { if (e.target && e.target.id === "gbp-onde") return; if (e.key === "ArrowRight" && !prox) seguir(); if (e.key === "ArrowLeft") ir(i - 1); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); });
   // arrastar o dedo para o lado troca de tela
   const toque = useRef(null);
   const ini = (e) => { const t = e.touches[0]; toque.current = { x: t.clientX, y: t.clientY }; };
-  const fim = (e) => { const a = toque.current; toque.current = null; if (!a) return; const t = e.changedTouches[0]; const dx = t.clientX - a.x, dy = t.clientY - a.y; if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return; if (dx < 0 && !ult) seguir(); if (dx > 0) ir(i - 1); };
+  const fim = (e) => { const a = toque.current; toque.current = null; if (!a) return; const t = e.changedTouches[0]; const dx = t.clientX - a.x, dy = t.clientY - a.y; if (Math.abs(dx) < 50 || Math.abs(dy) > Math.abs(dx)) return; if (dx < 0 && !prox) seguir(); if (dx > 0) ir(i - 1); };
   const p = BV_PASSOS[i] || [];
   // 25/12/2026, última tela: os dois cartões têm de caber acima da frase e dos botões. O app mede e só aperta o que precisa, nesta ordem:
   // espaços ("justo"), espaços menores ainda ("mini"), sem a linha "Bom para quem..." ("aperto"); se nem assim couber, os cartões rolam ("rola")
@@ -163,13 +191,18 @@ function BoasVindas({ onFim, rever = false }) {
     return () => { clearTimeout(t); window.removeEventListener("resize", medir); };
   }, [ult]);
   return (
-    <div className={`gb ${ult ? "ult" : ""}`} role="dialog" aria-modal="true" aria-label="Boas-vindas ao Sallos" id="boas-vindas" onTouchStart={ini} onTouchEnd={fim}>
+    <div className={`gb ${ult || prox ? "ult" : ""}`} role="dialog" aria-modal="true" aria-label="Boas-vindas ao Sallos" id="boas-vindas" onTouchStart={ini} onTouchEnd={fim}>
       <div className="gb-topo">
         <span className="gb-marca"><span className="gb-logo"><IconLogo size={22} /></span>Sallos</span>
-        {!ult && <button type="button" className="bv-pular gb-pular" onClick={() => (rever ? onFim(null) : ir(BV_PASSOS.length))}>{rever ? "Fechar" : "Pular"}</button>}
+        {!ult && !prox && <button type="button" className="bv-pular gb-pular" onClick={() => (rever ? onFim(null) : ir(BV_PASSOS.length))}>{rever ? "Fechar" : "Pular"}</button>}
       </div>
-      <Regua i={i} total={total} rotulo={ult ? "Último passo" : p[1]} />
-      {ult ? (
+      <Regua i={i} total={total} rotulo={ult ? "Seu jeito de usar" : prox ? "Último passo" : p[1]} />
+      {prox ? (
+        <div key="prox" className="gb-corpo gb-prox">
+          <Titulo antes="Qual é o seu " palavra="próximo plantão" depois="?" />
+          <Proximo r={r} muda={muda} falta={falta} seguir={lancar} outro={() => onFim(modo, { plantao: true })} />
+        </div>
+      ) : ult ? (
         <>
           <div key="ult" className="gb-corpo gb-modo" ref={modoRef}>
             <Titulo antes="Como você quer " palavra="começar" depois="?" />
@@ -190,11 +223,11 @@ function BoasVindas({ onFim, rever = false }) {
       )}
       <div className="gb-nav">
         <button type="button" className="gb-voltar" onClick={() => ir(i - 1)} disabled={i === 0}><IconChevronLeft size={18} />Voltar</button>
-        {ult
-          ? <button type="button" className="btn btn-primary gb-comecar" id="bv-plantao" onClick={() => onFim(modo, { plantao: true })}>Lançar meu 1º plantão</button>
+        {prox
+          ? <button type="button" className="btn btn-primary gb-comecar" id="bv-plantao" onClick={lancar}>Continuar<IconChevronRight size={18} /></button>
           : <button type="button" className="btn btn-primary bv-seguir gb-comecar" onClick={seguir}>{fimRever ? "Fechar" : "Continuar"}{!fimRever && <IconChevronRight size={18} />}</button>}
       </div>
-      {ult && <button type="button" className="bv-seguir gb-depois" onClick={seguir}>Ver o app primeiro</button>}
+      {prox && <div className="gb-links"><button type="button" className="gb-depois" id="bv-cargo" onClick={() => onFim(modo, { plantao: true, cargo: true })}>Tenho cargo fixo</button><button type="button" className="bv-seguir gb-depois" onClick={seguir}>Ver o app primeiro</button></div>}
     </div>
   );
 }

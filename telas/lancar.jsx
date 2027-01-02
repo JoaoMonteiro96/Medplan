@@ -77,7 +77,8 @@ function LancarSheet({ inicial = "plantao", comeco = false, feitos = false, dia 
     setTaxaS(Number(x.taxSocio) > 0 ? String(x.taxSocio).replace(".", ",") : ""); setPrazo(u ? Number(x.prazoPadrao) || 0 : Number(x.prazoPadrao) || null); setSemValor(!u);
     const f0 = formaDe(x); setAntes({ forma: f0, tx: f0 === "pj" ? num(x.taxOverride !== null && x.taxOverride !== undefined ? x.taxOverride : txPad) : f0 === "socio" ? Math.min(99, Number(x.taxSocio) || 0) : 0, prazo: Number(x.prazoPadrao) || 0 });
   };
-  useEffect(() => { setDias(doDia); setRep(0); setNome(""); setPasso(1); escolher(lugares[0] || null); }, [tipo]);
+  const guiaRef = useRef(comeco && comeco.nome ? comeco : null); // respondeu dia, turno e hospital no fim da abertura: abre direto no valor
+  useEffect(() => { const g = guiaRef.current; guiaRef.current = null; setDias(doDia); setRep(0); setNome(""); setPasso(1); escolher(lugares[0] || null); if (g) { setNome(g.nome); setTurno(g.turno); setPasso(2); } }, [tipo]);
 
   const hoje = todayStr(), [y, m] = ym;
   const nMes = new Date(y, m + 1, 0).getDate(), ini = dateStr(y, m, 1), fim = dateStr(y, m, nMes);

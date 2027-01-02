@@ -9146,6 +9146,21 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .gb-depois { flex: 0 0 auto; align-self: center; border: none; background: none; color: var(--gb-v); font: inherit; font-size: 15px; font-weight: 600; height: 44px; margin-top: 6px; padding: 0 12px; cursor: pointer; }
         .gb-depois:focus-visible { outline: 2px solid var(--gb-v); outline-offset: 2px; border-radius: 8px; }
         .gb.ult .gb-comecar { flex-basis: 250px; }
+        .gb-prox { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 20px; } .gb-prox h2 { margin-bottom: 22px; }
+        .gbp { display: grid; gap: 22px; }
+        .gbp-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px 6px; }
+        .gbp-dias button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 62px; padding: 0; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+        .gbp-dias small { font-size: 12px; line-height: 1; color: var(--text-dim); } .gbp-dias b { font: 700 18px/1 Manrope, sans-serif; } .gbp-dias i { font-style: normal; font-size: 11px; line-height: 1; color: var(--text-dim); }
+        .gbp-dias .out { font-size: 13px; line-height: 1.15; font-weight: 600; color: var(--verde-t); border-style: dashed; }
+        .gbp-tur { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .gbp-tur button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 11px 4px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; }
+        .gbp-tur b { font-size: 16px; font-weight: 700; } .gbp-tur small { font-size: 12px; color: var(--text-dim); }
+        .gbp-dias .on, .gbp-tur .on { background: #0B3D2E; border-color: #0B3D2E; color: #fff; } .gbp .on small, .gbp .on i { color: #CFE3DA; }
+        .gbp-onde { height: 54px; width: 100%; box-sizing: border-box; padding: 0 16px; border: 1.5px solid var(--border); border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; }
+        .gbp-onde:focus { outline: none; border-color: #15803D; }
+        .gbp-falta { margin: -12px 0 0; min-height: 20px; font-size: 14px !important; line-height: 20px !important; font-weight: 600; color: #B91C1C !important; } :root[data-theme="dark"] .gbp-falta { color: #FCA5A5 !important; }
+        .gbp-dias.falta button, .gbp-onde.falta { border-color: #DC2626; }
+        .gb-links { display: flex; justify-content: center; gap: 8px; } .gb-links #bv-cargo { color: var(--text-dim); }
         .gb-modo { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 20px; }
         .gb-modo h2 { margin-bottom: 20px; }
         .gb-modo .modo-esc { text-align: left; }
@@ -12174,7 +12189,7 @@ span.pl-pt{cursor:default}
       <Aviso />
       <div id="saidas" aria-hidden="true" />
       {treino && <Treino dias={treino.dias} lancou={!!treino.datas} onFim={fimTreino} />}
-      {bvAberto && <BoasVindas onFim={(m, o) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); registrarUso(o && o.plantao ? "_guia:plantao" : "_guia:ver"); if (o && o.plantao) { setComeco(true); setQuickOpen("plantao"); } }} />}
+      {bvAberto && <BoasVindas onFim={(m, o) => { trocarModo(m); setBvFeito(true); registrarMarco("guia"); registrarUso(o && o.plantao ? "_guia:plantao" : "_guia:ver"); if (o && o.plantao) { setComeco(o.guia || true); setQuickOpen(o.cargo ? "cargo" : o.guia ? { k: "plantao", dia: o.guia.dia } : "plantao"); } }} />}
       {tourRever && <BoasVindas rever onFim={() => setTourRever(false)} />}
       {ajudaAberta && <AjudaSheet simples={simples} ocultas={desk ? ocultasNav : [...ocultasNav, "ano"]} pergunta={ajudaPergunta} onClose={() => { setAjudaAberta(false); setAjudaPergunta(""); }} onIr={(t) => { setAjudaAberta(false); goTab(t); }} onTour={() => { setAjudaAberta(false); setTourRever(true); }} onTreino={() => { setAjudaAberta(false); setTimeout(abrirTreino, 200); }} />}
       <input ref={reanexarRef} type="file" accept="image/*,application/pdf" style={{ display: "none" }} onChange={(e) => reanexar(e.target.files && e.target.files[0])} />
