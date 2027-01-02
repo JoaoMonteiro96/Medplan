@@ -10,7 +10,7 @@ const somar = (l) => l.reduce((a, v) => a + (Number(v) || 0), 0);
 // ================= Visão do ano =================
 // 13/12/2026 (pedido do João: "menos texto e mais objetividade"): um gráfico, poucas linhas e uma tabela por vez (abas).
 const AN_ABAS = [["resumo", "Resumo"], ["hospitais", "Por hospital"], ["despesas", "Despesas"], ["plantoes", "Plantões"]];
-function VisaoAno({ ano, mes, anoDe, simples = false, abrirMes }) {
+function VisaoAno({ ano, mes, anoDe, simples = false, abrirMes, baixarPdf }) {
   const [aba, setAba] = useState("resumo");
   const [verDesp, setVerDesp] = useState("cat"); // despesas por categoria ou as contas fixas uma a uma
   const [mais, setMais] = useState(false); // linhas de detalhe do resumo (bruta, imposto, investido, livre)
@@ -160,7 +160,8 @@ function VisaoAno({ ano, mes, anoDe, simples = false, abrirMes }) {
       <section className="card an-card" id="an-meses">
         <div className="card-head">
           <div className="segmented sm an-abas" role="group" aria-label="O que ver do ano">{abas.map(([k, n]) => <button key={k} type="button" data-an-aba={k} className={`seg-btn ${abaOk === k ? "active" : ""}`} aria-pressed={abaOk === k} onClick={() => setAba(k)}>{n}</button>)}</div>
-          <button type="button" className="btn btn-ghost sm an-baixar" id="an-baixar" onClick={baixar}><IconDownload size={15} /> Baixar planilha</button>
+          <div className="an-bts">{baixarPdf && <button type="button" className="btn btn-ghost sm an-baixar" id="an-pdf" onClick={baixarPdf}><IconDownload size={15} /> Baixar PDF do ano</button>}
+            <button type="button" className="btn btn-ghost sm an-baixar" id="an-baixar" onClick={baixar}><IconDownload size={15} /> Baixar planilha</button></div>
         </div>
         {!temAlgo ? <div className="empty-state">Nenhum lançamento em {ano}.</div> : abaOk === "resumo" ? (
           <>

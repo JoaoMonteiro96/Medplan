@@ -25,7 +25,7 @@ const cheio = (d) => {
       if (localStorage.getItem('mediplan-data-v2')) return; localStorage.setItem('mediplan-cloud-skip', '1'); localStorage.setItem('mediplan-uso-off', '1'); localStorage.setItem('mediplan-guia', 'antigo'); localStorage.setItem('mediplan-data-v2', JSON.stringify(d)); }, [dados, AGORA]);
     await p.goto(srv.url); await p.waitForTimeout(3000); await p.addStyleTag({ content: '#splash{display:none!important}' }); return { ctx, p, erros };
   };
-  const clica = (p) => p.evaluate(() => [...document.querySelectorAll('button')].find((x) => /relatório do mês/i.test(x.textContent) && x.offsetParent).click());
+  const clica = async (p) => { await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => /Baixar relatório \(PDF\)/.test(x.textContent) && x.offsetParent).click()); await p.waitForSelector('#relatorio-sheet'); await p.evaluate(() => document.querySelector('[data-relatorio="mes"]').click()); };
   const baixa = async (p, nome) => { const q = p.waitForEvent('download', { timeout: 20000 }); await clica(p); const d = await q, arq = path.join(SAIDA, nome + '.pdf'); await d.saveAs(arq);
     const txt = execFileSync('pdftotext', ['-layout', arq, '-'], { encoding: 'utf8' }); if (FOTOS) execFileSync('pdftoppm', ['-r', '110', '-png', arq, path.join(SAIDA, nome)]);
     return { nome: d.suggestedFilename(), txt, pags: txt.split('\f').length - 1, kb: Math.round(fs.statSync(arq).size / 1024), fontes: execFileSync('pdffonts', [arq], { encoding: 'utf8' }) }; };

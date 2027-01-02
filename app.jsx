@@ -2681,6 +2681,21 @@ const segurar = (fn) => {
     onContextMenu: (e) => { e.preventDefault(); if (e.nativeEvent.pointerType !== "touch" && !segT) fn(); },
   };
 };
+// Baixar relatório: o mês que está na tela ou o ano (botão do fim da Hoje)
+function RelatorioSheet({ r, onBaixar, onClose }) {
+  useVoltar(true, onClose);
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const op = (k, t, sub, ano) => <button key={k} type="button" className="cfg-row add-op" data-relatorio={k} onClick={() => { onClose(); onBaixar(ano); }}><i aria-hidden="true"><IconFileText size={20} /></i><span className="cfg-txt"><b>{t}</b><small>{sub}</small></span><IconDownload size={18} /></button>;
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet add-sheet" role="dialog" aria-modal="true" aria-label="Baixar relatório" id="relatorio-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="add-top"><div className="sheet-title" style={{ margin: 0 }}>Baixar relatório (PDF)</div></div>
+        <div className="cfg-group add-lista">{op("mes", r.mes, "O mês em detalhe", 0)}{r.anos.map(([a, sub]) => op(a, `Ano de ${a}`, sub, a))}</div>
+      </div>
+    </div>
+  );
+}
 function ApagarModeloSheet({ v, onApagar, onClose }) {
   useVoltar(true, onClose);
   useEffect(() => { const k = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); onClose(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, []);
@@ -6737,7 +6752,7 @@ function App() {
     return list;
   }, [monthExpenseItems, monthIncomeItems, goals, viewMonth, limits]);
 
-  // ---- relatório do mês em PDF (desenhado em telas/relatorio-mes.js, que só baixa quando a pessoa pede) ----
+  // ---- relatórios em PDF, do mês e do ano (desenhados em telas/relatorio-mes.js, que só baixa quando a pessoa pede) ----
   const relatorioDoMes = () => {
     const y = viewYear, m = viewMonth, hoje = todayStr(), simp = contab.modoApp === "simples", soma = (l, f) => l.reduce((a, x) => a + (Number(f(x)) || 0), 0), porId = Object.fromEntries(shifts.map((x) => [x.id, x]));
     const pos = (i) => ({ passouDia: !i.recebido && !!i.dateIso && i.dateIso < hoje, atr: !i.recebido && !!i.dateIso && i.dateIso < hoje && !emCalma(i.dateIso, hoje) });
@@ -6775,13 +6790,40 @@ function App() {
       historico: [5, 4, 3, 2, 1, 0].map((k) => { const d = new Date(y, m - k, 1), i = buildIncomeItems(d.getFullYear(), d.getMonth()), e = buildExpenseItems(d.getFullYear(), d.getMonth()); return { mes: MONTHS_ABBR_PT[d.getMonth()], rec: soma(i.filter((x) => x.recebido), (x) => x.net), recFalta: soma(i.filter((x) => !x.recebido), (x) => x.net), pag: soma(e.filter((x) => x.paid), (x) => x.amount), pagFalta: soma(e.filter((x) => !x.paid), (x) => x.amount) }; }),
     };
   };
-  const generateMonthlyReport = async () => {
+  // relatório do ano: um hospital, receita ou conta por linha, um mês por coluna (v = o total do mês, f = quanto dele ainda falta). Meses que não chegaram ficam de fora.
+  const relatorioDoAno = (ano) => {
+    const hoje = todayStr(), hY = Number(hoje.slice(0, 4)), hM = Number(hoje.slice(5, 7)) - 1, fim = ano < hY ? 11 : ano === hY ? hM : -1, soma = (l, f) => l.reduce((a, x) => a + (Number(f(x)) || 0), 0);
+    const L = anoDe(ano).map((x) => (x.m <= fim ? x : { m: x.m, inc: [], exp: [], st: {} })), zero = () => Array(12).fill(0), nome = (t) => String(t || "").trim();
+    const linhas = {}, poe = (g, k, n, cor, m, v, falta) => { const o = (linhas[g + k] = linhas[g + k] || { g, nome: n, cor, v: zero(), f: zero() }); o.v[m] += v; if (falta) o.f[m] += v; return o; };
+    const impostoDe = (i) => Math.max(0, i.gross - (i.esperado !== undefined ? i.esperado : i.net));
+    L.forEach((x) => x.inc.forEach((i) => { const v = i.vinculoId && vinculoMap[i.vinculoId]; poe("r", i.tipo === "provento" ? "~div" : i.vinculoId || "n:" + tirarAcento(nome(i.nome)), i.tipo === "provento" ? "Dividendos" : v ? v.nome : nome(i.nome), i.cor, x.m, Number(i.net) || 0, !i.recebido); }));
+    // conta fixa: uma linha. Gasto avulso que se repete em outros meses, ou que pesa no ano, também; o resto vai junto em "Gastos avulsos"
+    const totalC = soma(L, (x) => soma(x.exp, (e) => e.amount)), av = {}, chave = (e) => tirarAcento(nome(e.description).replace(/\s*\(?\d{1,2}\s*\/\s*\d{1,2}\)?\s*$/, ""));
+    L.forEach((x) => x.exp.forEach((e) => { if (e.tipo === "recorrente") return; const o = (av[chave(e)] = av[chave(e)] || { ms: new Set(), v: 0 }); o.ms.add(x.m); o.v += Number(e.amount) || 0; }));
+    L.forEach((x) => x.exp.forEach((e) => { const fixa = e.tipo === "recorrente", k = chave(e), so = !fixa && !(av[k].ms.size > 1 || av[k].v >= totalC * 0.03), o = poe("c", so ? "~av" : fixa ? "f:" + e.ref.id : "n:" + k, so ? "Gastos avulsos" : fixa ? e.description : nome(e.description).replace(/\s*\(?\d{1,2}\s*\/\s*\d{1,2}\)?\s*$/, ""), so ? "#94A3B8" : (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).color, x.m, Number(e.amount) || 0, !e.paid); if (fixa) o.nome = e.description; }));
+    const lista = (g) => Object.values(linhas).filter((o) => o.g === g && soma(o.v, (v) => v) > 0.004).map((o) => ({ ...o, tot: soma(o.v, (v) => v), feito: soma(o.v, (v) => v) - soma(o.f, (v) => v) })).sort((a, b) => b.tot - a.tot), recebe = lista("r");
+    const cats = {}; L.forEach((x) => x.exp.filter((e) => e.paid).forEach((e) => { const c = EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros; (cats[c.id] = cats[c.id] || { nome: c.label, cor: c.color, valor: 0 }).valor += Number(e.amount) || 0; }));
+    const meses = L.map((x) => ({ rec: soma(x.inc.filter((i) => i.recebido), (i) => i.net), recFalta: soma(x.inc.filter((i) => !i.recebido), (i) => i.net), pag: soma(x.exp.filter((e) => e.paid), (e) => e.amount), pagFalta: soma(x.exp.filter((e) => !e.paid), (e) => e.amount), inv: Number(x.st.invested) || 0, plantoes: x.m <= fim ? shifts.filter((s) => inMonth(s.date, ano, x.m) && !s.passado).length : 0, horas: Number(x.st.workHours) || 0 }));
+    const ini = meses.findIndex((x) => x.rec + x.recFalta + x.pag + x.pagFalta > 0 || x.plantoes || x.inv), ht = soma(meses, (x) => x.horas);
+    return { ano, fim, vazio: ini < 0, nMeses: ini < 0 ? 0 : fim - ini + 1, passou: ano < hY, ateMes: fim >= 0 ? MONTHS_PT[fim].toLowerCase() : "", geradoEm: fmtDatePt(hoje), simples: contab.modoApp === "simples", meses,
+      imposto: soma(L, (x) => soma(x.inc, impostoDe)), bruto: soma(L, (x) => soma(x.inc, (i) => i.gross)), porHora: ht > 0 ? soma(L, (x) => (Number(x.st.workHourly) || 0) * (Number(x.st.workHours) || 0)) / ht : 0,
+      recebe, contas: lista("c"), fontes: recebe.filter((o) => o.feito > 0.004).map((o) => ({ nome: o.nome, cor: o.cor, valor: o.feito })).sort((a, b) => b.valor - a.valor), categorias: Object.values(cats).filter((c) => c.valor > 0).sort((a, b) => b.valor - a.valor) };
+  };
+  const baixarRelatorio = async (ano) => { // ano vazio = o mês que está na tela
     if (DISCRETO) { avisar("Mostre os valores (no olho) para baixar o relatório"); return; }
     try {
+      const D = ano ? relatorioDoAno(ano) : relatorioDoMes(); if (ano && D.vazio) { avisar(`Nada lançado em ${ano}`); return; }
       const [, tela] = await Promise.all([carregarJsPDF(), import("./telas/relatorio-mes.js")]);
-      const doc = await tela.default(window.jspdf.jsPDF, relatorioDoMes());
-      doc.save(`sallos-${tirarAcento(MONTHS_PT[viewMonth]).toLowerCase()}-${viewYear}.pdf`);
+      const doc = await (ano ? tela.montarAno : tela.default)(window.jspdf.jsPDF, D);
+      doc.save(ano ? `sallos-ano-${ano}.pdf` : `sallos-${tirarAcento(MONTHS_PT[viewMonth]).toLowerCase()}-${viewYear}.pdf`);
     } catch (e) { console.error(e); avisar("Não deu para montar o relatório agora. Tente de novo."); }
+  };
+  // o botão da Hoje pergunta: o mês da tela ou o ano. De janeiro a maio oferece também o ano que acabou; em janeiro, o ano novo só tem um mês e fica de fora
+  const [relAb, setRelAb] = useState(null);
+  const generateMonthlyReport = () => {
+    const hoje = todayStr(), hY = Number(hoje.slice(0, 4)), hM = Number(hoje.slice(5, 7)) - 1, anos = [];
+    if (viewYear < hY) anos.push(viewYear); else { if (hM < 5 && !relatorioDoAno(hY - 1).vazio) anos.push(hY - 1); if (hM > 0 || !anos.length) anos.push(hY); }
+    setRelAb({ mes: `${MONTHS_PT[viewMonth]} de ${viewYear}`, anos: anos.map((a) => [a, a < hY || hM === 11 ? "Todos os meses numa tabela só" : hM ? `De janeiro a ${MONTHS_PT[hM].toLowerCase()}` : "Só janeiro, por enquanto"]) });
   };
 
   // contagem de uso só depois da tela de entrar (quem só viu o login não conta como "começou")
@@ -10620,7 +10662,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .an-card>.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .an-card>.card-head .card-title{margin:0}
 .an-card>.card-head .card-note{display:block;margin-top:2px}
-.an-baixar{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.an-bts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.an-baixar{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .an-rolo{position:relative;overflow-x:auto;margin:0 -6px;padding:0 6px 2px;scrollbar-width:thin}
 .an-tb{width:100%;border-collapse:separate;border-spacing:0;font:500 13px/1.2 Manrope,sans-serif;font-variant-numeric:tabular-nums;color:var(--text)}
 .an-tb th,.an-tb td{padding:0 6px;height:34px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--hair,var(--border));font-weight:500}
@@ -12006,7 +12048,7 @@ span.pl-pt{cursor:default}
         )}
         {activeTab === "ano" && (
           <VisaoAno ano={viewYear} mes={viewMonth} anoDe={anoDe} simples={simples} discreto={discreto}
-            abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
+            baixarPdf={() => baixarRelatorio(viewYear)} abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
         )}
         {activeTab === "deve" && (
           <QuemDeveTela siglas={siglasHj} tarde={pagamTarde()} itens={quemDeve()} hojeIso={todayStr()} desk={desk} viaDe={(id) => viaCobranca(vinculos.find((x) => x.id === id))}
@@ -12068,6 +12110,7 @@ span.pl-pt{cursor:default}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
+      {relAb && <RelatorioSheet r={relAb} onBaixar={baixarRelatorio} onClose={() => setRelAb(null)} />}
       {quickOpen && (
         <AddSheet comeco={comeco} feitos={!!quickOpen.feitos} inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={treino ? TREINO_VINC : comImposto(vinculos)} shifts={treino ? TREINO_SHIFTS : shifts} taxaPadrao={impostoPadrao} monthKey={monthKey}
@@ -14990,7 +15033,7 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
       {alerts.length > 0 && <Avisos alerts={alerts} />}
       <InsightsCaixa items={insights} />
       </div>
-      {!simples && <button className="btn btn-ghost hj-pdf" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>}
+      {!simples && <button className="btn btn-ghost hj-pdf" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório (PDF)</button>}
     </div>
   );
   // no computador: a caixinha do imposto e os convites, lado a lado
@@ -15098,7 +15141,7 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
             })}</div>}
           </DGv>
         </DGrid>
-        <button className="btn btn-ghost" style={{ marginTop: 16 }} onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>
+        <button className="btn btn-ghost" style={{ marginTop: 16 }} onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório (PDF)</button>
       </div>
     );
   }
@@ -15147,7 +15190,7 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
           )}
         </div>
 
-      <button className="btn btn-ghost" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>
+      <button className="btn btn-ghost" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório (PDF)</button>
     </div>
   );
 }
