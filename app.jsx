@@ -408,138 +408,6 @@ const numQtd = (v, cripto = false) => {
 };
 const numOf = (v) => { const n = Number(String(v === undefined || v === null ? "" : v).replace(",", ".")); return isFinite(n) ? n : 0; };
 
-// ---- Relatório mensal em PDF: resumo, tabelas detalhadas e totais ----
-const pdfTxt = (v) => String(v === undefined || v === null ? "" : v).replace(/ /g, " ").replace(/[−–—]/g, "-").replace(/…/g, "...").replace(/[“”]/g, '"').replace(/[^\x20-\xff]/g, "");
-function buildMonthlyReport(doc, D) {
-  const W = 210, H = 297, MX = 14, CW = W - MX * 2;
-  const INK = [30, 41, 59], DIM = [100, 116, 139], GREEN = [22, 163, 74], RED = [185, 28, 28], HEAD = [15, 23, 42], ZEBRA = [246, 248, 250], RULE = [222, 228, 235];
-  const money = (n) => pdfTxt(fmtBRL(n));
-  let y = 0;
-  const font = (size, bold, color) => { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(...(color || INK)); };
-  const fit = (t, w) => { t = pdfTxt(t); if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + "...") > w) t = t.slice(0, -1); return t + "..."; };
-  const space = (h) => { if (y + h > H - 16) { doc.addPage(); y = 16; return true; } return false; };
-  const title = (t, sub) => {
-    space(22); y += 4;
-    font(12.5, true, HEAD); doc.text(pdfTxt(t), MX, y);
-    if (sub) { font(8.5, false, DIM); doc.text(pdfTxt(sub), W - MX, y, { align: "right" }); }
-    y += 2; doc.setDrawColor(...GREEN); doc.setLineWidth(0.6); doc.line(MX, y, MX + 18, y); y += 4;
-  };
-  const note = (t) => { font(8.5, false, DIM); space(6); doc.text(pdfTxt(t), MX, y + 3); y += 7; };
-  // cols: [{ t: título, w: peso, a: "r" para alinhar à direita }]; rows: matriz de textos; foot: linha de total; tone(r, c): cor opcional
-  const table = (cols, rows, foot, tone) => {
-    const tw = cols.reduce((a, c) => a + c.w, 0), xs = []; let x = MX;
-    cols.forEach((c) => { const w = (c.w / tw) * CW; xs.push([x, w]); x += w; });
-    const RH = 6.2, PAD = 1.8;
-    const cell = (t, i, yy) => { const [cx, w] = xs[i]; const s = fit(t, w - PAD * 2); if (cols[i].a === "r") doc.text(s, cx + w - PAD, yy, { align: "right" }); else doc.text(s, cx + PAD, yy); };
-    const head = () => { doc.setFillColor(...HEAD); doc.rect(MX, y, CW, 6.6, "F"); font(8, true, [255, 255, 255]); cols.forEach((c, i) => cell(c.t, i, y + 4.5)); y += 6.6; };
-    space(6.6 + RH * Math.min(rows.length + (foot ? 1 : 0), 3)); head();
-    rows.forEach((r, n) => {
-      if (space(RH)) head();
-      if (n % 2 === 1) { doc.setFillColor(...ZEBRA); doc.rect(MX, y, CW, RH, "F"); }
-      r.forEach((t, i) => { font(8.5, false, (tone && tone(r, i, n)) || INK); cell(t, i, y + 4.3); });
-      y += RH;
-    });
-    if (foot) {
-      if (space(RH + 1)) head();
-      doc.setDrawColor(...HEAD); doc.setLineWidth(0.3); doc.line(MX, y, MX + CW, y);
-      foot.forEach((t, i) => { font(8.5, true, INK); cell(t, i, y + 4.6); });
-      y += RH + 1;
-    } else { doc.setDrawColor(...RULE); doc.setLineWidth(0.2); doc.line(MX, y, MX + CW, y); }
-    y += 4;
-  };
-
-  // ---- cabeçalho ----
-  doc.setFillColor(...HEAD); doc.rect(0, 0, W, 30, "F");
-  doc.setFillColor(...GREEN); doc.rect(0, 30, W, 1.2, "F");
-  font(18, true, [255, 255, 255]); doc.text("Sallos", MX, 14);
-  font(10, false, [203, 213, 225]); doc.text("Relatório financeiro mensal", MX, 21);
-  font(14, true, [255, 255, 255]); doc.text(pdfTxt(D.mesNome), W - MX, 14, { align: "right" });
-  font(8.5, false, [203, 213, 225]); doc.text(pdfTxt("Gerado em " + D.geradoEm), W - MX, 21, { align: "right" });
-  y = 38;
-
-  // ---- resumo em quadros ----
-  const boxes = [["Receita bruta", D.bruto, INK], ["Impostos estimados", D.bruto - D.liquido, RED], ["Receita líquida", D.liquido, GREEN], ["Despesas", D.despesas, RED], ["Investido no mês", D.investido, INK], ["Sobra do mês", D.sobra, D.sobra >= 0 ? GREEN : RED]];
-  const bw = (CW - 8) / 3, bh = 17;
-  boxes.forEach(([l, v, c], i) => {
-    const bx = MX + (i % 3) * (bw + 4), by = y + Math.floor(i / 3) * (bh + 4);
-    doc.setFillColor(...ZEBRA); doc.setDrawColor(...RULE); doc.setLineWidth(0.2); doc.rect(bx, by, bw, bh, "FD");
-    font(8, false, DIM); doc.text(pdfTxt(l), bx + 3.5, by + 5.5);
-    font(12.5, true, c); doc.text(money(v), bx + 3.5, by + 12.8);
-  });
-  y += bh * 2 + 4 + 6;
-  table([{ t: "Indicador", w: 5 }, { t: "Valor", w: 5.2, a: "r" }, { t: "Como ler", w: 7.4 }], [
-    ["Carga de impostos sobre a receita", D.bruto > 0 ? pdfTxt(fmtPct(((D.bruto - D.liquido) / D.bruto) * 100)) : "-", "Estimativa pela alíquota configurada no app"],
-    ["Despesas sobre a receita líquida", D.liquido > 0 ? pdfTxt(fmtPct((D.despesas / D.liquido) * 100)) : "-", "Quanto do que entrou foi gasto"],
-    ["Taxa de poupança", D.liquido > 0 ? pdfTxt(fmtPct(((D.liquido - D.despesas) / D.liquido) * 100)) : "-", "Receita líquida menos despesas, sobre a receita líquida"],
-    ["Horas trabalhadas", D.horas > 0 ? pdfTxt(fmtHoras(D.horas)) : "-", D.horas > 0 ? "Ganho líquido por hora: " + money(D.porHora) : "Sem horas lançadas no mês"],
-    ["Já recebido / a receber", money(D.recebido) + " / " + money(D.liquido - D.recebido), "Líquido das receitas do mês"],
-    ["Já pago / a pagar", money(D.pago) + " / " + money(D.despesas - D.pago), "Despesas do mês"],
-    ["Patrimônio total", money(D.patrimonio), "Caixa acumulado mais a carteira a valor atual"],
-  ]);
-
-  // ---- receitas ----
-  title("Receitas", `${D.receitas.length} lançamento(s)`);
-  if (!D.receitas.length) note("Nenhuma receita neste mês.");
-  else table([{ t: "Quando", w: 5 }, { t: "Origem", w: 5 }, { t: "Tipo", w: 2.4 }, { t: "Bruto", w: 3, a: "r" }, { t: "Impostos", w: 2.8, a: "r" }, { t: "Líquido", w: 3, a: "r" }, { t: "Situação", w: 2.4 }],
-    D.receitas.map((r) => [r.quando, r.nome, r.tipo, money(r.bruto), money(r.bruto - r.liquido), money(r.liquido), r.recebido ? "Recebido" : "Pendente"]),
-    ["Total", "", "", money(D.bruto), money(D.bruto - D.liquido), money(D.liquido), ""], (r, i) => (i === 6 ? (r[6] === "Recebido" ? GREEN : RED) : null));
-  if (D.trabalho.length) {
-    title("Rentabilidade do trabalho", "ganho líquido por hora em cada local");
-    table([{ t: "Local", w: 6 }, { t: "Horas", w: 2.5, a: "r" }, { t: "Líquido", w: 3.5, a: "r" }, { t: "Por hora", w: 3.5, a: "r" }],
-      D.trabalho.map((t) => [t.nome, pdfTxt(fmtHoras(t.horas)), money(t.liquido), money(t.porHora)]), ["Total", pdfTxt(fmtHoras(D.horas)), money(D.trabalho.reduce((a, t) => a + t.liquido, 0)), money(D.porHora)]);
-  }
-
-  // ---- despesas ----
-  title("Despesas", `${D.despesasItens.length} conta(s)`);
-  if (!D.despesasItens.length) note("Nenhuma despesa neste mês.");
-  else {
-    table([{ t: "Vencimento", w: 2.6 }, { t: "Descrição", w: 6.5 }, { t: "Categoria", w: 3.4 }, { t: "Tipo", w: 2.4 }, { t: "Valor", w: 3, a: "r" }, { t: "Situação", w: 2.4 }],
-      D.despesasItens.map((e) => [e.venc, e.descricao, e.categoria, e.tipo, money(e.valor), e.paga ? "Paga" : "Pendente"]),
-      ["Total", "", "", "", money(D.despesas), ""], (r, i) => (i === 5 ? (r[5] === "Paga" ? GREEN : RED) : null));
-    title("Despesas por categoria", "da maior para a menor");
-    table([{ t: "Categoria", w: 5 }, { t: "Contas", w: 2, a: "r" }, { t: "Valor", w: 3, a: "r" }, { t: "% das despesas", w: 3, a: "r" }, { t: "Limite", w: 3, a: "r" }, { t: "Situação", w: 3.4 }],
-      D.categorias.map((c) => [c.nome, String(c.n), money(c.valor), pdfTxt(fmtPct(D.despesas > 0 ? (c.valor / D.despesas) * 100 : 0)), c.limite > 0 ? money(c.limite) : "-", c.limite > 0 ? (c.valor > c.limite ? "Acima do limite" : "Dentro do limite") : "-"]),
-      ["Total", String(D.despesasItens.length), money(D.despesas), "100%", D.limiteGeral > 0 ? money(D.limiteGeral) : "-", D.limiteGeral > 0 ? (D.despesas > D.limiteGeral ? "Acima do limite" : "Dentro do limite") : ""],
-      (r, i) => (i === 5 && r[5] === "Acima do limite" ? RED : null));
-  }
-
-  (D.cartoes || []).forEach((c) => {
-    title("Cartão de crédito: " + c.nome, `${c.n} compra(s) na fatura`);
-    table([{ t: "Categoria", w: 6 }, { t: "Compras", w: 2.4, a: "r" }, { t: "Valor", w: 3.4, a: "r" }, { t: "% da fatura", w: 3, a: "r" }],
-      c.grupos.map((g) => [g.nome, String(g.n), money(g.valor), pdfTxt(fmtPct(c.total > 0 ? (g.valor / c.total) * 100 : 0))]), ["Total da fatura", String(c.n), money(c.total), "100%"]);
-  });
-
-  // ---- investimentos ----
-  title("Investimentos do mês", `${D.aportes.length} lançamento(s)`);
-  if (!D.aportes.length) note("Nenhuma compra ou venda neste mês.");
-  else table([{ t: "Data", w: 2.4 }, { t: "Ativo", w: 4.5 }, { t: "Classe", w: 3 }, { t: "Operação", w: 2.6 }, { t: "Qtd.", w: 2.4, a: "r" }, { t: "Preço", w: 3, a: "r" }, { t: "Total", w: 3.4, a: "r" }],
-    D.aportes.map((a) => [a.data, a.ativo, a.classe, a.operacao, a.qtd, a.preco, money(a.total)]),
-    ["Aportes menos vendas", "", "", "", "", "", money(D.investido)], (r, i) => (i === 3 && r[3] === "Venda" ? RED : null));
-  if (D.carteira.length) {
-    title("Carteira na data do relatório", `${D.carteira.length} ${D.carteira.length === 1 ? "ativo" : "ativos"}`);
-    table([{ t: "Ativo", w: 2.8 }, { t: "Qtd.", w: 2.2, a: "r" }, { t: "Preço médio", w: 3, a: "r" }, { t: "Cotação", w: 3, a: "r" }, { t: "Investido", w: 3.6, a: "r" }, { t: "Valor atual", w: 3.6, a: "r" }, { t: "Resultado", w: 3.6, a: "r" }, { t: "Rent.", w: 2, a: "r" }],
-      D.carteira.map((p) => [p.ativo, p.qtd, p.pm, p.cotacao, money(p.custo), money(p.valor), (p.resultado >= 0 ? "+" : "-") + money(Math.abs(p.resultado)), p.pct !== null ? pdfTxt(fmtPct(p.pct)) : "-"]),
-      ["Total", "", "", "", money(D.carteiraCusto), money(D.carteiraValor), (D.carteiraValor - D.carteiraCusto >= 0 ? "+" : "-") + money(Math.abs(D.carteiraValor - D.carteiraCusto)), D.carteiraCusto > 0 ? pdfTxt(fmtPct(((D.carteiraValor - D.carteiraCusto) / D.carteiraCusto) * 100)) : "-"],
-      (r, i) => (i >= 6 ? (String(r[6]).startsWith("-") ? RED : GREEN) : null));
-  }
-
-  // ---- histórico ----
-  if (D.historico.length) {
-    title("Últimos meses", "para comparar com este mês");
-    table([{ t: "Mês", w: 4 }, { t: "Receita líquida", w: 3.5, a: "r" }, { t: "Despesas", w: 3.5, a: "r" }, { t: "Investido", w: 3.5, a: "r" }, { t: "Sobra", w: 3.5, a: "r" }],
-      D.historico.map((h) => [h.mes, money(h.liquido), money(h.despesas), money(h.investido), money(h.sobra)]), null, (r, i) => (i === 4 ? (String(r[4]).includes("-") ? RED : GREEN) : null));
-  }
-  note("Valores líquidos e impostos são estimativas pela alíquota configurada no app e não substituem a apuração do contador.");
-
-  // ---- rodapé com número de página ----
-  const n = doc.getNumberOfPages();
-  for (let p = 1; p <= n; p++) {
-    doc.setPage(p); doc.setDrawColor(...RULE); doc.setLineWidth(0.2); doc.line(MX, H - 11, W - MX, H - 11);
-    font(8, false, DIM); doc.text(pdfTxt("Sallos · " + D.mesNome), MX, H - 6.5); doc.text(`Página ${p} de ${n}`, W - MX, H - 6.5, { align: "right" });
-  }
-  return n;
-}
-
 // dólar oficial (PTAX de venda do Banco Central) de cada dia, para o custo em reais das compras no exterior.
 // Busca o período de uma vez; se o Banco Central não responder, usa a AwesomeAPI. Fim de semana e feriado: o último dia útil antes.
 const ptaxIso = (d) => d.toISOString().slice(0, 10);
@@ -2813,6 +2681,21 @@ const segurar = (fn) => {
     onContextMenu: (e) => { e.preventDefault(); if (e.nativeEvent.pointerType !== "touch" && !segT) fn(); },
   };
 };
+// Baixar relatório: o mês que está na tela ou o ano (botão do fim da Hoje)
+function RelatorioSheet({ r, onBaixar, onClose }) {
+  useVoltar(true, onClose);
+  useEffect(() => { const k = (e) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, []);
+  const op = (k, t, sub, ano) => <button key={k} type="button" className="cfg-row add-op" data-relatorio={k} onClick={() => { onClose(); onBaixar(ano); }}><i aria-hidden="true"><IconFileText size={20} /></i><span className="cfg-txt"><b>{t}</b><small>{sub}</small></span><IconDownload size={18} /></button>;
+  return (
+    <div className="sheet-backdrop" onClick={onClose}>
+      <div className="sheet add-sheet" role="dialog" aria-modal="true" aria-label="Baixar relatório" id="relatorio-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-handle" />
+        <div className="add-top"><div className="sheet-title" style={{ margin: 0 }}>Baixar relatório (PDF)</div></div>
+        <div className="cfg-group add-lista">{op("mes", r.mes, "O mês em detalhe", 0)}{r.anos.map(([a, sub]) => op(a, `Ano de ${a}`, sub, a))}</div>
+      </div>
+    </div>
+  );
+}
 function ApagarModeloSheet({ v, onApagar, onClose }) {
   useVoltar(true, onClose);
   useEffect(() => { const k = (ev) => { if (ev.key === "Escape") { ev.stopPropagation(); onClose(); } }; window.addEventListener("keydown", k, true); return () => window.removeEventListener("keydown", k, true); }, []);
@@ -5940,6 +5823,14 @@ function App() {
       o.n += 1; o.horas += Number(s.hours || 0); if (s.periodo === "SD") o.sd += 1; if (s.periodo === "SN") o.sn += 1; if (d === 0 || d === 6) o.fds += 1; o.bruto += Number(s.gross || 0); o.liq += net; if (s.recebido) o.rec += net;
     });
     workStats(y, m).byVinculo.forEach((w) => { const v = vinculoMap[w.id]; if (!v || v.tipo !== "mensal") return; by["c" + w.id] = { id: "c" + w.id, nome: v.nome, cor: v.cor, cargo: true, n: w.turnos, horas: w.hours, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", mk), liq: w.net, rec: v.recebidoMonths && v.recebidoMonths[mk] ? w.net : 0 }; });
+    // 01/01/2027 (pedido do João): cargo sem dia no calendário (coordenação, preceptoria, CLT) também é dinheiro do mês: entra só com o salário.
+    // Vale o salário que CAI neste mês (quem paga 3 meses depois só aparece quando o dinheiro chega), não o do mês trabalhado.
+    vinculos.forEach((v) => {
+      const ck = shiftMonthKey(mk, -(Number(v.prazoMeses) || 0));
+      if (v.tipo !== "mensal" || by["c" + v.id] || !(v.startMonth <= ck) || !ativoAte(v, ck)) return;
+      const liq = liqMes(v, ck), pago = !!(v.recebidoMonths && v.recebidoMonths[ck]); if (!(liq > 0)) return;
+      by["c" + v.id] = { id: "c" + v.id, nome: v.nome, cor: v.cor, cargo: true, n: 0, horas: 0, sd: 0, sn: 0, fds: 0, bruto: valorNoMes(v, "valorMensal", ck), liq, rec: pago ? liq : 0, cai: pago ? "" : dateStr(y, m, clampDay(y, m, v.diaRecebimento || 5)) };
+    });
     return Object.values(by).sort((a, b) => a.cargo - b.cargo || b.liq - a.liq);
   };
   // Faturamento bruto pelo mês trabalhado (plantões e vínculos mensais), usado como sugestão na Contabilidade
@@ -6861,33 +6752,79 @@ function App() {
     return list;
   }, [monthExpenseItems, monthIncomeItems, goals, viewMonth, limits]);
 
-  // ---- relatório mensal em PDF ----
-  const generateMonthlyReport = async () => {
-    try { await carregarJsPDF(); } catch (e) { alert("Não deu para montar o PDF agora. Confira a internet e tente de novo."); return; }
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-    const TIPOS = { plantao: "Plantão", mensal: "Cargo fixo", extra: "Recorrente", avulsa: "Avulsa", provento: "Dividendos" };
-    const ws = workStats(viewYear, viewMonth), cats = {};
-    monthExpenseItems.forEach((e) => { const c = cats[e.category] = cats[e.category] || { id: e.category, nome: (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).label, valor: 0, n: 0, limite: Number(limits[e.category] || 0) }; c.valor += e.amount; c.n += 1; });
-    const hist = [];
-    for (let k = 5; k >= 0; k--) { const d = new Date(viewYear, viewMonth - k, 1), st = monthStats(d.getFullYear(), d.getMonth()); hist.push({ mes: MONTHS_PT[d.getMonth()] + " de " + d.getFullYear(), liquido: st.net, despesas: st.expTotal, investido: st.invested, sobra: st.leftover }); }
-    const D = {
-      mesNome: `${MONTHS_PT[viewMonth]} de ${viewYear}`, geradoEm: fmtDatePt(todayStr()),
-      bruto: totalGross, liquido: totalNet, despesas: totalExpensesMonth, investido: totalInvestedMonth, sobra: totalNet - totalExpensesMonth - totalInvestedMonth,
-      recebido: monthIncomeItems.filter((i) => i.recebido).reduce((a, i) => a + i.net, 0), pago: totalPaidExpenses, patrimonio: patrimonioTotal,
-      horas: ws.hours, porHora: ws.hourly, trabalho: ws.byVinculo.map((o) => ({ nome: o.nome, horas: o.hours, liquido: o.net, porHora: o.hourly })),
-      receitas: [...monthIncomeItems].sort((a, b) => (a.dateIso || "").localeCompare(b.dateIso || "")).map((i) => ({ quando: i.dateLabel, nome: i.nome, tipo: TIPOS[i.tipo] || i.tipo, bruto: i.gross, liquido: i.net, recebido: i.recebido })),
-      despesasItens: [...monthExpenseItems].sort((a, b) => (a.dateIso || "").localeCompare(b.dateIso || "")).map((e) => ({ venc: e.dateLabel, descricao: e.description, categoria: (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).label, tipo: e.tipo === "recorrente" ? "Todo mês" : "Pontual", valor: e.amount, paga: e.paid })),
-      cartoes: monthExpenseItems.filter((e) => Array.isArray(e.itens) && e.itens.length).map((e) => { const g = faturaGrupos(e.itens, contab.catAprendida); return { nome: e.description, n: e.itens.length, total: e.amount, grupos: g.map((x) => ({ nome: x.label, n: x.itens.length, valor: x.valor })) }; }),
-      categorias: Object.values(cats).sort((a, b) => b.valor - a.valor), limiteGeral: Number(limits.__total || 0),
-      aportes: [...monthInvestments].filter((i) => i.tipo !== "ajuste").sort((a, b) => (a.date || "").localeCompare(b.date || "")).map((i) => { const venda = i.tipo === "venda" || Number(i.amount) < 0; return { data: fmtDatePt(i.date), ativo: i.description, classe: i.category, operacao: venda ? "Venda" : "Compra", qtd: i.qty > 0 ? fmtQty(i.qty) : "-", preco: i.qty > 0 ? (invCatMeta(i.category).moeda === "USD" ? fmtUSD(i.price) : fmtBRL(i.price)) : "-", total: valorInvBRL(i, cotacoes) }; }),
-      carteira: portfolio.positions.map((p) => ({ ativo: p.description, classe: p.category, qtd: p.isQty ? fmtQty(p.qty) : "-", pm: p.isQty ? (p.usd ? fmtUSD : fmtBRL)(p.avg) : "-", cotacao: p.isQty && p.cotacao > 0 ? (p.usd ? fmtUSD : fmtBRL)(p.cotacao) : "-", custo: p.cost, valor: p.value, resultado: p.profit, pct: p.cost > 0 ? p.profitPct : null })),
-      carteiraCusto: portfolio.totalCost, carteiraValor: portfolio.totalValue, historico: hist,
+  // ---- relatórios em PDF, do mês e do ano (desenhados em telas/relatorio-mes.js, que só baixa quando a pessoa pede) ----
+  const relatorioDoMes = () => {
+    const y = viewYear, m = viewMonth, hoje = todayStr(), simp = contab.modoApp === "simples", soma = (l, f) => l.reduce((a, x) => a + (Number(f(x)) || 0), 0), porId = Object.fromEntries(shifts.map((x) => [x.id, x]));
+    const pos = (i) => ({ passouDia: !i.recebido && !!i.dateIso && i.dateIso < hoje, atr: !i.recebido && !!i.dateIso && i.dateIso < hoje && !emCalma(i.dateIso, hoje) });
+    // imposto: o que sai do valor cheio pela porcentagem da pessoa (no plantão com "Outro valor", vale o calculado, não a diferença do que caiu)
+    const impostoDe = (i) => Math.max(0, i.gross - (i.esperado !== undefined ? i.esperado : i.net));
+    // "dias 4, 8 e 10 de dezembro" (dois plantões no mesmo dia: "8 (2)")
+    const diasDe = (l) => { const ms = {}; l.filter((i) => i.trab).map((i) => i.trab).sort().forEach((d) => { const k = d.slice(0, 7), n = Number(d.slice(8)); (ms[k] = ms[k] || {})[n] = (ms[k][n] || 0) + 1; });
+      return Object.keys(ms).sort().map((k) => { const ds = Object.keys(ms[k]).map(Number).sort((a, b) => a - b).map((n) => n + (ms[k][n] > 1 ? ` (${ms[k][n]})` : "")); return (ds.length === 1 ? "dia " + ds[0] : "dias " + ds.slice(0, -1).join(", ") + " e " + ds[ds.length - 1]) + " de " + MONTHS_PT[Number(k.slice(5)) - 1].toLowerCase(); }).join("; "); };
+    // cargo ou receita de outro mês: "salário de novembro"
+    const mesDe = (i) => { const ck = i.marca && i.marca.t !== "shift" && /^\d{4}-\d{2}$/.test(i.marca.ck || "") ? i.marca.ck : ""; return ck && ck !== String(i.dateIso).slice(0, 7) ? (i.tipo === "mensal" ? "salário de " : "de ") + MONTHS_PT[Number(ck.slice(5)) - 1].toLowerCase() : ""; };
+    const inc = [...monthIncomeItems].sort((a, b) => String(a.dateIso).localeCompare(String(b.dateIso))), ant = atrasadosAntes(y, m);
+    // um valor só por hospital; dividendos juntos
+    const juntar = (l) => { const g = new Map(); l.forEach((i) => { const k = i.tipo === "provento" ? "div" : i.vinculoId ? i.vinculoId + (i.tipo === "plantao" ? "" : "m") : i.key; if (!g.has(k)) g.set(k, { nome: i.tipo === "provento" ? "Dividendos" : (i.vinculoId && vinculoMap[i.vinculoId] ? vinculoMap[i.vinculoId].nome : i.nome), cor: i.cor, tipo: i.tipo, l: [] }); g.get(k).l.push(i); });
+      return [...g.values()].map((o) => { const caiu = soma(o.l.filter((i) => i.recebido), (i) => i.net), atr = o.l.filter((i) => pos(i).atr).map((i) => i.dateIso).sort()[0] || "", nr = o.l.filter((i) => i.recebido).length, n = o.l.length, prox = o.l.filter((i) => !i.recebido).map((i) => i.dateIso).sort()[0] || "";
+        const ms = o.l.map((i) => (String(i.key).startsWith("clt-") ? i.dateLabel : mesDe(i))), temMs = ms.some(Boolean), q = o.tipo === "plantao" ? (n === 1 ? "1 plantão" : n + " plantões") : temMs ? ms.map((x) => x || "salário").join(" e ") : o.tipo === "mensal" ? "cargo fixo" : o.tipo === "provento" ? (n === 1 ? "1 pagamento" : n + " pagamentos") : "receita extra";
+        return { nome: o.nome, cor: o.cor, tipo: o.tipo, tot: soma(o.l, (i) => i.net), bruto: soma(o.l, (i) => i.gross), imposto: soma(o.l, impostoDe), dias: diasDe(o.l), caiu, atr: !!atr, sub: q + (nr === n ? "" : atr ? " · atrasado desde " + fmtDatePt(atr).slice(0, 5) : nr ? ` · ${nr} já ${nr === 1 ? "caiu" : "caíram"}` : prox ? " · " + (prox < hoje ? "era para cair " : "cai ") + fmtDatePt(prox).slice(0, 5) : "") }; }).sort((a, b) => b.tot - a.tot); };
+    const grupos = [], poe = (nome, l, ant) => { if (l.length) grupos.push({ nome, ant, itens: juntar(l) }); }, de = (...t) => inc.filter((i) => t.includes(i.tipo));
+    poe("Plantões", de("plantao")); poe("Cargo fixo", de("mensal")); poe("Receita extra", de("extra", "avulsa")); poe("Dividendos", de("provento"));
+    const anteriores = ant.length ? { nome: "De meses anteriores, ainda não caiu", ant: true, itens: juntar(ant) } : null;
+    const cats = {}; monthExpenseItems.forEach((e) => { const k = EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros, c = (cats[k.id] = cats[k.id] || { nome: k.label, cor: k.color, valor: 0, n: 0, limite: Number(limits[k.id] || 0) }); c.valor += e.amount; c.n += 1; });
+    const ws = workStats(y, m), doMes = shifts.filter((x) => inMonth(x.date, y, m) && !x.passado), recebido = soma(inc.filter((i) => i.recebido), (i) => i.net), apagar = totalExpensesMonth - totalPaidExpenses;
+    const ops = [...monthInvestments].filter((i) => i.tipo !== "ajuste").sort((a, b) => String(a.date || "").localeCompare(String(b.date || ""))), classes = {};
+    portfolio.positions.forEach((p) => { const k = p.category || "Outro"; (classes[k] = classes[k] || { nome: k, cor: invCatMeta(k).color, valor: 0 }).valor += Number(p.value) || 0; });
+    return {
+      simples: simp, mesNome: `${MONTHS_PT[m]} de ${y}`, mesCurto: MONTHS_PT[m].toLowerCase(), geradoEm: fmtDatePt(hoje), passou: monthKeyOf(y, m) < hoje.slice(0, 7),
+      recebido, falta: soma(inc.filter((i) => !i.recebido), (i) => i.net), atrasado: soma(inc.filter((i) => pos(i).atr), (i) => i.net), anterior: soma(ant, (i) => i.net), pago: totalPaidExpenses, apagar, investido: totalInvestedMonth,
+      bruto: totalGross, imposto: soma(inc, impostoDe), trab: { plantoes: doMes.length, feitos: doMes.filter((x) => x.date <= hoje).length, horas: ws.hours, dias: ws.dias, porHora: ws.hourly },
+      fontes: juntar(inc), grupos, anteriores, totais: { bruto: totalGross, imposto: soma(inc, impostoDe), tot: totalNet, caiu: recebido }, ganhoHora: ws.byVinculo.map((o) => ({ nome: o.nome, turnos: o.turnos, horas: o.hours, valor: o.net, porHora: o.hourly })),
+      contas: [...monthExpenseItems].sort((a, b) => String(a.dateIso || "").localeCompare(String(b.dateIso || ""))).map((e) => ({ iso: e.dateIso, nome: e.description, categoria: (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).label, fixa: e.tipo === "recorrente", valor: e.amount, paga: e.paid, venceu: !e.paid && e.dateIso < hoje })),
+      categorias: Object.values(cats).sort((a, b) => b.valor - a.valor), teto: Number(limits.__total || 0),
+      cartoes: monthExpenseItems.filter((e) => Array.isArray(e.itens) && e.itens.length).map((e) => ({ nome: e.description, n: e.itens.length, total: e.amount, grupos: faturaGrupos(e.itens, contab.catAprendida).map((x) => ({ nome: x.label, n: x.itens.length, valor: x.valor })) })),
+      operacoes: ops.map((i) => ({ iso: i.date, ativo: i.description, venda: i.tipo === "venda" || Number(i.amount) < 0, qtd: i.qty > 0 ? fmtQty(i.qty) : "–", preco: i.qty > 0 ? (invCatMeta(i.category).moeda === "USD" ? fmtUSD : fmtBRL)(i.price) : "–", total: Math.abs(valorInvBRL(i, cotacoes)) })),
+      carteira: [...portfolio.positions].sort((a, b) => b.value - a.value).map((p) => ({ ativo: p.description, qtd: p.isQty ? fmtQty(p.qty) : "–", pm: p.isQty ? (p.usd ? fmtUSD : fmtBRL)(p.avg) : "–", cotacao: p.isQty && p.cotacao > 0 ? (p.usd ? fmtUSD : fmtBRL)(p.cotacao) : "–", custo: p.cost, valor: p.value, resultado: p.profit, pct: p.cost > 0 ? p.profitPct : 0, semPreco: !(p.cost > 0) || Math.abs(p.profit) < 0.005 })),
+      carteiraCusto: portfolio.totalCost, carteiraValor: portfolio.totalValue, classes: Object.values(classes).filter((c) => c.valor > 0).sort((a, b) => b.valor - a.valor),
+      historico: [5, 4, 3, 2, 1, 0].map((k) => { const d = new Date(y, m - k, 1), i = buildIncomeItems(d.getFullYear(), d.getMonth()), e = buildExpenseItems(d.getFullYear(), d.getMonth()); return { mes: MONTHS_ABBR_PT[d.getMonth()], rec: soma(i.filter((x) => x.recebido), (x) => x.net), recFalta: soma(i.filter((x) => !x.recebido), (x) => x.net), pag: soma(e.filter((x) => x.paid), (x) => x.amount), pagFalta: soma(e.filter((x) => !x.paid), (x) => x.amount) }; }),
     };
-    buildMonthlyReport(doc, D);
-    doc.save(`mediplan-relatorio-${MONTHS_ABBR_PT[viewMonth]}-${viewYear}.pdf`);
   };
-
+  // relatório do ano: um hospital, receita ou conta por linha, um mês por coluna (v = o total do mês, f = quanto dele ainda falta). Meses que não chegaram ficam de fora.
+  const relatorioDoAno = (ano) => {
+    const hoje = todayStr(), hY = Number(hoje.slice(0, 4)), hM = Number(hoje.slice(5, 7)) - 1, fim = ano < hY ? 11 : ano === hY ? hM : -1, soma = (l, f) => l.reduce((a, x) => a + (Number(f(x)) || 0), 0);
+    const L = anoDe(ano).map((x) => (x.m <= fim ? x : { m: x.m, inc: [], exp: [], st: {} })), zero = () => Array(12).fill(0), nome = (t) => String(t || "").trim();
+    const linhas = {}, poe = (g, k, n, cor, m, v, falta) => { const o = (linhas[g + k] = linhas[g + k] || { g, nome: n, cor, v: zero(), f: zero() }); o.v[m] += v; if (falta) o.f[m] += v; return o; };
+    const impostoDe = (i) => Math.max(0, i.gross - (i.esperado !== undefined ? i.esperado : i.net));
+    L.forEach((x) => x.inc.forEach((i) => { const v = i.vinculoId && vinculoMap[i.vinculoId]; poe("r", i.tipo === "provento" ? "~div" : i.vinculoId || "n:" + tirarAcento(nome(i.nome)), i.tipo === "provento" ? "Dividendos" : v ? v.nome : nome(i.nome), i.cor, x.m, Number(i.net) || 0, !i.recebido); }));
+    // conta fixa: uma linha. Gasto avulso que se repete em outros meses, ou que pesa no ano, também; o resto vai junto em "Gastos avulsos"
+    const totalC = soma(L, (x) => soma(x.exp, (e) => e.amount)), av = {}, chave = (e) => tirarAcento(nome(e.description).replace(/\s*\(?\d{1,2}\s*\/\s*\d{1,2}\)?\s*$/, ""));
+    L.forEach((x) => x.exp.forEach((e) => { if (e.tipo === "recorrente") return; const o = (av[chave(e)] = av[chave(e)] || { ms: new Set(), v: 0 }); o.ms.add(x.m); o.v += Number(e.amount) || 0; }));
+    L.forEach((x) => x.exp.forEach((e) => { const fixa = e.tipo === "recorrente", k = chave(e), so = !fixa && !(av[k].ms.size > 1 || av[k].v >= totalC * 0.03), o = poe("c", so ? "~av" : fixa ? "f:" + e.ref.id : "n:" + k, so ? "Gastos avulsos" : fixa ? e.description : nome(e.description).replace(/\s*\(?\d{1,2}\s*\/\s*\d{1,2}\)?\s*$/, ""), so ? "#94A3B8" : (EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros).color, x.m, Number(e.amount) || 0, !e.paid); if (fixa) o.nome = e.description; }));
+    const lista = (g) => Object.values(linhas).filter((o) => o.g === g && soma(o.v, (v) => v) > 0.004).map((o) => ({ ...o, tot: soma(o.v, (v) => v), feito: soma(o.v, (v) => v) - soma(o.f, (v) => v) })).sort((a, b) => b.tot - a.tot), recebe = lista("r");
+    const cats = {}; L.forEach((x) => x.exp.filter((e) => e.paid).forEach((e) => { const c = EXP_CAT_MAP[e.category] || EXP_CAT_MAP.outros; (cats[c.id] = cats[c.id] || { nome: c.label, cor: c.color, valor: 0 }).valor += Number(e.amount) || 0; }));
+    const meses = L.map((x) => ({ rec: soma(x.inc.filter((i) => i.recebido), (i) => i.net), recFalta: soma(x.inc.filter((i) => !i.recebido), (i) => i.net), pag: soma(x.exp.filter((e) => e.paid), (e) => e.amount), pagFalta: soma(x.exp.filter((e) => !e.paid), (e) => e.amount), inv: Number(x.st.invested) || 0, plantoes: x.m <= fim ? shifts.filter((s) => inMonth(s.date, ano, x.m) && !s.passado).length : 0, horas: Number(x.st.workHours) || 0 }));
+    const ini = meses.findIndex((x) => x.rec + x.recFalta + x.pag + x.pagFalta > 0 || x.plantoes || x.inv), ht = soma(meses, (x) => x.horas);
+    return { ano, fim, vazio: ini < 0, nMeses: ini < 0 ? 0 : fim - ini + 1, passou: ano < hY, ateMes: fim >= 0 ? MONTHS_PT[fim].toLowerCase() : "", geradoEm: fmtDatePt(hoje), simples: contab.modoApp === "simples", meses,
+      imposto: soma(L, (x) => soma(x.inc, impostoDe)), bruto: soma(L, (x) => soma(x.inc, (i) => i.gross)), porHora: ht > 0 ? soma(L, (x) => (Number(x.st.workHourly) || 0) * (Number(x.st.workHours) || 0)) / ht : 0,
+      recebe, contas: lista("c"), fontes: recebe.filter((o) => o.feito > 0.004).map((o) => ({ nome: o.nome, cor: o.cor, valor: o.feito })).sort((a, b) => b.valor - a.valor), categorias: Object.values(cats).filter((c) => c.valor > 0).sort((a, b) => b.valor - a.valor) };
+  };
+  const baixarRelatorio = async (ano) => { // ano vazio = o mês que está na tela
+    if (DISCRETO) { avisar("Mostre os valores (no olho) para baixar o relatório"); return; }
+    try {
+      const D = ano ? relatorioDoAno(ano) : relatorioDoMes(); if (ano && D.vazio) { avisar(`Nada lançado em ${ano}`); return; }
+      const [, tela] = await Promise.all([carregarJsPDF(), import("./telas/relatorio-mes.js")]);
+      const doc = await (ano ? tela.montarAno : tela.default)(window.jspdf.jsPDF, D);
+      doc.save(ano ? `sallos-ano-${ano}.pdf` : `sallos-${tirarAcento(MONTHS_PT[viewMonth]).toLowerCase()}-${viewYear}.pdf`);
+    } catch (e) { console.error(e); avisar("Não deu para montar o relatório agora. Tente de novo."); }
+  };
+  // o botão da Hoje pergunta: o mês da tela ou o ano. De janeiro a maio oferece também o ano que acabou; em janeiro, o ano novo só tem um mês e fica de fora
+  const [relAb, setRelAb] = useState(null);
+  const generateMonthlyReport = () => {
+    const hoje = todayStr(), hY = Number(hoje.slice(0, 4)), hM = Number(hoje.slice(5, 7)) - 1, anos = [];
+    if (viewYear < hY) anos.push(viewYear); else { if (hM < 5 && !relatorioDoAno(hY - 1).vazio) anos.push(hY - 1); if (hM > 0 || !anos.length) anos.push(hY); }
+    setRelAb({ mes: `${MONTHS_PT[viewMonth]} de ${viewYear}`, anos: anos.map((a) => [a, a < hY || hM === 11 ? "Todos os meses numa tabela só" : hM ? `De janeiro a ${MONTHS_PT[hM].toLowerCase()}` : "Só janeiro, por enquanto"]) });
+  };
 
   // contagem de uso só depois da tela de entrar (quem só viu o login não conta como "começou")
   const naEntrada = !!(cloudCfg && !cloudSkip && authNeeded && (!session || recovery));
@@ -8601,8 +8538,8 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .hj-tk-per { font-weight: 700; color: var(--text); margin-right: 2px; }
         .seg2.seg-per { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .seg-per button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; white-space: nowrap; } .seg-per button small { font-size: 11px; font-weight: 500; opacity: .75; }
         .preset-btn.on { background: #16A34A; color: #fff; border-color: #16A34A; } .preset-row { flex-wrap: wrap; } .preset-row .preset-btn { white-space: nowrap; }
-        /* patrimônio do Resumo: só para ver (sem efeito de toque, sem animação, números sem cara de botão) */
-        .pat-estatico, .pat-estatico * { -webkit-tap-highlight-color: transparent; } .pat-estatico .pat-bars { pointer-events: none; user-select: none; }
+        /* patrimônio do Resumo: tocar num mês mostra como ele foi (01/01/2027) */
+        .pat-estatico, .pat-estatico * { -webkit-tap-highlight-color: transparent; } .pat-estatico .pat-bars { user-select: none; }
         .pat-estatico .pat-cmp-i { cursor: default; } .pat-estatico .pat-cmp-i span i { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--c); }
         .total-line .total-sub { color: var(--text-dim); font-size: 13px; }
         .pat-card .pat-d span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; } /* o texto do mês tocado não muda a altura do cartão (o gráfico não pula) */
@@ -10065,12 +10002,7 @@ details.tips[open] > summary::after { transform: rotate(-135deg); margin-top: 4p
         .pat-yl { position: relative; width: 52px; height: 170px; flex-shrink: 0; }
         .pat-yl span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 11px; color: var(--text-dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
         .pat-plot { position: relative; flex: 1; min-width: 0; }
-        .pat-bal { position: absolute; transform: translate(-50%, -100%); background: var(--text); color: var(--surface); border-radius: 10px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; white-space: nowrap; pointer-events: none; z-index: 2; box-shadow: 0 8px 20px -8px rgba(0,0,0,.35); }
-        .pat-bal b { font-size: 13px; font-weight: 700; } .pat-bal small { font-size: 11px; opacity: .75; }
-        @media (hover: hover) and (pointer: fine) {
-          .pat-estatico .pat-bars { pointer-events: auto; }
-          .pat-hit { cursor: pointer; } .pat-hit:hover { fill: var(--text); fill-opacity: .04; }
-        }
+        @media (hover: hover) and (pointer: fine) { .pat-hit button:hover { background: rgba(100,116,139,.07); border-radius: 8px; } }
         @media (max-width: 480px) { .pat-yl { width: 44px; } .pat-yl span { right: 6px; font-size: 11px; } }
         /* Análise completa: indicadores do plano Pro (29/11/2026) */
         .anl-ind { padding: 18px; }
@@ -10745,7 +10677,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .an-card>.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
 .an-card>.card-head .card-title{margin:0}
 .an-card>.card-head .card-note{display:block;margin-top:2px}
-.an-baixar{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.an-bts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.an-baixar{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .an-rolo{position:relative;overflow-x:auto;margin:0 -6px;padding:0 6px 2px;scrollbar-width:thin}
 .an-tb{width:100%;border-collapse:separate;border-spacing:0;font:500 13px/1.2 Manrope,sans-serif;font-variant-numeric:tabular-nums;color:var(--text)}
 .an-tb th,.an-tb td{padding:0 6px;height:34px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--hair,var(--border));font-weight:500}
@@ -11464,7 +11396,7 @@ button.sd-ev{cursor:pointer}
 .qd-hj{margin:6px 0 2px}
 :root .app .qd-hj .hj-sec{margin:14px 4px 0}
 :root .app .qd-hj .hj-sec h3,:root .app #hoje-blocos .hj-sec h3{font:700 17px/1.2 Manrope,sans-serif;letter-spacing:-.02em}
-.qd-rolo{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;margin:0 -16px;padding:12px 16px 16px;scrollbar-width:none}
+.qd-rolo{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:16px;margin:0 -16px;padding:12px 16px 16px;scrollbar-width:none}
 .qd-rolo::-webkit-scrollbar{display:none}
 .qd-c{flex:none;width:168px;box-sizing:border-box;scroll-snap-align:start;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--hair,var(--border));border-radius:20px;padding:14px;box-shadow:var(--sombra)}
 .qd-c-h{display:flex;align-items:center;gap:9px;min-width:0;min-height:34px}
@@ -11995,6 +11927,19 @@ span.pl-pt{cursor:default}
 :root .app .dprox>div:has(.dprox-ok):hover .dprox-v,:root .app .dprox>div:has(.dprox-ok:focus-visible) .dprox-v{visibility:hidden}
 :root .app .dprox-ok.in:hover{background:#16A34A}:root .app .dprox-ok.out:hover{background:#0F1A16}
 }
+/* mês tocado no gráfico do patrimônio */
+:root:root .app .pat-mes{margin:10px 0 8px;padding:12px 14px 8px;background:var(--surface-2);border-radius:16px;animation:pmAbre .22s ease both}
+@keyframes pmAbre{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion:reduce){:root:root .app .pat-mes{animation:none}}
+.pat-mes .pm-h{display:flex;align-items:flex-start;gap:8px}.pat-mes .pm-h>span{flex:1;min-width:0}
+.pat-mes .pm-h b{display:block;font-size:15px;font-weight:600;color:var(--text)}.pat-mes .pm-h small{display:block;font-size:13px;font-weight:500;color:var(--text-dim);margin-top:1px}
+.pat-mes .pm-h strong{text-align:right;font-size:16px;font-weight:700;color:var(--text);white-space:nowrap}.pat-mes .pm-h strong small{color:inherit;font-weight:600}
+.pat-mes strong.up{color:var(--verde-t)}.pat-mes strong.down{color:#B91C1C}:root[data-theme="dark"] .pat-mes strong.down{color:#F87171}
+.pat-mes .pm-x{flex:none;width:40px;height:40px;margin:-8px -10px 0 -4px;border:0;background:none;color:var(--text-dim);display:grid;place-items:center;cursor:pointer}
+.pat-mes dl{margin:8px 0 0}.pat-mes dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--hair,var(--border));font-size:14px}
+.pat-mes dt{color:var(--text-dim)}.pat-mes dd{margin:0;font-weight:600;color:var(--text);white-space:nowrap}
+.app .pat-xl span.on{color:var(--text);font-weight:700}
+@media (min-width:900px){.pat-mes dl{display:flex;border-top:1px solid var(--hair,var(--border))}.pat-mes dl>div{flex:1;flex-direction:column;gap:2px;border:0;padding:10px 0 6px}.pat-mes dd{font-size:15px}}
 /* ===== E-FIM ===== */
 `}</style>
 
@@ -12118,7 +12063,7 @@ span.pl-pt{cursor:default}
         )}
         {activeTab === "ano" && (
           <VisaoAno ano={viewYear} mes={viewMonth} anoDe={anoDe} simples={simples} discreto={discreto}
-            abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
+            baixarPdf={() => baixarRelatorio(viewYear)} abrirMes={(m, aba) => { goMonth(viewYear, m); goTab(aba || "inicio"); }} />
         )}
         {activeTab === "deve" && (
           <QuemDeveTela siglas={siglasHj} tarde={pagamTarde()} itens={quemDeve()} hojeIso={todayStr()} desk={desk} viaDe={(id) => viaCobranca(vinculos.find((x) => x.id === id))}
@@ -12180,6 +12125,7 @@ span.pl-pt{cursor:default}
       {retroAberta && retro && <Retrospectiva r={retro} simples={simples} onClose={() => setRetroAberta(false)} />}
       {vozAberta && <VozSheet vinculos={vinculos} shifts={shifts} presencas={presencas} liquido={(v, g) => liquidoVinc(v, g)} consulta={vozConsulta} abertos={vozAbertos} catAprendida={contab.catAprendida || {}} ouvirJa={vozAberta === "ouvir"} session={session} historico={contab.vozHist || []} ops={vozOps} onClose={() => setVozAberta(false)} />}
       {valeAberto && <ValePlantao vinculos={vinculos} netOf={netOf} info={valeInfo} onClose={() => setValeAberto(false)} />}
+      {relAb && <RelatorioSheet r={relAb} onBaixar={baixarRelatorio} onClose={() => setRelAb(null)} />}
       {quickOpen && (
         <AddSheet comeco={comeco} feitos={!!quickOpen.feitos} inicial={typeof quickOpen === "string" ? quickOpen : quickOpen.k || null} dia={quickOpen.dia || ""} onClose={() => { setQuickOpen(false); if (treinoRef.current && !treinoRef.current.datas) mudaTreino(null); }} onDespesa={() => quickGo("despesa")} onOutro={(k) => quickGo(k)} onFalar={() => { setQuickOpen(false); setTimeout(() => setVozAberta(true), 150); /* espera o "voltar" da janela do + terminar */ }}
           vinculos={treino ? TREINO_VINC : comImposto(vinculos)} shifts={treino ? TREINO_SHIFTS : shifts} taxaPadrao={impostoPadrao} monthKey={monthKey}
@@ -15102,7 +15048,7 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
       {alerts.length > 0 && <Avisos alerts={alerts} />}
       <InsightsCaixa items={insights} />
       </div>
-      {!simples && <button className="btn btn-ghost hj-pdf" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>}
+      {!simples && <button className="btn btn-ghost hj-pdf" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório (PDF)</button>}
     </div>
   );
   // no computador: a caixinha do imposto e os convites, lado a lado
@@ -15210,7 +15156,7 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
             })}</div>}
           </DGv>
         </DGrid>
-        <button className="btn btn-ghost" style={{ marginTop: 16 }} onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>
+        <button className="btn btn-ghost" style={{ marginTop: 16 }} onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório (PDF)</button>
       </div>
     );
   }
@@ -15259,7 +15205,7 @@ function DashboardTab({ atrasadosAnt = [], deve = [], siglas = {}, onDeve, nome 
           )}
         </div>
 
-      <button className="btn btn-ghost" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório do mês (PDF)</button>
+      <button className="btn btn-ghost" onClick={generateMonthlyReport}><IconFileText size={15} /> Baixar relatório (PDF)</button>
     </div>
   );
 }
@@ -15552,17 +15498,17 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
     <>
       {desk ? null : (() => {
         // celular (30/12/2026, folhas aprovadas): um cartão só com o mês: quantos plantões já foram feitos, horas, dias, ganho por hora e o previsto
-        const liqMes = (resumoPc || []).reduce((a, o) => a + o.liq, 0), hMes = (resumoPc || []).reduce((a, o) => a + o.horas, 0), nDias = Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length;
+        const liqMes = (resumoPc || []).reduce((a, o) => a + o.liq, 0), liqH = (resumoPc || []).reduce((a, o) => a + (o.horas > 0 ? o.liq : 0), 0) /* por hora: só de quem tem horas */, hMes = (resumoPc || []).reduce((a, o) => a + o.horas, 0), nDias = Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length;
         const tTot = nPlantoes || allEntries.filter((e) => !e.off).length, tFei = nPlantoes ? nFeitos : feitos.length; // quem só tem cargo fixo: conta os dias de cargo
         const pc = tTot > 0 && mesAtualAg ? (tFei / tTot) * 100 : tTot > 0 ? (dateStr(viewYear, viewMonth, 1) < hojeAg ? 100 : 0) : 0;
         return (
           <section className="card pl-res" id="pl-resumo">
-            <AnelSegmentos total={tTot} feitos={mesAtualAg ? tFei : pc >= 100 ? tTot : 0} size={78} stroke={7}><span className="pl-res-c"><b className="mono">{mesAtualAg ? tFei : tTot}{mesAtualAg && tTot > 0 && <i>/{tTot}</i>}</b><small>{mesAtualAg ? (tFei === 1 ? "feito" : "feitos") : nPlantoes ? (tTot === 1 ? "plantão" : "plantões") : tTot === 1 ? "dia" : "dias"}</small></span></AnelSegmentos>
+            <AnelSegmentos total={tTot} feitos={mesAtualAg ? tFei : pc >= 100 ? tTot : 0} size={78} stroke={7}><span className="pl-res-c"><b className="mono">{mesAtualAg ? tFei : tTot}{mesAtualAg && tTot > 0 && <i>/{tTot}</i>}</b><small>{mesAtualAg ? (tFei === 1 ? "feito" : "feitos") : nPlantoes ? (tTot === 1 ? "plantão" : "plantões") : tTot === 1 ? "turno" : "turnos"}</small></span></AnelSegmentos>
             <div className="pl-res-d">
               <div className="pl-res-n">
                 <span><b className="mono">{totHoras.toFixed(0)}h</b><small>no mês</small></span>
                 <span><b className="mono">{nDias}</b><small>{nDias === 1 ? "dia" : "dias"}</small></span>
-                <span><b className="mono">{hMes > 0 && liqMes > 0 ? fmtRedondo(Math.round(liqMes / hMes)) : "—"}</b><small>por hora</small></span>
+                <span><b className="mono">{hMes > 0 && liqH > 0 ? fmtRedondo(Math.round(liqH / hMes)) : "—"}</b><small>por hora</small></span>
               </div>
               <div className="pl-res-p"><span>Previsto<i> em {MONTHS_PT[viewMonth].toLowerCase()}</i></span><b className="mono">{fmtRedondo(liqMes)}</b></div>
             </div>
@@ -15576,7 +15522,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
         <Kpi label="Horas" value={totHoras.toFixed(0) + "h"} sub={mesAtualAg && totHoras ? `${hFeitas.toFixed(0)}h feitas` : null} />
         <Kpi label="Dias" value={Object.values(entriesByDay).filter((l) => l.some((e) => !e.off)).length} />
         {desk && (calMostra === "plantoes"
-          ? <Kpi label="Plantões do mês" value={fmtBRL(allEntries.filter((e) => e._kind === "plantao" && !e.off).reduce((a, e) => a + liquidoPlantao(vinculoMap[e.vinculoId], e, netOf), 0))} sub="o que você recebe, já sem o imposto" />
+          ? <Kpi label="Previsto no mês" value={fmtBRL((resumoPc || []).reduce((a, o) => a + o.liq, 0))} sub="plantões e cargos, já sem o imposto" />
           : <Kpi label="Sobra do mês" value={fmtBRL(Object.values(fluxoDia).reduce((a, f) => a + f.entra - f.sai, 0))} sub="o que entra menos as contas" />)}
       </div>
       <div className="cal-cab pc"><h3>{MONTHS_PT[viewMonth]} de {viewYear}</h3>{feriasMes.length > 0 && <span className="cal-fer-txt"><IconSol size={15} />Férias de {dataCurta(feriasMes[0].ini)} a {dataCurta(feriasMes[0].fim)}</span>}{onFerias && <span className="cal-bts">{onFalar && <button type="button" className="cal-fer-btn" id="cal-falar" onClick={onFalar}><IconMic size={16} />Falar</button>}<button type="button" className="cal-fer-btn" id="cal-ferias" onClick={onFerias}><IconSol size={16} />Férias</button></span>}</div>
@@ -15642,7 +15588,7 @@ function CalendarTab({ tirarModelo, onFalar, ajustarEscalaDia, cells, entriesByD
           {resumoPc.map((o) => (
             <div className="plh-it" key={o.id} style={{ "--c": o.cor || "#16A34A" }} aria-label={o.nome + ": recebido " + fmtRedondo(o.rec) + " de " + fmtRedondo(o.liq)}>
               <Av cor={o.cor} sigla={siglas[o.cargo ? String(o.id).slice(1) : o.id]} nome={o.nome} p />
-              <span className="plh-t"><b>{o.nome}</b><small>{o.n} {o.cargo ? (o.n === 1 ? "dia" : "dias") : o.n === 1 ? "plantão" : "plantões"} · {fmtHoras(o.horas)}{o.horas > 0 && o.liq > 0 ? " · " + fmtRedondo(Math.round(o.liq / o.horas)) + "/h" : ""}</small></span>
+              <span className="plh-t"><b>{o.nome}</b><small>{o.cargo && !o.n ? "Só o salário" + (o.cai ? (o.cai < todayStr() ? " · era dia " : " · cai dia ") + Number(o.cai.slice(8)) : "") : <>{o.n} {o.cargo ? (o.n === 1 ? "turno" : "turnos") : o.n === 1 ? "plantão" : "plantões"} · {fmtHoras(o.horas)}{o.horas > 0 && o.liq > 0 ? " · " + fmtRedondo(Math.round(o.liq / o.horas)) + "/h" : ""}</>}</small></span>
               <b className="plh-v mono">{fmtRedondo(o.liq)}</b>
               <span className="plh-bar" aria-hidden="true"><i style={{ width: (o.liq > 0 ? Math.min(100, (o.rec / o.liq) * 100) : 0) + "%" }} /></span>
             </div>

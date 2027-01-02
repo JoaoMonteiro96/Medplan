@@ -4,7 +4,7 @@ const CACHE_NAME = "mediplan-202701021136";
 const REM_CACHE = "mediplan-lembretes"; // lista de lembretes gravada pelo app; não é apagada nas atualizações
 // partes do programa com a versão no nome (libs/): ficam guardadas entre as atualizações do app, sem baixar de novo
 const LIB_CACHE = "sallos-libs-1";
-const LIBS_JA = ["./libs/supabase-2.45.4.js", "./libs/pdf-3.11.174.min.js", "./libs/pdf-3.11.174.worker.min.js", "./libs/xlsx-0.18.5.full.min.js", "./libs/xlsx-leitor.js", "./libs/jspdf-2.5.1.min.js"];
+const LIBS_JA = ["./libs/supabase-2.45.4.js", "./libs/pdf-3.11.174.min.js", "./libs/pdf-3.11.174.worker.min.js", "./libs/xlsx-0.18.5.full.min.js", "./libs/xlsx-leitor.js", "./libs/jspdf-2.5.1.min.js", "./libs/pdf-manrope-700.ttf", "./libs/pdf-inter-400.ttf", "./libs/pdf-inter-600.ttf"];
 const FONTES = ["inter-latin-400", "inter-latin-500", "inter-latin-600", "inter-latin-700", "manrope-latin-500", "manrope-latin-600", "manrope-latin-700", "manrope-latin-800"].map((f) => "./fontes/" + f + "-normal.woff2");
 const ASSETS = ["./index.html", "./manifest.json", "./sallos-192.png", "./sallos-512.png", "./sallos-180.png", "./sallos-32.png", "./sallos-badge.png", ...FONTES];
 const versaoDe = (html) => { const m = /app\.js\?v=(\d+)/.exec(html || ""); return m ? m[1] : ""; };
