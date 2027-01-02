@@ -1,4 +1,4 @@
-# Fim da abertura com uma pergunta (02/01/2027, aprovada em imagem; no ramo de trabalho, esperando o ok para publicar)
+# Fim da abertura com uma pergunta (02/01/2027, aprovada em imagem; publicada em 02/01/2027, versão 202701021141)
 
 O motivo é o relatório de uso: muita gente termina a abertura sem lançar o primeiro plantão.
 

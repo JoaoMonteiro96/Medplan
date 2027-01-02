@@ -80,3 +80,4 @@ Só decisões que o João tomou de verdade. As recusas também ficam no `CLAUDE.
 | 31/12/2026 | Redesign premium do app recusado (cores, sem vida, mudou demais); o visual atual fica e é melhorado aos poucos, uma tela por vez, com imagem antes | João |
 | 01/01/2027 | Acabamento, 1ª leva, aprovado pelas imagens de antes e agora: "Pode publicar quando os testes terminarem" | João |
 | 01/01/2027 | Lojas de aplicativo: começar com conta pessoal (Google primeiro) e passar para conta de empresa antes de cobrar assinatura. O Sallos se apresenta como gestão de escala e acompanhamento, não como app de investimento | João |
+| 02/01/2027 | A abertura termina perguntando o próximo plantão e cai direto no valor; nas tabelas do ano, conta que mudou aparece numa linha só | João |

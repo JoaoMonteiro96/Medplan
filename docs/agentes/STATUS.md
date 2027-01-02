@@ -1,6 +1,12 @@
 # Situação do projeto
 
-Atualizado em 01/01/2027. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+Atualizado em 02/01/2027. Quem mantém: orquestrador (ou a conversa principal), ao fim de cada trabalho.
+
+## 02/01/2027: fim da abertura com uma pergunta e conta que saía em duas linhas (publicado em 02/01/2027, versão 202701021141, com o ok do João)
+
+- Pessoa nova: depois do modo vem "Qual é o seu próximo plantão?" (dia, turno, hospital) e o Lançar abre direto no valor. Teste: `abertura-plantao.cjs`.
+- PDF do ano e Visão do ano: conta mudada "daqui em diante" numa linha só; o total sempre esteve certo. Teste: `relatorio-ano.cjs mudou`.
+- `lancar.cjs` agora escolhe um dia livre em qualquer mês; continuam presos à data `pratico-dez25.cjs` e `pagamento-unico.cjs`. Passou na simulação, falta o aparelho.
 
 ## 01/01/2027: acabamento, 1ª leva (publicado em 01/01/2027, versão 202701010116, com o ok do João)
 
